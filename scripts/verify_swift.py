@@ -708,7 +708,7 @@ def main(argv: list[str] | None = None) -> int:
         if audit is not None:
             print(
                 f"Branch audit: {audit['decision_points']} decision points, "
-                f"{audit['assertions']} assertions (ratio={audit['assertion_to_decision_ratio']}) "
+                f"{audit['assertions']} assertions (ratio={audit['assertion_to_decision_ratio']})"
             )
         if ok:
             print("verify_swift: OK (0 issues)")
