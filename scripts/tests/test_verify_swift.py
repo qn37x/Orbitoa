@@ -1,0 +1,403 @@
+import dataclasses
+import json
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+SCRIPTS_DIR = Path(__file__).resolve().parent.parent
+if str(SCRIPTS_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPTS_DIR))
+
+import verify_swift  # noqa: E402
+
+
+VALID_PLIST = """<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleName</key>
+    <string>Tiimo</string>
+</dict>
+</plist>
+"""
+
+
+def create_minimal_valid_repo(root: Path) -> None:
+    (root / ".swiftlint.yml").write_text("line_length: 130\n", encoding="utf-8")
+    (root / "Package.swift").write_text("// swift-tools-version: 6.0\n", encoding="utf-8")
+    (root / "project.yml").write_text(
+        "name: Tiimo\ntargets:\n  TiimoApp:\n    sources:\n      - path: TiimoApp\n  TiimoAppTests:\n    sources:\n      - path: TiimoAppTests\n",
+        encoding="utf-8",
+    )
+    workflows = root / ".github" / "workflows"
+    workflows.mkdir(parents=True, exist_ok=True)
+    (workflows / "ios-ci.yml").write_text("name: iOS CI\n", encoding="utf-8")
+
+    app_dir = root / "TiimoApp" / "App"
+    app_dir.mkdir(parents=True, exist_ok=True)
+    (app_dir / "Info.plist").write_text(VALID_PLIST, encoding="utf-8")
+    (app_dir / "TiimoApp.entitlements").write_text(VALID_PLIST, encoding="utf-8")
+    (app_dir / "TiimoApp.swift").write_text(
+        "import SwiftUI\n@main\nstruct TiimoApp: App {\n    var body: some Scene {\n        WindowGroup { Text(\"Hi\") }\n    }\n}\n",
+        encoding="utf-8",
+    )
+
+    tests_dir = root / "TiimoAppTests"
+    tests_dir.mkdir(parents=True, exist_ok=True)
+    (tests_dir / "AppTests.swift").write_text(
+        "import XCTest\nfinal class AppTests: XCTestCase {\n    func testOk() { XCTAssertTrue(true) }\n}\n",
+        encoding="utf-8",
+    )
+
+
+class LexicalBalanceTests(unittest.TestCase):
+    def test_balanced_swift_with_comments_strings_and_interpolation(self) -> None:
+        src = '''
+        // unmatched { [ ( in single line comment
+        /* outer /* nested { [ ( */ still comment ) */
+        let text = "hello \\"world\\" and { [ ("
+        let interp = "value: \\(compute(a: [1, 2], b: { return 3 }))"
+        let multi = """
+        unmatched { ( [
+        with \\(items.count) items
+        """
+        struct Demo {
+            func run() -> [Int] { return [1, 2] }
+        }
+        '''
+        issues = verify_swift.check_lexical_balance(src, "Demo.swift")
+        self.assertEqual(issues, [])
+
+    def test_unclosed_brace_detected(self) -> None:
+        src = "struct Broken {\n    let x = 1\n"
+        issues = verify_swift.check_lexical_balance(src, "Broken.swift")
+        self.assertTrue(any("Unclosed" in i.message for i in issues))
+
+    def test_mismatched_closing_bracket_detected(self) -> None:
+        src = "let arr = [1, 2)\n"
+        issues = verify_swift.check_lexical_balance(src, "Mismatch.swift")
+        self.assertTrue(any("Mismatched" in i.message for i in issues))
+
+    def test_unexpected_closing_brace_detected(self) -> None:
+        src = "let x = 1\n}\n"
+        issues = verify_swift.check_lexical_balance(src, "Extra.swift")
+        self.assertTrue(any("Unexpected" in i.message for i in issues))
+
+    def test_unclosed_block_comment_detected(self) -> None:
+        src = "/* outer /* inner */ still open\nlet x = 1\n"
+        issues = verify_swift.check_lexical_balance(src, "Comment.swift")
+        self.assertTrue(any("block comment" in i.message.lower() for i in issues))
+
+    def test_unclosed_string_literal_detected(self) -> None:
+        src = 'let s = "unterminated\n'
+        issues = verify_swift.check_lexical_balance(src, "Str.swift")
+        self.assertTrue(any("string" in i.message.lower() for i in issues))
+
+    def test_unclosed_multiline_string_detected(self) -> None:
+        src = 'let s = """hello\nworld\n'
+        issues = verify_swift.check_lexical_balance(src, "Multi.swift")
+        self.assertTrue(any("multiline" in i.message.lower() or "string" in i.message.lower() for i in issues))
+
+    def test_unclosed_interpolation_detected(self) -> None:
+        src = 'let s = "hello \\(name"\n'
+        issues = verify_swift.check_lexical_balance(src, "Interp.swift")
+        self.assertTrue(len(issues) > 0)
+
+    def test_issue_is_frozen_and_serializes_to_dict(self) -> None:
+        issue = verify_swift.Issue(
+            severity="error",
+            file_path="Demo.swift",
+            line=12,
+            message="Unclosed '{'",
+        )
+        self.assertEqual(
+            issue.to_dict(),
+            {
+                "severity": "error",
+                "file": "Demo.swift",
+                "line": 12,
+                "message": "Unclosed '{'",
+            },
+        )
+        with self.assertRaises(dataclasses.FrozenInstanceError):
+            issue.line = 99  # type: ignore[misc]
+
+    def test_line_comment_resets_at_newline_and_preserves_subsequent_code(self) -> None:
+        src = "// comment with { [\nlet broken = (\n"
+        stripped = verify_swift.strip_swift_comments_and_strings(src)
+        self.assertIn("let broken = (", stripped)
+        self.assertEqual(stripped.count("\n"), 2)
+
+        issues = verify_swift.check_lexical_balance(src, "AfterComment.swift")
+        self.assertEqual(len(issues), 1)
+        self.assertEqual(issues[0].line, 2)
+        self.assertIn("Unclosed '('", issues[0].message)
+
+    def test_block_comment_tracks_exact_line_numbers(self) -> None:
+        src = "/* line 1\nline 2\nline 3 */\nlet broken = [\n"
+        stripped = verify_swift.strip_swift_comments_and_strings(src)
+        self.assertEqual(stripped.count("\n"), 4)
+        self.assertIn("let broken = [", stripped)
+
+        issues = verify_swift.check_lexical_balance(src, "BlockLines.swift")
+        self.assertEqual(len(issues), 1)
+        self.assertEqual(issues[0].line, 4)
+        self.assertIn("Unclosed '['", issues[0].message)
+
+    def test_division_and_multiplication_operators_are_not_treated_as_comments(self) -> None:
+        src = "let ratio = 10 / 2; let product = 3 * 4\nlet openAfterDiv = 8 / 2; let bad = [\n"
+        stripped = verify_swift.strip_swift_comments_and_strings(src)
+        self.assertIn("10 / 2", stripped)
+        self.assertIn("3 * 4", stripped)
+        self.assertIn("let bad = [", stripped)
+
+        issues = verify_swift.check_lexical_balance(src, "Operators.swift")
+        self.assertEqual(len(issues), 1)
+        self.assertEqual(issues[0].line, 2)
+        self.assertIn("Unclosed '['", issues[0].message)
+
+        clean_math = "let x = 2 * 3\nlet y = 10 / 2\n"
+        self.assertEqual(verify_swift.check_lexical_balance(clean_math, "CleanMath.swift"), [])
+
+    def test_exact_line_numbers_reported_for_code_lexical_errors(self) -> None:
+        src = "let a = 1\nlet b = 2\nlet c = }\n"
+        issues = verify_swift.check_lexical_balance(src, "LineNums.swift")
+        self.assertEqual(len(issues), 1)
+        self.assertEqual(issues[0].line, 3)
+        self.assertIn("Unexpected closing '}'", issues[0].message)
+
+
+class DuplicateTopLevelTypesTests(unittest.TestCase):
+    def test_duplicate_type_in_same_target_fails(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            create_minimal_valid_repo(root)
+            (root / "TiimoApp" / "A.swift").write_text("public struct SharedCard {}\n", encoding="utf-8")
+            (root / "TiimoApp" / "B.swift").write_text("final class SharedCard {}\n", encoding="utf-8")
+            ok, issues = verify_swift.verify_project(root)
+            self.assertFalse(ok)
+            self.assertTrue(any("Duplicate" in i.message and "SharedCard" in i.message for i in issues))
+
+    def test_same_type_across_different_targets_allowed(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            create_minimal_valid_repo(root)
+            (root / "TiimoApp" / "A.swift").write_text("struct WidgetModel {}\n", encoding="utf-8")
+            widgets = root / "TiimoWidgets"
+            widgets.mkdir(parents=True, exist_ok=True)
+            (widgets / "W.swift").write_text("struct WidgetModel {}\n", encoding="utf-8")
+            ok, issues = verify_swift.verify_project(root)
+            self.assertTrue(ok, f"Unexpected issues: {issues}")
+
+    def test_nested_types_with_same_name_do_not_collide(self) -> None:
+        src1 = verify_swift.strip_swift_comments_and_strings("struct OuterA {\n    struct State {}\n}\n")
+        src2 = verify_swift.strip_swift_comments_and_strings("struct OuterB {\n    struct State {}\n}\n")
+        types1 = verify_swift.extract_top_level_types(src1)
+        types2 = verify_swift.extract_top_level_types(src2)
+        self.assertEqual([t[1] for t in types1], ["OuterA"])
+        self.assertEqual([t[1] for t in types2], ["OuterB"])
+
+
+class ForbiddenPatternsTests(unittest.TestCase):
+    def test_forbidden_patterns_detected(self) -> None:
+        samples = [
+            ("// TODO: finish this", "TODO"),
+            ("// FIXME: broken", "FIXME"),
+            ('fatalError("Not implemented yet")', "fatalError"),
+            ("let width = UIScreen.main.bounds.width", "UIScreen.main"),
+            ("let val = try! decode()", "try!"),
+            ("let view = obj as! MyView", "as!"),
+            ('let url = URL(string: "https://example.com")!', "URL(string:"),
+            ("let item = items.first!", ".first!"),
+            ("let item = items.last!", ".last!"),
+            ('let token = "sk_live_1234567890abcdef"', "secret"),
+        ]
+        for code, expected in samples:
+            stripped = verify_swift.strip_swift_comments_and_strings(code)
+            issues = verify_swift.check_forbidden_patterns(code, stripped, "TiimoApp/Sample.swift")
+            self.assertTrue(
+                len(issues) > 0,
+                f"Expected forbidden pattern issue for '{expected}' in: {code}",
+            )
+
+    def test_safe_code_does_not_trigger_forbidden_patterns(self) -> None:
+        code = """
+        import Foundation
+        func loadURL() -> URL? {
+            let url = URL(string: "https://tiimoapp.com")
+            let first = [1, 2, 3].first
+            let last = [1, 2, 3].last
+            let label = "Not implemented warning is in string only"
+            if !label.isEmpty && first != last {
+                return url
+            }
+            return nil
+        }
+        """
+        stripped = verify_swift.strip_swift_comments_and_strings(code)
+        issues = verify_swift.check_forbidden_patterns(code, stripped, "TiimoApp/Safe.swift")
+        self.assertEqual(issues, [])
+
+
+class SwiftUIAndSwiftDataTests(unittest.TestCase):
+    def test_model_on_struct_fails(self) -> None:
+        code = "@Model\nstruct TaskItem {\n    var title: String\n}\n"
+        stripped = verify_swift.strip_swift_comments_and_strings(code)
+        issues = verify_swift.check_swiftui_swiftdata(stripped, "TiimoApp/TaskItem.swift")
+        self.assertTrue(any("@Model" in i.message for i in issues))
+
+    def test_model_on_class_passes(self) -> None:
+        code = "@Model\nfinal class TaskItem {\n    var title: String = \"\"\n}\n"
+        stripped = verify_swift.strip_swift_comments_and_strings(code)
+        issues = verify_swift.check_swiftui_swiftdata(stripped, "TiimoApp/TaskItem.swift")
+        self.assertEqual(issues, [])
+
+    def test_view_struct_without_body_fails(self) -> None:
+        code = "import SwiftUI\nstruct EmptyViewBug: View {\n    let title: String\n}\n"
+        stripped = verify_swift.strip_swift_comments_and_strings(code)
+        issues = verify_swift.check_swiftui_swiftdata(stripped, "TiimoApp/EmptyViewBug.swift")
+        self.assertTrue(any("body" in i.message for i in issues))
+
+    def test_view_struct_with_body_passes(self) -> None:
+        code = "import SwiftUI\nstruct GoodView: View {\n    var body: some View {\n        Text(\"Hi\")\n    }\n}\n"
+        stripped = verify_swift.strip_swift_comments_and_strings(code)
+        issues = verify_swift.check_swiftui_swiftdata(stripped, "TiimoApp/GoodView.swift")
+        self.assertEqual(issues, [])
+
+    def test_non_view_struct_with_generic_view_constraint_passes(self) -> None:
+        code = "import SwiftUI\nstruct Holder<Content: View> {\n    let content: Content\n}\n"
+        stripped = verify_swift.strip_swift_comments_and_strings(code)
+        issues = verify_swift.check_swiftui_swiftdata(stripped, "TiimoApp/Holder.swift")
+        self.assertEqual(issues, [])
+
+    def test_material_without_reduce_transparency_fails(self) -> None:
+        code = "import SwiftUI\nstruct GlassCard: View {\n    var body: some View {\n        Text(\"Hi\").background(.ultraThinMaterial)\n    }\n}\n"
+        stripped = verify_swift.strip_swift_comments_and_strings(code)
+        issues = verify_swift.check_swiftui_swiftdata(stripped, "TiimoApp/GlassCard.swift")
+        self.assertTrue(any("accessibilityReduceTransparency" in i.message for i in issues))
+
+    def test_glass_effect_with_reduce_transparency_passes(self) -> None:
+        code = """
+        import SwiftUI
+        struct GlassCard: View {
+            @Environment(\\.accessibilityReduceTransparency) private var reduceTransparency
+            var body: some View {
+                Text("Hi").glassEffect()
+            }
+        }
+        """
+        stripped = verify_swift.strip_swift_comments_and_strings(code)
+        issues = verify_swift.check_swiftui_swiftdata(stripped, "TiimoApp/GlassCard.swift")
+        self.assertEqual(issues, [])
+
+
+class ConfigAndParityTests(unittest.TestCase):
+    def test_invalid_plist_xml_fails(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            create_minimal_valid_repo(root)
+            (root / "TiimoApp" / "App" / "Info.plist").write_text("<plist><broken>", encoding="utf-8")
+            issues = verify_swift.check_config_and_xml(root)
+            self.assertTrue(any("Info.plist" in i.file_path for i in issues))
+
+    def test_missing_required_config_file_fails(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            create_minimal_valid_repo(root)
+            (root / "Package.swift").unlink()
+            issues = verify_swift.check_config_and_xml(root)
+            self.assertTrue(any("Package.swift" in i.file_path or "Package.swift" in i.message for i in issues))
+
+    def test_missing_project_yml_source_path_fails(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            create_minimal_valid_repo(root)
+            (root / "project.yml").write_text(
+                "name: Tiimo\ntargets:\n  TiimoApp:\n    sources:\n      - path: TiimoMissingDir\n",
+                encoding="utf-8",
+            )
+            issues = verify_swift.check_config_and_xml(root)
+            self.assertTrue(any("TiimoMissingDir" in i.message for i in issues))
+
+    def test_feature_without_tests_fails_parity(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            create_minimal_valid_repo(root)
+            feat = root / "TiimoApp" / "Features" / "Planner"
+            feat.mkdir(parents=True, exist_ok=True)
+            (feat / "PlannerView.swift").write_text("struct PlannerView {}\n", encoding="utf-8")
+            issues = verify_swift.check_feature_test_parity(root)
+            self.assertTrue(any("Planner" in i.message for i in issues))
+
+    def test_feature_with_matching_test_passes_parity(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            create_minimal_valid_repo(root)
+            feat = root / "TiimoApp" / "Features" / "Planner"
+            feat.mkdir(parents=True, exist_ok=True)
+            (feat / "PlannerView.swift").write_text("struct PlannerView {}\n", encoding="utf-8")
+            feat_tests = root / "TiimoAppTests" / "PlannerTests"
+            feat_tests.mkdir(parents=True, exist_ok=True)
+            (feat_tests / "PlannerTests.swift").write_text(
+                "import XCTest\nfinal class PlannerTests: XCTestCase {\n    func testPlan() { XCTAssertEqual(1, 1) }\n}\n",
+                encoding="utf-8",
+            )
+            issues = verify_swift.check_feature_test_parity(root)
+            self.assertEqual(issues, [])
+
+
+class CliAndAuditBranchesTests(unittest.TestCase):
+    def test_cli_json_and_audit_branches(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            create_minimal_valid_repo(root)
+            (root / "TiimoApp" / "Logic.swift").write_text(
+                "func check(a: Int, b: Int) -> Bool {\n    guard a >= 0 && b > 0 else { return false }\n    return a == b || a < b\n}\n",
+                encoding="utf-8",
+            )
+            proc = subprocess.run(
+                [sys.executable, str(SCRIPTS_DIR / "verify_swift.py"), "--root", str(root), "--strict", "--audit-branches", "--json"],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(proc.returncode, 0, proc.stderr + proc.stdout)
+            payload = json.loads(proc.stdout)
+            self.assertTrue(payload["ok"])
+            self.assertGreaterEqual(payload["audit"]["decision_points"], 5)
+            self.assertGreaterEqual(payload["audit"]["assertions"], 1)
+
+    def test_cli_files_flag_filters_swift_checks(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            create_minimal_valid_repo(root)
+            bad = root / "TiimoApp" / "Bad.swift"
+            bad.write_text("let x = items.first!\n", encoding="utf-8")
+            good = root / "TiimoApp" / "Good.swift"
+            good.write_text("let y = 42\n", encoding="utf-8")
+
+            rc_good = verify_swift.main(["--root", str(root), "--strict", "--files", str(good)])
+            self.assertEqual(rc_good, 0)
+
+            rc_bad = verify_swift.main(["--root", str(root), "--strict", "--files", str(bad)])
+            self.assertEqual(rc_bad, 1)
+
+    def test_root_inside_factory_worktree_still_scans_swift_files(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            worktree_root = Path(tmp) / ".factory" / "worktrees" / "story-1"
+            worktree_root.mkdir(parents=True, exist_ok=True)
+            create_minimal_valid_repo(worktree_root)
+            (worktree_root / "TiimoApp" / "Broken.swift").write_text("let bad = items.first!\n", encoding="utf-8")
+
+            ok, issues = verify_swift.verify_project(worktree_root, strict=True)
+            self.assertFalse(ok)
+            self.assertTrue(any(".first!" in i.message for i in issues))
+
+            audit = verify_swift.audit_branches(worktree_root)
+            self.assertGreaterEqual(len(audit["files"]), 2)
+
+
+if __name__ == "__main__":
+    unittest.main()

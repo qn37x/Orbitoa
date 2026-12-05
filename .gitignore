@@ -1,0 +1,14 @@
+.factory/
+.playwright-mcp/
+.DS_Store
+*.xcodeproj
+*.xcworkspace/xcuserdata/
+DerivedData/
+.build/
+.swiftpm/
+.env
+.env.*
+*.pem
+*.key
+__pycache__/
+*.pyc

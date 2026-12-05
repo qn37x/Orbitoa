@@ -1,0 +1,55 @@
+name: Tiimo
+
+options:
+  bundleIdPrefix: com.tiimoclone
+  deploymentTarget:
+    iOS: "18.0"
+  xcodeVersion: "16.2"
+
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    SWIFT_STRICT_CONCURRENCY: complete
+    IPHONEOS_DEPLOYMENT_TARGET: "18.0"
+
+targets:
+  TiimoApp:
+    type: application
+    platform: iOS
+    sources:
+      - path: TiimoApp
+        excludes:
+          - "**/*.md"
+          - "**/*.plist"
+          - "**/*.entitlements"
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.tiimoclone.app
+        TARGETED_DEVICE_FAMILY: "1,2"
+        INFOPLIST_FILE: TiimoApp/App/Info.plist
+        CODE_SIGN_ENTITLEMENTS: TiimoApp/App/TiimoApp.entitlements
+
+  TiimoAppTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: TiimoAppTests
+    dependencies:
+      - target: TiimoApp
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: com.tiimoclone.app.tests
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/TiimoApp.app/TiimoApp"
+        BUNDLE_LOADER: "$(TEST_HOST)"
+
+schemes:
+  TiimoApp:
+    build:
+      targets:
+        TiimoApp: all
+        TiimoAppTests:
+          - test
+    test:
+      targets:
+        - TiimoAppTests
