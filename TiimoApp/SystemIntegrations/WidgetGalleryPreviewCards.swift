@@ -106,7 +106,7 @@ struct MediumTimelineWidgetPreviewCard: View {
                         Image(systemName: task.isCompleted ? "checkmark.circle.fill" : "circle")
                             .font(.caption)
                             .foregroundStyle(
-                                task.isCompleted ? TiimoColor.success : TiimoWidgetPaletteFallback.iconTint
+                                task.isCompleted ? TiimoColor.success : TiimoColor.tertiaryInk
                             )
                     }
                 }
