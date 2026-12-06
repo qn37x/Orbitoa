@@ -1,0 +1,414 @@
+import Foundation
+import Observation
+import SwiftData
+
+/// Editable draft payload for updating a `TaskList`.
+public struct TodoListDraft: Equatable, Sendable {
+    public var name: String
+    public var emoji: String
+    public var color: TiimoBadgeColor
+    public var category: String
+    public var isPinned: Bool
+
+    public init(
+        name: String,
+        emoji: String = "📋",
+        color: TiimoBadgeColor = .lavender,
+        category: String = "General",
+        isPinned: Bool = false
+    ) {
+        self.name = name
+        self.emoji = emoji
+        self.color = color
+        self.category = category
+        self.isPinned = isPinned
+    }
+}
+
+/// Editable draft payload for updating core fields on a `TiimoTask`.
+public struct TodoTaskDraft: Equatable, Sendable {
+    public var title: String
+    public var notes: String
+    public var priority: TaskPriority
+    public var durationMinutes: Int
+
+    public init(
+        title: String,
+        notes: String = "",
+        priority: TaskPriority = .medium,
+        durationMinutes: Int = 30
+    ) {
+        self.title = title
+        self.notes = notes
+        self.priority = priority
+        self.durationMinutes = durationMinutes
+    }
+}
+
+/// Lightweight value snapshot of a deleted subtask used for undo restoration.
+public struct TodoDeletedSubtaskSnapshot: Equatable, Sendable {
+    public let title: String
+    public let isCompleted: Bool
+    public let sortOrder: Int
+
+    public init(title: String, isCompleted: Bool, sortOrder: Int) {
+        self.title = title
+        self.isCompleted = isCompleted
+        self.sortOrder = sortOrder
+    }
+}
+
+/// Lightweight value snapshot of a deleted `TiimoTask` used for undo restoration.
+public struct TodoDeletedTaskSnapshot: Equatable, Sendable {
+    public let title: String
+    public let notes: String
+    public let emoji: String
+    public let badgeColor: TiimoBadgeColor
+    public let section: TimeOfDaySection
+    public let priority: TaskPriority
+    public let scheduledDate: Date?
+    public let startTime: Date?
+    public let durationMinutes: Int
+    public let isCompleted: Bool
+    public let completedAt: Date?
+    public let sortOrder: Int
+    public let listID: UUID?
+    public let categoryName: String?
+    public let calendarEventIdentifier: String?
+    public let createdAt: Date
+    public let subtasks: [TodoDeletedSubtaskSnapshot]
+
+    public init(task: TiimoTask) {
+        self.title = task.title
+        self.notes = task.notes
+        self.emoji = task.emoji
+        self.badgeColor = task.badgeColor
+        self.section = task.section
+        self.priority = task.priority
+        self.scheduledDate = task.scheduledDate
+        self.startTime = task.startTime
+        self.durationMinutes = task.durationMinutes
+        self.isCompleted = task.isCompleted
+        self.completedAt = task.completedAt
+        self.sortOrder = task.sortOrder
+        self.listID = task.listID
+        self.categoryName = task.categoryName
+        self.calendarEventIdentifier = task.calendarEventIdentifier
+        self.createdAt = task.createdAt
+        self.subtasks = task.subtasks
+            .sorted { $0.sortOrder < $1.sortOrder }
+            .map {
+                TodoDeletedSubtaskSnapshot(
+                    title: $0.title,
+                    isCompleted: $0.isCompleted,
+                    sortOrder: $0.sortOrder
+                )
+            }
+    }
+}
+
+/// ViewModel managing To-Do inbox filters, task lists, task editing, subtasks, and undoable deletion.
+@Observable
+@MainActor
+public final class TodoInboxViewModel {
+    public var criteria: TodoFilterCriteria
+    public var recentlyDeletedTask: TodoDeletedTaskSnapshot?
+    public var lastErrorMessage: String?
+
+    public init(criteria: TodoFilterCriteria = TodoFilterCriteria()) {
+        self.criteria = criteria
+    }
+
+    // MARK: - Filtering & Organization
+
+    /// Returns tasks filtered and sorted according to the current `criteria`.
+    public func filteredTasks(from tasks: [TiimoTask]) -> [TiimoTask] {
+        TodoOrganizationEngine.filterAndSort(tasks, criteria: criteria)
+    }
+
+    /// Returns unique sorted categories across all tasks and task lists.
+    public func availableCategories(from tasks: [TiimoTask], lists: [TaskList]) -> [String] {
+        TodoOrganizationEngine.extractCategories(from: tasks, lists: lists)
+    }
+
+    /// Returns task lists ordered with pinned lists first, then by sort order.
+    public func sortedLists(from lists: [TaskList]) -> [TaskList] {
+        TodoOrganizationEngine.sortLists(lists)
+    }
+
+    /// Selects or clears the active list filter.
+    public func selectList(_ listID: UUID?) {
+        criteria.selectedListID = listID
+    }
+
+    /// Toggles or sets the active category filter chip.
+    public func selectCategory(_ category: String?) {
+        let normalized = TodoOrganizationEngine.normalizedNonEmpty(category)
+        if let normalized,
+           let current = TodoOrganizationEngine.normalizedNonEmpty(criteria.selectedCategory),
+           current.localizedCaseInsensitiveCompare(normalized) == .orderedSame {
+            criteria.selectedCategory = nil
+        } else {
+            criteria.selectedCategory = normalized
+        }
+    }
+
+    /// Resets active list, category, and search query filters.
+    public func clearFilters() {
+        criteria.selectedListID = nil
+        criteria.selectedCategory = nil
+        criteria.searchQuery = ""
+    }
+
+    // MARK: - Task List CRUD
+
+    /// Creates and persists a new `TaskList` if the trimmed name is valid.
+    @discardableResult
+    public func createList(
+        name: String,
+        emoji: String = "📋",
+        color: TiimoBadgeColor = .lavender,
+        category: String = "General",
+        isPinned: Bool = false,
+        in context: ModelContext
+    ) -> TaskList? {
+        guard let validName = TodoOrganizationEngine.validateListName(name) else {
+            return nil
+        }
+        let normalizedEmoji = TodoOrganizationEngine.normalizedNonEmpty(emoji) ?? "📋"
+        let normalizedCategory = TodoOrganizationEngine.normalizedNonEmpty(category) ?? "General"
+        let existingLists = (try? context.fetch(FetchDescriptor<TaskList>())) ?? []
+        let nextOrder = (existingLists.map(\.sortOrder).max() ?? -1) + 1
+
+        let list = TaskList(
+            name: validName,
+            emoji: normalizedEmoji,
+            badgeColor: color,
+            category: normalizedCategory,
+            sortOrder: nextOrder,
+            isPinned: isPinned
+        )
+        context.insert(list)
+        guard saveContext(context) else {
+            return nil
+        }
+        return list
+    }
+
+    /// Updates an existing `TaskList` and persists changes when the trimmed name is valid.
+    @discardableResult
+    public func updateList(
+        _ list: TaskList,
+        with draft: TodoListDraft,
+        in context: ModelContext
+    ) -> Bool {
+        guard let validName = TodoOrganizationEngine.validateListName(draft.name) else {
+            return false
+        }
+        list.name = validName
+        list.emoji = TodoOrganizationEngine.normalizedNonEmpty(draft.emoji) ?? "📋"
+        list.badgeColor = draft.color
+        list.category = TodoOrganizationEngine.normalizedNonEmpty(draft.category) ?? "General"
+        list.isPinned = draft.isPinned
+        return saveContext(context)
+    }
+
+    /// Toggles the pinned state of a `TaskList`.
+    public func togglePinList(_ list: TaskList, in context: ModelContext) {
+        list.isPinned.toggle()
+        _ = saveContext(context)
+    }
+
+    /// Deletes a `TaskList`, unassigning or reassigning tasks that belonged to it.
+    public func deleteList(
+        _ list: TaskList,
+        in context: ModelContext,
+        reassignTasksTo destinationListID: UUID? = nil
+    ) {
+        let resolvedDestination = destinationListID == list.id ? nil : destinationListID
+        let allTasks = (try? context.fetch(FetchDescriptor<TiimoTask>())) ?? []
+        for task in allTasks where task.listID == list.id {
+            task.listID = resolvedDestination
+        }
+
+        if criteria.selectedListID == list.id {
+            criteria.selectedListID = resolvedDestination
+        }
+
+        context.delete(list)
+        _ = saveContext(context)
+    }
+}
+
+public extension TodoInboxViewModel {
+    // MARK: - Task Organization & Editing
+
+    /// Reassigns a task's `listID` and persists the context.
+    public func moveTask(
+        _ task: TiimoTask,
+        toListID listID: UUID?,
+        in context: ModelContext
+    ) {
+        task.listID = listID
+        _ = saveContext(context)
+    }
+
+    /// Assigns or clears a trimmed `categoryName` on the given task.
+    public func assignCategory(
+        _ categoryName: String?,
+        to task: TiimoTask,
+        in context: ModelContext
+    ) {
+        task.categoryName = TodoOrganizationEngine.normalizedNonEmpty(categoryName)
+        _ = saveContext(context)
+    }
+
+    /// Updates core editable fields on a `TiimoTask`, rejecting blank titles.
+    @discardableResult
+    public func updateTask(
+        _ task: TiimoTask,
+        with draft: TodoTaskDraft,
+        in context: ModelContext
+    ) -> Bool {
+        guard let validTitle = TodoOrganizationEngine.normalizedNonEmpty(draft.title) else {
+            return false
+        }
+        task.title = validTitle
+        task.notes = draft.notes.trimmingCharacters(in: .whitespacesAndNewlines)
+        task.priority = draft.priority
+        task.durationMinutes = max(1, draft.durationMinutes)
+        return saveContext(context)
+    }
+
+    /// Updates emoji and pastel badge color on a `TiimoTask`.
+    public func updateTaskAppearance(
+        _ task: TiimoTask,
+        emoji: String,
+        badgeColor: TiimoBadgeColor,
+        in context: ModelContext
+    ) {
+        task.emoji = TodoOrganizationEngine.normalizedNonEmpty(emoji) ?? "✅"
+        task.badgeColor = badgeColor
+        _ = saveContext(context)
+    }
+
+    /// Toggles completion on a `TiimoTask` and persists the change.
+    public func toggleTaskCompletion(_ task: TiimoTask, in context: ModelContext) {
+        task.toggleCompleted()
+        _ = saveContext(context)
+    }
+
+    // MARK: - Task Deletion & Undo
+
+    /// Snapshots a task for undo, removes it from SwiftData, and saves.
+    public func deleteTask(_ task: TiimoTask, in context: ModelContext) {
+        recentlyDeletedTask = TodoDeletedTaskSnapshot(task: task)
+        context.delete(task)
+        _ = saveContext(context)
+    }
+
+    /// Restores the most recently deleted task and its subtasks back into SwiftData.
+    @discardableResult
+    public func restoreLastDeletedTask(in context: ModelContext) -> TiimoTask? {
+        guard let snapshot = recentlyDeletedTask else {
+            return nil
+        }
+
+        let restored = TiimoTask(
+            title: snapshot.title,
+            notes: snapshot.notes,
+            emoji: snapshot.emoji,
+            badgeColor: snapshot.badgeColor,
+            section: snapshot.section,
+            priority: snapshot.priority,
+            scheduledDate: snapshot.scheduledDate,
+            startTime: snapshot.startTime,
+            durationMinutes: snapshot.durationMinutes,
+            isCompleted: snapshot.isCompleted,
+            completedAt: snapshot.completedAt,
+            sortOrder: snapshot.sortOrder,
+            listID: snapshot.listID,
+            categoryName: snapshot.categoryName,
+            calendarEventIdentifier: snapshot.calendarEventIdentifier,
+            createdAt: snapshot.createdAt
+        )
+        context.insert(restored)
+
+        for item in snapshot.subtasks {
+            let subtask = SubTask(
+                title: item.title,
+                isCompleted: item.isCompleted,
+                sortOrder: item.sortOrder
+            )
+            context.insert(subtask)
+            restored.subtasks.append(subtask)
+        }
+
+        if saveContext(context) {
+            recentlyDeletedTask = nil
+            return restored
+        }
+        return nil
+    }
+
+    /// Clears the pending undo banner state.
+    public func dismissUndoBanner() {
+        recentlyDeletedTask = nil
+    }
+
+    // MARK: - Subtasks
+
+    /// Adds a new subtask to an already-inserted parent `TiimoTask` following SwiftData insert order.
+    @discardableResult
+    public func addSubtask(
+        title: String,
+        to task: TiimoTask,
+        in context: ModelContext
+    ) -> SubTask? {
+        guard let validTitle = TodoOrganizationEngine.normalizedNonEmpty(title) else {
+            return nil
+        }
+        let nextOrder = (task.subtasks.map(\.sortOrder).max() ?? -1) + 1
+        let subtask = SubTask(
+            title: validTitle,
+            isCompleted: false,
+            sortOrder: nextOrder
+        )
+        context.insert(subtask)
+        task.subtasks.append(subtask)
+        guard saveContext(context) else {
+            return nil
+        }
+        return subtask
+    }
+
+    /// Toggles completion on a subtask and persists the context.
+    public func toggleSubtask(_ subtask: SubTask, in context: ModelContext) {
+        subtask.isCompleted.toggle()
+        _ = saveContext(context)
+    }
+
+    /// Deletes a subtask from its parent task and SwiftData context.
+    public func deleteSubtask(
+        _ subtask: SubTask,
+        from task: TiimoTask,
+        in context: ModelContext
+    ) {
+        task.subtasks.removeAll { $0.id == subtask.id }
+        context.delete(subtask)
+        _ = saveContext(context)
+    }
+}
+
+private extension TodoInboxViewModel {
+    func saveContext(_ context: ModelContext) -> Bool {
+        do {
+            try context.save()
+            lastErrorMessage = nil
+            return true
+        } catch {
+            lastErrorMessage = error.localizedDescription
+            return false
+        }
+    }
+}
