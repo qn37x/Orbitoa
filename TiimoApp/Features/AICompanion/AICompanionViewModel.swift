@@ -1,0 +1,404 @@
+import Foundation
+import Observation
+import SwiftData
+
+/// Observable coordinator managing Tiimo AI chat turns, voice capture, and SwiftData scheduling.
+@Observable
+@MainActor
+public final class AICompanionViewModel {
+    public var messages: [AICompanionMessage]
+    public var draftText: String
+    public var orbMood: TiimoOrbMood
+    public var isThinking: Bool
+    public var isListeningVoice: Bool
+    public var voiceErrorMessage: String?
+    public var statusMessage: String?
+    public let quickPrompts: [AICompanionQuickPrompt]
+
+    private let voiceClient: any TaskVoiceCaptureClient
+    private let sharedDefaults: TiimoSharedDefaults
+    private let calendar: Calendar
+    private var voiceCaptureTask: Task<Void, Never>?
+    private var activeSpeechTask: Task<String, Error>?
+
+    public var canSendDraft: Bool {
+        !isThinking && !draftText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    public init(
+        voiceClient: any TaskVoiceCaptureClient = LiveTaskVoiceCaptureClient(),
+        sharedDefaults: TiimoSharedDefaults = TiimoSharedDefaults(),
+        calendar: Calendar = .current,
+        quickPrompts: [AICompanionQuickPrompt] = AICompanionQuickPrompt.defaultPrompts
+    ) {
+        self.voiceClient = voiceClient
+        self.sharedDefaults = sharedDefaults
+        self.calendar = calendar
+        self.quickPrompts = quickPrompts
+        self.messages = [Self.makeWelcomeMessage()]
+        self.draftText = ""
+        self.orbMood = .waving
+        self.isThinking = false
+        self.isListeningVoice = false
+        self.voiceErrorMessage = nil
+        self.statusMessage = nil
+    }
+
+    /// Submits the current `draftText` as a brain dump or request and appends AI proposals.
+    public func sendDraft(existingTasks: [TiimoTask], referenceDate: Date = Date()) {
+        let trimmed = draftText.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, !isThinking else {
+            return
+        }
+        draftText = ""
+        submitPromptText(trimmed, existingTasks: existingTasks, referenceDate: referenceDate)
+    }
+
+    /// Submits a quick-prompt pill directly into the conversation.
+    public func sendQuickPrompt(
+        _ prompt: AICompanionQuickPrompt,
+        existingTasks: [TiimoTask],
+        referenceDate: Date = Date()
+    ) {
+        guard !isThinking else { return }
+        submitPromptText(prompt.promptText, existingTasks: existingTasks, referenceDate: referenceDate)
+    }
+
+    /// Inserts a single proposed task (and its subtasks) into SwiftData and marks it accepted.
+    @discardableResult
+    public func acceptProposal(
+        messageID: UUID,
+        proposalID: UUID,
+        in context: ModelContext
+    ) -> TiimoTask? {
+        guard let messageIndex = messages.firstIndex(where: { $0.id == messageID }),
+              let proposalIndex = messages[messageIndex].proposals.firstIndex(where: {
+                  $0.id == proposalID && !$0.isAccepted
+              }) else {
+            return nil
+        }
+
+        let proposal = messages[messageIndex].proposals[proposalIndex]
+        let createdTask = insertTask(from: proposal, in: context)
+        messages[messageIndex].proposals[proposalIndex].isAccepted = true
+
+        incrementBrainDumperTrophy(by: 1, in: context)
+        persistAndSync(
+            context: context,
+            syncDay: proposal.suggestedStartTime ?? Date(),
+            successText: "Added \"\(proposal.title)\" to your day"
+        )
+        orbMood = .happy
+        return createdTask
+    }
+
+    /// Inserts all unaccepted proposals in `messageID` into SwiftData and returns the count added.
+    @discardableResult
+    public func acceptAllProposals(in messageID: UUID, in context: ModelContext) -> Int {
+        guard let messageIndex = messages.firstIndex(where: { $0.id == messageID }) else {
+            return 0
+        }
+
+        var insertedCount = 0
+        var syncDay: Date?
+        for proposalIndex in messages[messageIndex].proposals.indices {
+            let proposal = messages[messageIndex].proposals[proposalIndex]
+            guard !proposal.isAccepted else { continue }
+            _ = insertTask(from: proposal, in: context)
+            messages[messageIndex].proposals[proposalIndex].isAccepted = true
+            insertedCount += 1
+            if syncDay == nil {
+                syncDay = proposal.suggestedStartTime
+            }
+        }
+
+        guard insertedCount > 0 else {
+            return 0
+        }
+
+        incrementBrainDumperTrophy(by: insertedCount, in: context)
+        let noun = insertedCount == 1 ? "task" : "tasks"
+        persistAndSync(
+            context: context,
+            syncDay: syncDay ?? Date(),
+            successText: "Added \(insertedCount) \(noun) to Today"
+        )
+        orbMood = .happy
+        return insertedCount
+    }
+
+    /// Re-packs incomplete scheduled tasks from `anchor` forward and persists updates.
+    @discardableResult
+    public func applyReshuffle(
+        tasks: [TiimoTask],
+        anchor: Date = Date(),
+        in context: ModelContext
+    ) -> Int {
+        let slots = TodayReshuffleEngine.computeReshuffleSlots(
+            for: tasks,
+            startingAt: anchor,
+            bufferMinutes: AICompanionPlannerEngine.defaultBufferMinutes,
+            dayEndHour: AICompanionPlannerEngine.defaultDayEndHour,
+            calendar: calendar
+        )
+        let taskByID = Dictionary(
+            tasks.map { ($0.id, $0) },
+            uniquingKeysWith: { first, _ in first }
+        )
+
+        var updatedCount = 0
+        for slot in slots {
+            guard let task = taskByID[slot.taskID] else { continue }
+            let dayStart = calendar.startOfDay(for: slot.newStartTime)
+            task.reschedule(to: dayStart, startTime: slot.newStartTime, section: slot.newSection)
+            updatedCount += 1
+        }
+
+        guard updatedCount > 0 else {
+            statusMessage = "No remaining timed tasks to reshuffle"
+            return 0
+        }
+
+        let noun = updatedCount == 1 ? "task" : "tasks"
+        persistAndSync(
+            context: context,
+            syncDay: anchor,
+            successText: "Reshuffled \(updatedCount) \(noun) gently"
+        )
+        orbMood = .happy
+        return updatedCount
+    }
+
+    /// Applies reshuffle for a specific chat action card and marks the action applied.
+    @discardableResult
+    public func applyReshuffleAction(
+        messageID: UUID,
+        tasks: [TiimoTask],
+        anchor: Date = Date(),
+        in context: ModelContext
+    ) -> Int {
+        let updatedCount = applyReshuffle(tasks: tasks, anchor: anchor, in: context)
+        if let index = messages.firstIndex(where: { $0.id == messageID }),
+           case .reshuffleDay(let slots, _) = messages[index].suggestedAction {
+            messages[index].suggestedAction = .reshuffleDay(slots: slots, isApplied: true)
+        }
+        return updatedCount
+    }
+
+    /// Resets the conversation to the initial welcome message and clears transient alerts.
+    public func clearConversation() {
+        cancelVoiceCapture()
+        messages = [Self.makeWelcomeMessage()]
+        draftText = ""
+        orbMood = .waving
+        isThinking = false
+        voiceErrorMessage = nil
+        statusMessage = nil
+    }
+}
+
+public extension AICompanionViewModel {
+    /// Launches voice capture in a tracked task so view dismissal can cancel cleanly.
+    func beginVoiceCapture() {
+        guard !isListeningVoice, voiceCaptureTask == nil else { return }
+        voiceCaptureTask = Task { [weak self] in
+            guard let self else { return }
+            await self.startVoiceCapture()
+            if !Task.isCancelled {
+                self.voiceCaptureTask = nil
+            }
+        }
+    }
+
+    /// Cancels any active voice capture task and resets listening indicators.
+    func cancelVoiceCapture() {
+        voiceCaptureTask?.cancel()
+        voiceCaptureTask = nil
+        activeSpeechTask?.cancel()
+        activeSpeechTask = nil
+        if isListeningVoice {
+            isListeningVoice = false
+            orbMood = .idle
+        }
+    }
+
+    /// Requests permission and captures spoken brain-dump text into `draftText`.
+    func startVoiceCapture() async {
+        guard !isListeningVoice else { return }
+        guard !Task.isCancelled else {
+            isListeningVoice = false
+            return
+        }
+
+        isListeningVoice = true
+        voiceErrorMessage = nil
+        orbMood = .thinking
+
+        let speechTask = makeVoiceSpeechTask()
+        activeSpeechTask = speechTask
+        defer {
+            if activeSpeechTask == speechTask {
+                activeSpeechTask = nil
+            }
+        }
+
+        do {
+            let transcript = try await withTaskCancellationHandler {
+                try await speechTask.value
+            } onCancel: {
+                speechTask.cancel()
+            }
+            try Task.checkCancellation()
+            guard activeSpeechTask == nil || activeSpeechTask == speechTask else {
+                return
+            }
+            applyCapturedTranscript(transcript)
+        } catch {
+            guard activeSpeechTask == nil || activeSpeechTask == speechTask else {
+                return
+            }
+            handleVoiceError(error, speechCancelled: speechTask.isCancelled)
+        }
+    }
+}
+
+private extension AICompanionViewModel {
+    static func makeWelcomeMessage(at date: Date = Date()) -> AICompanionMessage {
+        let greeting = "Hi, I'm Tiimo AI. Drop a messy brain dump, ask me to break down a task, "
+            + "or tell me if you're behind schedule."
+        return AICompanionMessage(
+            role: .assistant,
+            text: greeting,
+            timestamp: date
+        )
+    }
+
+    func submitPromptText(
+        _ promptText: String,
+        existingTasks: [TiimoTask],
+        referenceDate: Date
+    ) {
+        voiceErrorMessage = nil
+        statusMessage = nil
+
+        let userMessage = AICompanionMessage(
+            role: .user,
+            text: promptText,
+            timestamp: referenceDate
+        )
+        messages.append(userMessage)
+
+        isThinking = true
+        orbMood = .thinking
+
+        let plan = AICompanionPlannerEngine.buildSchedulePlan(
+            from: promptText,
+            referenceDate: referenceDate,
+            existingTasks: existingTasks,
+            calendar: calendar
+        )
+
+        let replyMessage = AICompanionMessage(
+            role: .assistant,
+            text: plan.replyText,
+            timestamp: referenceDate,
+            proposals: plan.proposals,
+            suggestedAction: plan.suggestedAction
+        )
+        messages.append(replyMessage)
+        isThinking = false
+        orbMood = plan.orbMood
+    }
+
+    func insertTask(from proposal: AICompanionProposedTask, in context: ModelContext) -> TiimoTask {
+        let scheduledDay = proposal.suggestedStartTime.map { calendar.startOfDay(for: $0) }
+        let task = TiimoTask(
+            title: proposal.title,
+            emoji: proposal.emoji,
+            badgeColor: proposal.badgeColor,
+            section: proposal.section,
+            scheduledDate: scheduledDay,
+            startTime: proposal.suggestedStartTime,
+            durationMinutes: proposal.durationMinutes
+        )
+        context.insert(task)
+
+        for (index, step) in proposal.subtasks.enumerated() {
+            let cleanStep = step.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !cleanStep.isEmpty else { continue }
+            let subtask = SubTask(title: cleanStep, isCompleted: false, sortOrder: index)
+            context.insert(subtask)
+            task.subtasks.append(subtask)
+        }
+        return task
+    }
+
+    func incrementBrainDumperTrophy(by amount: Int, in context: ModelContext) {
+        guard amount > 0 else { return }
+        let trophies = (try? context.fetch(FetchDescriptor<TrophyRecord>())) ?? []
+        if let trophy = trophies.first(where: { $0.kind == .brainDumper }) {
+            trophy.incrementProgress(by: amount)
+        } else {
+            let trophy = TrophyRecord(kind: .brainDumper, progressCount: 0, isUnlocked: false)
+            context.insert(trophy)
+            trophy.incrementProgress(by: amount)
+        }
+    }
+
+    func persistAndSync(context: ModelContext, syncDay: Date, successText: String) {
+        do {
+            try context.save()
+            syncWidgetSnapshots(in: context, forDay: syncDay)
+            statusMessage = successText
+        } catch {
+            statusMessage = error.localizedDescription
+        }
+    }
+
+    func syncWidgetSnapshots(in context: ModelContext, forDay day: Date) {
+        let allTasks = (try? context.fetch(FetchDescriptor<TiimoTask>())) ?? []
+        let filtered = TodayReshuffleEngine.filterTasks(
+            allTasks,
+            forDay: day,
+            includeAnytime: true,
+            calendar: calendar
+        )
+        let sorted = TodayReshuffleEngine.sortTasks(filtered, by: .chronological)
+        sharedDefaults.saveWidgetTasks(sorted.map { WidgetTaskSnapshot(task: $0) })
+    }
+
+    func makeVoiceSpeechTask() -> Task<String, Error> {
+        Task<String, Error> { [voiceClient] in
+            let authorized = await voiceClient.requestAuthorization()
+            try Task.checkCancellation()
+            guard authorized else {
+                throw TaskVoiceCaptureError.notAuthorized
+            }
+            return try await voiceClient.captureSampleTranscript()
+        }
+    }
+
+    func applyCapturedTranscript(_ transcript: String) {
+        let trimmed = transcript.trimmingCharacters(in: .whitespacesAndNewlines)
+        isListeningVoice = false
+        guard !trimmed.isEmpty else {
+            voiceErrorMessage = TaskVoiceCaptureError.emptyTranscript.localizedDescription
+            orbMood = .idle
+            return
+        }
+
+        let current = draftText.trimmingCharacters(in: .whitespacesAndNewlines)
+        draftText = current.isEmpty ? trimmed : "\(current), \(trimmed)"
+        orbMood = .happy
+    }
+
+    func handleVoiceError(_ error: Error, speechCancelled: Bool) {
+        isListeningVoice = false
+        if error is CancellationError || Task.isCancelled || speechCancelled {
+            orbMood = .idle
+            return
+        }
+        voiceErrorMessage = error.localizedDescription
+        orbMood = .idle
+    }
+}
