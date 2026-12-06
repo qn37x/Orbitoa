@@ -22,12 +22,35 @@ targets:
           - "**/*.md"
           - "**/*.plist"
           - "**/*.entitlements"
+    dependencies:
+      - target: TiimoWidgets
+        embed: true
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.tiimoclone.app
         TARGETED_DEVICE_FAMILY: "1,2"
         INFOPLIST_FILE: TiimoApp/App/Info.plist
         CODE_SIGN_ENTITLEMENTS: TiimoApp/App/TiimoApp.entitlements
+
+  TiimoWidgets:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: TiimoWidgets
+        excludes:
+          - "**/*.md"
+          - "**/*.plist"
+          - "**/*.entitlements"
+      - path: TiimoApp/SystemIntegrations/TiimoFocusActivityAttributes.swift
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.tiimoclone.app.widgets
+        TARGETED_DEVICE_FAMILY: "1,2"
+        INFOPLIST_FILE: TiimoWidgets/Info.plist
+        CODE_SIGN_ENTITLEMENTS: TiimoWidgets/TiimoWidgets.entitlements
+        SKIP_INSTALL: YES
+        APPLICATION_EXTENSION_API_ONLY: YES
+        LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks"
 
   TiimoAppTests:
     type: bundle.unit-test
@@ -48,6 +71,7 @@ schemes:
     build:
       targets:
         TiimoApp: all
+        TiimoWidgets: all
         TiimoAppTests:
           - test
     test:
