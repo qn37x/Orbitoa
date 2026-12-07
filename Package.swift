@@ -12,6 +12,9 @@ let package = Package(
             targets: ["TiimoDesignSystem"]
         )
     ],
+    dependencies: [
+        .package(url: "https://github.com/google-ai-edge/LiteRT-LM", from: "0.20.1")
+    ],
     targets: [
         .target(
             name: "TiimoDesignSystem",

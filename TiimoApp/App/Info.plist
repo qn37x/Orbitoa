@@ -18,8 +18,6 @@
 	<string>$(PRODUCT_BUNDLE_PACKAGE_TYPE)</string>
 	<key>CFBundleShortVersionString</key>
 	<string>1.0</string>
-	<key>CFBundleVersion</key>
-	<string>1</string>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>
@@ -33,14 +31,20 @@
 			</array>
 		</dict>
 	</array>
+	<key>CFBundleVersion</key>
+	<string>1</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSCalendarsFullAccessUsageDescription</key>
 	<string>Tiimo uses your calendar to display scheduled events alongside your daily visual timeline.</string>
 	<key>NSCalendarsUsageDescription</key>
 	<string>Tiimo uses your calendar to display scheduled events alongside your daily visual timeline.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Tiimo uses your camera to capture handwritten lists, schedules, and whiteboards for local AI task planning.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Tiimo uses your microphone so you can capture tasks and talk with your AI planning companion by voice.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Tiimo uses your photo library to import photos and screenshots of lists or schedules for local AI task planning.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
 	<string>Tiimo uses speech recognition to turn your voice notes into structured tasks and routines.</string>
 	<key>NSSupportsLiveActivities</key>
