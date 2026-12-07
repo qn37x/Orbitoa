@@ -1,3 +1,6 @@
+#if canImport(PhotosUI)
+import PhotosUI
+#endif
 import SwiftData
 import SwiftUI
 
@@ -12,6 +15,12 @@ public struct AICompanionView: View {
     @Query private var profiles: [UserProfile]
 
     @State private var fallbackViewModel = AICompanionViewModel()
+    @State private var isShowingPhotoPicker = false
+    @State private var isShowingCameraSheet = false
+    #if canImport(PhotosUI)
+    @State private var selectedPhotoItem: PhotosPickerItem?
+    #endif
+
     private let injectedViewModel: AICompanionViewModel?
     private let onDismiss: (() -> Void)?
 
@@ -23,16 +32,8 @@ public struct AICompanionView: View {
         self.onDismiss = onDismiss
     }
 
-    private var activeViewModel: AICompanionViewModel {
-        injectedViewModel ?? fallbackViewModel
-    }
-
-    private var use24Hour: Bool {
-        profiles.first?.use24HourClock ?? false
-    }
-
     public var body: some View {
-        ZStack {
+        let baseContent = ZStack {
             cosmicBackground
 
             VStack(spacing: 0) {
@@ -40,6 +41,8 @@ public struct AICompanionView: View {
                     .padding(.horizontal, TiimoSpacing.md)
                     .padding(.top, TiimoSpacing.sm)
                     .padding(.bottom, TiimoSpacing.xs)
+
+                modelStatusBanner
 
                 statusBannerSection
 
@@ -54,10 +57,23 @@ public struct AICompanionView: View {
         .preferredColorScheme(.dark)
         .onDisappear {
             activeViewModel.cancelVoiceCapture()
+            activeViewModel.gemmaService.cancelActiveRecording()
         }
+
+        return attachMediaSheets(to: baseContent)
+    }
+}
+
+private extension AICompanionView {
+    var activeViewModel: AICompanionViewModel {
+        injectedViewModel ?? fallbackViewModel
     }
 
-    private var cosmicBackground: some View {
+    var use24Hour: Bool {
+        profiles.first?.use24HourClock ?? false
+    }
+
+    var cosmicBackground: some View {
         ZStack {
             TiimoColor.aiCanvas.ignoresSafeArea()
 
@@ -74,7 +90,14 @@ public struct AICompanionView: View {
         }
     }
 
-    private var headerBar: some View {
+    var headerSubtitle: String {
+        if activeViewModel.gemmaService.audioRecorder.isRecording {
+            return "Recording voice note..."
+        }
+        return activeViewModel.isListeningVoice ? "Listening to your thoughts..." : "Brain dump to calm plan"
+    }
+
+    var headerBar: some View {
         HStack(spacing: TiimoSpacing.sm) {
             TiimoOrbMascotView(mood: activeViewModel.orbMood, size: 46)
 
@@ -83,7 +106,7 @@ public struct AICompanionView: View {
                     .font(TiimoTypography.editorialHeadline)
                     .foregroundStyle(Color.white)
 
-                Text(activeViewModel.isListeningVoice ? "Listening to your thoughts..." : "Brain dump to calm plan")
+                Text(headerSubtitle)
                     .font(TiimoTypography.caption)
                     .foregroundStyle(Color.white.opacity(0.72))
             }
@@ -105,6 +128,7 @@ public struct AICompanionView: View {
 
             Button {
                 activeViewModel.cancelVoiceCapture()
+                activeViewModel.gemmaService.cancelActiveRecording()
                 if let onDismiss {
                     onDismiss()
                 } else {
@@ -123,16 +147,30 @@ public struct AICompanionView: View {
         }
     }
 
+    var modelStatusBanner: some View {
+        let downloadManager = activeViewModel.gemmaService.downloadManager
+        return GemmaModelStatusBannerView(
+            downloadState: downloadManager.state,
+            ramWarningMessage: activeViewModel.gemmaService.ramWarningMessage,
+            onDownload: { downloadManager.startDownload() },
+            onPause: { downloadManager.pauseDownload() },
+            onResume: { downloadManager.resumeDownload() },
+            onRetry: { downloadManager.retryDownload() }
+        )
+    }
+
     @ViewBuilder
-    private var statusBannerSection: some View {
+    var statusBannerSection: some View {
         if let errorText = activeViewModel.voiceErrorMessage {
             bannerPill(text: errorText, icon: "mic.slash.fill", tint: TiimoColor.destructive)
+        } else if let mediaError = activeViewModel.gemmaService.mediaErrorMessage {
+            bannerPill(text: mediaError, icon: "exclamationmark.circle.fill", tint: TiimoColor.destructive)
         } else if let statusText = activeViewModel.statusMessage {
             bannerPill(text: statusText, icon: "checkmark.circle.fill", tint: TiimoColor.success)
         }
     }
 
-    private func bannerPill(text: String, icon: String, tint: Color) -> some View {
+    func bannerPill(text: String, icon: String, tint: Color) -> some View {
         HStack(spacing: TiimoSpacing.xs) {
             Image(systemName: icon)
                 .font(.system(.caption, weight: .semibold))
@@ -153,7 +191,7 @@ public struct AICompanionView: View {
         .padding(.bottom, TiimoSpacing.xs)
     }
 
-    private var transcriptScrollView: some View {
+    var transcriptScrollView: some View {
         ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(spacing: TiimoSpacing.md) {
@@ -201,7 +239,7 @@ public struct AICompanionView: View {
         }
     }
 
-    private var quickPromptsRow: some View {
+    var quickPromptsRow: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: TiimoSpacing.xs) {
                 ForEach(activeViewModel.quickPrompts) { prompt in
@@ -234,7 +272,16 @@ public struct AICompanionView: View {
         }
     }
 
-    private var inputBarSection: some View {
+    var cameraCaptureAction: (() -> Void)? {
+        #if canImport(UIKit)
+        return GemmaCameraPickerSheet.isCameraAvailable ? { isShowingCameraSheet = true } : nil
+        #else
+        return nil
+        #endif
+    }
+
+    var inputBarSection: some View {
+        let service = activeViewModel.gemmaService
         let draftBinding = Binding<String>(
             get: { activeViewModel.draftText },
             set: { activeViewModel.draftText = $0 }
@@ -244,20 +291,82 @@ public struct AICompanionView: View {
             draftText: draftBinding,
             isListeningVoice: activeViewModel.isListeningVoice,
             isThinking: activeViewModel.isThinking,
-            canSend: activeViewModel.canSendDraft,
-            onToggleVoice: {
-                if activeViewModel.isListeningVoice {
-                    activeViewModel.cancelVoiceCapture()
-                } else {
-                    activeViewModel.beginVoiceCapture()
+            canSend: activeViewModel.canSendCurrentInput,
+            onToggleVoice: handleToggleVoice,
+            onSend: {
+                Task {
+                    await activeViewModel.submitMultimodalTurn(
+                        existingTasks: existingTasks,
+                        in: modelContext
+                    )
                 }
             },
-            onSend: {
-                activeViewModel.sendDraft(existingTasks: existingTasks)
-            }
+            isRecordingAudioClip: service.audioRecorder.isRecording,
+            audioCountdownSeconds: service.audioRecorder.remainingSeconds,
+            attachedImageData: service.attachedImage?.data,
+            attachedAudioDurationSeconds: service.attachedAudioClips.isEmpty
+                ? nil : service.attachedAudioDurationSeconds,
+            onPickPhoto: { isShowingPhotoPicker = true },
+            onCaptureCamera: cameraCaptureAction,
+            onClearImage: { service.clearAttachedImage() },
+            onClearAudio: { service.clearAttachedAudio() }
         )
         .padding(.horizontal, TiimoSpacing.md)
         .padding(.top, TiimoSpacing.xs)
         .padding(.bottom, TiimoSpacing.md)
+    }
+
+    func handleToggleVoice() {
+        let service = activeViewModel.gemmaService
+        if service.isModelReady || service.audioRecorder.isRecording {
+            Task { await service.toggleAudioRecording() }
+        } else if activeViewModel.isListeningVoice {
+            activeViewModel.cancelVoiceCapture()
+        } else {
+            activeViewModel.beginVoiceCapture()
+        }
+    }
+
+    @ViewBuilder
+    func attachMediaSheets<Content: View>(to content: Content) -> some View {
+        let withPhotoPicker = applyPhotoPicker(to: content)
+        #if canImport(UIKit)
+        withPhotoPicker.sheet(isPresented: $isShowingCameraSheet) {
+            GemmaCameraPickerSheet(
+                onCapture: { data in
+                    isShowingCameraSheet = false
+                    Task { await activeViewModel.gemmaService.attachImage(rawData: data) }
+                },
+                onCancel: {
+                    isShowingCameraSheet = false
+                }
+            )
+        }
+        #else
+        withPhotoPicker
+        #endif
+    }
+
+    @ViewBuilder
+    func applyPhotoPicker<Content: View>(to content: Content) -> some View {
+        #if canImport(PhotosUI)
+        content
+            .photosPicker(
+                isPresented: $isShowingPhotoPicker,
+                selection: $selectedPhotoItem,
+                matching: .images
+            )
+            .onChange(of: selectedPhotoItem) { _, newItem in
+                guard let newItem else { return }
+                selectedPhotoItem = nil
+                Task {
+                    if let data = try? await newItem.loadTransferable(type: Data.self) {
+                        await activeViewModel.gemmaService.attachImage(rawData: data)
+                    }
+                }
+            }
+        #else
+        content
+        #endif
     }
 }

@@ -14,6 +14,7 @@ public final class AICompanionViewModel {
     public var voiceErrorMessage: String?
     public var statusMessage: String?
     public let quickPrompts: [AICompanionQuickPrompt]
+    public let gemmaService: GemmaCompanionService
 
     private let voiceClient: any TaskVoiceCaptureClient
     private let sharedDefaults: TiimoSharedDefaults
@@ -25,16 +26,25 @@ public final class AICompanionViewModel {
         !isThinking && !draftText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
+    public var canSendCurrentInput: Bool {
+        !isThinking && (
+            !draftText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                || gemmaService.hasPendingMedia
+        )
+    }
+
     public init(
         voiceClient: any TaskVoiceCaptureClient = LiveTaskVoiceCaptureClient(),
         sharedDefaults: TiimoSharedDefaults = TiimoSharedDefaults(),
         calendar: Calendar = .current,
-        quickPrompts: [AICompanionQuickPrompt] = AICompanionQuickPrompt.defaultPrompts
+        quickPrompts: [AICompanionQuickPrompt] = AICompanionQuickPrompt.defaultPrompts,
+        gemmaService: GemmaCompanionService = GemmaCompanionService()
     ) {
         self.voiceClient = voiceClient
         self.sharedDefaults = sharedDefaults
         self.calendar = calendar
         self.quickPrompts = quickPrompts
+        self.gemmaService = gemmaService
         self.messages = [Self.makeWelcomeMessage()]
         self.draftText = ""
         self.orbMood = .waving
@@ -188,16 +198,67 @@ public final class AICompanionViewModel {
     /// Resets the conversation to the initial welcome message and clears transient alerts.
     public func clearConversation() {
         cancelVoiceCapture()
+        gemmaService.cancelActiveRecording()
+        gemmaService.clearPendingMedia()
         messages = [Self.makeWelcomeMessage()]
         draftText = ""
         orbMood = .waving
         isThinking = false
         voiceErrorMessage = nil
         statusMessage = nil
+        Task { await gemmaService.resetConversation() }
     }
 }
 
 public extension AICompanionViewModel {
+    /// Submits text and any attached image/audio to Gemma 4 E2B when ready, or falls back deterministically.
+    func submitMultimodalTurn(
+        existingTasks: [TiimoTask],
+        in context: ModelContext,
+        referenceDate: Date = Date()
+    ) async {
+        guard !isThinking else { return }
+        let trimmed = draftText.trimmingCharacters(in: .whitespacesAndNewlines)
+        let hasMedia = gemmaService.hasPendingMedia
+        guard !trimmed.isEmpty || hasMedia else { return }
+
+        guard gemmaService.isModelReady else {
+            if !hasMedia {
+                sendDraft(existingTasks: existingTasks, referenceDate: referenceDate)
+            } else {
+                statusMessage = "Download Gemma 4 E2B above to analyze voice notes and images on device."
+            }
+            return
+        }
+
+        draftText = ""
+        voiceErrorMessage = nil
+        statusMessage = nil
+        let userLabel = makeMultimodalUserLabel(trimmedText: trimmed)
+        messages.append(AICompanionMessage(role: .user, text: userLabel, timestamp: referenceDate))
+        isThinking = true
+        orbMood = .thinking
+
+        do {
+            let response = try await gemmaService.sendTurn(
+                text: trimmed,
+                modelContext: context,
+                sharedDefaults: sharedDefaults,
+                calendar: calendar,
+                referenceDate: referenceDate
+            )
+            let cleanedReply = response.replyText.trimmingCharacters(in: .whitespacesAndNewlines)
+            let replyText = cleanedReply.isEmpty ? "Updated your tasks on device." : response.replyText
+            messages.append(AICompanionMessage(role: .assistant, text: replyText, timestamp: referenceDate))
+            isThinking = false
+            orbMood = .happy
+            statusMessage = "Updated tasks with Gemma 4 E2B"
+        } catch {
+            isThinking = false
+            orbMood = .idle
+            voiceErrorMessage = error.localizedDescription
+        }
+    }
     /// Launches voice capture in a tracked task so view dismissal can cancel cleanly.
     func beginVoiceCapture() {
         guard !isListeningVoice, voiceCaptureTask == nil else { return }
@@ -263,6 +324,19 @@ public extension AICompanionViewModel {
 }
 
 private extension AICompanionViewModel {
+    func makeMultimodalUserLabel(trimmedText: String) -> String {
+        if !trimmedText.isEmpty { return trimmedText }
+        let hasImage = gemmaService.attachedImage != nil
+        let hasAudio = !gemmaService.attachedAudioClips.isEmpty
+        if hasImage && hasAudio {
+            return "Attached photo & voice note (\(gemmaService.attachedAudioDurationSeconds)s)"
+        }
+        if hasAudio {
+            return "Voice note (\(gemmaService.attachedAudioDurationSeconds)s)"
+        }
+        return "Attached photo"
+    }
+
     static func makeWelcomeMessage(at date: Date = Date()) -> AICompanionMessage {
         let greeting = "Hi, I'm Tiimo AI. Drop a messy brain dump, ask me to break down a task, "
             + "or tell me if you're behind schedule."
