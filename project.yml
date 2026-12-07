@@ -12,6 +12,11 @@ settings:
     SWIFT_STRICT_CONCURRENCY: complete
     IPHONEOS_DEPLOYMENT_TARGET: "18.0"
 
+packages:
+  LiteRTLM:
+    url: https://github.com/google-ai-edge/LiteRT-LM
+    from: 0.20.1
+
 targets:
   TiimoApp:
     type: application
@@ -25,6 +30,8 @@ targets:
     dependencies:
       - target: TiimoWidgets
         embed: true
+      - package: LiteRTLM
+        product: LiteRTLM
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.tiimoclone.app
