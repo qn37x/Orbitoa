@@ -1,6 +1,7 @@
+import Foundation
 import SwiftUI
 
-/// Floating cosmic input bar with multiline brain-dump field, voice toggle, and send action.
+/// Floating cosmic input bar with multiline brain-dump field, multimodal capture, and send action.
 public struct AICompanionInputBar: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
@@ -11,6 +12,14 @@ public struct AICompanionInputBar: View {
     public let canSend: Bool
     public let onToggleVoice: () -> Void
     public let onSend: () -> Void
+    public let isRecordingAudioClip: Bool
+    public let audioCountdownSeconds: Int
+    public let attachedImageData: Data?
+    public let attachedAudioDurationSeconds: Int?
+    public let onPickPhoto: (() -> Void)?
+    public let onCaptureCamera: (() -> Void)?
+    public let onClearImage: (() -> Void)?
+    public let onClearAudio: (() -> Void)?
 
     public init(
         draftText: Binding<String>,
@@ -18,7 +27,15 @@ public struct AICompanionInputBar: View {
         isThinking: Bool,
         canSend: Bool,
         onToggleVoice: @escaping () -> Void,
-        onSend: @escaping () -> Void
+        onSend: @escaping () -> Void,
+        isRecordingAudioClip: Bool = false,
+        audioCountdownSeconds: Int = GemmaAudioFormatSpec.maxClipDurationSeconds,
+        attachedImageData: Data? = nil,
+        attachedAudioDurationSeconds: Int? = nil,
+        onPickPhoto: (() -> Void)? = nil,
+        onCaptureCamera: (() -> Void)? = nil,
+        onClearImage: (() -> Void)? = nil,
+        onClearAudio: (() -> Void)? = nil
     ) {
         _draftText = draftText
         self.isListeningVoice = isListeningVoice
@@ -26,66 +43,200 @@ public struct AICompanionInputBar: View {
         self.canSend = canSend
         self.onToggleVoice = onToggleVoice
         self.onSend = onSend
-    }
-
-    private var barShape: RoundedRectangle {
-        RoundedRectangle(cornerRadius: TiimoRadius.sheet, style: .continuous)
+        self.isRecordingAudioClip = isRecordingAudioClip
+        self.audioCountdownSeconds = audioCountdownSeconds
+        self.attachedImageData = attachedImageData
+        self.attachedAudioDurationSeconds = attachedAudioDurationSeconds
+        self.onPickPhoto = onPickPhoto
+        self.onCaptureCamera = onCaptureCamera
+        self.onClearImage = onClearImage
+        self.onClearAudio = onClearAudio
     }
 
     public var body: some View {
-        HStack(alignment: .bottom, spacing: TiimoSpacing.xs) {
-            voiceButton
+        VStack(alignment: .leading, spacing: TiimoSpacing.xs) {
+            if hasAttachments {
+                attachmentChipsRow
+            }
 
-            TextField(
-                "Brain dump tasks, times, or ask for a reshuffle...",
-                text: $draftText,
-                axis: .vertical
+            HStack(alignment: .bottom, spacing: TiimoSpacing.xs) {
+                voiceButton
+
+                if onPickPhoto != nil {
+                    mediaPickerButton
+                }
+
+                draftTextField
+
+                sendButton
+            }
+            .padding(.horizontal, TiimoSpacing.xs)
+            .padding(.vertical, 6)
+            .background(inputBackground)
+            .overlay(
+                barShape.strokeBorder(Color.white.opacity(0.16), lineWidth: 1)
             )
-            .font(TiimoTypography.cardSubtitle)
-            .foregroundStyle(Color.white)
-            .tint(TiimoColor.hex("#D5C8F8"))
-            .lineLimit(1...4)
-            .padding(.vertical, 10)
-            .submitLabel(.send)
-            .onSubmit {
-                if canSend {
-                    onSend()
+        }
+    }
+}
+
+private extension AICompanionInputBar {
+    var hasAttachments: Bool {
+        attachedImageData != nil || attachedAudioDurationSeconds != nil
+    }
+
+    var isVoiceActive: Bool {
+        isListeningVoice || isRecordingAudioClip
+    }
+
+    var barShape: RoundedRectangle {
+        RoundedRectangle(cornerRadius: TiimoRadius.sheet, style: .continuous)
+    }
+
+    var draftTextField: some View {
+        TextField(
+            "Brain dump tasks, times, or ask for a reshuffle...",
+            text: $draftText,
+            axis: .vertical
+        )
+        .font(TiimoTypography.cardSubtitle)
+        .foregroundStyle(Color.white)
+        .tint(TiimoColor.hex("#D5C8F8"))
+        .lineLimit(1...4)
+        .padding(.vertical, 10)
+        .submitLabel(.send)
+        .onSubmit {
+            if canSend {
+                onSend()
+            }
+        }
+        .accessibilityLabel("Brain dump message")
+        .accessibilityHint("Type tasks, times, or ask Tiimo AI to reshuffle your day")
+    }
+
+    var attachmentChipsRow: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: TiimoSpacing.xs) {
+                if attachedImageData != nil {
+                    attachmentChip(
+                        icon: "photo.fill",
+                        label: "Photo attached",
+                        removeLabel: "Remove attached photo",
+                        onClear: onClearImage
+                    )
+                }
+                if let duration = attachedAudioDurationSeconds {
+                    attachmentChip(
+                        icon: "waveform",
+                        label: "Voice note • \(duration)s",
+                        removeLabel: "Remove attached audio clip",
+                        onClear: onClearAudio
+                    )
                 }
             }
-            .accessibilityLabel("Brain dump message")
-            .accessibilityHint("Type tasks, times, or ask Tiimo AI to reshuffle your day")
-
-            sendButton
         }
-        .padding(.horizontal, TiimoSpacing.xs)
-        .padding(.vertical, 6)
-        .background(inputBackground)
-        .overlay(
-            barShape.strokeBorder(Color.white.opacity(0.16), lineWidth: 1)
-        )
     }
 
-    private var voiceButton: some View {
+    func attachmentChip(
+        icon: String,
+        label: String,
+        removeLabel: String,
+        onClear: (() -> Void)?
+    ) -> some View {
+        HStack(spacing: 6) {
+            Image(systemName: icon)
+                .font(.system(.caption, weight: .semibold))
+                .foregroundStyle(TiimoColor.hex("#D5C8F8"))
+                .accessibilityHidden(true)
+
+            Text(label)
+                .font(TiimoTypography.caption)
+                .foregroundStyle(Color.white)
+
+            if let onClear {
+                Button(action: onClear) {
+                    Image(systemName: "xmark.circle.fill")
+                        .font(.system(.caption, weight: .semibold))
+                        .foregroundStyle(Color.white.opacity(0.75))
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(removeLabel)
+            }
+        }
+        .padding(.horizontal, TiimoSpacing.sm)
+        .frame(minHeight: 36)
+        .background(TiimoColor.aiBubble, in: Capsule())
+        .overlay(Capsule().strokeBorder(Color.white.opacity(0.14), lineWidth: 1))
+    }
+
+    var voiceButton: some View {
         Button(action: onToggleVoice) {
-            Image(systemName: isListeningVoice ? "stop.circle.fill" : "mic.fill")
-                .font(.system(size: 18, weight: .semibold))
-                .foregroundStyle(isListeningVoice ? TiimoColor.destructive : TiimoColor.hex("#D5C8F8"))
-                .frame(width: 44, height: 44)
-                .background(
-                    Circle().fill(
-                        isListeningVoice
-                            ? TiimoColor.destructive.opacity(0.22)
-                            : Color.white.opacity(0.08)
-                    )
+            HStack(spacing: 4) {
+                Image(systemName: isVoiceActive ? "stop.circle.fill" : "mic.fill")
+                    .font(.system(size: 18, weight: .semibold))
+                if isRecordingAudioClip {
+                    Text("\(audioCountdownSeconds)s")
+                        .font(TiimoTypography.caption.monospacedDigit())
+                }
+            }
+            .foregroundStyle(isVoiceActive ? TiimoColor.destructive : TiimoColor.hex("#D5C8F8"))
+            .padding(.horizontal, isRecordingAudioClip ? TiimoSpacing.sm : 0)
+            .frame(minWidth: 44, minHeight: 44)
+            .background(
+                Capsule().fill(
+                    isVoiceActive
+                        ? TiimoColor.destructive.opacity(0.22)
+                        : Color.white.opacity(0.08)
                 )
-                .scaleEffect(isListeningVoice && !reduceMotion ? 1.06 : 1.0)
+            )
+            .scaleEffect(isVoiceActive && !reduceMotion ? 1.04 : 1.0)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(isListeningVoice ? "Stop voice capture" : "Start voice brain dump")
-        .accessibilityHint("Dictate tasks hands-free into the message field")
+        .accessibilityLabel(voiceAccessibilityLabel)
+        .accessibilityHint("Dictate tasks or record up to a 30 second voice note")
     }
 
-    private var sendButton: some View {
+    var voiceAccessibilityLabel: String {
+        if isRecordingAudioClip {
+            return "Stop voice note recording, \(audioCountdownSeconds) seconds remaining"
+        }
+        return isListeningVoice ? "Stop voice capture" : "Start voice brain dump"
+    }
+
+    @ViewBuilder
+    var mediaPickerButton: some View {
+        if let onPickPhoto, let onCaptureCamera {
+            Menu {
+                Button("Photo Library", systemImage: "photo.on.rectangle") {
+                    onPickPhoto()
+                }
+                Button("Camera", systemImage: "camera") {
+                    onCaptureCamera()
+                }
+            } label: {
+                mediaPickerIcon
+            }
+            .accessibilityLabel("Attach photo")
+            .accessibilityHint("Choose a photo from library or capture with camera")
+        } else if let onPickPhoto {
+            Button(action: onPickPhoto) {
+                mediaPickerIcon
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Attach photo")
+            .accessibilityHint("Choose a photo from your library")
+        }
+    }
+
+    var mediaPickerIcon: some View {
+        Image(systemName: "photo.badge.plus")
+            .font(.system(size: 17, weight: .semibold))
+            .foregroundStyle(TiimoColor.hex("#D5C8F8"))
+            .frame(width: 44, height: 44)
+            .background(Circle().fill(Color.white.opacity(0.08)))
+    }
+
+    var sendButton: some View {
         Button(action: onSend) {
             Image(systemName: isThinking ? "hourglass" : "arrow.up")
                 .font(.system(size: 17, weight: .bold))
@@ -104,7 +255,7 @@ public struct AICompanionInputBar: View {
     }
 
     @ViewBuilder
-    private var inputBackground: some View {
+    var inputBackground: some View {
         if reduceTransparency {
             barShape.fill(TiimoColor.hex("#241E38"))
         } else {
