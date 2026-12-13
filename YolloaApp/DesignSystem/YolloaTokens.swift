@@ -3,8 +3,8 @@ import SwiftUI
 import UIKit
 #endif
 
-/// Adaptive color tokens aligned with Tiimo's editorial daylight and cosmic AI palette.
-public enum TiimoColor {
+/// Adaptive color tokens aligned with Yolloa's editorial daylight and cosmic AI palette.
+public enum YolloaColor {
     public static let canvas = adaptive(lightHex: "#FAF9FC", darkHex: "#0C0B10")
     public static let elevatedSurface = adaptive(lightHex: "#FFFFFF", darkHex: "#18181E")
     public static let lavenderSurface = adaptive(lightHex: "#EEECFB", darkHex: "#242038")
@@ -85,7 +85,7 @@ public enum TiimoColor {
 }
 
 /// Pastel category badge palette for task icons and routines.
-public enum TiimoBadgeColor: String, CaseIterable, Codable, Sendable, Identifiable {
+public enum YolloaBadgeColor: String, CaseIterable, Codable, Sendable, Identifiable {
     case butter
     case sky
     case sage
@@ -119,11 +119,11 @@ public enum TiimoBadgeColor: String, CaseIterable, Codable, Sendable, Identifiab
     }
 
     public var fillColor: Color {
-        TiimoColor.hex(hexValue)
+        YolloaColor.hex(hexValue)
     }
 
     public var foregroundColor: Color {
-        TiimoColor.hex("#141418")
+        YolloaColor.hex("#141418")
     }
 
     public var displayName: String {
@@ -149,7 +149,7 @@ public enum TiimoBadgeColor: String, CaseIterable, Codable, Sendable, Identifiab
 }
 
 /// Spacing scale in points.
-public enum TiimoSpacing {
+public enum YolloaSpacing {
     public static let xxs: CGFloat = 4
     public static let xs: CGFloat = 8
     public static let sm: CGFloat = 12
@@ -160,7 +160,7 @@ public enum TiimoSpacing {
 }
 
 /// Corner radius tokens for cards, sheets, and floating pills.
-public enum TiimoRadius {
+public enum YolloaRadius {
     public static let sm: CGFloat = 12
     public static let md: CGFloat = 16
     public static let card: CGFloat = 20
@@ -171,6 +171,6 @@ public enum TiimoRadius {
 public extension Color {
     /// Initializes a SwiftUI `Color` from a hex string.
     init(hex: String) {
-        self = TiimoColor.hex(hex)
+        self = YolloaColor.hex(hex)
     }
 }

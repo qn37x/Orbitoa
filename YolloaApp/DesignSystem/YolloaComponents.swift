@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Primary 56pt capsule CTA button with left-aligned label and trailing icon.
-public struct TiimoPrimaryButton: View {
+public struct YolloaPrimaryButton: View {
     public let title: String
     public let trailingSystemImage: String
     public let isEnabled: Bool
@@ -21,24 +21,24 @@ public struct TiimoPrimaryButton: View {
 
     public var body: some View {
         Button(action: action) {
-            HStack(spacing: TiimoSpacing.sm) {
+            HStack(spacing: YolloaSpacing.sm) {
                 Text(title)
-                    .font(TiimoTypography.ctaLabel)
+                    .font(YolloaTypography.ctaLabel)
                     .lineLimit(2)
                     .multilineTextAlignment(.leading)
 
-                Spacer(minLength: TiimoSpacing.sm)
+                Spacer(minLength: YolloaSpacing.sm)
 
                 Image(systemName: trailingSystemImage)
                     .font(.system(.body, weight: .semibold))
                     .accessibilityHidden(true)
             }
-            .foregroundStyle(TiimoColor.invertedInk)
-            .padding(.horizontal, TiimoSpacing.lg)
+            .foregroundStyle(YolloaColor.invertedInk)
+            .padding(.horizontal, YolloaSpacing.lg)
             .frame(maxWidth: .infinity, minHeight: 56)
             .background(
                 Capsule()
-                    .fill(isEnabled ? TiimoColor.primaryInk : TiimoColor.tertiaryInk)
+                    .fill(isEnabled ? YolloaColor.primaryInk : YolloaColor.tertiaryInk)
             )
         }
         .buttonStyle(.plain)
@@ -48,7 +48,7 @@ public struct TiimoPrimaryButton: View {
 }
 
 /// Outlined secondary capsule button.
-public struct TiimoSecondaryButton: View {
+public struct YolloaSecondaryButton: View {
     public let title: String
     public let leadingSystemImage: String?
     public let action: () -> Void
@@ -65,25 +65,25 @@ public struct TiimoSecondaryButton: View {
 
     public var body: some View {
         Button(action: action) {
-            HStack(spacing: TiimoSpacing.xs) {
+            HStack(spacing: YolloaSpacing.xs) {
                 if let leadingSystemImage {
                     Image(systemName: leadingSystemImage)
                         .font(.system(.subheadline, weight: .semibold))
                         .accessibilityHidden(true)
                 }
                 Text(title)
-                    .font(TiimoTypography.ctaLabel)
+                    .font(YolloaTypography.ctaLabel)
             }
-            .foregroundStyle(TiimoColor.primaryInk)
-            .padding(.horizontal, TiimoSpacing.lg)
+            .foregroundStyle(YolloaColor.primaryInk)
+            .padding(.horizontal, YolloaSpacing.lg)
             .frame(minHeight: 48)
             .background(
                 Capsule()
-                    .fill(TiimoColor.elevatedSurface)
+                    .fill(YolloaColor.elevatedSurface)
             )
             .overlay(
                 Capsule()
-                    .strokeBorder(TiimoColor.divider, lineWidth: 1.5)
+                    .strokeBorder(YolloaColor.divider, lineWidth: 1.5)
             )
         }
         .buttonStyle(.plain)
@@ -92,16 +92,16 @@ public struct TiimoSecondaryButton: View {
 }
 
 /// Pastel rounded-square icon badge used on task rows and routines.
-public struct TiimoIconBadge: View {
+public struct YolloaIconBadge: View {
     public let icon: String
     public let isSystemImage: Bool
-    public let color: TiimoBadgeColor
+    public let color: YolloaBadgeColor
     public let size: CGFloat
 
     public init(
         icon: String,
         isSystemImage: Bool = false,
-        color: TiimoBadgeColor,
+        color: YolloaBadgeColor,
         size: CGFloat = 40
     ) {
         self.icon = icon
@@ -131,7 +131,7 @@ public struct TiimoIconBadge: View {
 }
 
 /// Collapsible uppercase tracked pill header such as `ANYTIME (1)`.
-public struct TiimoSectionPillHeader: View {
+public struct YolloaSectionPillHeader: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     public let title: String
@@ -164,27 +164,27 @@ public struct TiimoSectionPillHeader: View {
                 }
             }
         } label: {
-            HStack(spacing: TiimoSpacing.xs) {
+            HStack(spacing: YolloaSpacing.xs) {
                 Image(systemName: systemImage)
                     .font(.system(.caption, weight: .bold))
-                    .foregroundStyle(TiimoColor.periwinkleAccent)
+                    .foregroundStyle(YolloaColor.periwinkleAccent)
                     .accessibilityHidden(true)
 
                 Text("\(title.uppercased()) (\(count))")
-                    .font(TiimoTypography.sectionPill)
+                    .font(YolloaTypography.sectionPill)
                     .tracking(0.8)
-                    .foregroundStyle(TiimoColor.secondaryInk)
+                    .foregroundStyle(YolloaColor.secondaryInk)
 
                 Image(systemName: "chevron.right")
                     .font(.system(.caption2, weight: .bold))
-                    .foregroundStyle(TiimoColor.tertiaryInk)
+                    .foregroundStyle(YolloaColor.tertiaryInk)
                     .rotationEffect(.degrees(isExpanded ? 90 : 0))
                     .accessibilityHidden(true)
             }
-            .padding(.horizontal, TiimoSpacing.sm)
-            .padding(.vertical, TiimoSpacing.xs)
+            .padding(.horizontal, YolloaSpacing.sm)
+            .padding(.vertical, YolloaSpacing.xs)
             .frame(minHeight: 44)
-            .background(TiimoColor.lavenderSurface, in: Capsule())
+            .background(YolloaColor.lavenderSurface, in: Capsule())
         }
         .buttonStyle(.plain)
         .accessibilityLabel("\(title), \(count) items")
@@ -194,7 +194,7 @@ public struct TiimoSectionPillHeader: View {
 }
 
 /// Editorial banner encouraging Pro upgrade.
-public struct TiimoSupportProBanner: View {
+public struct YolloaSupportProBanner: View {
     public let onTapPro: () -> Void
 
     public init(onTapPro: @escaping () -> Void) {
@@ -202,38 +202,38 @@ public struct TiimoSupportProBanner: View {
     }
 
     public var body: some View {
-        HStack(spacing: TiimoSpacing.sm) {
+        HStack(spacing: YolloaSpacing.sm) {
             Text("Your support allows us to exist 💜")
-                .font(TiimoTypography.caption)
-                .foregroundStyle(TiimoColor.primaryInk)
+                .font(YolloaTypography.caption)
+                .foregroundStyle(YolloaColor.primaryInk)
                 .lineLimit(2)
 
-            Spacer(minLength: TiimoSpacing.xs)
+            Spacer(minLength: YolloaSpacing.xs)
 
             Button(action: onTapPro) {
                 Text("Get Pro")
-                    .font(TiimoTypography.caption)
+                    .font(YolloaTypography.caption)
                     .fontWeight(.bold)
-                    .foregroundStyle(TiimoColor.invertedInk)
-                    .padding(.horizontal, TiimoSpacing.md)
+                    .foregroundStyle(YolloaColor.invertedInk)
+                    .padding(.horizontal, YolloaSpacing.md)
                     .frame(minHeight: 44)
-                    .background(TiimoColor.periwinkleAccent, in: Capsule())
+                    .background(YolloaColor.periwinkleAccent, in: Capsule())
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Get Pro")
-            .accessibilityHint("Opens Tiimo Pro subscription options")
+            .accessibilityHint("Opens Yolloa Pro subscription options")
         }
-        .padding(.horizontal, TiimoSpacing.md)
-        .padding(.vertical, TiimoSpacing.xs)
+        .padding(.horizontal, YolloaSpacing.md)
+        .padding(.vertical, YolloaSpacing.xs)
         .background(
-            TiimoColor.lavenderSurface,
-            in: RoundedRectangle(cornerRadius: TiimoRadius.card, style: .continuous)
+            YolloaColor.lavenderSurface,
+            in: RoundedRectangle(cornerRadius: YolloaRadius.card, style: .continuous)
         )
     }
 }
 
-/// Clamped `0...1` horizontal progress bar in Tiimo periwinkle.
-public struct TiimoProgressTrack: View {
+/// Clamped `0...1` horizontal progress bar in Yolloa periwinkle.
+public struct YolloaProgressTrack: View {
     public let progress: Double
 
     public init(progress: Double) {
@@ -249,10 +249,10 @@ public struct TiimoProgressTrack: View {
         GeometryReader { proxy in
             ZStack(alignment: .leading) {
                 Capsule()
-                    .fill(TiimoColor.lavenderSurface)
+                    .fill(YolloaColor.lavenderSurface)
 
                 Capsule()
-                    .fill(TiimoColor.periwinkleAccent)
+                    .fill(YolloaColor.periwinkleAccent)
                     .frame(width: max(0, proxy.size.width * normalizedProgress))
             }
         }

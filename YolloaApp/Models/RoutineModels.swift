@@ -17,8 +17,8 @@ public final class RoutineTemplate {
     @Relationship(deleteRule: .cascade, inverse: \RoutineStep.routine)
     public var steps: [RoutineStep] = []
 
-    public var badgeColor: TiimoBadgeColor {
-        get { TiimoBadgeColor(rawValue: badgeColorRaw) ?? .lavender }
+    public var badgeColor: YolloaBadgeColor {
+        get { YolloaBadgeColor(rawValue: badgeColorRaw) ?? .lavender }
         set { badgeColorRaw = newValue.rawValue }
     }
 
@@ -38,7 +38,7 @@ public final class RoutineTemplate {
         title: String,
         summary: String = "",
         emoji: String = "✨",
-        badgeColor: TiimoBadgeColor = .lavender,
+        badgeColor: YolloaBadgeColor = .lavender,
         section: TimeOfDaySection = .morning,
         isBuiltIn: Bool = false,
         isActive: Bool = true,

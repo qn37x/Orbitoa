@@ -43,25 +43,25 @@ public struct SlideToUnlockBar: View {
 
             ZStack(alignment: .leading) {
                 Capsule()
-                    .fill(TiimoColor.lavenderSurface)
+                    .fill(YolloaColor.lavenderSurface)
 
                 Text(title)
-                    .font(TiimoTypography.ctaLabel)
-                    .foregroundStyle(TiimoColor.primaryInk)
+                    .font(YolloaTypography.ctaLabel)
+                    .foregroundStyle(YolloaColor.primaryInk)
                     .opacity(max(0.15, 1.0 - (progress * 1.15)))
                     .frame(maxWidth: .infinity)
-                    .padding(.horizontal, thumbSize + TiimoSpacing.sm)
+                    .padding(.horizontal, thumbSize + YolloaSpacing.sm)
                     .lineLimit(1)
 
                 Circle()
-                    .fill(TiimoColor.periwinkleAccent)
+                    .fill(YolloaColor.periwinkleAccent)
                     .frame(width: thumbSize, height: thumbSize)
                     .overlay(
                         Image(systemName: hasUnlocked ? "checkmark" : "arrow.right")
                             .font(.system(.body, weight: .bold))
-                            .foregroundStyle(TiimoColor.invertedInk)
+                            .foregroundStyle(YolloaColor.invertedInk)
                     )
-                    .shadow(color: TiimoColor.periwinkleAccent.opacity(0.28), radius: 6, x: 0, y: 3)
+                    .shadow(color: YolloaColor.periwinkleAccent.opacity(0.28), radius: 6, x: 0, y: 3)
                     .offset(x: paddingInset + currentOffset)
                     .gesture(
                         DragGesture(minimumDistance: 0)

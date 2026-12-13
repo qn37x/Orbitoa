@@ -2,16 +2,16 @@ import SwiftData
 import SwiftUI
 
 @main
-struct TiimoApp: App {
+struct YolloaApp: App {
     private let containerResult: Result<ModelContainer, Error>
 
     init() {
         do {
-            let persistent = try TiimoModelContainerFactory.makeContainer(inMemory: false)
+            let persistent = try YolloaModelContainerFactory.makeContainer(inMemory: false)
             containerResult = .success(persistent)
         } catch {
             do {
-                let fallback = try TiimoModelContainerFactory.makeContainer(inMemory: true)
+                let fallback = try YolloaModelContainerFactory.makeContainer(inMemory: true)
                 containerResult = .success(fallback)
             } catch let fallbackError {
                 containerResult = .failure(fallbackError)
@@ -23,49 +23,49 @@ struct TiimoApp: App {
         WindowGroup {
             switch containerResult {
             case .success(let container):
-                TiimoRootContainerView()
+                YolloaRootContainerView()
                     .modelContainer(container)
             case .failure(let error):
-                TiimoContainerRecoveryView(errorMessage: error.localizedDescription)
+                YolloaContainerRecoveryView(errorMessage: error.localizedDescription)
             }
         }
     }
 }
 
-private struct TiimoContainerRecoveryView: View {
+private struct YolloaContainerRecoveryView: View {
     let errorMessage: String
 
     var body: some View {
         ScrollView {
-            VStack(spacing: TiimoSpacing.lg) {
-                TiimoOrbMascotView(mood: .thinking, size: 72)
+            VStack(spacing: YolloaSpacing.lg) {
+                YolloaOrbMascotView(mood: .thinking, size: 72)
 
                 Text("Unable to open local storage")
-                    .font(TiimoTypography.editorialHeadline)
-                    .foregroundStyle(TiimoColor.primaryInk)
+                    .font(YolloaTypography.editorialHeadline)
+                    .foregroundStyle(YolloaColor.primaryInk)
                     .multilineTextAlignment(.center)
 
                 Text(
-                    "Tiimo couldn't initialize its on-device SwiftData workspace. "
+                    "Yolloa couldn't initialize its on-device SwiftData workspace. "
                         + "Please restart the app or verify available storage."
                 )
-                .font(TiimoTypography.cardSubtitle)
-                .foregroundStyle(TiimoColor.secondaryInk)
+                .font(YolloaTypography.cardSubtitle)
+                .foregroundStyle(YolloaColor.secondaryInk)
                 .multilineTextAlignment(.center)
 
                 if !errorMessage.isEmpty {
                     Text(errorMessage)
-                        .font(TiimoTypography.caption)
-                        .foregroundStyle(TiimoColor.tertiaryInk)
+                        .font(YolloaTypography.caption)
+                        .foregroundStyle(YolloaColor.tertiaryInk)
                         .multilineTextAlignment(.center)
                 }
             }
-            .padding(TiimoSpacing.xl)
+            .padding(YolloaSpacing.xl)
             .frame(maxWidth: .infinity)
-            .tiimoCardStyle()
-            .padding(TiimoSpacing.lg)
+            .yolloaCardStyle()
+            .padding(YolloaSpacing.lg)
         }
-        .background(TiimoColor.canvas.ignoresSafeArea())
+        .background(YolloaColor.canvas.ignoresSafeArea())
         .accessibilityElement(children: .combine)
     }
 }

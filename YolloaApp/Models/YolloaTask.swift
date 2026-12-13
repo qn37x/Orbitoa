@@ -3,7 +3,7 @@ import SwiftData
 
 /// Primary visual task entity persisted in SwiftData for both Anytime and Timeline views.
 @Model
-public final class TiimoTask {
+public final class YolloaTask {
     public var id: UUID
     public var title: String
     public var notes: String
@@ -25,8 +25,8 @@ public final class TiimoTask {
     @Relationship(deleteRule: .cascade, inverse: \SubTask.parentTask)
     public var subtasks: [SubTask] = []
 
-    public var badgeColor: TiimoBadgeColor {
-        get { TiimoBadgeColor(rawValue: badgeColorRaw) ?? .lavender }
+    public var badgeColor: YolloaBadgeColor {
+        get { YolloaBadgeColor(rawValue: badgeColorRaw) ?? .lavender }
         set { badgeColorRaw = newValue.rawValue }
     }
 
@@ -73,7 +73,7 @@ public final class TiimoTask {
         title: String,
         notes: String = "",
         emoji: String = "✅",
-        badgeColor: TiimoBadgeColor = .lavender,
+        badgeColor: YolloaBadgeColor = .lavender,
         section: TimeOfDaySection = .anytime,
         priority: TaskPriority = .medium,
         scheduledDate: Date? = nil,
@@ -133,21 +133,21 @@ public final class TiimoTask {
     }
 }
 
-/// Checklist item nested inside a `TiimoTask`.
+/// Checklist item nested inside a `YolloaTask`.
 @Model
 public final class SubTask {
     public var id: UUID
     public var title: String
     public var isCompleted: Bool
     public var sortOrder: Int
-    public var parentTask: TiimoTask?
+    public var parentTask: YolloaTask?
 
     public init(
         id: UUID = UUID(),
         title: String,
         isCompleted: Bool = false,
         sortOrder: Int = 0,
-        parentTask: TiimoTask? = nil
+        parentTask: YolloaTask? = nil
     ) {
         self.id = id
         self.title = title

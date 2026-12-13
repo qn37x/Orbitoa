@@ -1,7 +1,7 @@
 import Foundation
 import SwiftData
 
-/// Connected external calendar feed displayed alongside Tiimo tasks.
+/// Connected external calendar feed displayed alongside Yolloa tasks.
 @Model
 public final class CalendarConnection {
     public var id: UUID
@@ -79,7 +79,7 @@ public final class UserProfile {
 
     public init(
         id: UUID = UUID(),
-        displayName: String = "Tiimo Friend",
+        displayName: String = "Yolloa Friend",
         email: String = "",
         isAuthenticated: Bool = false,
         authProvider: String = "local",

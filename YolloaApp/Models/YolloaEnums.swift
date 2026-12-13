@@ -76,7 +76,7 @@ public enum TimeOfDaySection: String, CaseIterable, Codable, Sendable, Identifia
     }
 }
 
-/// Priority level assigned to a `TiimoTask`.
+/// Priority level assigned to a `YolloaTask`.
 public enum TaskPriority: String, CaseIterable, Codable, Sendable, Identifiable {
     case low
     case medium
@@ -238,7 +238,7 @@ public enum MoodKind: String, CaseIterable, Codable, Sendable, Identifiable {
         }
     }
 
-    public var badgeColor: TiimoBadgeColor {
+    public var badgeColor: YolloaBadgeColor {
         switch self {
         case .calm:
             return .mint
@@ -439,7 +439,7 @@ public enum PlanningStyle: String, CaseIterable, Codable, Sendable, Identifiable
     }
 }
 
-/// Subscription entitlement tiers supported by Tiimo.
+/// Subscription entitlement tiers supported by Yolloa.
 public enum SubscriptionTier: String, CaseIterable, Codable, Sendable {
     case free
     case proMonthly

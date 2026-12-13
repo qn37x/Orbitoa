@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Editorial serif display and SF Pro UI typography tokens supporting Dynamic Type.
-public enum TiimoTypography {
+public enum YolloaTypography {
     public static let displayTitle = Font.system(.largeTitle, design: .serif, weight: .bold)
     public static let editorialHeadline = Font.system(.title2, design: .serif, weight: .semibold)
     public static let timerDigits = Font.system(.largeTitle, design: .serif, weight: .bold).monospacedDigit()

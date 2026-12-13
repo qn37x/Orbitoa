@@ -5,7 +5,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>Tiimo</string>
+	<string>Yolloa</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -24,10 +24,10 @@
 			<key>CFBundleTypeRole</key>
 			<string>Editor</string>
 			<key>CFBundleURLName</key>
-			<string>com.tiimoclone.app</string>
+			<string>com.yolloa.app</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
-				<string>tiimo</string>
+				<string>yolloa</string>
 			</array>
 		</dict>
 	</array>
@@ -36,17 +36,17 @@
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSCalendarsFullAccessUsageDescription</key>
-	<string>Tiimo uses your calendar to display scheduled events alongside your daily visual timeline.</string>
+	<string>Yolloa uses your calendar to display scheduled events alongside your daily visual timeline.</string>
 	<key>NSCalendarsUsageDescription</key>
-	<string>Tiimo uses your calendar to display scheduled events alongside your daily visual timeline.</string>
+	<string>Yolloa uses your calendar to display scheduled events alongside your daily visual timeline.</string>
 	<key>NSCameraUsageDescription</key>
-	<string>Tiimo uses your camera to capture handwritten lists, schedules, and whiteboards for local AI task planning.</string>
+	<string>Yolloa uses your camera to capture handwritten lists, schedules, and whiteboards for local AI task planning.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Tiimo uses your microphone so you can capture tasks and talk with your AI planning companion by voice.</string>
+	<string>Yolloa uses your microphone so you can capture tasks and talk with your AI planning companion by voice.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>Tiimo uses your photo library to import photos and screenshots of lists or schedules for local AI task planning.</string>
+	<string>Yolloa uses your photo library to import photos and screenshots of lists or schedules for local AI task planning.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
-	<string>Tiimo uses speech recognition to turn your voice notes into structured tasks and routines.</string>
+	<string>Yolloa uses speech recognition to turn your voice notes into structured tasks and routines.</string>
 	<key>NSSupportsLiveActivities</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>

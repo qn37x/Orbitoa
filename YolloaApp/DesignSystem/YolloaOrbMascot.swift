@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// Expressive states for the Tiimo AI orb mascot.
-public enum TiimoOrbMood: String, CaseIterable, Sendable {
+/// Expressive states for the Yolloa AI orb mascot.
+public enum YolloaOrbMood: String, CaseIterable, Sendable {
     case idle
     case happy
     case thinking
@@ -9,14 +9,14 @@ public enum TiimoOrbMood: String, CaseIterable, Sendable {
 }
 
 /// Glowing radial periwinkle orb mascot with mood-aware expression.
-public struct TiimoOrbMascotView: View {
+public struct YolloaOrbMascotView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var isBreathing = false
 
-    public let mood: TiimoOrbMood
+    public let mood: YolloaOrbMood
     public let size: CGFloat
 
-    public init(mood: TiimoOrbMood = .idle, size: CGFloat = 48) {
+    public init(mood: YolloaOrbMood = .idle, size: CGFloat = 48) {
         self.mood = mood
         self.size = size
     }
@@ -27,16 +27,16 @@ public struct TiimoOrbMascotView: View {
                 .fill(
                     RadialGradient(
                         colors: [
-                            TiimoColor.periwinkleSoft,
-                            TiimoColor.periwinkleAccent,
-                            TiimoColor.hex("#6753E8")
+                            YolloaColor.periwinkleSoft,
+                            YolloaColor.periwinkleAccent,
+                            YolloaColor.hex("#6753E8")
                         ],
                         center: .topLeading,
                         startRadius: size * 0.08,
                         endRadius: size * 0.72
                     )
                 )
-                .shadow(color: TiimoColor.periwinkleAccent.opacity(0.35), radius: size * 0.16, x: 0, y: size * 0.06)
+                .shadow(color: YolloaColor.periwinkleAccent.opacity(0.35), radius: size * 0.16, x: 0, y: size * 0.06)
 
             faceOverlay
         }
