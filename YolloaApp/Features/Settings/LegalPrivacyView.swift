@@ -17,16 +17,16 @@ public struct LegalPrivacyView: View {
 
     public var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: TiimoSpacing.lg) {
+            VStack(alignment: .leading, spacing: YolloaSpacing.lg) {
                 localFirstHeroCard
                 documentPills
                 documentHeader
                 sectionsStack
                 copySummaryButton
             }
-            .padding(TiimoSpacing.md)
+            .padding(YolloaSpacing.md)
         }
-        .background(TiimoColor.canvas.ignoresSafeArea())
+        .background(YolloaColor.canvas.ignoresSafeArea())
         .navigationTitle("Privacy & Legal")
         .navigationBarTitleDisplayMode(.inline)
     }
@@ -34,9 +34,9 @@ public struct LegalPrivacyView: View {
 
 private extension LegalPrivacyView {
     var localFirstHeroCard: some View {
-        VStack(alignment: .leading, spacing: TiimoSpacing.sm) {
-            HStack(spacing: TiimoSpacing.sm) {
-                TiimoIconBadge(
+        VStack(alignment: .leading, spacing: YolloaSpacing.sm) {
+            HStack(spacing: YolloaSpacing.sm) {
+                YolloaIconBadge(
                     icon: "lock.shield.fill",
                     isSystemImage: true,
                     color: .mint,
@@ -45,45 +45,45 @@ private extension LegalPrivacyView {
 
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Local-First by Design")
-                        .font(TiimoTypography.editorialHeadline)
-                        .foregroundStyle(TiimoColor.primaryInk)
+                        .font(YolloaTypography.editorialHeadline)
+                        .foregroundStyle(YolloaColor.primaryInk)
 
                     Text("Your plans stay on your device — never sold or tracked.")
-                        .font(TiimoTypography.caption)
-                        .foregroundStyle(TiimoColor.secondaryInk)
+                        .font(YolloaTypography.caption)
+                        .foregroundStyle(YolloaColor.secondaryInk)
                 }
             }
 
-            HStack(spacing: TiimoSpacing.xs) {
+            HStack(spacing: YolloaSpacing.xs) {
                 highlightPill(title: "On-Device SwiftData", systemImage: "internaldrive")
                 highlightPill(title: "Zero Ad Trackers", systemImage: "eye.slash")
             }
         }
-        .padding(TiimoSpacing.md)
+        .padding(YolloaSpacing.md)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(
-            reduceTransparency ? TiimoColor.elevatedSurface : TiimoColor.lavenderSurface,
-            in: RoundedRectangle(cornerRadius: TiimoRadius.card, style: .continuous)
+            reduceTransparency ? YolloaColor.elevatedSurface : YolloaColor.lavenderSurface,
+            in: RoundedRectangle(cornerRadius: YolloaRadius.card, style: .continuous)
         )
         .overlay(
-            RoundedRectangle(cornerRadius: TiimoRadius.card, style: .continuous)
-                .strokeBorder(TiimoColor.divider, lineWidth: reduceTransparency ? 1 : 0)
+            RoundedRectangle(cornerRadius: YolloaRadius.card, style: .continuous)
+                .strokeBorder(YolloaColor.divider, lineWidth: reduceTransparency ? 1 : 0)
         )
     }
 
     func highlightPill(title: String, systemImage: String) -> some View {
         Label(title, systemImage: systemImage)
-            .font(TiimoTypography.caption)
+            .font(YolloaTypography.caption)
             .fontWeight(.semibold)
-            .foregroundStyle(TiimoColor.primaryInk)
-            .padding(.horizontal, TiimoSpacing.sm)
+            .foregroundStyle(YolloaColor.primaryInk)
+            .padding(.horizontal, YolloaSpacing.sm)
             .padding(.vertical, 6)
-            .background(TiimoColor.elevatedSurface, in: Capsule())
+            .background(YolloaColor.elevatedSurface, in: Capsule())
     }
 
     var documentPills: some View {
         ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: TiimoSpacing.xs) {
+            HStack(spacing: YolloaSpacing.xs) {
                 ForEach(LegalDocumentKind.allCases) { kind in
                     let isSelected = kind == selectedKind
                     Button {
@@ -94,20 +94,20 @@ private extension LegalPrivacyView {
                                 .font(.caption)
                                 .accessibilityHidden(true)
                             Text(kind.title)
-                                .font(TiimoTypography.caption)
+                                .font(YolloaTypography.caption)
                                 .fontWeight(isSelected ? .bold : .medium)
                         }
-                        .foregroundStyle(isSelected ? TiimoColor.invertedInk : TiimoColor.primaryInk)
-                        .padding(.horizontal, TiimoSpacing.md)
+                        .foregroundStyle(isSelected ? YolloaColor.invertedInk : YolloaColor.primaryInk)
+                        .padding(.horizontal, YolloaSpacing.md)
                         .frame(minHeight: 44)
                         .background(
                             Capsule().fill(
-                                isSelected ? TiimoColor.periwinkleAccent : TiimoColor.elevatedSurface
+                                isSelected ? YolloaColor.periwinkleAccent : YolloaColor.elevatedSurface
                             )
                         )
                         .overlay(
                             Capsule().strokeBorder(
-                                isSelected ? Color.clear : TiimoColor.divider,
+                                isSelected ? Color.clear : YolloaColor.divider,
                                 lineWidth: 1
                             )
                         )
@@ -121,62 +121,62 @@ private extension LegalPrivacyView {
     }
 
     var documentHeader: some View {
-        VStack(alignment: .leading, spacing: TiimoSpacing.xxs) {
+        VStack(alignment: .leading, spacing: YolloaSpacing.xxs) {
             HStack {
                 Text(selectedKind.title)
-                    .font(TiimoTypography.editorialHeadline)
-                    .foregroundStyle(TiimoColor.primaryInk)
+                    .font(YolloaTypography.editorialHeadline)
+                    .foregroundStyle(YolloaColor.primaryInk)
                 Spacer()
                 Text(selectedKind.lastUpdated)
-                    .font(TiimoTypography.caption)
-                    .foregroundStyle(TiimoColor.tertiaryInk)
+                    .font(YolloaTypography.caption)
+                    .foregroundStyle(YolloaColor.tertiaryInk)
             }
 
             Text(selectedKind.subtitle)
-                .font(TiimoTypography.cardSubtitle)
-                .foregroundStyle(TiimoColor.secondaryInk)
+                .font(YolloaTypography.cardSubtitle)
+                .foregroundStyle(YolloaColor.secondaryInk)
                 .fixedSize(horizontal: false, vertical: true)
         }
     }
 
     var sectionsStack: some View {
-        VStack(spacing: TiimoSpacing.sm) {
+        VStack(spacing: YolloaSpacing.sm) {
             ForEach(selectedKind.sections) { section in
-                VStack(alignment: .leading, spacing: TiimoSpacing.xs) {
-                    HStack(spacing: TiimoSpacing.xs) {
+                VStack(alignment: .leading, spacing: YolloaSpacing.xs) {
+                    HStack(spacing: YolloaSpacing.xs) {
                         Text(section.heading)
-                            .font(TiimoTypography.cardTitle)
-                            .foregroundStyle(TiimoColor.primaryInk)
+                            .font(YolloaTypography.cardTitle)
+                            .foregroundStyle(YolloaColor.primaryInk)
 
-                        Spacer(minLength: TiimoSpacing.xs)
+                        Spacer(minLength: YolloaSpacing.xs)
 
                         if let badge = section.badgeText, !badge.isEmpty {
                             Text(badge)
-                                .font(TiimoTypography.caption)
+                                .font(YolloaTypography.caption)
                                 .fontWeight(.bold)
-                                .foregroundStyle(TiimoColor.periwinkleAccent)
-                                .padding(.horizontal, TiimoSpacing.xs)
+                                .foregroundStyle(YolloaColor.periwinkleAccent)
+                                .padding(.horizontal, YolloaSpacing.xs)
                                 .padding(.vertical, 3)
-                                .background(TiimoColor.lavenderSurface, in: Capsule())
+                                .background(YolloaColor.lavenderSurface, in: Capsule())
                         }
                     }
 
                     Text(section.body)
-                        .font(TiimoTypography.cardSubtitle)
-                        .foregroundStyle(TiimoColor.secondaryInk)
+                        .font(YolloaTypography.cardSubtitle)
+                        .foregroundStyle(YolloaColor.secondaryInk)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                .padding(TiimoSpacing.md)
+                .padding(YolloaSpacing.md)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .tiimoCardStyle()
+                .yolloaCardStyle()
                 .accessibilityElement(children: .combine)
             }
         }
     }
 
     var copySummaryButton: some View {
-        VStack(alignment: .leading, spacing: TiimoSpacing.xs) {
-            TiimoSecondaryButton(
+        VStack(alignment: .leading, spacing: YolloaSpacing.xs) {
+            YolloaSecondaryButton(
                 title: "Copy \(selectedKind.title) Summary",
                 leadingSystemImage: "doc.on.doc"
             ) {

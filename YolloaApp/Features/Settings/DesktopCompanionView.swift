@@ -30,16 +30,16 @@ public struct DesktopCompanionView: View {
 
     public var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: TiimoSpacing.lg) {
+            VStack(alignment: .leading, spacing: YolloaSpacing.lg) {
                 DesktopBrowserPreviewCard(reduceTransparency: reduceTransparency)
                 pairingCodeCard
                 feedbackSection
                 manualVerifyCard
                 setupGuideCard
             }
-            .padding(TiimoSpacing.md)
+            .padding(YolloaSpacing.md)
         }
-        .background(TiimoColor.canvas.ignoresSafeArea())
+        .background(YolloaColor.canvas.ignoresSafeArea())
         .navigationTitle("Desktop Companion")
         .navigationBarTitleDisplayMode(.inline)
     }
@@ -51,47 +51,47 @@ private extension DesktopCompanionView {
         let remaining = DesktopPairingEngine.remainingMinutes(for: session)
         let isExpired = session.isExpired()
 
-        return VStack(alignment: .leading, spacing: TiimoSpacing.md) {
+        return VStack(alignment: .leading, spacing: YolloaSpacing.md) {
             HStack {
                 Text("ACTIVE PAIRING CODE")
-                    .font(TiimoTypography.sectionPill)
+                    .font(YolloaTypography.sectionPill)
                     .tracking(0.8)
-                    .foregroundStyle(TiimoColor.secondaryInk)
+                    .foregroundStyle(YolloaColor.secondaryInk)
 
                 Spacer()
 
                 Text(isExpired ? "Expired" : "Expires in \(remaining)m")
-                    .font(TiimoTypography.caption)
+                    .font(YolloaTypography.caption)
                     .fontWeight(.bold)
-                    .foregroundStyle(isExpired ? TiimoColor.destructive : TiimoColor.success)
-                    .padding(.horizontal, TiimoSpacing.xs)
+                    .foregroundStyle(isExpired ? YolloaColor.destructive : YolloaColor.success)
+                    .padding(.horizontal, YolloaSpacing.xs)
                     .padding(.vertical, 4)
                     .background(
-                        (isExpired ? TiimoColor.destructive : TiimoColor.success).opacity(0.14),
+                        (isExpired ? YolloaColor.destructive : YolloaColor.success).opacity(0.14),
                         in: Capsule()
                     )
             }
 
             Text(session.code)
-                .font(TiimoTypography.timerDigits)
+                .font(YolloaTypography.timerDigits)
                 .tracking(3)
-                .foregroundStyle(TiimoColor.primaryInk)
+                .foregroundStyle(YolloaColor.primaryInk)
                 .frame(maxWidth: .infinity, alignment: .center)
-                .padding(.vertical, TiimoSpacing.sm)
+                .padding(.vertical, YolloaSpacing.sm)
                 .background(
-                    TiimoColor.lavenderSurface,
-                    in: RoundedRectangle(cornerRadius: TiimoRadius.md, style: .continuous)
+                    YolloaColor.lavenderSurface,
+                    in: RoundedRectangle(cornerRadius: YolloaRadius.md, style: .continuous)
                 )
                 .accessibilityLabel("Pairing code \(session.code)")
 
             Text(session.pairURL.absoluteString)
-                .font(TiimoTypography.caption)
-                .foregroundStyle(TiimoColor.secondaryInk)
+                .font(YolloaTypography.caption)
+                .foregroundStyle(YolloaColor.secondaryInk)
                 .lineLimit(1)
                 .truncationMode(.middle)
 
-            HStack(spacing: TiimoSpacing.sm) {
-                TiimoPrimaryButton(
+            HStack(spacing: YolloaSpacing.sm) {
+                YolloaPrimaryButton(
                     title: "Generate New Code",
                     trailingSystemImage: "arrow.clockwise"
                 ) {
@@ -100,7 +100,7 @@ private extension DesktopCompanionView {
                 .accessibilityHint("Creates a fresh 15-minute desktop pairing code")
             }
 
-            TiimoSecondaryButton(
+            YolloaSecondaryButton(
                 title: "Copy Link",
                 leadingSystemImage: "link"
             ) {
@@ -108,8 +108,8 @@ private extension DesktopCompanionView {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .padding(TiimoSpacing.md)
-        .tiimoCardStyle()
+        .padding(YolloaSpacing.md)
+        .yolloaCardStyle()
     }
 
     @ViewBuilder
@@ -124,28 +124,28 @@ private extension DesktopCompanionView {
     }
 
     var manualVerifyCard: some View {
-        VStack(alignment: .leading, spacing: TiimoSpacing.sm) {
+        VStack(alignment: .leading, spacing: YolloaSpacing.sm) {
             Text("Verify Entered Code")
-                .font(TiimoTypography.cardTitle)
-                .foregroundStyle(TiimoColor.primaryInk)
+                .font(YolloaTypography.cardTitle)
+                .foregroundStyle(YolloaColor.primaryInk)
 
             Text("Check a code shown on your desktop browser against this session.")
-                .font(TiimoTypography.caption)
-                .foregroundStyle(TiimoColor.secondaryInk)
+                .font(YolloaTypography.caption)
+                .foregroundStyle(YolloaColor.secondaryInk)
 
-            HStack(spacing: TiimoSpacing.xs) {
+            HStack(spacing: YolloaSpacing.xs) {
                 TextField("ABC-234", text: $codeDraft)
                     .textInputAutocapitalization(.characters)
                     .autocorrectionDisabled()
-                    .padding(.horizontal, TiimoSpacing.sm)
+                    .padding(.horizontal, YolloaSpacing.sm)
                     .frame(minHeight: 44)
                     .background(
-                        TiimoColor.canvas,
-                        in: RoundedRectangle(cornerRadius: TiimoRadius.sm, style: .continuous)
+                        YolloaColor.canvas,
+                        in: RoundedRectangle(cornerRadius: YolloaRadius.sm, style: .continuous)
                     )
                     .overlay(
-                        RoundedRectangle(cornerRadius: TiimoRadius.sm, style: .continuous)
-                            .strokeBorder(TiimoColor.divider, lineWidth: 1)
+                        RoundedRectangle(cornerRadius: YolloaRadius.sm, style: .continuous)
+                            .strokeBorder(YolloaColor.divider, lineWidth: 1)
                     )
                     .accessibilityLabel("Enter pairing code")
 
@@ -153,29 +153,29 @@ private extension DesktopCompanionView {
                     copiedFeedback = nil
                     activeViewModel.verifyEnteredPairingCode(codeDraft)
                 }
-                .font(TiimoTypography.caption)
+                .font(YolloaTypography.caption)
                 .fontWeight(.bold)
-                .foregroundStyle(TiimoColor.invertedInk)
-                .padding(.horizontal, TiimoSpacing.md)
+                .foregroundStyle(YolloaColor.invertedInk)
+                .padding(.horizontal, YolloaSpacing.md)
                 .frame(minHeight: 44)
-                .background(TiimoColor.periwinkleAccent, in: Capsule())
+                .background(YolloaColor.periwinkleAccent, in: Capsule())
                 .buttonStyle(.plain)
                 .accessibilityLabel("Verify pairing code")
             }
         }
-        .padding(TiimoSpacing.md)
-        .tiimoCardStyle()
+        .padding(YolloaSpacing.md)
+        .yolloaCardStyle()
     }
 
     var setupGuideCard: some View {
-        VStack(alignment: .leading, spacing: TiimoSpacing.sm) {
+        VStack(alignment: .leading, spacing: YolloaSpacing.sm) {
             Text("3-Step Desktop Setup")
-                .font(TiimoTypography.cardTitle)
-                .foregroundStyle(TiimoColor.primaryInk)
+                .font(YolloaTypography.cardTitle)
+                .foregroundStyle(YolloaColor.primaryInk)
 
             guideRow(
                 step: "1",
-                text: "Open app.tiimo.demo in any desktop browser on Mac, Windows, or Linux."
+                text: "Open app.yolloa.demo in any desktop browser on Mac, Windows, or Linux."
             )
             guideRow(
                 step: "2",
@@ -186,23 +186,23 @@ private extension DesktopCompanionView {
                 text: "Plan your week on a larger screen while timers stay synced on iPhone."
             )
         }
-        .padding(TiimoSpacing.md)
-        .tiimoCardStyle()
+        .padding(YolloaSpacing.md)
+        .yolloaCardStyle()
     }
 
     func guideRow(step: String, text: String) -> some View {
-        HStack(alignment: .top, spacing: TiimoSpacing.sm) {
+        HStack(alignment: .top, spacing: YolloaSpacing.sm) {
             Text(step)
-                .font(TiimoTypography.caption)
+                .font(YolloaTypography.caption)
                 .fontWeight(.bold)
-                .foregroundStyle(TiimoColor.periwinkleAccent)
+                .foregroundStyle(YolloaColor.periwinkleAccent)
                 .frame(width: 24, height: 24)
-                .background(TiimoColor.lavenderSurface, in: Circle())
+                .background(YolloaColor.lavenderSurface, in: Circle())
                 .accessibilityHidden(true)
 
             Text(text)
-                .font(TiimoTypography.cardSubtitle)
-                .foregroundStyle(TiimoColor.secondaryInk)
+                .font(YolloaTypography.cardSubtitle)
+                .foregroundStyle(YolloaColor.secondaryInk)
                 .fixedSize(horizontal: false, vertical: true)
         }
     }
@@ -226,7 +226,7 @@ private extension DesktopCompanionView {
     }
 }
 
-/// Editorial desktop browser illustration card showcasing Tiimo Web side-by-side planning.
+/// Editorial desktop browser illustration card showcasing Yolloa Web side-by-side planning.
 public struct DesktopBrowserPreviewCard: View {
     public let reduceTransparency: Bool
 
@@ -235,54 +235,54 @@ public struct DesktopBrowserPreviewCard: View {
     }
 
     public var body: some View {
-        VStack(alignment: .leading, spacing: TiimoSpacing.md) {
+        VStack(alignment: .leading, spacing: YolloaSpacing.md) {
             browserMockWindow
 
-            VStack(alignment: .leading, spacing: TiimoSpacing.xxs) {
-                Text("View Tiimo on Desktop")
-                    .font(TiimoTypography.editorialHeadline)
-                    .foregroundStyle(TiimoColor.primaryInk)
+            VStack(alignment: .leading, spacing: YolloaSpacing.xxs) {
+                Text("View Yolloa on Desktop")
+                    .font(YolloaTypography.editorialHeadline)
+                    .foregroundStyle(YolloaColor.primaryInk)
 
                 Text(
                     "Draft big projects with your keyboard, see your full week timeline, "
                         + "and keep visual timers within view beside your work."
                 )
-                .font(TiimoTypography.cardSubtitle)
-                .foregroundStyle(TiimoColor.secondaryInk)
+                .font(YolloaTypography.cardSubtitle)
+                .foregroundStyle(YolloaColor.secondaryInk)
                 .fixedSize(horizontal: false, vertical: true)
             }
         }
-        .padding(TiimoSpacing.md)
+        .padding(YolloaSpacing.md)
         .background(
-            reduceTransparency ? TiimoColor.elevatedSurface : TiimoColor.lavenderSurface,
-            in: RoundedRectangle(cornerRadius: TiimoRadius.card, style: .continuous)
+            reduceTransparency ? YolloaColor.elevatedSurface : YolloaColor.lavenderSurface,
+            in: RoundedRectangle(cornerRadius: YolloaRadius.card, style: .continuous)
         )
         .overlay(
-            RoundedRectangle(cornerRadius: TiimoRadius.card, style: .continuous)
-                .strokeBorder(TiimoColor.divider, lineWidth: reduceTransparency ? 1 : 0)
+            RoundedRectangle(cornerRadius: YolloaRadius.card, style: .continuous)
+                .strokeBorder(YolloaColor.divider, lineWidth: reduceTransparency ? 1 : 0)
         )
     }
 
     private var browserMockWindow: some View {
-        VStack(alignment: .leading, spacing: TiimoSpacing.sm) {
+        VStack(alignment: .leading, spacing: YolloaSpacing.sm) {
             HStack(spacing: 6) {
-                Circle().fill(TiimoColor.hex("#FF6B7B")).frame(width: 8, height: 8)
-                Circle().fill(TiimoColor.hex("#FFD166")).frame(width: 8, height: 8)
-                Circle().fill(TiimoColor.hex("#47C983")).frame(width: 8, height: 8)
+                Circle().fill(YolloaColor.hex("#FF6B7B")).frame(width: 8, height: 8)
+                Circle().fill(YolloaColor.hex("#FFD166")).frame(width: 8, height: 8)
+                Circle().fill(YolloaColor.hex("#47C983")).frame(width: 8, height: 8)
 
-                Spacer(minLength: TiimoSpacing.xs)
+                Spacer(minLength: YolloaSpacing.xs)
 
-                Text("app.tiimo.demo")
+                Text("app.yolloa.demo")
                     .font(.caption2.weight(.medium))
-                    .foregroundStyle(TiimoColor.secondaryInk)
-                    .padding(.horizontal, TiimoSpacing.xs)
+                    .foregroundStyle(YolloaColor.secondaryInk)
+                    .padding(.horizontal, YolloaSpacing.xs)
                     .padding(.vertical, 3)
-                    .background(TiimoColor.canvas, in: Capsule())
+                    .background(YolloaColor.canvas, in: Capsule())
 
-                Spacer(minLength: TiimoSpacing.xs)
+                Spacer(minLength: YolloaSpacing.xs)
             }
 
-            HStack(spacing: TiimoSpacing.sm) {
+            HStack(spacing: YolloaSpacing.sm) {
                 VStack(alignment: .leading, spacing: 6) {
                     previewRow(emoji: "☀️", title: "Morning Launch", color: .peach)
                     previewRow(emoji: "🧠", title: "Deep Work Block", color: .lavender)
@@ -290,39 +290,39 @@ public struct DesktopBrowserPreviewCard: View {
                 }
 
                 VStack(spacing: 6) {
-                    TiimoOrbMascotView(mood: .happy, size: 36)
+                    YolloaOrbMascotView(mood: .happy, size: 36)
                     Text("25:00")
                         .font(.caption.monospacedDigit().weight(.bold))
-                        .foregroundStyle(TiimoColor.primaryInk)
+                        .foregroundStyle(YolloaColor.primaryInk)
                 }
-                .padding(TiimoSpacing.sm)
-                .background(TiimoColor.lavenderSurface, in: RoundedRectangle(cornerRadius: TiimoRadius.sm))
+                .padding(YolloaSpacing.sm)
+                .background(YolloaColor.lavenderSurface, in: RoundedRectangle(cornerRadius: YolloaRadius.sm))
             }
         }
-        .padding(TiimoSpacing.sm)
+        .padding(YolloaSpacing.sm)
         .background(
-            TiimoColor.elevatedSurface,
-            in: RoundedRectangle(cornerRadius: TiimoRadius.md, style: .continuous)
+            YolloaColor.elevatedSurface,
+            in: RoundedRectangle(cornerRadius: YolloaRadius.md, style: .continuous)
         )
         .overlay(
-            RoundedRectangle(cornerRadius: TiimoRadius.md, style: .continuous)
-                .strokeBorder(TiimoColor.divider, lineWidth: 1)
+            RoundedRectangle(cornerRadius: YolloaRadius.md, style: .continuous)
+                .strokeBorder(YolloaColor.divider, lineWidth: 1)
         )
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Preview of Tiimo Desktop web workspace")
+        .accessibilityLabel("Preview of Yolloa Desktop web workspace")
     }
 
-    private func previewRow(emoji: String, title: String, color: TiimoBadgeColor) -> some View {
+    private func previewRow(emoji: String, title: String, color: YolloaBadgeColor) -> some View {
         HStack(spacing: 6) {
-            TiimoIconBadge(icon: emoji, color: color, size: 24)
+            YolloaIconBadge(icon: emoji, color: color, size: 24)
             Text(title)
                 .font(.caption2.weight(.semibold))
-                .foregroundStyle(TiimoColor.primaryInk)
+                .foregroundStyle(YolloaColor.primaryInk)
                 .lineLimit(1)
             Spacer(minLength: 0)
         }
         .padding(.horizontal, 6)
         .padding(.vertical, 4)
-        .background(TiimoColor.canvas, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+        .background(YolloaColor.canvas, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
     }
 }

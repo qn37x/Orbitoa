@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Account summary and Tiimo Pro upgrade card shown at the top of App Settings.
+/// Account summary and Yolloa Pro upgrade card shown at the top of App Settings.
 public struct SettingsAccountProCard: View {
     public let profile: UserProfile?
     public let onOpenAccount: (() -> Void)?
@@ -17,30 +17,30 @@ public struct SettingsAccountProCard: View {
     }
 
     public var body: some View {
-        VStack(alignment: .leading, spacing: TiimoSpacing.md) {
-            HStack(spacing: TiimoSpacing.md) {
-                TiimoOrbMascotView(
+        VStack(alignment: .leading, spacing: YolloaSpacing.md) {
+            HStack(spacing: YolloaSpacing.md) {
+                YolloaOrbMascotView(
                     mood: (profile?.subscriptionTier.isPro ?? false) ? .happy : .idle,
                     size: 48
                 )
 
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(profile?.displayName ?? "Tiimo Friend")
-                        .font(TiimoTypography.editorialHeadline)
-                        .foregroundStyle(TiimoColor.primaryInk)
+                    Text(profile?.displayName ?? "Yolloa Friend")
+                        .font(YolloaTypography.editorialHeadline)
+                        .foregroundStyle(YolloaColor.primaryInk)
 
                     Text(accountSubtitle)
-                        .font(TiimoTypography.caption)
-                        .foregroundStyle(TiimoColor.secondaryInk)
+                        .font(YolloaTypography.caption)
+                        .foregroundStyle(YolloaColor.secondaryInk)
                 }
 
-                Spacer(minLength: TiimoSpacing.xs)
+                Spacer(minLength: YolloaSpacing.xs)
 
                 tierBadge
             }
 
             if let onOpenAccount {
-                TiimoSecondaryButton(
+                YolloaSecondaryButton(
                     title: profile?.isAuthenticated == true ? "Manage Account" : "Sign In or Account",
                     leadingSystemImage: "person.crop.circle",
                     action: onOpenAccount
@@ -60,8 +60,8 @@ public struct SettingsAccountProCard: View {
 
             proBannerRow
         }
-        .padding(TiimoSpacing.md)
-        .tiimoCardStyle()
+        .padding(YolloaSpacing.md)
+        .yolloaCardStyle()
     }
 
     private var accountSubtitle: String {
@@ -77,13 +77,13 @@ public struct SettingsAccountProCard: View {
     private var tierBadge: some View {
         let tier = profile?.subscriptionTier ?? .free
         return Text(tier.displayName)
-            .font(TiimoTypography.caption)
+            .font(YolloaTypography.caption)
             .fontWeight(.bold)
-            .foregroundStyle(tier.isPro ? TiimoColor.invertedInk : TiimoColor.primaryInk)
-            .padding(.horizontal, TiimoSpacing.sm)
+            .foregroundStyle(tier.isPro ? YolloaColor.invertedInk : YolloaColor.primaryInk)
+            .padding(.horizontal, YolloaSpacing.sm)
             .padding(.vertical, 5)
             .background(
-                tier.isPro ? TiimoColor.periwinkleAccent : TiimoColor.lavenderSurface,
+                tier.isPro ? YolloaColor.periwinkleAccent : YolloaColor.lavenderSurface,
                 in: Capsule()
             )
     }
@@ -93,63 +93,63 @@ public struct SettingsAccountProCard: View {
         let isPro = profile?.subscriptionTier.isPro ?? false
         if !isPro {
             if let onOpenPaywall {
-                TiimoSupportProBanner(onTapPro: onOpenPaywall)
+                YolloaSupportProBanner(onTapPro: onOpenPaywall)
             } else {
                 NavigationLink {
                     PaywallView()
                 } label: {
-                    proLinkCapsule(title: "Unlock Tiimo Pro 💜")
+                    proLinkCapsule(title: "Unlock Yolloa Pro 💜")
                 }
                 .buttonStyle(.plain)
             }
         } else if let onOpenPaywall {
             Button(action: onOpenPaywall) {
-                proLinkCapsule(title: "View Tiimo Pro Plan")
+                proLinkCapsule(title: "View Yolloa Pro Plan")
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("View Tiimo Pro plan")
+            .accessibilityLabel("View Yolloa Pro plan")
         } else {
             NavigationLink {
                 PaywallView()
             } label: {
-                proLinkCapsule(title: "View Tiimo Pro Plan")
+                proLinkCapsule(title: "View Yolloa Pro Plan")
             }
             .buttonStyle(.plain)
         }
     }
 
     private func navButtonPillLabel(title: String, systemImage: String) -> some View {
-        HStack(spacing: TiimoSpacing.xs) {
+        HStack(spacing: YolloaSpacing.xs) {
             Image(systemName: systemImage)
                 .font(.system(.subheadline, weight: .semibold))
                 .accessibilityHidden(true)
             Text(title)
-                .font(TiimoTypography.ctaLabel)
+                .font(YolloaTypography.ctaLabel)
         }
-        .foregroundStyle(TiimoColor.primaryInk)
-        .padding(.horizontal, TiimoSpacing.lg)
+        .foregroundStyle(YolloaColor.primaryInk)
+        .padding(.horizontal, YolloaSpacing.lg)
         .frame(minHeight: 48)
-        .background(Capsule().fill(TiimoColor.elevatedSurface))
-        .overlay(Capsule().strokeBorder(TiimoColor.divider, lineWidth: 1.5))
+        .background(Capsule().fill(YolloaColor.elevatedSurface))
+        .overlay(Capsule().strokeBorder(YolloaColor.divider, lineWidth: 1.5))
     }
 
     private func proLinkCapsule(title: String) -> some View {
         HStack {
             Text(title)
-                .font(TiimoTypography.caption)
+                .font(YolloaTypography.caption)
                 .fontWeight(.semibold)
-                .foregroundStyle(TiimoColor.primaryInk)
+                .foregroundStyle(YolloaColor.primaryInk)
             Spacer()
             Image(systemName: "chevron.right")
                 .font(.system(.caption, weight: .bold))
-                .foregroundStyle(TiimoColor.periwinkleAccent)
+                .foregroundStyle(YolloaColor.periwinkleAccent)
                 .accessibilityHidden(true)
         }
-        .padding(.horizontal, TiimoSpacing.md)
+        .padding(.horizontal, YolloaSpacing.md)
         .frame(minHeight: 44)
         .background(
-            TiimoColor.lavenderSurface,
-            in: RoundedRectangle(cornerRadius: TiimoRadius.sm, style: .continuous)
+            YolloaColor.lavenderSurface,
+            in: RoundedRectangle(cornerRadius: YolloaRadius.sm, style: .continuous)
         )
     }
 }
@@ -159,7 +159,7 @@ public struct SettingsNavRowCard: View {
     public let title: String
     public let subtitle: String
     public let systemImage: String
-    public let badgeColor: TiimoBadgeColor
+    public let badgeColor: YolloaBadgeColor
     public let trailingBadge: String?
     public let isDestructive: Bool
 
@@ -167,7 +167,7 @@ public struct SettingsNavRowCard: View {
         title: String,
         subtitle: String,
         systemImage: String,
-        badgeColor: TiimoBadgeColor,
+        badgeColor: YolloaBadgeColor,
         trailingBadge: String? = nil,
         isDestructive: Bool = false
     ) {
@@ -180,8 +180,8 @@ public struct SettingsNavRowCard: View {
     }
 
     public var body: some View {
-        HStack(spacing: TiimoSpacing.sm) {
-            TiimoIconBadge(
+        HStack(spacing: YolloaSpacing.sm) {
+            YolloaIconBadge(
                 icon: systemImage,
                 isSystemImage: true,
                 color: badgeColor,
@@ -190,35 +190,35 @@ public struct SettingsNavRowCard: View {
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
-                    .font(TiimoTypography.cardTitle)
-                    .foregroundStyle(isDestructive ? TiimoColor.destructive : TiimoColor.primaryInk)
+                    .font(YolloaTypography.cardTitle)
+                    .foregroundStyle(isDestructive ? YolloaColor.destructive : YolloaColor.primaryInk)
 
                 Text(subtitle)
-                    .font(TiimoTypography.caption)
-                    .foregroundStyle(TiimoColor.secondaryInk)
+                    .font(YolloaTypography.caption)
+                    .foregroundStyle(YolloaColor.secondaryInk)
                     .lineLimit(2)
             }
 
-            Spacer(minLength: TiimoSpacing.xs)
+            Spacer(minLength: YolloaSpacing.xs)
 
             if let trailingBadge, !trailingBadge.isEmpty {
                 Text(trailingBadge)
-                    .font(TiimoTypography.caption)
+                    .font(YolloaTypography.caption)
                     .fontWeight(.semibold)
-                    .foregroundStyle(TiimoColor.primaryInk)
-                    .padding(.horizontal, TiimoSpacing.xs)
+                    .foregroundStyle(YolloaColor.primaryInk)
+                    .padding(.horizontal, YolloaSpacing.xs)
                     .padding(.vertical, 4)
-                    .background(TiimoColor.lavenderSurface, in: Capsule())
+                    .background(YolloaColor.lavenderSurface, in: Capsule())
             }
 
             Image(systemName: "chevron.right")
                 .font(.system(.caption, weight: .bold))
-                .foregroundStyle(TiimoColor.tertiaryInk)
+                .foregroundStyle(YolloaColor.tertiaryInk)
                 .accessibilityHidden(true)
         }
-        .padding(TiimoSpacing.md)
+        .padding(YolloaSpacing.md)
         .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
-        .tiimoCardStyle()
+        .yolloaCardStyle()
         .accessibilityElement(children: .combine)
     }
 }
@@ -234,23 +234,23 @@ public struct SettingsFeedbackBanner: View {
     }
 
     public var body: some View {
-        let accent = isError ? TiimoColor.destructive : TiimoColor.success
+        let accent = isError ? YolloaColor.destructive : YolloaColor.success
         let icon = isError ? "exclamationmark.triangle.fill" : "checkmark.circle.fill"
-        HStack(spacing: TiimoSpacing.xs) {
+        HStack(spacing: YolloaSpacing.xs) {
             Image(systemName: icon)
                 .foregroundStyle(accent)
                 .accessibilityHidden(true)
 
             Text(text)
-                .font(TiimoTypography.caption)
-                .foregroundStyle(TiimoColor.primaryInk)
+                .font(YolloaTypography.caption)
+                .foregroundStyle(YolloaColor.primaryInk)
                 .fixedSize(horizontal: false, vertical: true)
         }
-        .padding(TiimoSpacing.sm)
+        .padding(YolloaSpacing.sm)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(
             accent.opacity(0.12),
-            in: RoundedRectangle(cornerRadius: TiimoRadius.sm, style: .continuous)
+            in: RoundedRectangle(cornerRadius: YolloaRadius.sm, style: .continuous)
         )
         .accessibilityElement(children: .combine)
     }

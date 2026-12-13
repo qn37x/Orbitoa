@@ -47,7 +47,7 @@ public struct RoutinesLibraryView: View {
 
     public var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: TiimoSpacing.lg) {
+            VStack(alignment: .leading, spacing: YolloaSpacing.lg) {
                 headerRow
                 if let message = activeViewModel.statusMessage {
                     statusBanner(message: message)
@@ -57,9 +57,9 @@ public struct RoutinesLibraryView: View {
                 yourRoutinesSection
                 exploreTemplatesSection
             }
-            .padding(TiimoSpacing.md)
+            .padding(YolloaSpacing.md)
         }
-        .background(TiimoColor.canvas.ignoresSafeArea())
+        .background(YolloaColor.canvas.ignoresSafeArea())
         .sheet(isPresented: isEditorPresented) {
             RoutineEditorView(
                 existingRoutine: activeViewModel.editingRoutine,
@@ -69,17 +69,17 @@ public struct RoutinesLibraryView: View {
     }
 
     private var headerRow: some View {
-        HStack(alignment: .center, spacing: TiimoSpacing.sm) {
+        HStack(alignment: .center, spacing: YolloaSpacing.sm) {
             VStack(alignment: .leading, spacing: 2) {
                 Text("Routines")
-                    .font(TiimoTypography.displayTitle)
-                    .foregroundStyle(TiimoColor.primaryInk)
+                    .font(YolloaTypography.displayTitle)
+                    .foregroundStyle(YolloaColor.primaryInk)
                 Text("Predictable anchors for calmer days")
-                    .font(TiimoTypography.cardSubtitle)
-                    .foregroundStyle(TiimoColor.secondaryInk)
+                    .font(YolloaTypography.cardSubtitle)
+                    .foregroundStyle(YolloaColor.secondaryInk)
             }
 
-            Spacer(minLength: TiimoSpacing.xs)
+            Spacer(minLength: YolloaSpacing.xs)
 
             Button {
                 activeViewModel.beginCreateRoutine()
@@ -89,13 +89,13 @@ public struct RoutinesLibraryView: View {
                         .font(.caption.weight(.bold))
                         .accessibilityHidden(true)
                     Text("New Routine")
-                        .font(TiimoTypography.caption)
+                        .font(YolloaTypography.caption)
                         .fontWeight(.bold)
                 }
-                .foregroundStyle(TiimoColor.invertedInk)
-                .padding(.horizontal, TiimoSpacing.md)
+                .foregroundStyle(YolloaColor.invertedInk)
+                .padding(.horizontal, YolloaSpacing.md)
                 .frame(minHeight: 44)
-                .background(TiimoColor.primaryInk, in: Capsule())
+                .background(YolloaColor.primaryInk, in: Capsule())
             }
             .buttonStyle(.plain)
             .accessibilityLabel("New Routine")
@@ -104,15 +104,15 @@ public struct RoutinesLibraryView: View {
     }
 
     private var searchBar: some View {
-        HStack(spacing: TiimoSpacing.xs) {
+        HStack(spacing: YolloaSpacing.xs) {
             Image(systemName: "magnifyingglass")
                 .font(.subheadline)
-                .foregroundStyle(TiimoColor.tertiaryInk)
+                .foregroundStyle(YolloaColor.tertiaryInk)
                 .accessibilityHidden(true)
 
             TextField("Search routines or steps", text: searchQueryBinding)
-                .font(TiimoTypography.cardSubtitle)
-                .foregroundStyle(TiimoColor.primaryInk)
+                .font(YolloaTypography.cardSubtitle)
+                .foregroundStyle(YolloaColor.primaryInk)
                 .accessibilityLabel("Search routines")
 
             if !activeViewModel.searchQuery.isEmpty {
@@ -121,22 +121,22 @@ public struct RoutinesLibraryView: View {
                 } label: {
                     Image(systemName: "xmark.circle.fill")
                         .font(.subheadline)
-                        .foregroundStyle(TiimoColor.tertiaryInk)
+                        .foregroundStyle(YolloaColor.tertiaryInk)
                         .frame(width: 44, height: 44)
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Clear search")
             }
         }
-        .padding(.leading, TiimoSpacing.sm)
-        .padding(.trailing, TiimoSpacing.xxs)
+        .padding(.leading, YolloaSpacing.sm)
+        .padding(.trailing, YolloaSpacing.xxs)
         .frame(minHeight: 44)
-        .tiimoCardStyle(cornerRadius: TiimoRadius.pill)
+        .yolloaCardStyle(cornerRadius: YolloaRadius.pill)
     }
 
     private var sectionFilterRow: some View {
         ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: TiimoSpacing.xs) {
+            HStack(spacing: YolloaSpacing.xs) {
                 filterChip(
                     title: "All",
                     isSelected: activeViewModel.selectedSectionFilter == nil
@@ -165,11 +165,11 @@ public struct RoutinesLibraryView: View {
     }
 
     private var yourRoutinesSection: some View {
-        VStack(alignment: .leading, spacing: TiimoSpacing.sm) {
+        VStack(alignment: .leading, spacing: YolloaSpacing.sm) {
             Text("YOUR ROUTINES (\(filteredRoutines.count))")
-                .font(TiimoTypography.sectionPill)
+                .font(YolloaTypography.sectionPill)
                 .tracking(0.8)
-                .foregroundStyle(TiimoColor.secondaryInk)
+                .foregroundStyle(YolloaColor.secondaryInk)
 
             if filteredRoutines.isEmpty {
                 emptyRoutinesCard
@@ -192,19 +192,19 @@ public struct RoutinesLibraryView: View {
     }
 
     private var exploreTemplatesSection: some View {
-        VStack(alignment: .leading, spacing: TiimoSpacing.sm) {
+        VStack(alignment: .leading, spacing: YolloaSpacing.sm) {
             Text("EXPLORE TEMPLATES")
-                .font(TiimoTypography.sectionPill)
+                .font(YolloaTypography.sectionPill)
                 .tracking(0.8)
-                .foregroundStyle(TiimoColor.secondaryInk)
+                .foregroundStyle(YolloaColor.secondaryInk)
 
             if filteredBlueprints.isEmpty {
                 Text("No matching templates for this filter.")
-                    .font(TiimoTypography.cardSubtitle)
-                    .foregroundStyle(TiimoColor.secondaryInk)
-                    .padding(TiimoSpacing.md)
+                    .font(YolloaTypography.cardSubtitle)
+                    .foregroundStyle(YolloaColor.secondaryInk)
+                    .padding(YolloaSpacing.md)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .tiimoCardStyle()
+                    .yolloaCardStyle()
             } else {
                 ForEach(filteredBlueprints) { blueprint in
                     RoutineBlueprintCardView(
@@ -227,19 +227,19 @@ private extension RoutinesLibraryView {
     ) -> some View {
         Button(action: action) {
             Text(title)
-                .font(TiimoTypography.caption)
+                .font(YolloaTypography.caption)
                 .fontWeight(isSelected ? .bold : .medium)
-                .foregroundStyle(isSelected ? TiimoColor.invertedInk : TiimoColor.primaryInk)
-                .padding(.horizontal, TiimoSpacing.md)
+                .foregroundStyle(isSelected ? YolloaColor.invertedInk : YolloaColor.primaryInk)
+                .padding(.horizontal, YolloaSpacing.md)
                 .frame(minHeight: 44)
                 .background(
-                    isSelected ? TiimoColor.periwinkleAccent : TiimoColor.elevatedSurface,
+                    isSelected ? YolloaColor.periwinkleAccent : YolloaColor.elevatedSurface,
                     in: Capsule()
                 )
                 .overlay(
                     Capsule()
                         .strokeBorder(
-                            isSelected ? TiimoColor.periwinkleAccent : TiimoColor.divider,
+                            isSelected ? YolloaColor.periwinkleAccent : YolloaColor.divider,
                             lineWidth: 1
                         )
                 )
@@ -250,48 +250,48 @@ private extension RoutinesLibraryView {
     }
 
     var emptyRoutinesCard: some View {
-        VStack(spacing: TiimoSpacing.sm) {
-            TiimoOrbMascotView(mood: .idle, size: 52)
+        VStack(spacing: YolloaSpacing.sm) {
+            YolloaOrbMascotView(mood: .idle, size: 52)
             Text("No routines match yet")
-                .font(TiimoTypography.editorialHeadline)
-                .foregroundStyle(TiimoColor.primaryInk)
+                .font(YolloaTypography.editorialHeadline)
+                .foregroundStyle(YolloaColor.primaryInk)
             Text("Create a custom sequence or add one of our gentle templates below.")
-                .font(TiimoTypography.cardSubtitle)
-                .foregroundStyle(TiimoColor.secondaryInk)
+                .font(YolloaTypography.cardSubtitle)
+                .foregroundStyle(YolloaColor.secondaryInk)
                 .multilineTextAlignment(.center)
-            TiimoSecondaryButton(title: "Create Custom Routine", leadingSystemImage: "plus") {
+            YolloaSecondaryButton(title: "Create Custom Routine", leadingSystemImage: "plus") {
                 activeViewModel.beginCreateRoutine()
             }
         }
-        .padding(TiimoSpacing.lg)
+        .padding(YolloaSpacing.lg)
         .frame(maxWidth: .infinity)
-        .tiimoCardStyle()
+        .yolloaCardStyle()
     }
 
     func statusBanner(message: String) -> some View {
-        HStack(spacing: TiimoSpacing.xs) {
+        HStack(spacing: YolloaSpacing.xs) {
             Image(systemName: "sparkles")
                 .font(.caption.weight(.bold))
-                .foregroundStyle(TiimoColor.periwinkleAccent)
+                .foregroundStyle(YolloaColor.periwinkleAccent)
                 .accessibilityHidden(true)
             Text(message)
-                .font(TiimoTypography.caption)
-                .foregroundStyle(TiimoColor.primaryInk)
+                .font(YolloaTypography.caption)
+                .foregroundStyle(YolloaColor.primaryInk)
             Spacer()
             Button {
                 activeViewModel.statusMessage = nil
             } label: {
                 Image(systemName: "xmark")
                     .font(.caption2.weight(.bold))
-                    .foregroundStyle(TiimoColor.secondaryInk)
+                    .foregroundStyle(YolloaColor.secondaryInk)
                     .frame(width: 44, height: 44)
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Dismiss message")
         }
-        .padding(.leading, TiimoSpacing.md)
-        .padding(.trailing, TiimoSpacing.xxs)
-        .background(TiimoColor.lavenderSurface, in: Capsule())
+        .padding(.leading, YolloaSpacing.md)
+        .padding(.trailing, YolloaSpacing.xxs)
+        .background(YolloaColor.lavenderSurface, in: Capsule())
     }
 
     func updateSectionFilter(_ section: TimeOfDaySection?) {

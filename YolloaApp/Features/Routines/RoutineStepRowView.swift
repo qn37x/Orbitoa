@@ -6,7 +6,7 @@ public struct RoutineStepRowView: View {
     public let emoji: String
     public let title: String
     public let durationMinutes: Int
-    public let badgeColor: TiimoBadgeColor
+    public let badgeColor: YolloaBadgeColor
     public let scheduledTimeRange: String?
     public let isLast: Bool
 
@@ -15,7 +15,7 @@ public struct RoutineStepRowView: View {
         emoji: String,
         title: String,
         durationMinutes: Int,
-        badgeColor: TiimoBadgeColor,
+        badgeColor: YolloaBadgeColor,
         scheduledTimeRange: String? = nil,
         isLast: Bool = false
     ) {
@@ -29,7 +29,7 @@ public struct RoutineStepRowView: View {
     }
 
     public var body: some View {
-        HStack(alignment: .top, spacing: TiimoSpacing.sm) {
+        HStack(alignment: .top, spacing: YolloaSpacing.sm) {
             timelineTrack
             stepCard
         }
@@ -40,53 +40,53 @@ public struct RoutineStepRowView: View {
     private var timelineTrack: some View {
         VStack(spacing: 4) {
             Text("\(stepNumber)")
-                .font(TiimoTypography.caption)
+                .font(YolloaTypography.caption)
                 .fontWeight(.bold)
-                .foregroundStyle(TiimoColor.periwinkleAccent)
+                .foregroundStyle(YolloaColor.periwinkleAccent)
                 .frame(width: 26, height: 26)
-                .background(TiimoColor.lavenderSurface, in: Circle())
+                .background(YolloaColor.lavenderSurface, in: Circle())
 
             if !isLast {
                 Rectangle()
-                    .fill(TiimoColor.divider)
+                    .fill(YolloaColor.divider)
                     .frame(width: 2)
                     .frame(minHeight: 28, maxHeight: .infinity)
             }
         }
-        .padding(.top, TiimoSpacing.xs)
+        .padding(.top, YolloaSpacing.xs)
         .accessibilityHidden(true)
     }
 
     private var stepCard: some View {
-        HStack(spacing: TiimoSpacing.sm) {
-            TiimoIconBadge(icon: emoji, color: badgeColor, size: 40)
+        HStack(spacing: YolloaSpacing.sm) {
+            YolloaIconBadge(icon: emoji, color: badgeColor, size: 40)
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
-                    .font(TiimoTypography.cardTitle)
-                    .foregroundStyle(TiimoColor.primaryInk)
+                    .font(YolloaTypography.cardTitle)
+                    .foregroundStyle(YolloaColor.primaryInk)
                     .multilineTextAlignment(.leading)
 
                 if let scheduledTimeRange {
                     Text(scheduledTimeRange)
-                        .font(TiimoTypography.caption)
-                        .foregroundStyle(TiimoColor.secondaryInk)
+                        .font(YolloaTypography.caption)
+                        .foregroundStyle(YolloaColor.secondaryInk)
                 }
             }
 
-            Spacer(minLength: TiimoSpacing.xs)
+            Spacer(minLength: YolloaSpacing.xs)
 
             Text(RoutinesCatalogEngine.formatDuration(durationMinutes))
-                .font(TiimoTypography.caption)
+                .font(YolloaTypography.caption)
                 .fontWeight(.bold)
-                .foregroundStyle(TiimoColor.primaryInk)
-                .padding(.horizontal, TiimoSpacing.sm)
+                .foregroundStyle(YolloaColor.primaryInk)
+                .padding(.horizontal, YolloaSpacing.sm)
                 .padding(.vertical, 6)
-                .background(TiimoColor.lavenderSurface, in: Capsule())
+                .background(YolloaColor.lavenderSurface, in: Capsule())
         }
-        .padding(TiimoSpacing.sm)
+        .padding(YolloaSpacing.sm)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .tiimoCardStyle(cornerRadius: TiimoRadius.md)
+        .yolloaCardStyle(cornerRadius: YolloaRadius.md)
     }
 
     private var accessibilitySummary: String {
@@ -102,7 +102,7 @@ public struct RoutineStepRowView: View {
 public struct RoutineStepEditorRowView: View {
     @Binding public var step: RoutineStepDraft
     public let stepNumber: Int
-    public let badgeColor: TiimoBadgeColor
+    public let badgeColor: YolloaBadgeColor
     public let canMoveUp: Bool
     public let canMoveDown: Bool
     public let canDelete: Bool
@@ -115,7 +115,7 @@ public struct RoutineStepEditorRowView: View {
     public init(
         step: Binding<RoutineStepDraft>,
         stepNumber: Int,
-        badgeColor: TiimoBadgeColor,
+        badgeColor: YolloaBadgeColor,
         canMoveUp: Bool,
         canMoveDown: Bool,
         canDelete: Bool,
@@ -135,28 +135,28 @@ public struct RoutineStepEditorRowView: View {
     }
 
     public var body: some View {
-        VStack(alignment: .leading, spacing: TiimoSpacing.sm) {
+        VStack(alignment: .leading, spacing: YolloaSpacing.sm) {
             headerControls
             titleAndEmojiRow
             durationControls
         }
-        .padding(TiimoSpacing.sm)
-        .tiimoCardStyle(cornerRadius: TiimoRadius.md)
+        .padding(YolloaSpacing.sm)
+        .yolloaCardStyle(cornerRadius: YolloaRadius.md)
     }
 
     private var headerControls: some View {
-        HStack(spacing: TiimoSpacing.xs) {
+        HStack(spacing: YolloaSpacing.xs) {
             Text("STEP \(stepNumber)")
-                .font(TiimoTypography.sectionPill)
+                .font(YolloaTypography.sectionPill)
                 .tracking(0.8)
-                .foregroundStyle(TiimoColor.periwinkleAccent)
+                .foregroundStyle(YolloaColor.periwinkleAccent)
 
             Spacer()
 
             Button(action: onMoveUp) {
                 Image(systemName: "arrow.up")
                     .font(.caption.weight(.bold))
-                    .foregroundStyle(canMoveUp ? TiimoColor.primaryInk : TiimoColor.tertiaryInk)
+                    .foregroundStyle(canMoveUp ? YolloaColor.primaryInk : YolloaColor.tertiaryInk)
                     .frame(width: 44, height: 44)
             }
             .buttonStyle(.plain)
@@ -166,7 +166,7 @@ public struct RoutineStepEditorRowView: View {
             Button(action: onMoveDown) {
                 Image(systemName: "arrow.down")
                     .font(.caption.weight(.bold))
-                    .foregroundStyle(canMoveDown ? TiimoColor.primaryInk : TiimoColor.tertiaryInk)
+                    .foregroundStyle(canMoveDown ? YolloaColor.primaryInk : YolloaColor.tertiaryInk)
                     .frame(width: 44, height: 44)
             }
             .buttonStyle(.plain)
@@ -176,7 +176,7 @@ public struct RoutineStepEditorRowView: View {
             Button(action: onDelete) {
                 Image(systemName: "trash")
                     .font(.caption.weight(.bold))
-                    .foregroundStyle(canDelete ? TiimoColor.destructive : TiimoColor.tertiaryInk)
+                    .foregroundStyle(canDelete ? YolloaColor.destructive : YolloaColor.tertiaryInk)
                     .frame(width: 44, height: 44)
             }
             .buttonStyle(.plain)
@@ -186,7 +186,7 @@ public struct RoutineStepEditorRowView: View {
     }
 
     private var titleAndEmojiRow: some View {
-        HStack(spacing: TiimoSpacing.sm) {
+        HStack(spacing: YolloaSpacing.sm) {
             Menu {
                 ForEach(Self.stepEmojis, id: \.self) { candidate in
                     Button(candidate) {
@@ -194,29 +194,29 @@ public struct RoutineStepEditorRowView: View {
                     }
                 }
             } label: {
-                TiimoIconBadge(icon: step.emoji, color: badgeColor, size: 44)
+                YolloaIconBadge(icon: step.emoji, color: badgeColor, size: 44)
             }
             .accessibilityLabel("Change step \(stepNumber) icon")
             .accessibilityValue(step.emoji)
 
             TextField("Step name", text: $step.title)
-                .font(TiimoTypography.cardTitle)
-                .foregroundStyle(TiimoColor.primaryInk)
-                .padding(.horizontal, TiimoSpacing.sm)
+                .font(YolloaTypography.cardTitle)
+                .foregroundStyle(YolloaColor.primaryInk)
+                .padding(.horizontal, YolloaSpacing.sm)
                 .frame(minHeight: 44)
                 .background(
-                    TiimoColor.canvas,
-                    in: RoundedRectangle(cornerRadius: TiimoRadius.sm, style: .continuous)
+                    YolloaColor.canvas,
+                    in: RoundedRectangle(cornerRadius: YolloaRadius.sm, style: .continuous)
                 )
                 .accessibilityLabel("Step \(stepNumber) title")
         }
     }
 
     private var durationControls: some View {
-        HStack(spacing: TiimoSpacing.xs) {
+        HStack(spacing: YolloaSpacing.xs) {
             Text("Duration")
-                .font(TiimoTypography.caption)
-                .foregroundStyle(TiimoColor.secondaryInk)
+                .font(YolloaTypography.caption)
+                .foregroundStyle(YolloaColor.secondaryInk)
 
             Spacer()
 
@@ -224,9 +224,9 @@ public struct RoutineStepEditorRowView: View {
             durationButton(label: "-1m", delta: -1, isEnabled: step.durationMinutes > 1)
 
             Text("\(max(1, step.durationMinutes)) min")
-                .font(TiimoTypography.cardTitle)
+                .font(YolloaTypography.cardTitle)
                 .monospacedDigit()
-                .foregroundStyle(TiimoColor.primaryInk)
+                .foregroundStyle(YolloaColor.primaryInk)
                 .frame(minWidth: 58)
                 .accessibilityLabel("Step duration \(max(1, step.durationMinutes)) minutes")
 
@@ -240,11 +240,11 @@ public struct RoutineStepEditorRowView: View {
             step.durationMinutes = max(1, step.durationMinutes + delta)
         } label: {
             Text(label)
-                .font(TiimoTypography.caption)
+                .font(YolloaTypography.caption)
                 .fontWeight(.bold)
-                .foregroundStyle(isEnabled ? TiimoColor.primaryInk : TiimoColor.tertiaryInk)
+                .foregroundStyle(isEnabled ? YolloaColor.primaryInk : YolloaColor.tertiaryInk)
                 .frame(minWidth: 44, minHeight: 44)
-                .background(TiimoColor.lavenderSurface, in: Capsule())
+                .background(YolloaColor.lavenderSurface, in: Capsule())
         }
         .buttonStyle(.plain)
         .disabled(!isEnabled)

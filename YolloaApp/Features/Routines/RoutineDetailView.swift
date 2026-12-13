@@ -58,7 +58,7 @@ public struct RoutineDetailView: View {
                 missingRoutineView
             }
         }
-        .background(TiimoColor.canvas.ignoresSafeArea())
+        .background(YolloaColor.canvas.ignoresSafeArea())
         .navigationTitle(resolvedRoutine?.title ?? "Routine Details")
         .navigationBarTitleDisplayMode(.inline)
         .sheet(isPresented: $isShowingEditor) {
@@ -85,7 +85,7 @@ public struct RoutineDetailView: View {
     }
 
     private func detailContent(for routine: RoutineTemplate) -> some View {
-        VStack(alignment: .leading, spacing: TiimoSpacing.lg) {
+        VStack(alignment: .leading, spacing: YolloaSpacing.lg) {
             if let message = activeViewModel.statusMessage {
                 statusBanner(message: message)
             }
@@ -94,7 +94,7 @@ public struct RoutineDetailView: View {
             timelineSection(for: routine)
             actionsSection(for: routine)
         }
-        .padding(TiimoSpacing.md)
+        .padding(YolloaSpacing.md)
     }
 }
 
@@ -103,23 +103,23 @@ private extension RoutineDetailView {
         let total = RoutinesCatalogEngine.formatDuration(max(1, routine.totalDurationMinutes))
         let stepCount = routine.steps.count
 
-        return VStack(alignment: .leading, spacing: TiimoSpacing.md) {
-            HStack(spacing: TiimoSpacing.md) {
-                TiimoIconBadge(icon: routine.emoji, color: routine.badgeColor, size: 60)
+        return VStack(alignment: .leading, spacing: YolloaSpacing.md) {
+            HStack(spacing: YolloaSpacing.md) {
+                YolloaIconBadge(icon: routine.emoji, color: routine.badgeColor, size: 60)
 
-                VStack(alignment: .leading, spacing: TiimoSpacing.xxs) {
+                VStack(alignment: .leading, spacing: YolloaSpacing.xxs) {
                     Text(routine.section.displayTitle)
-                        .font(TiimoTypography.sectionPill)
+                        .font(YolloaTypography.sectionPill)
                         .tracking(0.8)
-                        .foregroundStyle(TiimoColor.periwinkleAccent)
+                        .foregroundStyle(YolloaColor.periwinkleAccent)
 
                     Text(routine.title)
-                        .font(TiimoTypography.editorialHeadline)
-                        .foregroundStyle(TiimoColor.primaryInk)
+                        .font(YolloaTypography.editorialHeadline)
+                        .foregroundStyle(YolloaColor.primaryInk)
 
                     Text("\(stepCount) \(stepCount == 1 ? "step" : "steps") · \(total)")
-                        .font(TiimoTypography.caption)
-                        .foregroundStyle(TiimoColor.secondaryInk)
+                        .font(YolloaTypography.caption)
+                        .foregroundStyle(YolloaColor.secondaryInk)
                 }
 
                 Spacer()
@@ -127,60 +127,60 @@ private extension RoutineDetailView {
 
             if !routine.summary.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                 Text(routine.summary)
-                    .font(TiimoTypography.cardSubtitle)
-                    .foregroundStyle(TiimoColor.secondaryInk)
+                    .font(YolloaTypography.cardSubtitle)
+                    .foregroundStyle(YolloaColor.secondaryInk)
             }
 
             HStack {
                 Text(routine.isActive ? "Active in schedule" : "Paused")
-                    .font(TiimoTypography.caption)
+                    .font(YolloaTypography.caption)
                     .fontWeight(.semibold)
-                    .foregroundStyle(routine.isActive ? TiimoColor.success : TiimoColor.secondaryInk)
+                    .foregroundStyle(routine.isActive ? YolloaColor.success : YolloaColor.secondaryInk)
                 Spacer()
                 Button {
                     activeViewModel.toggleActive(routine, in: modelContext)
                 } label: {
                     Text(routine.isActive ? "Pause" : "Activate")
-                        .font(TiimoTypography.caption)
+                        .font(YolloaTypography.caption)
                         .fontWeight(.bold)
-                        .foregroundStyle(TiimoColor.primaryInk)
-                        .padding(.horizontal, TiimoSpacing.md)
+                        .foregroundStyle(YolloaColor.primaryInk)
+                        .padding(.horizontal, YolloaSpacing.md)
                         .frame(minHeight: 44)
-                        .background(TiimoColor.lavenderSurface, in: Capsule())
+                        .background(YolloaColor.lavenderSurface, in: Capsule())
                 }
                 .buttonStyle(.plain)
             }
         }
-        .padding(TiimoSpacing.md)
-        .tiimoCardStyle()
+        .padding(YolloaSpacing.md)
+        .yolloaCardStyle()
     }
 
     private func cadenceCard(for routine: RoutineTemplate) -> some View {
         let activeDays = Set(RoutinesCatalogEngine.sanitizeWeekdays(routine.weekdays))
-        return VStack(alignment: .leading, spacing: TiimoSpacing.sm) {
+        return VStack(alignment: .leading, spacing: YolloaSpacing.sm) {
             HStack {
                 Text("CADENCE")
-                    .font(TiimoTypography.sectionPill)
+                    .font(YolloaTypography.sectionPill)
                     .tracking(0.8)
-                    .foregroundStyle(TiimoColor.secondaryInk)
+                    .foregroundStyle(YolloaColor.secondaryInk)
                 Spacer()
                 Text(RoutinesCatalogEngine.formatWeekdays(routine.weekdays))
-                    .font(TiimoTypography.caption)
+                    .font(YolloaTypography.caption)
                     .fontWeight(.semibold)
-                    .foregroundStyle(TiimoColor.primaryInk)
+                    .foregroundStyle(YolloaColor.primaryInk)
             }
 
-            HStack(spacing: TiimoSpacing.xs) {
+            HStack(spacing: YolloaSpacing.xs) {
                 ForEach(1...7, id: \.self) { weekday in
                     let isSelected = activeDays.contains(weekday)
                     let shortName = RoutinesCatalogEngine.weekdayShortName(for: weekday) ?? ""
                     Text(RoutinesCatalogEngine.weekdayLetter(for: weekday))
-                        .font(TiimoTypography.caption)
+                        .font(YolloaTypography.caption)
                         .fontWeight(.bold)
-                        .foregroundStyle(isSelected ? TiimoColor.invertedInk : TiimoColor.tertiaryInk)
+                        .foregroundStyle(isSelected ? YolloaColor.invertedInk : YolloaColor.tertiaryInk)
                         .frame(maxWidth: .infinity, minHeight: 36)
                         .background(
-                            isSelected ? TiimoColor.periwinkleAccent : TiimoColor.canvas,
+                            isSelected ? YolloaColor.periwinkleAccent : YolloaColor.canvas,
                             in: Circle()
                         )
                         .accessibilityLabel(shortName)
@@ -188,27 +188,27 @@ private extension RoutineDetailView {
                 }
             }
         }
-        .padding(TiimoSpacing.md)
-        .tiimoCardStyle()
+        .padding(YolloaSpacing.md)
+        .yolloaCardStyle()
     }
 
     private func timelineSection(for routine: RoutineTemplate) -> some View {
         let scheduled = RoutinesCatalogEngine.scheduledSteps(for: routine, on: Date())
         let steps = RoutinesCatalogEngine.orderedSteps(from: routine)
 
-        return VStack(alignment: .leading, spacing: TiimoSpacing.sm) {
+        return VStack(alignment: .leading, spacing: YolloaSpacing.sm) {
             Text("ORDERED STEPS")
-                .font(TiimoTypography.sectionPill)
+                .font(YolloaTypography.sectionPill)
                 .tracking(0.8)
-                .foregroundStyle(TiimoColor.secondaryInk)
+                .foregroundStyle(YolloaColor.secondaryInk)
 
             if steps.isEmpty {
                 Text("No steps added yet. Tap Customize Routine to add steps.")
-                    .font(TiimoTypography.cardSubtitle)
-                    .foregroundStyle(TiimoColor.secondaryInk)
-                    .padding(TiimoSpacing.md)
+                    .font(YolloaTypography.cardSubtitle)
+                    .foregroundStyle(YolloaColor.secondaryInk)
+                    .padding(YolloaSpacing.md)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .tiimoCardStyle()
+                    .yolloaCardStyle()
             } else {
                 ForEach(Array(steps.enumerated()), id: \.element.id) { index, step in
                     let rangeText: String? = scheduled.indices.contains(index)
@@ -234,22 +234,22 @@ private extension RoutineDetailView {
     }
 
     private func actionsSection(for routine: RoutineTemplate) -> some View {
-        VStack(spacing: TiimoSpacing.sm) {
-            TiimoPrimaryButton(
+        VStack(spacing: YolloaSpacing.sm) {
+            YolloaPrimaryButton(
                 title: "Add to Today",
                 trailingSystemImage: "calendar.badge.plus"
             ) {
                 activeViewModel.scheduleRoutineForDay(routine, on: Date(), in: modelContext)
             }
 
-            TiimoSecondaryButton(
+            YolloaSecondaryButton(
                 title: "Mark Routine Complete",
                 leadingSystemImage: "checkmark.circle"
             ) {
                 activeViewModel.completeRoutineRun(routine, in: modelContext)
             }
 
-            TiimoSecondaryButton(
+            YolloaSecondaryButton(
                 title: "Customize Routine",
                 leadingSystemImage: "slider.horizontal.3"
             ) {
@@ -262,55 +262,55 @@ private extension RoutineDetailView {
                     isConfirmingDelete = true
                 } label: {
                     Text("Delete Custom Routine")
-                        .font(TiimoTypography.ctaLabel)
-                        .foregroundStyle(TiimoColor.destructive)
+                        .font(YolloaTypography.ctaLabel)
+                        .foregroundStyle(YolloaColor.destructive)
                         .frame(maxWidth: .infinity, minHeight: 48)
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Delete custom routine")
             }
         }
-        .padding(.top, TiimoSpacing.xs)
+        .padding(.top, YolloaSpacing.xs)
     }
 
     private func statusBanner(message: String) -> some View {
-        HStack(spacing: TiimoSpacing.xs) {
+        HStack(spacing: YolloaSpacing.xs) {
             Image(systemName: "sparkles")
                 .font(.caption.weight(.bold))
-                .foregroundStyle(TiimoColor.periwinkleAccent)
+                .foregroundStyle(YolloaColor.periwinkleAccent)
                 .accessibilityHidden(true)
             Text(message)
-                .font(TiimoTypography.caption)
-                .foregroundStyle(TiimoColor.primaryInk)
+                .font(YolloaTypography.caption)
+                .foregroundStyle(YolloaColor.primaryInk)
             Spacer()
             Button {
                 activeViewModel.statusMessage = nil
             } label: {
                 Image(systemName: "xmark")
                     .font(.caption2.weight(.bold))
-                    .foregroundStyle(TiimoColor.secondaryInk)
+                    .foregroundStyle(YolloaColor.secondaryInk)
                     .frame(width: 44, height: 44)
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Dismiss message")
         }
-        .padding(.leading, TiimoSpacing.md)
-        .padding(.trailing, TiimoSpacing.xxs)
-        .background(TiimoColor.lavenderSurface, in: Capsule())
+        .padding(.leading, YolloaSpacing.md)
+        .padding(.trailing, YolloaSpacing.xxs)
+        .background(YolloaColor.lavenderSurface, in: Capsule())
     }
 
     private var missingRoutineView: some View {
-        VStack(spacing: TiimoSpacing.md) {
-            TiimoOrbMascotView(mood: .thinking, size: 64)
+        VStack(spacing: YolloaSpacing.md) {
+            YolloaOrbMascotView(mood: .thinking, size: 64)
             Text("Routine not found")
-                .font(TiimoTypography.editorialHeadline)
-                .foregroundStyle(TiimoColor.primaryInk)
+                .font(YolloaTypography.editorialHeadline)
+                .foregroundStyle(YolloaColor.primaryInk)
             Text("This routine may have been removed. Return to the Routines Library to explore templates.")
-                .font(TiimoTypography.cardSubtitle)
-                .foregroundStyle(TiimoColor.secondaryInk)
+                .font(YolloaTypography.cardSubtitle)
+                .foregroundStyle(YolloaColor.secondaryInk)
                 .multilineTextAlignment(.center)
         }
-        .padding(TiimoSpacing.xl)
+        .padding(YolloaSpacing.xl)
         .frame(maxWidth: .infinity)
     }
 }

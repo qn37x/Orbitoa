@@ -15,14 +15,14 @@ public final class RoutinesViewModel {
     public var errorMessage: String?
 
     public let calendar: Calendar
-    private let sharedDefaults: TiimoSharedDefaults
+    private let sharedDefaults: YolloaSharedDefaults
 
     public init(
         selectedSectionFilter: TimeOfDaySection? = nil,
         searchQuery: String = "",
         showActiveOnly: Bool = false,
         calendar: Calendar = .current,
-        sharedDefaults: TiimoSharedDefaults = TiimoSharedDefaults()
+        sharedDefaults: YolloaSharedDefaults = YolloaSharedDefaults()
     ) {
         self.selectedSectionFilter = selectedSectionFilter
         self.searchQuery = searchQuery
@@ -191,7 +191,7 @@ public final class RoutinesViewModel {
         statusMessage = "Deleted \(deletedTitle)"
     }
 
-    /// Materializes a routine onto `date` as a `TiimoTask` with `SubTask`s and syncs widget defaults.
+    /// Materializes a routine onto `date` as a `YolloaTask` with `SubTask`s and syncs widget defaults.
     @discardableResult
     public func scheduleRoutineForDay(
         _ routine: RoutineTemplate,
@@ -214,9 +214,9 @@ public final class RoutinesViewModel {
             routine.section
         }
 
-        let existingCount = (try? context.fetchCount(FetchDescriptor<TiimoTask>())) ?? 0
+        let existingCount = (try? context.fetchCount(FetchDescriptor<YolloaTask>())) ?? 0
         let totalDuration = max(1, orderedSteps.isEmpty ? 15 : routine.totalDurationMinutes)
-        let task = TiimoTask(
+        let task = YolloaTask(
             title: routine.title,
             notes: routine.summary,
             emoji: routine.emoji,
@@ -357,7 +357,7 @@ private extension RoutinesViewModel {
     }
 
     func syncWidgetSnapshots(for dayStart: Date, in context: ModelContext) {
-        let allTasks = (try? context.fetch(FetchDescriptor<TiimoTask>())) ?? []
+        let allTasks = (try? context.fetch(FetchDescriptor<YolloaTask>())) ?? []
         let dayTasks = TodayReshuffleEngine.filterTasks(
             allTasks,
             forDay: dayStart,

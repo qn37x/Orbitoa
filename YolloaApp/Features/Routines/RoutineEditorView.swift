@@ -37,7 +37,7 @@ public struct RoutineEditorView: View {
     public var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: TiimoSpacing.lg) {
+                VStack(alignment: .leading, spacing: YolloaSpacing.lg) {
                     identityCard
                     appearanceCard
                     scheduleCard
@@ -45,9 +45,9 @@ public struct RoutineEditorView: View {
                     validationBanner
                     saveButton
                 }
-                .padding(TiimoSpacing.md)
+                .padding(YolloaSpacing.md)
             }
-            .background(TiimoColor.canvas.ignoresSafeArea())
+            .background(YolloaColor.canvas.ignoresSafeArea())
             .navigationTitle(existingRoutine == nil ? "New Routine" : "Customize Routine")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -62,42 +62,42 @@ public struct RoutineEditorView: View {
     }
 
     private var identityCard: some View {
-        VStack(alignment: .leading, spacing: TiimoSpacing.sm) {
+        VStack(alignment: .leading, spacing: YolloaSpacing.sm) {
             sectionHeader("DETAILS")
 
             TextField("Routine name", text: $draft.title)
-                .font(TiimoTypography.cardTitle)
-                .foregroundStyle(TiimoColor.primaryInk)
-                .padding(TiimoSpacing.sm)
+                .font(YolloaTypography.cardTitle)
+                .foregroundStyle(YolloaColor.primaryInk)
+                .padding(YolloaSpacing.sm)
                 .frame(minHeight: 44)
                 .background(
-                    TiimoColor.canvas,
-                    in: RoundedRectangle(cornerRadius: TiimoRadius.sm, style: .continuous)
+                    YolloaColor.canvas,
+                    in: RoundedRectangle(cornerRadius: YolloaRadius.sm, style: .continuous)
                 )
                 .accessibilityLabel("Routine name")
 
             TextField("Gentle summary (optional)", text: $draft.summary, axis: .vertical)
-                .font(TiimoTypography.cardSubtitle)
-                .foregroundStyle(TiimoColor.primaryInk)
+                .font(YolloaTypography.cardSubtitle)
+                .foregroundStyle(YolloaColor.primaryInk)
                 .lineLimit(2...4)
-                .padding(TiimoSpacing.sm)
+                .padding(YolloaSpacing.sm)
                 .frame(minHeight: 44)
                 .background(
-                    TiimoColor.canvas,
-                    in: RoundedRectangle(cornerRadius: TiimoRadius.sm, style: .continuous)
+                    YolloaColor.canvas,
+                    in: RoundedRectangle(cornerRadius: YolloaRadius.sm, style: .continuous)
                 )
                 .accessibilityLabel("Routine summary")
         }
-        .padding(TiimoSpacing.md)
-        .tiimoCardStyle()
+        .padding(YolloaSpacing.md)
+        .yolloaCardStyle()
     }
 
     private var appearanceCard: some View {
-        VStack(alignment: .leading, spacing: TiimoSpacing.sm) {
+        VStack(alignment: .leading, spacing: YolloaSpacing.sm) {
             sectionHeader("ICON & COLOR")
 
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: TiimoSpacing.xs) {
+                HStack(spacing: YolloaSpacing.xs) {
                     ForEach(RoutinesCatalogEngine.curatedEmojis, id: \.self) { emoji in
                         emojiButton(emoji)
                     }
@@ -106,24 +106,24 @@ public struct RoutineEditorView: View {
             }
 
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: TiimoSpacing.xs) {
-                    ForEach(TiimoBadgeColor.allCases) { color in
+                HStack(spacing: YolloaSpacing.xs) {
+                    ForEach(YolloaBadgeColor.allCases) { color in
                         colorSwatchButton(color)
                     }
                 }
                 .padding(.vertical, 2)
             }
         }
-        .padding(TiimoSpacing.md)
-        .tiimoCardStyle()
+        .padding(YolloaSpacing.md)
+        .yolloaCardStyle()
     }
 
     private var scheduleCard: some View {
-        VStack(alignment: .leading, spacing: TiimoSpacing.sm) {
+        VStack(alignment: .leading, spacing: YolloaSpacing.sm) {
             sectionHeader("SCHEDULE")
 
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: TiimoSpacing.xs) {
+                HStack(spacing: YolloaSpacing.xs) {
                     ForEach(orderedSections) { section in
                         sectionPill(section)
                     }
@@ -134,33 +134,33 @@ public struct RoutineEditorView: View {
 
             HStack {
                 Text(RoutinesCatalogEngine.formatWeekdays(draft.weekdays))
-                    .font(TiimoTypography.caption)
-                    .foregroundStyle(TiimoColor.secondaryInk)
+                    .font(YolloaTypography.caption)
+                    .foregroundStyle(YolloaColor.secondaryInk)
                 Spacer()
                 Toggle("Active", isOn: $draft.isActive)
                     .labelsHidden()
-                    .tint(TiimoColor.periwinkleAccent)
+                    .tint(YolloaColor.periwinkleAccent)
                     .accessibilityLabel("Active routine")
             }
             .frame(minHeight: 44)
         }
-        .padding(TiimoSpacing.md)
-        .tiimoCardStyle()
+        .padding(YolloaSpacing.md)
+        .yolloaCardStyle()
     }
 
     private var validationBanner: some View {
         Group {
             if let message = activeViewModel.errorMessage ?? validation.errorMessage {
                 Text(message)
-                    .font(TiimoTypography.caption)
-                    .foregroundStyle(TiimoColor.destructive)
-                    .padding(.horizontal, TiimoSpacing.xs)
+                    .font(YolloaTypography.caption)
+                    .foregroundStyle(YolloaColor.destructive)
+                    .padding(.horizontal, YolloaSpacing.xs)
             }
         }
     }
 
     private var saveButton: some View {
-        TiimoPrimaryButton(
+        YolloaPrimaryButton(
             title: existingRoutine == nil ? "Create Routine" : "Save Changes",
             trailingSystemImage: "checkmark",
             isEnabled: validation.isValid
@@ -183,7 +183,7 @@ public struct RoutineEditorView: View {
 
 private extension RoutineEditorView {
     var weekdayToggleStrip: some View {
-        HStack(spacing: TiimoSpacing.xxs) {
+        HStack(spacing: YolloaSpacing.xxs) {
             ForEach(1...7, id: \.self) { weekday in
                 let isSelected = draft.weekdays.contains(weekday)
                 let shortName = RoutinesCatalogEngine.weekdayShortName(for: weekday) ?? ""
@@ -191,12 +191,12 @@ private extension RoutineEditorView {
                     toggleWeekday(weekday)
                 } label: {
                     Text(RoutinesCatalogEngine.weekdayLetter(for: weekday))
-                        .font(TiimoTypography.caption)
+                        .font(YolloaTypography.caption)
                         .fontWeight(.bold)
-                        .foregroundStyle(isSelected ? TiimoColor.invertedInk : TiimoColor.primaryInk)
+                        .foregroundStyle(isSelected ? YolloaColor.invertedInk : YolloaColor.primaryInk)
                         .frame(maxWidth: .infinity, minHeight: 44)
                         .background(
-                            isSelected ? TiimoColor.periwinkleAccent : TiimoColor.lavenderSurface,
+                            isSelected ? YolloaColor.periwinkleAccent : YolloaColor.lavenderSurface,
                             in: Circle()
                         )
                 }
@@ -208,7 +208,7 @@ private extension RoutineEditorView {
     }
 
     var stepsSection: some View {
-        VStack(alignment: .leading, spacing: TiimoSpacing.sm) {
+        VStack(alignment: .leading, spacing: YolloaSpacing.sm) {
             HStack {
                 sectionHeader("STEPS · \(RoutinesCatalogEngine.formatDuration(draft.totalDurationMinutes)) TOTAL")
                 Spacer()
@@ -220,13 +220,13 @@ private extension RoutineEditorView {
                             .font(.caption.weight(.bold))
                             .accessibilityHidden(true)
                         Text("Add Step")
-                            .font(TiimoTypography.caption)
+                            .font(YolloaTypography.caption)
                             .fontWeight(.bold)
                     }
-                    .foregroundStyle(TiimoColor.primaryInk)
-                    .padding(.horizontal, TiimoSpacing.sm)
+                    .foregroundStyle(YolloaColor.primaryInk)
+                    .padding(.horizontal, YolloaSpacing.sm)
                     .frame(minHeight: 44)
-                    .background(TiimoColor.lavenderSurface, in: Capsule())
+                    .background(YolloaColor.lavenderSurface, in: Capsule())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Add step")
@@ -250,9 +250,9 @@ private extension RoutineEditorView {
     }
     func sectionHeader(_ title: String) -> some View {
         Text(title)
-            .font(TiimoTypography.sectionPill)
+            .font(YolloaTypography.sectionPill)
             .tracking(0.8)
-            .foregroundStyle(TiimoColor.secondaryInk)
+            .foregroundStyle(YolloaColor.secondaryInk)
     }
 
     func emojiButton(_ emoji: String) -> some View {
@@ -264,13 +264,13 @@ private extension RoutineEditorView {
                 .font(.title3)
                 .frame(width: 44, height: 44)
                 .background(
-                    isSelected ? draft.badgeColor.fillColor : TiimoColor.canvas,
-                    in: RoundedRectangle(cornerRadius: TiimoRadius.sm, style: .continuous)
+                    isSelected ? draft.badgeColor.fillColor : YolloaColor.canvas,
+                    in: RoundedRectangle(cornerRadius: YolloaRadius.sm, style: .continuous)
                 )
                 .overlay(
-                    RoundedRectangle(cornerRadius: TiimoRadius.sm, style: .continuous)
+                    RoundedRectangle(cornerRadius: YolloaRadius.sm, style: .continuous)
                         .strokeBorder(
-                            isSelected ? TiimoColor.periwinkleAccent : TiimoColor.divider,
+                            isSelected ? YolloaColor.periwinkleAccent : YolloaColor.divider,
                             lineWidth: isSelected ? 2 : 1
                         )
                 )
@@ -280,7 +280,7 @@ private extension RoutineEditorView {
         .accessibilityValue(isSelected ? "Selected" : "Not selected")
     }
 
-    func colorSwatchButton(_ color: TiimoBadgeColor) -> some View {
+    func colorSwatchButton(_ color: YolloaBadgeColor) -> some View {
         let isSelected = draft.badgeColor == color
         return Button {
             draft.badgeColor = color
@@ -291,7 +291,7 @@ private extension RoutineEditorView {
                 .overlay(
                     Circle()
                         .strokeBorder(
-                            isSelected ? TiimoColor.primaryInk : TiimoColor.divider,
+                            isSelected ? YolloaColor.primaryInk : YolloaColor.divider,
                             lineWidth: isSelected ? 2.5 : 1
                         )
                 )
@@ -312,14 +312,14 @@ private extension RoutineEditorView {
                     .font(.caption.weight(.semibold))
                     .accessibilityHidden(true)
                 Text(section.displayTitle.capitalized)
-                    .font(TiimoTypography.caption)
+                    .font(YolloaTypography.caption)
                     .fontWeight(isSelected ? .bold : .medium)
             }
-            .foregroundStyle(isSelected ? TiimoColor.invertedInk : TiimoColor.primaryInk)
-            .padding(.horizontal, TiimoSpacing.md)
+            .foregroundStyle(isSelected ? YolloaColor.invertedInk : YolloaColor.primaryInk)
+            .padding(.horizontal, YolloaSpacing.md)
             .frame(minHeight: 44)
             .background(
-                isSelected ? TiimoColor.periwinkleAccent : TiimoColor.lavenderSurface,
+                isSelected ? YolloaColor.periwinkleAccent : YolloaColor.lavenderSurface,
                 in: Capsule()
             )
         }

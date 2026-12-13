@@ -49,13 +49,13 @@ public struct RoutineCardView: View {
     }
 
     public var body: some View {
-        HStack(alignment: .top, spacing: TiimoSpacing.sm) {
+        HStack(alignment: .top, spacing: YolloaSpacing.sm) {
             leadingNavigationArea
             activeToggleButton
         }
-        .padding(TiimoSpacing.md)
+        .padding(YolloaSpacing.md)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .tiimoCardStyle()
+        .yolloaCardStyle()
         .opacity(routine.isActive ? 1.0 : 0.78)
         .accessibilityElement(children: .contain)
     }
@@ -85,56 +85,56 @@ public struct RoutineCardView: View {
     }
 
     private var leadingContent: some View {
-        HStack(alignment: .top, spacing: TiimoSpacing.sm) {
-            TiimoIconBadge(icon: routine.emoji, color: routine.badgeColor, size: 48)
+        HStack(alignment: .top, spacing: YolloaSpacing.sm) {
+            YolloaIconBadge(icon: routine.emoji, color: routine.badgeColor, size: 48)
 
-            VStack(alignment: .leading, spacing: TiimoSpacing.xxs) {
+            VStack(alignment: .leading, spacing: YolloaSpacing.xxs) {
                 titleAndSectionRow
                 if !routine.summary.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                     Text(routine.summary)
-                        .font(TiimoTypography.cardSubtitle)
-                        .foregroundStyle(TiimoColor.secondaryInk)
+                        .font(YolloaTypography.cardSubtitle)
+                        .foregroundStyle(YolloaColor.secondaryInk)
                         .lineLimit(2)
                         .multilineTextAlignment(.leading)
                 }
                 metadataPillsRow
             }
 
-            Spacer(minLength: TiimoSpacing.xs)
+            Spacer(minLength: YolloaSpacing.xs)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .contentShape(Rectangle())
     }
 
     private var titleAndSectionRow: some View {
-        HStack(spacing: TiimoSpacing.xs) {
+        HStack(spacing: YolloaSpacing.xs) {
             Text(routine.title)
-                .font(TiimoTypography.cardTitle)
-                .foregroundStyle(TiimoColor.primaryInk)
+                .font(YolloaTypography.cardTitle)
+                .foregroundStyle(YolloaColor.primaryInk)
                 .multilineTextAlignment(.leading)
                 .lineLimit(2)
 
             if routine.isBuiltIn {
                 Text("BUILT-IN")
-                    .font(TiimoTypography.caption)
+                    .font(YolloaTypography.caption)
                     .fontWeight(.bold)
-                    .foregroundStyle(TiimoColor.periwinkleAccent)
+                    .foregroundStyle(YolloaColor.periwinkleAccent)
                     .padding(.horizontal, 6)
                     .padding(.vertical, 2)
-                    .background(TiimoColor.lavenderSurface, in: Capsule())
+                    .background(YolloaColor.lavenderSurface, in: Capsule())
             }
         }
     }
 
     private var metadataPillsRow: some View {
         ViewThatFits(in: .horizontal) {
-            HStack(spacing: TiimoSpacing.xs) {
+            HStack(spacing: YolloaSpacing.xs) {
                 metaPill(text: routine.section.displayTitle, systemImage: routine.section.systemImage)
                 metaPill(text: "\(stepCountLabel) · \(durationLabel)", systemImage: "clock")
                 metaPill(text: weekdayLabel, systemImage: "calendar")
             }
-            VStack(alignment: .leading, spacing: TiimoSpacing.xxs) {
-                HStack(spacing: TiimoSpacing.xs) {
+            VStack(alignment: .leading, spacing: YolloaSpacing.xxs) {
+                HStack(spacing: YolloaSpacing.xs) {
                     metaPill(text: routine.section.displayTitle, systemImage: routine.section.systemImage)
                     metaPill(text: "\(stepCountLabel) · \(durationLabel)", systemImage: "clock")
                 }
@@ -150,25 +150,25 @@ public struct RoutineCardView: View {
                 .font(.caption2.weight(.semibold))
                 .accessibilityHidden(true)
             Text(text)
-                .font(TiimoTypography.caption)
+                .font(YolloaTypography.caption)
                 .lineLimit(1)
         }
-        .foregroundStyle(TiimoColor.secondaryInk)
-        .padding(.horizontal, TiimoSpacing.xs)
+        .foregroundStyle(YolloaColor.secondaryInk)
+        .padding(.horizontal, YolloaSpacing.xs)
         .padding(.vertical, 4)
-        .background(TiimoColor.canvas, in: Capsule())
+        .background(YolloaColor.canvas, in: Capsule())
     }
 
     private var activeToggleButton: some View {
         Button(action: onToggleActive) {
             Text(routine.isActive ? "Active" : "Paused")
-                .font(TiimoTypography.caption)
+                .font(YolloaTypography.caption)
                 .fontWeight(.bold)
-                .foregroundStyle(routine.isActive ? TiimoColor.invertedInk : TiimoColor.secondaryInk)
-                .padding(.horizontal, TiimoSpacing.sm)
+                .foregroundStyle(routine.isActive ? YolloaColor.invertedInk : YolloaColor.secondaryInk)
+                .padding(.horizontal, YolloaSpacing.sm)
                 .frame(minWidth: 64, minHeight: 44)
                 .background(
-                    routine.isActive ? TiimoColor.periwinkleAccent : TiimoColor.lavenderSurface,
+                    routine.isActive ? YolloaColor.periwinkleAccent : YolloaColor.lavenderSurface,
                     in: Capsule()
                 )
         }
@@ -196,27 +196,27 @@ public struct RoutineBlueprintCardView: View {
     }
 
     public var body: some View {
-        HStack(alignment: .center, spacing: TiimoSpacing.sm) {
-            TiimoIconBadge(icon: blueprint.emoji, color: blueprint.badgeColor, size: 46)
+        HStack(alignment: .center, spacing: YolloaSpacing.sm) {
+            YolloaIconBadge(icon: blueprint.emoji, color: blueprint.badgeColor, size: 46)
 
-            VStack(alignment: .leading, spacing: TiimoSpacing.xxs) {
+            VStack(alignment: .leading, spacing: YolloaSpacing.xxs) {
                 Text(blueprint.title)
-                    .font(TiimoTypography.cardTitle)
-                    .foregroundStyle(TiimoColor.primaryInk)
+                    .font(YolloaTypography.cardTitle)
+                    .foregroundStyle(YolloaColor.primaryInk)
                     .lineLimit(1)
 
                 Text(blueprint.summary)
-                    .font(TiimoTypography.cardSubtitle)
-                    .foregroundStyle(TiimoColor.secondaryInk)
+                    .font(YolloaTypography.cardSubtitle)
+                    .foregroundStyle(YolloaColor.secondaryInk)
                     .lineLimit(2)
                     .multilineTextAlignment(.leading)
 
                 Text(metadataSummary)
-                    .font(TiimoTypography.caption)
-                    .foregroundStyle(TiimoColor.tertiaryInk)
+                    .font(YolloaTypography.caption)
+                    .foregroundStyle(YolloaColor.tertiaryInk)
             }
 
-            Spacer(minLength: TiimoSpacing.xs)
+            Spacer(minLength: YolloaSpacing.xs)
 
             Button(action: onAdopt) {
                 HStack(spacing: 4) {
@@ -224,21 +224,21 @@ public struct RoutineBlueprintCardView: View {
                         .font(.caption.weight(.bold))
                         .accessibilityHidden(true)
                     Text(isAdopted ? "Copy" : "Add")
-                        .font(TiimoTypography.caption)
+                        .font(YolloaTypography.caption)
                         .fontWeight(.bold)
                 }
-                .foregroundStyle(TiimoColor.primaryInk)
-                .padding(.horizontal, TiimoSpacing.sm)
+                .foregroundStyle(YolloaColor.primaryInk)
+                .padding(.horizontal, YolloaSpacing.sm)
                 .frame(minWidth: 64, minHeight: 44)
-                .background(TiimoColor.lavenderSurface, in: Capsule())
+                .background(YolloaColor.lavenderSurface, in: Capsule())
             }
             .buttonStyle(.plain)
             .accessibilityLabel(isAdopted ? "Add copy of \(blueprint.title)" : "Adopt \(blueprint.title)")
             .accessibilityHint("Adds this template to your routines")
         }
-        .padding(TiimoSpacing.md)
+        .padding(YolloaSpacing.md)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .tiimoCardStyle()
+        .yolloaCardStyle()
     }
 
     private var metadataSummary: String {

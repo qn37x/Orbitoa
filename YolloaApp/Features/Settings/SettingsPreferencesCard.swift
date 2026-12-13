@@ -46,49 +46,49 @@ public struct SettingsPreferencesCard: View {
     }
 
     public var body: some View {
-        VStack(alignment: .leading, spacing: TiimoSpacing.md) {
+        VStack(alignment: .leading, spacing: YolloaSpacing.md) {
             displayNameRow
-            Divider().overlay(TiimoColor.divider)
+            Divider().overlay(YolloaColor.divider)
             appearanceSelector
-            Divider().overlay(TiimoColor.divider)
+            Divider().overlay(YolloaColor.divider)
             planningStyleRow
-            Divider().overlay(TiimoColor.divider)
+            Divider().overlay(YolloaColor.divider)
             togglesGroup
-            Divider().overlay(TiimoColor.divider)
+            Divider().overlay(YolloaColor.divider)
             soundscapeRow
         }
-        .padding(TiimoSpacing.md)
-        .tiimoCardStyle()
+        .padding(YolloaSpacing.md)
+        .yolloaCardStyle()
     }
 
     private var displayNameRow: some View {
-        VStack(alignment: .leading, spacing: TiimoSpacing.xs) {
+        VStack(alignment: .leading, spacing: YolloaSpacing.xs) {
             Text("Display Name")
-                .font(TiimoTypography.caption)
-                .foregroundStyle(TiimoColor.secondaryInk)
+                .font(YolloaTypography.caption)
+                .foregroundStyle(YolloaColor.secondaryInk)
 
-            HStack(spacing: TiimoSpacing.xs) {
+            HStack(spacing: YolloaSpacing.xs) {
                 TextField("Your name", text: $displayNameDraft)
                     .textContentType(.name)
-                    .padding(.horizontal, TiimoSpacing.sm)
+                    .padding(.horizontal, YolloaSpacing.sm)
                     .frame(minHeight: 44)
                     .background(
-                        TiimoColor.canvas,
-                        in: RoundedRectangle(cornerRadius: TiimoRadius.sm, style: .continuous)
+                        YolloaColor.canvas,
+                        in: RoundedRectangle(cornerRadius: YolloaRadius.sm, style: .continuous)
                     )
                     .overlay(
-                        RoundedRectangle(cornerRadius: TiimoRadius.sm, style: .continuous)
-                            .strokeBorder(TiimoColor.divider, lineWidth: 1)
+                        RoundedRectangle(cornerRadius: YolloaRadius.sm, style: .continuous)
+                            .strokeBorder(YolloaColor.divider, lineWidth: 1)
                     )
                     .accessibilityLabel("Display name")
 
                 Button("Save", action: handlers.onSaveName)
-                    .font(TiimoTypography.caption)
+                    .font(YolloaTypography.caption)
                     .fontWeight(.bold)
-                    .foregroundStyle(TiimoColor.invertedInk)
-                    .padding(.horizontal, TiimoSpacing.md)
+                    .foregroundStyle(YolloaColor.invertedInk)
+                    .padding(.horizontal, YolloaSpacing.md)
                     .frame(minHeight: 44)
-                    .background(TiimoColor.periwinkleAccent, in: Capsule())
+                    .background(YolloaColor.periwinkleAccent, in: Capsule())
                     .buttonStyle(.plain)
                     .accessibilityLabel("Save display name")
             }
@@ -96,13 +96,13 @@ public struct SettingsPreferencesCard: View {
     }
 
     private var appearanceSelector: some View {
-        VStack(alignment: .leading, spacing: TiimoSpacing.xs) {
+        VStack(alignment: .leading, spacing: YolloaSpacing.xs) {
             Text("Appearance")
-                .font(TiimoTypography.caption)
-                .foregroundStyle(TiimoColor.secondaryInk)
+                .font(YolloaTypography.caption)
+                .foregroundStyle(YolloaColor.secondaryInk)
 
             let current = AppAppearancePreference(rawPreference: profile.preferredAppearanceRaw)
-            HStack(spacing: TiimoSpacing.xs) {
+            HStack(spacing: YolloaSpacing.xs) {
                 ForEach(AppAppearancePreference.allCases) { option in
                     let isSelected = option == current
                     Button {
@@ -113,14 +113,14 @@ public struct SettingsPreferencesCard: View {
                                 .font(.caption)
                                 .accessibilityHidden(true)
                             Text(option.displayName)
-                                .font(TiimoTypography.caption)
+                                .font(YolloaTypography.caption)
                                 .fontWeight(isSelected ? .bold : .medium)
                         }
-                        .foregroundStyle(isSelected ? TiimoColor.invertedInk : TiimoColor.primaryInk)
+                        .foregroundStyle(isSelected ? YolloaColor.invertedInk : YolloaColor.primaryInk)
                         .frame(maxWidth: .infinity, minHeight: 44)
                         .background(
                             Capsule().fill(
-                                isSelected ? TiimoColor.periwinkleAccent : TiimoColor.lavenderSurface
+                                isSelected ? YolloaColor.periwinkleAccent : YolloaColor.lavenderSurface
                             )
                         )
                     }
@@ -136,14 +136,14 @@ public struct SettingsPreferencesCard: View {
         HStack {
             VStack(alignment: .leading, spacing: 2) {
                 Text("Planning Style")
-                    .font(TiimoTypography.cardTitle)
-                    .foregroundStyle(TiimoColor.primaryInk)
+                    .font(YolloaTypography.cardTitle)
+                    .foregroundStyle(YolloaColor.primaryInk)
                 Text(profile.planningStyle.subtitle)
-                    .font(TiimoTypography.caption)
-                    .foregroundStyle(TiimoColor.secondaryInk)
+                    .font(YolloaTypography.caption)
+                    .foregroundStyle(YolloaColor.secondaryInk)
             }
 
-            Spacer(minLength: TiimoSpacing.xs)
+            Spacer(minLength: YolloaSpacing.xs)
 
             Menu {
                 ForEach(PlanningStyle.allCases) { style in
@@ -160,23 +160,23 @@ public struct SettingsPreferencesCard: View {
             } label: {
                 HStack(spacing: 4) {
                     Text("\(profile.planningStyle.emoji) \(profile.planningStyle.title)")
-                        .font(TiimoTypography.caption)
+                        .font(YolloaTypography.caption)
                         .fontWeight(.semibold)
                     Image(systemName: "chevron.up.chevron.down")
                         .font(.caption2)
                         .accessibilityHidden(true)
                 }
-                .foregroundStyle(TiimoColor.primaryInk)
-                .padding(.horizontal, TiimoSpacing.sm)
+                .foregroundStyle(YolloaColor.primaryInk)
+                .padding(.horizontal, YolloaSpacing.sm)
                 .frame(minHeight: 44)
-                .background(TiimoColor.lavenderSurface, in: Capsule())
+                .background(YolloaColor.lavenderSurface, in: Capsule())
             }
             .accessibilityLabel("Planning style: \(profile.planningStyle.title)")
         }
     }
 
     private var togglesGroup: some View {
-        VStack(spacing: TiimoSpacing.sm) {
+        VStack(spacing: YolloaSpacing.sm) {
             Toggle(
                 "24-Hour Clock",
                 isOn: Binding(
@@ -184,7 +184,7 @@ public struct SettingsPreferencesCard: View {
                     set: handlers.onToggle24HourClock
                 )
             )
-            .tint(TiimoColor.periwinkleAccent)
+            .tint(YolloaColor.periwinkleAccent)
 
             Toggle(
                 "Gentle Notifications",
@@ -193,7 +193,7 @@ public struct SettingsPreferencesCard: View {
                     set: handlers.onToggleNotifications
                 )
             )
-            .tint(TiimoColor.periwinkleAccent)
+            .tint(YolloaColor.periwinkleAccent)
 
             Toggle(
                 "Tactile Haptics",
@@ -202,24 +202,24 @@ public struct SettingsPreferencesCard: View {
                     set: handlers.onToggleHaptics
                 )
             )
-            .tint(TiimoColor.periwinkleAccent)
+            .tint(YolloaColor.periwinkleAccent)
         }
-        .font(TiimoTypography.cardTitle)
-        .foregroundStyle(TiimoColor.primaryInk)
+        .font(YolloaTypography.cardTitle)
+        .foregroundStyle(YolloaColor.primaryInk)
     }
 
     private var soundscapeRow: some View {
         HStack {
             VStack(alignment: .leading, spacing: 2) {
                 Text("Focus Soundscape")
-                    .font(TiimoTypography.cardTitle)
-                    .foregroundStyle(TiimoColor.primaryInk)
+                    .font(YolloaTypography.cardTitle)
+                    .foregroundStyle(YolloaColor.primaryInk)
                 Text(profile.preferredSoundscape.subtitle)
-                    .font(TiimoTypography.caption)
-                    .foregroundStyle(TiimoColor.secondaryInk)
+                    .font(YolloaTypography.caption)
+                    .foregroundStyle(YolloaColor.secondaryInk)
             }
 
-            Spacer(minLength: TiimoSpacing.xs)
+            Spacer(minLength: YolloaSpacing.xs)
 
             Menu {
                 ForEach(SoundscapeKind.allCases) { soundscape in
@@ -235,13 +235,13 @@ public struct SettingsPreferencesCard: View {
                         .font(.caption)
                         .accessibilityHidden(true)
                     Text(profile.preferredSoundscape.displayName)
-                        .font(TiimoTypography.caption)
+                        .font(YolloaTypography.caption)
                         .fontWeight(.semibold)
                 }
-                .foregroundStyle(TiimoColor.primaryInk)
-                .padding(.horizontal, TiimoSpacing.sm)
+                .foregroundStyle(YolloaColor.primaryInk)
+                .padding(.horizontal, YolloaSpacing.sm)
                 .frame(minHeight: 44)
-                .background(TiimoColor.lavenderSurface, in: Capsule())
+                .background(YolloaColor.lavenderSurface, in: Capsule())
             }
             .accessibilityLabel("Default focus soundscape: \(profile.preferredSoundscape.displayName)")
         }
