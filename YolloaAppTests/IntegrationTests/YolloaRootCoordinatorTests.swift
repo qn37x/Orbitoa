@@ -3,9 +3,9 @@ import SwiftData
 import SwiftUI
 import XCTest
 
-@testable import TiimoApp
+@testable import YolloaApp
 
-private final class IntegrationWidgetReloader: TiimoWidgetReloading, @unchecked Sendable {
+private final class IntegrationWidgetReloader: YolloaWidgetReloading, @unchecked Sendable {
     private let lock = NSLock()
     var reloadAllCount = 0
 
@@ -22,34 +22,34 @@ private final class IntegrationWidgetReloader: TiimoWidgetReloading, @unchecked 
     }
 }
 
-private final class IntegrationLiveActivityController: TiimoLiveActivityControlling, @unchecked Sendable {
+private final class IntegrationLiveActivityController: YolloaLiveActivityControlling, @unchecked Sendable {
     var areActivitiesEnabled: Bool { true }
     var activeActivityCount: Int { 0 }
 
     func startActivity(
-        attributes: TiimoFocusActivityAttributes,
-        state: TiimoFocusActivityAttributes.ContentState
+        attributes: YolloaFocusActivityAttributes,
+        state: YolloaFocusActivityAttributes.ContentState
     ) throws -> String? {
         nil
     }
 
-    func updateActiveActivities(state: TiimoFocusActivityAttributes.ContentState) async {}
+    func updateActiveActivities(state: YolloaFocusActivityAttributes.ContentState) async {}
 
-    func endActiveActivities(finalState: TiimoFocusActivityAttributes.ContentState?) async {}
+    func endActiveActivities(finalState: YolloaFocusActivityAttributes.ContentState?) async {}
 }
 
 private struct CoordinatorHarness {
-    let coordinator: TiimoRootCoordinator
-    let defaults: TiimoSharedDefaults
+    let coordinator: YolloaRootCoordinator
+    let defaults: YolloaSharedDefaults
     let reloader: IntegrationWidgetReloader
 }
 
-final class TiimoRootCoordinatorTests: XCTestCase {
+final class YolloaRootCoordinatorTests: XCTestCase {
     private var suiteName: String = ""
 
     override func setUp() {
         super.setUp()
-        suiteName = "group.com.tiimoclone.integration.\(UUID().uuidString)"
+        suiteName = "group.com.yolloa.integration.\(UUID().uuidString)"
     }
 
     override func tearDown() {
@@ -62,14 +62,14 @@ final class TiimoRootCoordinatorTests: XCTestCase {
 
     @MainActor
     private func makeCoordinator() -> CoordinatorHarness {
-        let defaults = TiimoSharedDefaults(suiteName: suiteName)
+        let defaults = YolloaSharedDefaults(suiteName: suiteName)
         let reloader = IntegrationWidgetReloader()
-        let manager = TiimoLiveActivityManager(
+        let manager = YolloaLiveActivityManager(
             sharedDefaults: defaults,
             activityController: IntegrationLiveActivityController(),
             widgetReloader: reloader
         )
-        let coordinator = TiimoRootCoordinator(
+        let coordinator = YolloaRootCoordinator(
             sharedDefaults: defaults,
             liveActivityManager: manager
         )
@@ -78,7 +78,7 @@ final class TiimoRootCoordinatorTests: XCTestCase {
 
     @MainActor
     func testBootstrapIfNeededSeedsIdempotentlyAndSyncsWidgets() throws {
-        let container = try TiimoModelContainerFactory.makeContainer(inMemory: true)
+        let container = try YolloaModelContainerFactory.makeContainer(inMemory: true)
         let harness = makeCoordinator()
         let anchor = Date(timeIntervalSince1970: 1_700_000_000)
 
@@ -89,7 +89,7 @@ final class TiimoRootCoordinatorTests: XCTestCase {
         XCTAssertFalse(harness.coordinator.router.isShowingOnboarding)
         XCTAssertEqual(harness.reloader.reloadAllCount, 1)
 
-        let seededTasks = try container.mainContext.fetch(FetchDescriptor<TiimoTask>())
+        let seededTasks = try container.mainContext.fetch(FetchDescriptor<YolloaTask>())
         let seededProfiles = try container.mainContext.fetch(FetchDescriptor<UserProfile>())
         let seededTrophies = try container.mainContext.fetch(FetchDescriptor<TrophyRecord>())
         XCTAssertFalse(seededTasks.isEmpty)
@@ -99,13 +99,13 @@ final class TiimoRootCoordinatorTests: XCTestCase {
 
         harness.coordinator.bootstrapIfNeeded(in: container.mainContext, referenceDate: anchor)
         XCTAssertEqual(harness.reloader.reloadAllCount, 1)
-        let tasksAfterSecondCall = try container.mainContext.fetch(FetchDescriptor<TiimoTask>())
+        let tasksAfterSecondCall = try container.mainContext.fetch(FetchDescriptor<YolloaTask>())
         XCTAssertEqual(tasksAfterSecondCall.count, seededTasks.count)
     }
 
     @MainActor
     func testBootstrapShowsOnboardingWhenProfileIsIncomplete() throws {
-        let container = try TiimoModelContainerFactory.makeContainer(inMemory: true)
+        let container = try YolloaModelContainerFactory.makeContainer(inMemory: true)
         let profile = UserProfile(displayName: "New User", hasCompletedOnboarding: false)
         container.mainContext.insert(profile)
         try container.mainContext.save()
@@ -120,7 +120,7 @@ final class TiimoRootCoordinatorTests: XCTestCase {
     @MainActor
     func testStartFocusOpenTaskDetailAndOpenTaskComposer() throws {
         let coordinator = makeCoordinator().coordinator
-        let task = TiimoTask(title: "Write architecture notes", emoji: "📝", durationMinutes: 45)
+        let task = YolloaTask(title: "Write architecture notes", emoji: "📝", durationMinutes: 45)
 
         coordinator.openTaskComposer()
         XCTAssertEqual(coordinator.router.activeSheet, .taskComposer(editingTaskID: nil))
@@ -165,7 +165,7 @@ final class TiimoRootCoordinatorTests: XCTestCase {
 
     @MainActor
     func testRecordMoodCheckInAdvancesAndUnlocksMindfulWeek() throws {
-        let container = try TiimoModelContainerFactory.makeContainer(inMemory: true)
+        let container = try YolloaModelContainerFactory.makeContainer(inMemory: true)
         let coordinator = makeCoordinator().coordinator
         coordinator.recordMoodCheckIn(mood: .calm, energyLevel: 4, note: "  Steady focus today  ", in: container.mainContext)
 
@@ -189,7 +189,7 @@ final class TiimoRootCoordinatorTests: XCTestCase {
 
     @MainActor
     func testUnlockTrophyMarksUnlockedAndIsIdempotent() throws {
-        let container = try TiimoModelContainerFactory.makeContainer(inMemory: true)
+        let container = try YolloaModelContainerFactory.makeContainer(inMemory: true)
         let coordinator = makeCoordinator().coordinator
         let trophy = TrophyRecord(kind: .ignition, progressCount: 0, isUnlocked: false)
         container.mainContext.insert(trophy)
@@ -206,12 +206,12 @@ final class TiimoRootCoordinatorTests: XCTestCase {
 
     @MainActor
     func testHandleAccountDeletedResetsStateAndTriggersOnboarding() throws {
-        let container = try TiimoModelContainerFactory.makeContainer(inMemory: true)
+        let container = try YolloaModelContainerFactory.makeContainer(inMemory: true)
         let harness = makeCoordinator()
         let coordinator = harness.coordinator
         coordinator.bootstrapIfNeeded(in: container.mainContext)
 
-        let task = TiimoTask(title: "Focus block")
+        let task = YolloaTask(title: "Focus block")
         container.mainContext.insert(task)
         coordinator.focusedTask = task
         coordinator.router.push(.appSettings)
@@ -242,9 +242,9 @@ final class TiimoRootCoordinatorTests: XCTestCase {
         let today = Date(timeIntervalSince1970: 1_700_000_000)
         let yesterday = calendar.date(byAdding: .day, value: -1, to: today) ?? today
 
-        let anytimeTask = TiimoTask(title: "Anytime", section: .anytime)
-        let todayTask = TiimoTask(title: "Morning", section: .morning, scheduledDate: today, startTime: today)
-        let yesterdayTask = TiimoTask(title: "Past", section: .day, scheduledDate: yesterday, startTime: yesterday)
+        let anytimeTask = YolloaTask(title: "Anytime", section: .anytime)
+        let todayTask = YolloaTask(title: "Morning", section: .morning, scheduledDate: today, startTime: today)
+        let yesterdayTask = YolloaTask(title: "Past", section: .day, scheduledDate: yesterday, startTime: yesterday)
 
         harness.coordinator.syncWidgetTasks(from: [anytimeTask, todayTask, yesterdayTask], referenceDate: today)
 
@@ -288,16 +288,16 @@ final class TiimoRootCoordinatorTests: XCTestCase {
         XCTAssertFalse(coordinator.router.isShowingOnboarding)
 
         coordinator.replayOnboarding()
-        XCTAssertTrue(coordinator.handleIncomingURL(try XCTUnwrap(URL(string: "tiimo://today"))))
+        XCTAssertTrue(coordinator.handleIncomingURL(try XCTUnwrap(URL(string: "yolloa://today"))))
         XCTAssertFalse(coordinator.router.isShowingOnboarding)
 
         coordinator.replayOnboarding()
-        XCTAssertTrue(coordinator.handleIncomingURL(try XCTUnwrap(URL(string: "tiimo://widgets"))))
+        XCTAssertTrue(coordinator.handleIncomingURL(try XCTUnwrap(URL(string: "yolloa://widgets"))))
         XCTAssertFalse(coordinator.router.isShowingOnboarding)
         XCTAssertTrue(coordinator.isShowingWidgetGuide)
 
         coordinator.replayOnboarding()
-        XCTAssertTrue(coordinator.handleIncomingURL(try XCTUnwrap(URL(string: "tiimo://learn"))))
+        XCTAssertTrue(coordinator.handleIncomingURL(try XCTUnwrap(URL(string: "yolloa://learn"))))
         XCTAssertFalse(coordinator.router.isShowingOnboarding)
         XCTAssertTrue(coordinator.isShowingLearnHub)
     }

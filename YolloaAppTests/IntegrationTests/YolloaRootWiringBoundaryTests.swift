@@ -3,9 +3,9 @@ import SwiftData
 import SwiftUI
 import XCTest
 
-@testable import TiimoApp
+@testable import YolloaApp
 
-private final class BoundaryWidgetReloader: TiimoWidgetReloading, @unchecked Sendable {
+private final class BoundaryWidgetReloader: YolloaWidgetReloading, @unchecked Sendable {
     private let lock = NSLock()
     var reloadAllCount = 0
 
@@ -22,25 +22,25 @@ private final class BoundaryWidgetReloader: TiimoWidgetReloading, @unchecked Sen
     }
 }
 
-private final class BoundaryLiveActivityController: TiimoLiveActivityControlling, @unchecked Sendable {
+private final class BoundaryLiveActivityController: YolloaLiveActivityControlling, @unchecked Sendable {
     var areActivitiesEnabled: Bool { true }
     var activeActivityCount: Int { 0 }
 
     func startActivity(
-        attributes: TiimoFocusActivityAttributes,
-        state: TiimoFocusActivityAttributes.ContentState
+        attributes: YolloaFocusActivityAttributes,
+        state: YolloaFocusActivityAttributes.ContentState
     ) throws -> String? {
         nil
     }
 
-    func updateActiveActivities(state: TiimoFocusActivityAttributes.ContentState) async {}
+    func updateActiveActivities(state: YolloaFocusActivityAttributes.ContentState) async {}
 
-    func endActiveActivities(finalState: TiimoFocusActivityAttributes.ContentState?) async {}
+    func endActiveActivities(finalState: YolloaFocusActivityAttributes.ContentState?) async {}
 }
 
 private struct BoundaryCoordinatorHarness {
-    let coordinator: TiimoRootCoordinator
-    let defaults: TiimoSharedDefaults
+    let coordinator: YolloaRootCoordinator
+    let defaults: YolloaSharedDefaults
     let reloader: BoundaryWidgetReloader
 }
 
@@ -51,12 +51,12 @@ private struct MoodInputCase {
     let expectedNote: String
 }
 
-final class TiimoRootCoordinatorBoundaryTests: XCTestCase {
+final class YolloaRootCoordinatorBoundaryTests: XCTestCase {
     private var suiteName: String = ""
 
     override func setUp() {
         super.setUp()
-        suiteName = "group.com.tiimoclone.boundary.\(UUID().uuidString)"
+        suiteName = "group.com.yolloa.boundary.\(UUID().uuidString)"
     }
 
     override func tearDown() {
@@ -69,14 +69,14 @@ final class TiimoRootCoordinatorBoundaryTests: XCTestCase {
 
     @MainActor
     private func makeCoordinator() -> BoundaryCoordinatorHarness {
-        let defaults = TiimoSharedDefaults(suiteName: suiteName)
+        let defaults = YolloaSharedDefaults(suiteName: suiteName)
         let reloader = BoundaryWidgetReloader()
-        let manager = TiimoLiveActivityManager(
+        let manager = YolloaLiveActivityManager(
             sharedDefaults: defaults,
             activityController: BoundaryLiveActivityController(),
             widgetReloader: reloader
         )
-        let coordinator = TiimoRootCoordinator(
+        let coordinator = YolloaRootCoordinator(
             sharedDefaults: defaults,
             liveActivityManager: manager
         )
@@ -85,7 +85,7 @@ final class TiimoRootCoordinatorBoundaryTests: XCTestCase {
 
     @MainActor
     func testBootstrapGuardPreservesStateAndPreexistingCompletedProfile() throws {
-        let container = try TiimoModelContainerFactory.makeContainer(inMemory: true)
+        let container = try YolloaModelContainerFactory.makeContainer(inMemory: true)
         let completed = UserProfile(displayName: "Returning", hasCompletedOnboarding: true)
         container.mainContext.insert(completed)
         try container.mainContext.save()
@@ -109,7 +109,7 @@ final class TiimoRootCoordinatorBoundaryTests: XCTestCase {
     @MainActor
     func testStartFocusPopsMultipleRoutesAndBannerAndAppearanceVariants() {
         let coordinator = makeCoordinator().coordinator
-        let task = TiimoTask(title: "Deep writing", emoji: "✍️", durationMinutes: 35)
+        let task = YolloaTask(title: "Deep writing", emoji: "✍️", durationMinutes: 35)
 
         coordinator.router.push(.appSettings)
         coordinator.router.push(.taskDetail(task.id))
@@ -142,7 +142,7 @@ final class TiimoRootCoordinatorBoundaryTests: XCTestCase {
 
     @MainActor
     func testRecordMoodCheckInEnergyClampingTrimmingAndThresholdBoundaries() throws {
-        let container = try TiimoModelContainerFactory.makeContainer(inMemory: true)
+        let container = try YolloaModelContainerFactory.makeContainer(inMemory: true)
         let preexisting = TrophyRecord(kind: .mindfulWeek, progressCount: 0, isUnlocked: false)
         container.mainContext.insert(preexisting)
         try container.mainContext.save()
@@ -203,7 +203,7 @@ final class TiimoRootCoordinatorBoundaryTests: XCTestCase {
 
     @MainActor
     func testUnlockTrophyBoundariesAndAlreadyUnlockedGuard() throws {
-        let container = try TiimoModelContainerFactory.makeContainer(inMemory: true)
+        let container = try YolloaModelContainerFactory.makeContainer(inMemory: true)
         let coordinator = makeCoordinator().coordinator
 
         let underTarget = TrophyRecord(kind: .deepDiver, progressCount: 2, isUnlocked: false)
@@ -238,7 +238,7 @@ final class TiimoRootCoordinatorBoundaryTests: XCTestCase {
 
     @MainActor
     func testSyncWidgetTasksChronologicalOrderingAndAccountDeletionMultipleProfiles() throws {
-        let container = try TiimoModelContainerFactory.makeContainer(inMemory: true)
+        let container = try YolloaModelContainerFactory.makeContainer(inMemory: true)
         let harness = makeCoordinator()
         let coordinator = harness.coordinator
 
@@ -248,10 +248,10 @@ final class TiimoRootCoordinatorBoundaryTests: XCTestCase {
         let later = baseDay.addingTimeInterval(3_600)
         let tomorrow = calendar.date(byAdding: .day, value: 1, to: baseDay) ?? baseDay
 
-        let anytimeTask = TiimoTask(title: "Anytime", section: .anytime)
-        let laterTask = TiimoTask(title: "Later", section: .day, scheduledDate: baseDay, startTime: later)
-        let earlierTask = TiimoTask(title: "Earlier", section: .morning, scheduledDate: baseDay, startTime: earlier)
-        let tomorrowTask = TiimoTask(title: "Tomorrow", section: .morning, scheduledDate: tomorrow, startTime: tomorrow)
+        let anytimeTask = YolloaTask(title: "Anytime", section: .anytime)
+        let laterTask = YolloaTask(title: "Later", section: .day, scheduledDate: baseDay, startTime: later)
+        let earlierTask = YolloaTask(title: "Earlier", section: .morning, scheduledDate: baseDay, startTime: earlier)
+        let tomorrowTask = YolloaTask(title: "Tomorrow", section: .morning, scheduledDate: tomorrow, startTime: tomorrow)
 
         coordinator.syncWidgetTasks(
             from: [anytimeTask, laterTask, tomorrowTask, earlierTask],

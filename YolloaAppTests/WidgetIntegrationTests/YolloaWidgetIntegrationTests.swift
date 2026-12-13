@@ -1,14 +1,14 @@
 import Foundation
 import XCTest
 
-@testable import TiimoApp
+@testable import YolloaApp
 
-final class TiimoWidgetIntegrationTests: XCTestCase {
+final class YolloaWidgetIntegrationTests: XCTestCase {
     private var suiteName: String = ""
 
     override func setUp() {
         super.setUp()
-        suiteName = "group.com.tiimoclone.widgettests.\(UUID().uuidString)"
+        suiteName = "group.com.yolloa.widgettests.\(UUID().uuidString)"
     }
 
     override func tearDown() {
@@ -20,37 +20,37 @@ final class TiimoWidgetIntegrationTests: XCTestCase {
     }
 
     func testFocusActivityFormatterProgressAndCountdownBoundaries() {
-        XCTAssertEqual(TiimoFocusActivityFormatter.clampedProgress(remainingSeconds: 100, totalSeconds: 0), 0.0)
-        XCTAssertEqual(TiimoFocusActivityFormatter.clampedProgress(remainingSeconds: 100, totalSeconds: -5), 0.0)
-        XCTAssertEqual(TiimoFocusActivityFormatter.clampedProgress(remainingSeconds: 1_500, totalSeconds: 1_500), 0.0)
-        XCTAssertEqual(TiimoFocusActivityFormatter.clampedProgress(remainingSeconds: 2_000, totalSeconds: 1_500), 0.0)
+        XCTAssertEqual(YolloaFocusActivityFormatter.clampedProgress(remainingSeconds: 100, totalSeconds: 0), 0.0)
+        XCTAssertEqual(YolloaFocusActivityFormatter.clampedProgress(remainingSeconds: 100, totalSeconds: -5), 0.0)
+        XCTAssertEqual(YolloaFocusActivityFormatter.clampedProgress(remainingSeconds: 1_500, totalSeconds: 1_500), 0.0)
+        XCTAssertEqual(YolloaFocusActivityFormatter.clampedProgress(remainingSeconds: 2_000, totalSeconds: 1_500), 0.0)
         XCTAssertEqual(
-            TiimoFocusActivityFormatter.clampedProgress(remainingSeconds: 750, totalSeconds: 1_500),
+            YolloaFocusActivityFormatter.clampedProgress(remainingSeconds: 750, totalSeconds: 1_500),
             0.5,
             accuracy: 0.0001
         )
-        XCTAssertEqual(TiimoFocusActivityFormatter.clampedProgress(remainingSeconds: 0, totalSeconds: 1_500), 1.0)
-        XCTAssertEqual(TiimoFocusActivityFormatter.clampedProgress(remainingSeconds: -20, totalSeconds: 1_500), 1.0)
+        XCTAssertEqual(YolloaFocusActivityFormatter.clampedProgress(remainingSeconds: 0, totalSeconds: 1_500), 1.0)
+        XCTAssertEqual(YolloaFocusActivityFormatter.clampedProgress(remainingSeconds: -20, totalSeconds: 1_500), 1.0)
 
-        XCTAssertEqual(TiimoFocusActivityFormatter.formattedRemaining(seconds: -10), "00:00")
-        XCTAssertEqual(TiimoFocusActivityFormatter.formattedRemaining(seconds: 0), "00:00")
-        XCTAssertEqual(TiimoFocusActivityFormatter.formattedRemaining(seconds: 5), "00:05")
-        XCTAssertEqual(TiimoFocusActivityFormatter.formattedRemaining(seconds: 65), "01:05")
-        XCTAssertEqual(TiimoFocusActivityFormatter.formattedRemaining(seconds: 1_500), "25:00")
-        XCTAssertEqual(TiimoFocusActivityFormatter.formattedRemaining(seconds: 3_661), "1:01:01")
+        XCTAssertEqual(YolloaFocusActivityFormatter.formattedRemaining(seconds: -10), "00:00")
+        XCTAssertEqual(YolloaFocusActivityFormatter.formattedRemaining(seconds: 0), "00:00")
+        XCTAssertEqual(YolloaFocusActivityFormatter.formattedRemaining(seconds: 5), "00:05")
+        XCTAssertEqual(YolloaFocusActivityFormatter.formattedRemaining(seconds: 65), "01:05")
+        XCTAssertEqual(YolloaFocusActivityFormatter.formattedRemaining(seconds: 1_500), "25:00")
+        XCTAssertEqual(YolloaFocusActivityFormatter.formattedRemaining(seconds: 3_661), "1:01:01")
     }
 
     func testFocusActivityAttributesTargetEndDateAndCodableRoundTrip() throws {
         let now = Date(timeIntervalSince1970: 1_700_000_000)
-        XCTAssertNil(TiimoFocusActivityFormatter.targetEndDate(remainingSeconds: 300, isRunning: false, from: now))
-        XCTAssertNil(TiimoFocusActivityFormatter.targetEndDate(remainingSeconds: 0, isRunning: true, from: now))
+        XCTAssertNil(YolloaFocusActivityFormatter.targetEndDate(remainingSeconds: 300, isRunning: false, from: now))
+        XCTAssertNil(YolloaFocusActivityFormatter.targetEndDate(remainingSeconds: 0, isRunning: true, from: now))
 
         let endDate = try XCTUnwrap(
-            TiimoFocusActivityFormatter.targetEndDate(remainingSeconds: 300, isRunning: true, from: now)
+            YolloaFocusActivityFormatter.targetEndDate(remainingSeconds: 300, isRunning: true, from: now)
         )
         XCTAssertEqual(endDate.timeIntervalSince(now), 300, accuracy: 0.001)
 
-        let state = TiimoFocusActivityAttributes.ContentState.from(
+        let state = YolloaFocusActivityAttributes.ContentState.from(
             remainingSeconds: 600,
             totalSeconds: 1_200,
             isRunning: true,
@@ -62,10 +62,10 @@ final class TiimoWidgetIntegrationTests: XCTestCase {
         XCTAssertEqual(state.targetEndDate, now.addingTimeInterval(600))
 
         let data = try JSONEncoder().encode(state)
-        let decoded = try JSONDecoder().decode(TiimoFocusActivityAttributes.ContentState.self, from: data)
+        let decoded = try JSONDecoder().decode(YolloaFocusActivityAttributes.ContentState.self, from: data)
         XCTAssertEqual(decoded, state)
 
-        let attributes = TiimoFocusActivityAttributes(
+        let attributes = YolloaFocusActivityAttributes(
             taskID: nil,
             taskTitle: "Deep work",
             taskEmoji: "🧠",
@@ -76,9 +76,9 @@ final class TiimoWidgetIntegrationTests: XCTestCase {
     }
 
     func testIntentEngineCompleteNextTaskHandlesEmptyMixedAndAllCompleted() {
-        let store = TiimoSharedDefaults(suiteName: suiteName)
+        let store = YolloaSharedDefaults(suiteName: suiteName)
 
-        let emptyResult = TiimoWidgetIntentEngine.completeNextTask(in: store)
+        let emptyResult = YolloaWidgetIntentEngine.completeNextTask(in: store)
         XCTAssertNil(emptyResult.completedTask)
         XCTAssertEqual(emptyResult.totalCount, 0)
         XCTAssertEqual(emptyResult.remainingIncompleteCount, 0)
@@ -98,26 +98,26 @@ final class TiimoWidgetIntegrationTests: XCTestCase {
         )
         store.saveWidgetTasks([first, second, third])
 
-        let firstCompletion = TiimoWidgetIntentEngine.completeNextTask(in: store)
+        let firstCompletion = YolloaWidgetIntentEngine.completeNextTask(in: store)
         XCTAssertEqual(firstCompletion.completedTask?.id, second.id)
         XCTAssertEqual(firstCompletion.completedTask?.isCompleted, true)
         XCTAssertEqual(firstCompletion.remainingIncompleteCount, 1)
         XCTAssertEqual(firstCompletion.totalCount, 3)
         XCTAssertTrue(firstCompletion.dialogMessage.contains("Focus sprint"))
 
-        let secondCompletion = TiimoWidgetIntentEngine.completeNextTask(in: store)
+        let secondCompletion = YolloaWidgetIntentEngine.completeNextTask(in: store)
         XCTAssertEqual(secondCompletion.completedTask?.id, third.id)
         XCTAssertEqual(secondCompletion.remainingIncompleteCount, 0)
         XCTAssertTrue(secondCompletion.dialogMessage.contains("All done"))
 
-        let allDoneResult = TiimoWidgetIntentEngine.completeNextTask(in: store)
+        let allDoneResult = YolloaWidgetIntentEngine.completeNextTask(in: store)
         XCTAssertNil(allDoneResult.completedTask)
         XCTAssertEqual(allDoneResult.totalCount, 3)
         XCTAssertTrue(allDoneResult.dialogMessage.contains("already completed"))
     }
 
     func testIntentEngineToggleTaskAndStartQuickFocus() {
-        let store = TiimoSharedDefaults(suiteName: suiteName)
+        let store = YolloaSharedDefaults(suiteName: suiteName)
         let taskID = UUID()
         let task = WidgetTaskSnapshot(
             id: taskID, title: "Review inbox", emoji: "📥", badgeColorHex: "#FFF2B2",
@@ -125,17 +125,17 @@ final class TiimoWidgetIntegrationTests: XCTestCase {
         )
         store.saveWidgetTasks([task])
 
-        XCTAssertNil(TiimoWidgetIntentEngine.toggleTask(id: UUID(), in: store))
+        XCTAssertNil(YolloaWidgetIntentEngine.toggleTask(id: UUID(), in: store))
 
-        let toggledOn = TiimoWidgetIntentEngine.toggleTask(id: taskID, in: store)
+        let toggledOn = YolloaWidgetIntentEngine.toggleTask(id: taskID, in: store)
         XCTAssertEqual(toggledOn?.isCompleted, true)
         XCTAssertEqual(store.loadWidgetTasks().first?.isCompleted, true)
 
-        let toggledOff = TiimoWidgetIntentEngine.toggleTask(id: taskID, in: store)
+        let toggledOff = YolloaWidgetIntentEngine.toggleTask(id: taskID, in: store)
         XCTAssertEqual(toggledOff?.isCompleted, false)
 
         let fixedDate = Date(timeIntervalSince1970: 1_700_000_500)
-        let clampedLow = TiimoWidgetIntentEngine.startQuickFocus(
+        let clampedLow = YolloaWidgetIntentEngine.startQuickFocus(
             minutes: 0,
             title: "   ",
             in: store,
@@ -146,7 +146,7 @@ final class TiimoWidgetIntegrationTests: XCTestCase {
         XCTAssertEqual(clampedLow.taskTitle, "Quick Focus")
         XCTAssertTrue(clampedLow.isRunning)
 
-        let clampedHigh = TiimoWidgetIntentEngine.startQuickFocus(
+        let clampedHigh = YolloaWidgetIntentEngine.startQuickFocus(
             minutes: 999,
             title: "Deep study",
             soundscape: .rainOnWindow,
@@ -160,7 +160,7 @@ final class TiimoWidgetIntegrationTests: XCTestCase {
     }
 
     func testAppGroupWireFormatCompatibilityAndDeepLinks() throws {
-        let store = TiimoSharedDefaults(suiteName: suiteName)
+        let store = YolloaSharedDefaults(suiteName: suiteName)
         let sampleDate = Date(timeIntervalSince1970: 1_700_000_000)
         let task = WidgetTaskSnapshot(
             id: UUID(),
@@ -175,7 +175,7 @@ final class TiimoWidgetIntegrationTests: XCTestCase {
         store.saveWidgetTasks([task])
 
         let rawDefaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
-        let tasksData = try XCTUnwrap(rawDefaults.data(forKey: TiimoAppGroup.snapshotKey))
+        let tasksData = try XCTUnwrap(rawDefaults.data(forKey: YolloaAppGroup.snapshotKey))
         let taskJSONArray = try XCTUnwrap(JSONSerialization.jsonObject(with: tasksData) as? [[String: Any]])
         let firstJSON = try XCTUnwrap(taskJSONArray.first)
 
@@ -200,7 +200,7 @@ final class TiimoWidgetIntegrationTests: XCTestCase {
         )
         store.saveFocusSnapshot(focus)
 
-        let focusData = try XCTUnwrap(rawDefaults.data(forKey: TiimoAppGroup.focusStateKey))
+        let focusData = try XCTUnwrap(rawDefaults.data(forKey: YolloaAppGroup.focusStateKey))
         let focusJSON = try XCTUnwrap(JSONSerialization.jsonObject(with: focusData) as? [String: Any])
         XCTAssertEqual(focusJSON["taskID"] as? String, task.id.uuidString)
         XCTAssertEqual(focusJSON["taskTitle"] as? String, "Morning routine")
@@ -211,9 +211,9 @@ final class TiimoWidgetIntegrationTests: XCTestCase {
         XCTAssertEqual(focusJSON["soundscape"] as? String, "lofiBeats")
         XCTAssertNotNil(focusJSON["updatedAt"] as? String)
 
-        let todayURL = try XCTUnwrap(URL(string: "tiimo://today"))
-        let focusURL = try XCTUnwrap(URL(string: "tiimo://focus"))
-        XCTAssertEqual(TiimoDeepLink.parse(todayURL), .tab(.today))
-        XCTAssertEqual(TiimoDeepLink.parse(focusURL), .tab(.focus))
+        let todayURL = try XCTUnwrap(URL(string: "yolloa://today"))
+        let focusURL = try XCTUnwrap(URL(string: "yolloa://focus"))
+        XCTAssertEqual(YolloaDeepLink.parse(todayURL), .tab(.today))
+        XCTAssertEqual(YolloaDeepLink.parse(focusURL), .tab(.focus))
     }
 }

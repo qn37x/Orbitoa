@@ -2,14 +2,14 @@ import Foundation
 import SwiftUI
 import XCTest
 
-@testable import TiimoApp
+@testable import YolloaApp
 
-final class TiimoFormatterAndIntentMutationTests: XCTestCase {
+final class YolloaFormatterAndIntentMutationTests: XCTestCase {
     private var suiteName: String = ""
 
     override func setUp() {
         super.setUp()
-        suiteName = "group.com.tiimoclone.formattermutation.\(UUID().uuidString)"
+        suiteName = "group.com.yolloa.formattermutation.\(UUID().uuidString)"
     }
 
     override func tearDown() {
@@ -21,46 +21,46 @@ final class TiimoFormatterAndIntentMutationTests: XCTestCase {
     }
 
     func testFormatterProgressAndTwoDigitHourBoundaries() {
-        XCTAssertEqual(TiimoFocusActivityFormatter.clampedProgress(remainingSeconds: 0, totalSeconds: 1), 1.0)
-        XCTAssertEqual(TiimoFocusActivityFormatter.clampedProgress(remainingSeconds: 1, totalSeconds: 1), 0.0)
+        XCTAssertEqual(YolloaFocusActivityFormatter.clampedProgress(remainingSeconds: 0, totalSeconds: 1), 1.0)
+        XCTAssertEqual(YolloaFocusActivityFormatter.clampedProgress(remainingSeconds: 1, totalSeconds: 1), 0.0)
         XCTAssertEqual(
-            TiimoFocusActivityFormatter.clampedProgress(remainingSeconds: 1, totalSeconds: 100),
+            YolloaFocusActivityFormatter.clampedProgress(remainingSeconds: 1, totalSeconds: 100),
             0.99,
             accuracy: 0.0001
         )
         XCTAssertEqual(
-            TiimoFocusActivityFormatter.clampedProgress(remainingSeconds: 99, totalSeconds: 100),
+            YolloaFocusActivityFormatter.clampedProgress(remainingSeconds: 99, totalSeconds: 100),
             0.01,
             accuracy: 0.0001
         )
 
-        XCTAssertEqual(TiimoFocusActivityFormatter.formattedRemaining(seconds: -1), "00:00")
-        XCTAssertEqual(TiimoFocusActivityFormatter.formattedRemaining(seconds: 9), "00:09")
-        XCTAssertEqual(TiimoFocusActivityFormatter.formattedRemaining(seconds: 10), "00:10")
-        XCTAssertEqual(TiimoFocusActivityFormatter.formattedRemaining(seconds: 59), "00:59")
-        XCTAssertEqual(TiimoFocusActivityFormatter.formattedRemaining(seconds: 60), "01:00")
-        XCTAssertEqual(TiimoFocusActivityFormatter.formattedRemaining(seconds: 540), "09:00")
-        XCTAssertEqual(TiimoFocusActivityFormatter.formattedRemaining(seconds: 600), "10:00")
-        XCTAssertEqual(TiimoFocusActivityFormatter.formattedRemaining(seconds: 3_599), "59:59")
-        XCTAssertEqual(TiimoFocusActivityFormatter.formattedRemaining(seconds: 3_600), "1:00:00")
-        XCTAssertEqual(TiimoFocusActivityFormatter.formattedRemaining(seconds: 3_609), "1:00:09")
-        XCTAssertEqual(TiimoFocusActivityFormatter.formattedRemaining(seconds: 3_610), "1:00:10")
-        XCTAssertEqual(TiimoFocusActivityFormatter.formattedRemaining(seconds: 4_200), "1:10:00")
-        XCTAssertEqual(TiimoFocusActivityFormatter.formattedRemaining(seconds: 36_000), "10:00:00")
+        XCTAssertEqual(YolloaFocusActivityFormatter.formattedRemaining(seconds: -1), "00:00")
+        XCTAssertEqual(YolloaFocusActivityFormatter.formattedRemaining(seconds: 9), "00:09")
+        XCTAssertEqual(YolloaFocusActivityFormatter.formattedRemaining(seconds: 10), "00:10")
+        XCTAssertEqual(YolloaFocusActivityFormatter.formattedRemaining(seconds: 59), "00:59")
+        XCTAssertEqual(YolloaFocusActivityFormatter.formattedRemaining(seconds: 60), "01:00")
+        XCTAssertEqual(YolloaFocusActivityFormatter.formattedRemaining(seconds: 540), "09:00")
+        XCTAssertEqual(YolloaFocusActivityFormatter.formattedRemaining(seconds: 600), "10:00")
+        XCTAssertEqual(YolloaFocusActivityFormatter.formattedRemaining(seconds: 3_599), "59:59")
+        XCTAssertEqual(YolloaFocusActivityFormatter.formattedRemaining(seconds: 3_600), "1:00:00")
+        XCTAssertEqual(YolloaFocusActivityFormatter.formattedRemaining(seconds: 3_609), "1:00:09")
+        XCTAssertEqual(YolloaFocusActivityFormatter.formattedRemaining(seconds: 3_610), "1:00:10")
+        XCTAssertEqual(YolloaFocusActivityFormatter.formattedRemaining(seconds: 4_200), "1:10:00")
+        XCTAssertEqual(YolloaFocusActivityFormatter.formattedRemaining(seconds: 36_000), "10:00:00")
     }
 
     func testFormatterTargetEndDateAndContentStateClamping() throws {
         let now = Date(timeIntervalSince1970: 1_700_000_000)
-        XCTAssertNil(TiimoFocusActivityFormatter.targetEndDate(remainingSeconds: -5, isRunning: true, from: now))
-        XCTAssertNil(TiimoFocusActivityFormatter.targetEndDate(remainingSeconds: 0, isRunning: false, from: now))
-        XCTAssertNil(TiimoFocusActivityFormatter.targetEndDate(remainingSeconds: -5, isRunning: false, from: now))
+        XCTAssertNil(YolloaFocusActivityFormatter.targetEndDate(remainingSeconds: -5, isRunning: true, from: now))
+        XCTAssertNil(YolloaFocusActivityFormatter.targetEndDate(remainingSeconds: 0, isRunning: false, from: now))
+        XCTAssertNil(YolloaFocusActivityFormatter.targetEndDate(remainingSeconds: -5, isRunning: false, from: now))
 
         let oneSecondEnd = try XCTUnwrap(
-            TiimoFocusActivityFormatter.targetEndDate(remainingSeconds: 1, isRunning: true, from: now)
+            YolloaFocusActivityFormatter.targetEndDate(remainingSeconds: 1, isRunning: true, from: now)
         )
         XCTAssertEqual(oneSecondEnd.timeIntervalSince(now), 1.0, accuracy: 0.001)
 
-        let lowClamped = TiimoFocusActivityAttributes.ContentState(
+        let lowClamped = YolloaFocusActivityAttributes.ContentState(
             remainingSeconds: -12,
             totalSeconds: 0,
             isRunning: false,
@@ -73,7 +73,7 @@ final class TiimoFormatterAndIntentMutationTests: XCTestCase {
         XCTAssertEqual(lowClamped.totalSeconds, 1)
         XCTAssertEqual(lowClamped.progressFraction, 0.0)
 
-        let highClamped = TiimoFocusActivityAttributes.ContentState(
+        let highClamped = YolloaFocusActivityAttributes.ContentState(
             remainingSeconds: 10,
             totalSeconds: -5,
             isRunning: true,
@@ -88,7 +88,7 @@ final class TiimoFormatterAndIntentMutationTests: XCTestCase {
 
     func testContentStateFromPausedAndOverrunAndAttributesDefaults() {
         let now = Date(timeIntervalSince1970: 1_700_000_200)
-        let paused = TiimoFocusActivityAttributes.ContentState.from(
+        let paused = YolloaFocusActivityAttributes.ContentState.from(
             remainingSeconds: 300,
             totalSeconds: 600,
             isRunning: false,
@@ -100,7 +100,7 @@ final class TiimoFormatterAndIntentMutationTests: XCTestCase {
         XCTAssertEqual(paused.formattedRemaining, "05:00")
         XCTAssertNil(paused.targetEndDate)
 
-        let overrun = TiimoFocusActivityAttributes.ContentState.from(
+        let overrun = YolloaFocusActivityAttributes.ContentState.from(
             remainingSeconds: 900,
             totalSeconds: 600,
             isRunning: true,
@@ -113,7 +113,7 @@ final class TiimoFormatterAndIntentMutationTests: XCTestCase {
         XCTAssertEqual(overrun.formattedRemaining, "15:00")
         XCTAssertEqual(overrun.targetEndDate, now.addingTimeInterval(900))
 
-        let zeroTotal = TiimoFocusActivityAttributes.ContentState.from(
+        let zeroTotal = YolloaFocusActivityAttributes.ContentState.from(
             remainingSeconds: -5,
             totalSeconds: 0,
             isRunning: true,
@@ -124,23 +124,23 @@ final class TiimoFormatterAndIntentMutationTests: XCTestCase {
         XCTAssertEqual(zeroTotal.remainingSeconds, 0)
         XCTAssertNil(zeroTotal.targetEndDate)
 
-        let defaultAttr = TiimoFocusActivityAttributes(taskTitle: "Focus")
+        let defaultAttr = YolloaFocusActivityAttributes(taskTitle: "Focus")
         XCTAssertNil(defaultAttr.taskID)
         XCTAssertEqual(defaultAttr.taskTitle, "Focus")
         XCTAssertEqual(defaultAttr.taskEmoji, "🎯")
         XCTAssertEqual(defaultAttr.badgeColorHex, "#E8E2FF")
 
         let taskID = UUID()
-        let customAttr = TiimoFocusActivityAttributes(taskID: taskID, taskTitle: "Plan")
+        let customAttr = YolloaFocusActivityAttributes(taskID: taskID, taskTitle: "Plan")
         XCTAssertEqual(customAttr.taskID, taskID)
     }
 
     func testIntentEngineFieldPreservationClampingAndErrorGuards() {
-        let store = TiimoSharedDefaults(suiteName: suiteName)
-        XCTAssertEqual(TiimoWidgetIntentEngine.minFocusMinutes, 1)
-        XCTAssertEqual(TiimoWidgetIntentEngine.maxFocusMinutes, 180)
+        let store = YolloaSharedDefaults(suiteName: suiteName)
+        XCTAssertEqual(YolloaWidgetIntentEngine.minFocusMinutes, 1)
+        XCTAssertEqual(YolloaWidgetIntentEngine.maxFocusMinutes, 180)
 
-        let negativeResult = TiimoCompleteTaskResult(
+        let negativeResult = YolloaCompleteTaskResult(
             completedTask: nil,
             remainingIncompleteCount: -4,
             totalCount: -2,
@@ -149,7 +149,7 @@ final class TiimoFormatterAndIntentMutationTests: XCTestCase {
         XCTAssertEqual(negativeResult.remainingIncompleteCount, 0)
         XCTAssertEqual(negativeResult.totalCount, 0)
 
-        XCTAssertNil(TiimoWidgetIntentEngine.toggleTask(id: UUID(), in: store))
+        XCTAssertNil(YolloaWidgetIntentEngine.toggleTask(id: UUID(), in: store))
 
         let startDate = Date(timeIntervalSince1970: 1_700_001_000)
         let taskA = WidgetTaskSnapshot(
@@ -162,10 +162,10 @@ final class TiimoFormatterAndIntentMutationTests: XCTestCase {
         )
         store.saveWidgetTasks([taskA, taskB])
 
-        XCTAssertNil(TiimoWidgetIntentEngine.toggleTask(id: UUID(), in: store))
+        XCTAssertNil(YolloaWidgetIntentEngine.toggleTask(id: UUID(), in: store))
         XCTAssertEqual(store.loadWidgetTasks(), [taskA, taskB])
 
-        let toggled = TiimoWidgetIntentEngine.toggleTask(id: taskA.id, in: store)
+        let toggled = YolloaWidgetIntentEngine.toggleTask(id: taskA.id, in: store)
         XCTAssertEqual(toggled?.isCompleted, true)
         XCTAssertEqual(toggled?.startTime, startDate)
         XCTAssertEqual(toggled?.badgeColorHex, "#FFE6D4")
@@ -173,22 +173,22 @@ final class TiimoFormatterAndIntentMutationTests: XCTestCase {
         XCTAssertEqual(toggled?.durationMinutes, 25)
         XCTAssertEqual(store.loadWidgetTasks().last, taskB)
 
-        let completed = TiimoWidgetIntentEngine.completeNextTask(in: store)
+        let completed = YolloaWidgetIntentEngine.completeNextTask(in: store)
         XCTAssertEqual(completed.completedTask?.id, taskB.id)
         XCTAssertEqual(completed.remainingIncompleteCount, 0)
         XCTAssertEqual(completed.dialogMessage, "Completed 🌙 Evening wind-down. All done for now!")
 
-        let alreadyDone = TiimoWidgetIntentEngine.completeNextTask(in: store)
+        let alreadyDone = YolloaWidgetIntentEngine.completeNextTask(in: store)
         XCTAssertNil(alreadyDone.completedTask)
         XCTAssertEqual(alreadyDone.totalCount, 2)
         XCTAssertEqual(alreadyDone.dialogMessage, "All tasks are already completed.")
     }
 
     func testIntentEngineStartQuickFocusMinuteAndTitleBoundaries() {
-        let store = TiimoSharedDefaults(suiteName: suiteName)
+        let store = YolloaSharedDefaults(suiteName: suiteName)
         let fixedDate = Date(timeIntervalSince1970: 1_700_002_000)
 
-        let negativeMins = TiimoWidgetIntentEngine.startQuickFocus(
+        let negativeMins = YolloaWidgetIntentEngine.startQuickFocus(
             minutes: -15,
             title: "",
             soundscape: .silence,
@@ -204,7 +204,7 @@ final class TiimoFormatterAndIntentMutationTests: XCTestCase {
         XCTAssertEqual(negativeMins.soundscape, .silence)
         XCTAssertEqual(negativeMins.updatedAt, fixedDate)
 
-        let exactMin = TiimoWidgetIntentEngine.startQuickFocus(
+        let exactMin = YolloaWidgetIntentEngine.startQuickFocus(
             minutes: 1,
             title: "\n\t  ",
             soundscape: .brownNoise,
@@ -214,7 +214,7 @@ final class TiimoFormatterAndIntentMutationTests: XCTestCase {
         XCTAssertEqual(exactMin.totalSeconds, 60)
         XCTAssertEqual(exactMin.taskTitle, "Quick Focus")
 
-        let exactMax = TiimoWidgetIntentEngine.startQuickFocus(
+        let exactMax = YolloaWidgetIntentEngine.startQuickFocus(
             minutes: 180,
             title: "  Deep sprint  ",
             soundscape: .forestBreeze,
@@ -224,7 +224,7 @@ final class TiimoFormatterAndIntentMutationTests: XCTestCase {
         XCTAssertEqual(exactMax.totalSeconds, 10_800)
         XCTAssertEqual(exactMax.taskTitle, "Deep sprint")
 
-        let aboveMax = TiimoWidgetIntentEngine.startQuickFocus(
+        let aboveMax = YolloaWidgetIntentEngine.startQuickFocus(
             minutes: 181,
             title: "Long",
             in: store,

@@ -1,9 +1,9 @@
 import Foundation
 import XCTest
 
-@testable import TiimoApp
+@testable import YolloaApp
 
-final class TiimoModelsTests: XCTestCase {
+final class YolloaModelsTests: XCTestCase {
     func testTimeOfDaySectionMetadataAndHourMapping() throws {
         XCTAssertEqual(TimeOfDaySection.allCases, [.anytime, .morning, .day, .evening])
         XCTAssertEqual(TimeOfDaySection.anytime.displayTitle, "ANYTIME")
@@ -117,40 +117,40 @@ final class TiimoModelsTests: XCTestCase {
         }
     }
 
-    func testTiimoTaskDurationClampingFormattingAndComputedProperties() {
-        let clampedTask = TiimoTask(title: "Micro step", durationMinutes: 0)
+    func testYolloaTaskDurationClampingFormattingAndComputedProperties() {
+        let clampedTask = YolloaTask(title: "Micro step", durationMinutes: 0)
         XCTAssertEqual(clampedTask.durationMinutes, 1)
         XCTAssertEqual(clampedTask.formattedDuration, "1m")
         XCTAssertFalse(clampedTask.isScheduled)
         XCTAssertNil(clampedTask.endTime)
         XCTAssertEqual(clampedTask.completedSubtaskCount, 0)
 
-        let negativeTask = TiimoTask(title: "Negative", durationMinutes: -20)
+        let negativeTask = YolloaTask(title: "Negative", durationMinutes: -20)
         XCTAssertEqual(negativeTask.durationMinutes, 1)
 
-        XCTAssertEqual(TiimoTask(title: "One", durationMinutes: 1).formattedDuration, "1m")
-        XCTAssertEqual(TiimoTask(title: "Thirty", durationMinutes: 30).formattedDuration, "30m")
-        XCTAssertEqual(TiimoTask(title: "FiftyNine", durationMinutes: 59).formattedDuration, "59m")
-        XCTAssertEqual(TiimoTask(title: "Hour", durationMinutes: 60).formattedDuration, "1h")
-        XCTAssertEqual(TiimoTask(title: "SixtyOne", durationMinutes: 61).formattedDuration, "1h 1m")
-        XCTAssertEqual(TiimoTask(title: "Ninety", durationMinutes: 90).formattedDuration, "1h 30m")
-        XCTAssertEqual(TiimoTask(title: "TwoHours", durationMinutes: 120).formattedDuration, "2h")
-        XCTAssertEqual(TiimoTask(title: "TwoFive", durationMinutes: 125).formattedDuration, "2h 5m")
-        XCTAssertEqual(TiimoTask(title: "TwoFifteen", durationMinutes: 135).formattedDuration, "2h 15m")
+        XCTAssertEqual(YolloaTask(title: "One", durationMinutes: 1).formattedDuration, "1m")
+        XCTAssertEqual(YolloaTask(title: "Thirty", durationMinutes: 30).formattedDuration, "30m")
+        XCTAssertEqual(YolloaTask(title: "FiftyNine", durationMinutes: 59).formattedDuration, "59m")
+        XCTAssertEqual(YolloaTask(title: "Hour", durationMinutes: 60).formattedDuration, "1h")
+        XCTAssertEqual(YolloaTask(title: "SixtyOne", durationMinutes: 61).formattedDuration, "1h 1m")
+        XCTAssertEqual(YolloaTask(title: "Ninety", durationMinutes: 90).formattedDuration, "1h 30m")
+        XCTAssertEqual(YolloaTask(title: "TwoHours", durationMinutes: 120).formattedDuration, "2h")
+        XCTAssertEqual(YolloaTask(title: "TwoFive", durationMinutes: 125).formattedDuration, "2h 5m")
+        XCTAssertEqual(YolloaTask(title: "TwoFifteen", durationMinutes: 135).formattedDuration, "2h 15m")
 
         let start = Date(timeIntervalSince1970: 1_700_000_000)
-        let dateOnlyTask = TiimoTask(title: "Date only", scheduledDate: start)
+        let dateOnlyTask = YolloaTask(title: "Date only", scheduledDate: start)
         XCTAssertTrue(dateOnlyTask.isScheduled)
         XCTAssertNil(dateOnlyTask.endTime)
 
-        let timeOnlyTask = TiimoTask(title: "Time only", startTime: start, durationMinutes: 15)
+        let timeOnlyTask = YolloaTask(title: "Time only", startTime: start, durationMinutes: 15)
         XCTAssertTrue(timeOnlyTask.isScheduled)
         XCTAssertEqual(timeOnlyTask.endTime, start.addingTimeInterval(15 * 60))
 
         timeOnlyTask.durationMinutes = 0
         XCTAssertEqual(timeOnlyTask.formattedDuration, "1m")
         XCTAssertEqual(timeOnlyTask.endTime, start.addingTimeInterval(60))
-        let scheduled = TiimoTask(
+        let scheduled = YolloaTask(
             title: "Focus block", badgeColor: .sky, section: .morning, priority: .high,
             scheduledDate: start, startTime: start, durationMinutes: 45
         )
@@ -177,14 +177,14 @@ final class TiimoModelsTests: XCTestCase {
         scheduled.badgeColor = .mint
         scheduled.section = .evening
         scheduled.priority = .low
-        XCTAssertEqual(scheduled.badgeColorRaw, TiimoBadgeColor.mint.rawValue)
+        XCTAssertEqual(scheduled.badgeColorRaw, YolloaBadgeColor.mint.rawValue)
         XCTAssertEqual(scheduled.sectionRaw, TimeOfDaySection.evening.rawValue)
         XCTAssertEqual(scheduled.priorityRaw, TaskPriority.low.rawValue)
     }
 
-    func testTiimoTaskToggleCompletedAndRescheduleTransitions() throws {
+    func testYolloaTaskToggleCompletedAndRescheduleTransitions() throws {
         let completionDate = Date(timeIntervalSince1970: 1_700_050_000)
-        let task = TiimoTask(title: "Pay my bills")
+        let task = YolloaTask(title: "Pay my bills")
         XCTAssertFalse(task.isCompleted)
         XCTAssertNil(task.completedAt)
 
@@ -248,7 +248,7 @@ final class TiimoModelsTests: XCTestCase {
         list.badgeColorRaw = "invalid"
         XCTAssertEqual(list.badgeColor, .lavender)
         list.badgeColor = .sage
-        XCTAssertEqual(list.badgeColorRaw, TiimoBadgeColor.sage.rawValue)
+        XCTAssertEqual(list.badgeColorRaw, YolloaBadgeColor.sage.rawValue)
 
         let routine = RoutineTemplate(title: "Morning", badgeColor: .peach, section: .morning)
         XCTAssertEqual(routine.totalDurationMinutes, 0)
@@ -268,7 +268,7 @@ final class TiimoModelsTests: XCTestCase {
         XCTAssertEqual(routine.section, .morning)
         routine.badgeColor = .mint
         routine.section = .evening
-        XCTAssertEqual(routine.badgeColorRaw, TiimoBadgeColor.mint.rawValue)
+        XCTAssertEqual(routine.badgeColorRaw, YolloaBadgeColor.mint.rawValue)
         XCTAssertEqual(routine.sectionRaw, TimeOfDaySection.evening.rawValue)
     }
 }

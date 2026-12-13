@@ -2,7 +2,7 @@ import Foundation
 import SwiftData
 import XCTest
 
-@testable import TiimoApp
+@testable import YolloaApp
 
 final class OnboardingAndAuthTests: XCTestCase {
     func testOnboardingStepOrderAndProgressFraction() {
@@ -171,7 +171,7 @@ final class OnboardingAndAuthTests: XCTestCase {
 
     @MainActor
     func testSkipAndIgnitionTrophyUnlockPersistence() async throws {
-        let container = try TiimoModelContainerFactory.makeContainer(inMemory: true)
+        let container = try YolloaModelContainerFactory.makeContainer(inMemory: true)
         let context = container.mainContext
         let profile = UserProfile(hasCompletedOnboarding: false, currentStreakDays: 0)
         let ignition = TrophyRecord(kind: .ignition, progressCount: 0, isUnlocked: false)
@@ -203,18 +203,18 @@ final class OnboardingAndAuthTests: XCTestCase {
         XCTAssertTrue(ignition.isUnlocked)
         XCTAssertEqual(ignition.progressCount, 1)
 
-        let createdTasks = try context.fetch(FetchDescriptor<TiimoTask>())
+        let createdTasks = try context.fetch(FetchDescriptor<YolloaTask>())
         XCTAssertEqual(createdTasks.count, viewModel.selectedChipIDs.count)
 
         // Calling completeOnboarding again does not duplicate tasks or double-increment streak
         try viewModel.completeOnboarding(in: context, profile: profile)
         XCTAssertEqual(profile.currentStreakDays, 1)
-        XCTAssertEqual(try context.fetchCount(FetchDescriptor<TiimoTask>()), createdTasks.count)
+        XCTAssertEqual(try context.fetchCount(FetchDescriptor<YolloaTask>()), createdTasks.count)
     }
 
     @MainActor
     func testSkipAdvancesToAccountWithoutUnlockingStreak() async throws {
-        let container = try TiimoModelContainerFactory.makeContainer(inMemory: true)
+        let container = try YolloaModelContainerFactory.makeContainer(inMemory: true)
         let context = container.mainContext
         let profile = UserProfile(hasCompletedOnboarding: false, currentStreakDays: 0)
         context.insert(profile)

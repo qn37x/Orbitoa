@@ -2,7 +2,7 @@ import Foundation
 import SwiftUI
 import XCTest
 
-@testable import TiimoApp
+@testable import YolloaApp
 
 private enum MockActivityError: LocalizedError {
     case missingEntitlement
@@ -12,18 +12,18 @@ private enum MockActivityError: LocalizedError {
     }
 }
 
-private final class MockLiveActivityController: TiimoLiveActivityControlling, @unchecked Sendable {
+private final class MockLiveActivityController: YolloaLiveActivityControlling, @unchecked Sendable {
     private let lock = NSLock()
     var areActivitiesEnabled = true
     var activeActivityCount = 0
     var startError: Error?
     var startedCount = 0
-    var updatedStates: [TiimoFocusActivityAttributes.ContentState] = []
+    var updatedStates: [YolloaFocusActivityAttributes.ContentState] = []
     var endCallCount = 0
 
     func startActivity(
-        attributes: TiimoFocusActivityAttributes,
-        state: TiimoFocusActivityAttributes.ContentState
+        attributes: YolloaFocusActivityAttributes,
+        state: YolloaFocusActivityAttributes.ContentState
     ) throws -> String? {
         lock.lock()
         defer { lock.unlock() }
@@ -35,13 +35,13 @@ private final class MockLiveActivityController: TiimoLiveActivityControlling, @u
         return "mock-activity-\(startedCount)"
     }
 
-    func updateActiveActivities(state: TiimoFocusActivityAttributes.ContentState) async {
+    func updateActiveActivities(state: YolloaFocusActivityAttributes.ContentState) async {
         lock.lock()
         updatedStates.append(state)
         lock.unlock()
     }
 
-    func endActiveActivities(finalState: TiimoFocusActivityAttributes.ContentState?) async {
+    func endActiveActivities(finalState: YolloaFocusActivityAttributes.ContentState?) async {
         lock.lock()
         endCallCount += 1
         activeActivityCount = 0
@@ -52,7 +52,7 @@ private final class MockLiveActivityController: TiimoLiveActivityControlling, @u
     }
 }
 
-private final class MockWidgetReloader: TiimoWidgetReloading, @unchecked Sendable {
+private final class MockWidgetReloader: YolloaWidgetReloading, @unchecked Sendable {
     private let lock = NSLock()
     var reloadAllCount = 0
     var reloadedKinds: [String] = []
@@ -70,19 +70,19 @@ private final class MockWidgetReloader: TiimoWidgetReloading, @unchecked Sendabl
     }
 }
 
-final class TiimoLiveActivityAndGalleryTests: XCTestCase {
+final class YolloaLiveActivityAndGalleryTests: XCTestCase {
     private static func makeSuiteName() -> String {
-        "group.com.tiimoclone.liveactivitytests.\(UUID().uuidString)"
+        "group.com.yolloa.liveactivitytests.\(UUID().uuidString)"
     }
 
     @MainActor
     func testLiveActivityManagerStartUpdateAndCompletionLifecycle() async {
         let suiteName = Self.makeSuiteName()
         defer { UserDefaults(suiteName: suiteName)?.removePersistentDomain(forName: suiteName) }
-        let store = TiimoSharedDefaults(suiteName: suiteName)
+        let store = YolloaSharedDefaults(suiteName: suiteName)
         let controller = MockLiveActivityController()
         let reloader = MockWidgetReloader()
-        let manager = TiimoLiveActivityManager(
+        let manager = YolloaLiveActivityManager(
             sharedDefaults: store,
             activityController: controller,
             widgetReloader: reloader
@@ -146,11 +146,11 @@ final class TiimoLiveActivityAndGalleryTests: XCTestCase {
     func testLiveActivityManagerHandlesDisabledAndSimulatorEntitlementErrors() async {
         let suiteName = Self.makeSuiteName()
         defer { UserDefaults(suiteName: suiteName)?.removePersistentDomain(forName: suiteName) }
-        let store = TiimoSharedDefaults(suiteName: suiteName)
+        let store = YolloaSharedDefaults(suiteName: suiteName)
         let controller = MockLiveActivityController()
         controller.areActivitiesEnabled = false
         let reloader = MockWidgetReloader()
-        let manager = TiimoLiveActivityManager(
+        let manager = YolloaLiveActivityManager(
             sharedDefaults: store,
             activityController: controller,
             widgetReloader: reloader
@@ -193,7 +193,7 @@ final class TiimoLiveActivityAndGalleryTests: XCTestCase {
     func testWidgetGallerySnapshotModelGuideViewAndIntentsSmoke() {
         let suiteName = Self.makeSuiteName()
         defer { UserDefaults(suiteName: suiteName)?.removePersistentDomain(forName: suiteName) }
-        let store = TiimoSharedDefaults(suiteName: suiteName)
+        let store = YolloaSharedDefaults(suiteName: suiteName)
 
         let fallbackModel = WidgetGallerySnapshotModel.load(from: store)
         XCTAssertTrue(fallbackModel.isShowingSamplePreview)
@@ -220,7 +220,7 @@ final class TiimoLiveActivityAndGalleryTests: XCTestCase {
         XCTAssertEqual(liveModel.nextIncompleteTask?.title, "Ship widgets")
 
         let reloader = MockWidgetReloader()
-        let manager = TiimoLiveActivityManager(
+        let manager = YolloaLiveActivityManager(
             sharedDefaults: store,
             activityController: MockLiveActivityController(),
             widgetReloader: reloader
@@ -234,14 +234,14 @@ final class TiimoLiveActivityAndGalleryTests: XCTestCase {
         XCTAssertEqual(WidgetPreviewFamily.allCases.count, 4)
 
         #if canImport(AppIntents)
-        let completeIntent = TiimoCompleteNextTaskIntent()
-        let focusIntent = TiimoStartQuickFocusIntent(minutes: 25, focusTitle: "Calm sprint")
-        let openIntent = TiimoOpenTodayIntent()
+        let completeIntent = YolloaCompleteNextTaskIntent()
+        let focusIntent = YolloaStartQuickFocusIntent(minutes: 25, focusTitle: "Calm sprint")
+        let openIntent = YolloaOpenTodayIntent()
         XCTAssertEqual(focusIntent.minutes, 25)
         XCTAssertEqual(focusIntent.focusTitle, "Calm sprint")
-        XCTAssertTrue(TiimoOpenTodayIntent.openAppWhenRun)
-        XCTAssertFalse(TiimoCompleteNextTaskIntent.openAppWhenRun)
-        XCTAssertEqual(TiimoAppShortcuts.appShortcuts.count, 3)
+        XCTAssertTrue(YolloaOpenTodayIntent.openAppWhenRun)
+        XCTAssertFalse(YolloaCompleteNextTaskIntent.openAppWhenRun)
+        XCTAssertEqual(YolloaAppShortcuts.appShortcuts.count, 3)
         _ = completeIntent
         _ = openIntent
         #endif

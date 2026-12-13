@@ -4,12 +4,12 @@ import SwiftData
 import SwiftUI
 import XCTest
 
-@testable import TiimoApp
+@testable import YolloaApp
 
 final class AuthValidationAndAccountTests: XCTestCase {
     func testEmailValidatorAcceptsValidAndRejectsInvalidEmails() {
         let validEmails = [
-            "alex@tiimo.app",
+            "alex@yolloa.app",
             "  Alex.Planner+ios@sub.domain.co.uk  ",
             "user_name-1@example.org",
             "a@b.io"
@@ -18,8 +18,8 @@ final class AuthValidationAndAccountTests: XCTestCase {
             XCTAssertTrue(AuthEmailValidator.isValid(email), "Expected valid: \(email)")
         }
         XCTAssertEqual(
-            AuthEmailValidator.normalize("  Alex@Tiimo.APP \n"),
-            "alex@tiimo.app"
+            AuthEmailValidator.normalize("  Alex@Yolloa.APP \n"),
+            "alex@yolloa.app"
         )
 
         let invalidEmails = [
@@ -57,7 +57,7 @@ final class AuthValidationAndAccountTests: XCTestCase {
 
     @MainActor
     func testEmailSignInValidationAndPersistence() async throws {
-        let container = try TiimoModelContainerFactory.makeContainer(inMemory: true)
+        let container = try YolloaModelContainerFactory.makeContainer(inMemory: true)
         let context = container.mainContext
         let profile = UserProfile()
         context.insert(profile)
@@ -78,7 +78,7 @@ final class AuthValidationAndAccountTests: XCTestCase {
 
         // Short or blank password rejected
         let shortPassOK = authVM.signInWithEmail(
-            email: "alex@tiimo.app",
+            email: "alex@yolloa.app",
             password: "short",
             profile: profile,
             context: context
@@ -90,14 +90,14 @@ final class AuthValidationAndAccountTests: XCTestCase {
         // Valid sign in succeeds and clears password
         authVM.passwordInput = "calmFocus2026"
         let success = authVM.signInWithEmail(
-            email: "  Alex.Rivera@Tiimo.app ",
+            email: "  Alex.Rivera@Yolloa.app ",
             password: "calmFocus2026",
             profile: profile,
             context: context
         )
         XCTAssertTrue(success)
         XCTAssertTrue(profile.isAuthenticated)
-        XCTAssertEqual(profile.email, "alex.rivera@tiimo.app")
+        XCTAssertEqual(profile.email, "alex.rivera@yolloa.app")
         XCTAssertEqual(profile.authProvider, "email")
         XCTAssertEqual(profile.displayName, "Alex.rivera")
         XCTAssertNil(authVM.errorMessage)
@@ -106,7 +106,7 @@ final class AuthValidationAndAccountTests: XCTestCase {
 
     @MainActor
     func testAppleSignInResultHandlingAndCredentialMapping() async throws {
-        let container = try TiimoModelContainerFactory.makeContainer(inMemory: true)
+        let container = try YolloaModelContainerFactory.makeContainer(inMemory: true)
         let context = container.mainContext
         let profile = UserProfile()
         context.insert(profile)
@@ -155,9 +155,9 @@ final class AuthValidationAndAccountTests: XCTestCase {
 
     @MainActor
     func testGuestSignOutAndAccountDeletionReset() async throws {
-        let container = try TiimoModelContainerFactory.makeContainer(inMemory: true)
+        let container = try YolloaModelContainerFactory.makeContainer(inMemory: true)
         let context = container.mainContext
-        try TiimoSeedStore.seedIfNeeded(in: context)
+        try YolloaSeedStore.seedIfNeeded(in: context)
         let profile = try XCTUnwrap(try context.fetch(FetchDescriptor<UserProfile>()).first)
 
         let authVM = AuthViewModel()
@@ -166,7 +166,7 @@ final class AuthValidationAndAccountTests: XCTestCase {
         XCTAssertEqual(profile.authProvider, "guest")
 
         _ = authVM.signInWithEmail(
-            email: "sam@tiimo.app",
+            email: "sam@yolloa.app",
             password: "password123",
             profile: profile,
             context: context
@@ -178,13 +178,13 @@ final class AuthValidationAndAccountTests: XCTestCase {
         XCTAssertFalse(profile.isAuthenticated)
         XCTAssertEqual(profile.authProvider, "local")
         XCTAssertTrue(profile.email.isEmpty)
-        XCTAssertGreaterThan(try context.fetchCount(FetchDescriptor<TiimoTask>()), 0)
+        XCTAssertGreaterThan(try context.fetchCount(FetchDescriptor<YolloaTask>()), 0)
 
-        // Delete account resets all persisted SwiftData models via TiimoSeedStore.resetAllData
+        // Delete account resets all persisted SwiftData models via YolloaSeedStore.resetAllData
         try authVM.deleteAccount(profile: profile, context: context)
         XCTAssertFalse(profile.isAuthenticated)
         XCTAssertFalse(profile.hasCompletedOnboarding)
-        XCTAssertEqual(try context.fetchCount(FetchDescriptor<TiimoTask>()), 0)
+        XCTAssertEqual(try context.fetchCount(FetchDescriptor<YolloaTask>()), 0)
         XCTAssertEqual(try context.fetchCount(FetchDescriptor<RoutineTemplate>()), 0)
         XCTAssertEqual(try context.fetchCount(FetchDescriptor<UserProfile>()), 0)
         XCTAssertEqual(try context.fetchCount(FetchDescriptor<TrophyRecord>()), 0)

@@ -6,14 +6,14 @@ import UIKit
 #endif
 import XCTest
 
-@testable import TiimoApp
+@testable import YolloaApp
 
-final class TiimoDeepLinkAndWiringTests: XCTestCase {
+final class YolloaDeepLinkAndWiringTests: XCTestCase {
     private var suiteName: String = ""
 
     override func setUp() {
         super.setUp()
-        suiteName = "group.com.tiimoclone.wiring.\(UUID().uuidString)"
+        suiteName = "group.com.yolloa.wiring.\(UUID().uuidString)"
     }
 
     override func tearDown() {
@@ -26,31 +26,31 @@ final class TiimoDeepLinkAndWiringTests: XCTestCase {
 
     func testDeepLinkResolverParsesAllCoreAndExtendedURLs() throws {
         let sampleID = UUID()
-        let cases: [(String, TiimoRootDeepLinkAction)] = [
-            ("tiimo://today", .core(.tab(.today))),
-            ("tiimo://todo", .core(.tab(.todo))),
-            ("tiimo://focus", .core(.tab(.focus))),
-            ("tiimo://progress", .core(.tab(.progress))),
-            ("tiimo://ai", .core(.aiCompanion)),
-            ("tiimo://settings", .core(.route(.appSettings))),
-            ("tiimo://paywall", .core(.route(.paywall))),
-            ("tiimo://calendars", .core(.route(.calendarSettings))),
-            ("tiimo://task/\(sampleID.uuidString)", .core(.task(sampleID))),
-            ("TIIMO://ROUTINES", .core(.route(.routinesLibrary))),
-            ("Tiimo://Widgets", .widgetGuide),
-            ("tiimo://desktop", .core(.route(.desktopCompanion))),
-            ("tiimo://legal", .core(.route(.legalPrivacy))),
-            ("tiimo://account", .core(.route(.accountManagement))),
-            ("tiimo://learn", .learnHub),
-            ("tiimo://onboarding", .onboarding),
-            ("tiimo://routine/\(sampleID.uuidString)", .core(.route(.routineDetail(sampleID)))),
-            ("tiimo://lesson/\(sampleID.uuidString)", .core(.route(.lessonDetail(sampleID))))
+        let cases: [(String, YolloaRootDeepLinkAction)] = [
+            ("yolloa://today", .core(.tab(.today))),
+            ("yolloa://todo", .core(.tab(.todo))),
+            ("yolloa://focus", .core(.tab(.focus))),
+            ("yolloa://progress", .core(.tab(.progress))),
+            ("yolloa://ai", .core(.aiCompanion)),
+            ("yolloa://settings", .core(.route(.appSettings))),
+            ("yolloa://paywall", .core(.route(.paywall))),
+            ("yolloa://calendars", .core(.route(.calendarSettings))),
+            ("yolloa://task/\(sampleID.uuidString)", .core(.task(sampleID))),
+            ("YOLLOA://ROUTINES", .core(.route(.routinesLibrary))),
+            ("Yolloa://Widgets", .widgetGuide),
+            ("yolloa://desktop", .core(.route(.desktopCompanion))),
+            ("yolloa://legal", .core(.route(.legalPrivacy))),
+            ("yolloa://account", .core(.route(.accountManagement))),
+            ("yolloa://learn", .learnHub),
+            ("yolloa://onboarding", .onboarding),
+            ("yolloa://routine/\(sampleID.uuidString)", .core(.route(.routineDetail(sampleID)))),
+            ("yolloa://lesson/\(sampleID.uuidString)", .core(.route(.lessonDetail(sampleID))))
         ]
 
         for (rawURL, expected) in cases {
             let url = try XCTUnwrap(URL(string: rawURL))
             XCTAssertEqual(
-                TiimoRootDeepLinkResolver.resolve(url),
+                YolloaRootDeepLinkResolver.resolve(url),
                 expected,
                 "Failed resolving \(rawURL)"
             )
@@ -60,69 +60,69 @@ final class TiimoDeepLinkAndWiringTests: XCTestCase {
     func testDeepLinkResolverRejectsInvalidURLs() throws {
         let validID = UUID()
         let invalidURLs = [
-            "https://tiimo.app/routines",
+            "https://yolloa.app/routines",
             "http://widgets",
-            "tiimoapp://learn",
-            "tiimo://",
-            "tiimo:///routines",
-            "tiimo://unknown",
-            "tiimo://routine",
-            "tiimo://routine/",
-            "tiimo://routine/not-a-uuid",
-            "tiimo://routine/extra/\(validID.uuidString)",
-            "tiimo://lesson",
-            "tiimo://lesson/invalid-uuid",
-            "tiimo://lesson/extra/\(validID.uuidString)"
+            "yolloaapp://learn",
+            "yolloa://",
+            "yolloa:///routines",
+            "yolloa://unknown",
+            "yolloa://routine",
+            "yolloa://routine/",
+            "yolloa://routine/not-a-uuid",
+            "yolloa://routine/extra/\(validID.uuidString)",
+            "yolloa://lesson",
+            "yolloa://lesson/invalid-uuid",
+            "yolloa://lesson/extra/\(validID.uuidString)"
         ]
 
         for rawURL in invalidURLs {
             let url = try XCTUnwrap(URL(string: rawURL))
-            XCTAssertNil(TiimoRootDeepLinkResolver.resolve(url), "Expected nil for \(rawURL)")
+            XCTAssertNil(YolloaRootDeepLinkResolver.resolve(url), "Expected nil for \(rawURL)")
         }
     }
 
     @MainActor
     func testCoordinatorHandleIncomingURLRoutesAllDestinations() throws {
-        let defaults = TiimoSharedDefaults(suiteName: suiteName)
-        let coordinator = TiimoRootCoordinator(sharedDefaults: defaults)
+        let defaults = YolloaSharedDefaults(suiteName: suiteName)
+        let coordinator = YolloaRootCoordinator(sharedDefaults: defaults)
         let sampleID = UUID()
 
-        XCTAssertTrue(coordinator.handleIncomingURL(try XCTUnwrap(URL(string: "tiimo://widgets"))))
+        XCTAssertTrue(coordinator.handleIncomingURL(try XCTUnwrap(URL(string: "yolloa://widgets"))))
         XCTAssertTrue(coordinator.isShowingWidgetGuide)
         XCTAssertFalse(coordinator.isShowingLearnHub)
 
-        XCTAssertTrue(coordinator.handleIncomingURL(try XCTUnwrap(URL(string: "tiimo://learn"))))
+        XCTAssertTrue(coordinator.handleIncomingURL(try XCTUnwrap(URL(string: "yolloa://learn"))))
         XCTAssertTrue(coordinator.isShowingLearnHub)
         XCTAssertFalse(coordinator.isShowingWidgetGuide)
 
-        XCTAssertTrue(coordinator.handleIncomingURL(try XCTUnwrap(URL(string: "tiimo://onboarding"))))
+        XCTAssertTrue(coordinator.handleIncomingURL(try XCTUnwrap(URL(string: "yolloa://onboarding"))))
         XCTAssertTrue(coordinator.router.isShowingOnboarding)
         XCTAssertFalse(coordinator.isShowingLearnHub)
 
-        XCTAssertTrue(coordinator.handleIncomingURL(try XCTUnwrap(URL(string: "tiimo://routines"))))
+        XCTAssertTrue(coordinator.handleIncomingURL(try XCTUnwrap(URL(string: "yolloa://routines"))))
         XCTAssertEqual(coordinator.router.navigationPath.last, .routinesLibrary)
 
-        let routineURL = try XCTUnwrap(URL(string: "tiimo://routine/\(sampleID.uuidString)"))
+        let routineURL = try XCTUnwrap(URL(string: "yolloa://routine/\(sampleID.uuidString)"))
         XCTAssertTrue(coordinator.handleIncomingURL(routineURL))
         XCTAssertEqual(coordinator.router.navigationPath.last, .routineDetail(sampleID))
 
-        let lessonURL = try XCTUnwrap(URL(string: "tiimo://lesson/\(sampleID.uuidString)"))
+        let lessonURL = try XCTUnwrap(URL(string: "yolloa://lesson/\(sampleID.uuidString)"))
         XCTAssertTrue(coordinator.handleIncomingURL(lessonURL))
         XCTAssertEqual(coordinator.router.navigationPath.last, .lessonDetail(sampleID))
 
-        XCTAssertTrue(coordinator.handleIncomingURL(try XCTUnwrap(URL(string: "tiimo://desktop"))))
+        XCTAssertTrue(coordinator.handleIncomingURL(try XCTUnwrap(URL(string: "yolloa://desktop"))))
         XCTAssertEqual(coordinator.router.navigationPath.last, .desktopCompanion)
 
-        XCTAssertTrue(coordinator.handleIncomingURL(try XCTUnwrap(URL(string: "tiimo://legal"))))
+        XCTAssertTrue(coordinator.handleIncomingURL(try XCTUnwrap(URL(string: "yolloa://legal"))))
         XCTAssertEqual(coordinator.router.navigationPath.last, .legalPrivacy)
 
-        XCTAssertTrue(coordinator.handleIncomingURL(try XCTUnwrap(URL(string: "tiimo://account"))))
+        XCTAssertTrue(coordinator.handleIncomingURL(try XCTUnwrap(URL(string: "yolloa://account"))))
         XCTAssertEqual(coordinator.router.navigationPath.last, .accountManagement)
 
-        XCTAssertTrue(coordinator.handleIncomingURL(try XCTUnwrap(URL(string: "tiimo://ai"))))
+        XCTAssertTrue(coordinator.handleIncomingURL(try XCTUnwrap(URL(string: "yolloa://ai"))))
         XCTAssertEqual(coordinator.router.activeSheet, .aiCompanion)
 
-        XCTAssertTrue(coordinator.handleIncomingURL(try XCTUnwrap(URL(string: "tiimo://todo"))))
+        XCTAssertTrue(coordinator.handleIncomingURL(try XCTUnwrap(URL(string: "yolloa://todo"))))
         XCTAssertEqual(coordinator.router.selectedTab, .todo)
         XCTAssertTrue(coordinator.router.navigationPath.isEmpty)
         XCTAssertNil(coordinator.router.activeSheet)
@@ -134,29 +134,29 @@ final class TiimoDeepLinkAndWiringTests: XCTestCase {
 
     @MainActor
     func testRootContainerViewHostsAllTabsAndModalsCleanly() throws {
-        let container = try TiimoModelContainerFactory.makeContainer(inMemory: true)
-        let defaults = TiimoSharedDefaults(suiteName: suiteName)
-        let coordinator = TiimoRootCoordinator(sharedDefaults: defaults)
+        let container = try YolloaModelContainerFactory.makeContainer(inMemory: true)
+        let defaults = YolloaSharedDefaults(suiteName: suiteName)
+        let coordinator = YolloaRootCoordinator(sharedDefaults: defaults)
         coordinator.bootstrapIfNeeded(in: container.mainContext)
 
         #if canImport(UIKit)
-        hostAndLayout(TiimoRootContainerView().modelContainer(container))
+        hostAndLayout(YolloaRootContainerView().modelContainer(container))
 
         for tab in AppTab.allCases {
             coordinator.router.selectedTab = tab
-            hostAndLayout(TiimoRootContainerView(coordinator: coordinator).modelContainer(container))
+            hostAndLayout(YolloaRootContainerView(coordinator: coordinator).modelContainer(container))
         }
 
         coordinator.isShowingWidgetGuide = true
-        hostAndLayout(TiimoRootContainerView(coordinator: coordinator).modelContainer(container))
+        hostAndLayout(YolloaRootContainerView(coordinator: coordinator).modelContainer(container))
 
         coordinator.isShowingWidgetGuide = false
         coordinator.isShowingLearnHub = true
-        hostAndLayout(TiimoRootContainerView(coordinator: coordinator).modelContainer(container))
+        hostAndLayout(YolloaRootContainerView(coordinator: coordinator).modelContainer(container))
 
         coordinator.isShowingLearnHub = false
         coordinator.router.isShowingOnboarding = true
-        hostAndLayout(TiimoRootContainerView(coordinator: coordinator).modelContainer(container))
+        hostAndLayout(YolloaRootContainerView(coordinator: coordinator).modelContainer(container))
         #endif
 
         XCTAssertTrue(coordinator.hasBootstrapped)
@@ -164,13 +164,13 @@ final class TiimoDeepLinkAndWiringTests: XCTestCase {
 
     @MainActor
     func testRouteDestinationViewHostsAllTenAppRoutes() throws {
-        let container = try TiimoModelContainerFactory.makeContainer(inMemory: true)
-        let defaults = TiimoSharedDefaults(suiteName: suiteName)
-        let coordinator = TiimoRootCoordinator(sharedDefaults: defaults)
+        let container = try YolloaModelContainerFactory.makeContainer(inMemory: true)
+        let defaults = YolloaSharedDefaults(suiteName: suiteName)
+        let coordinator = YolloaRootCoordinator(sharedDefaults: defaults)
         coordinator.bootstrapIfNeeded(in: container.mainContext)
 
         let task = try XCTUnwrap(
-            try container.mainContext.fetch(FetchDescriptor<TiimoTask>()).first
+            try container.mainContext.fetch(FetchDescriptor<YolloaTask>()).first
         )
         let routine = try XCTUnwrap(
             try container.mainContext.fetch(FetchDescriptor<RoutineTemplate>()).first
@@ -194,15 +194,15 @@ final class TiimoDeepLinkAndWiringTests: XCTestCase {
         #if canImport(UIKit)
         for route in allRoutes {
             let hosted = NavigationStack {
-                TiimoRouteDestinationView(route: route, coordinator: coordinator)
+                YolloaRouteDestinationView(route: route, coordinator: coordinator)
             }
             .modelContainer(container)
             hostAndLayout(hosted)
         }
 
-        let emptyContainer = try TiimoModelContainerFactory.makeContainer(inMemory: true)
+        let emptyContainer = try YolloaModelContainerFactory.makeContainer(inMemory: true)
         let emptyAccount = NavigationStack {
-            TiimoRouteDestinationView(route: .accountManagement, coordinator: coordinator)
+            YolloaRouteDestinationView(route: .accountManagement, coordinator: coordinator)
         }
         .modelContainer(emptyContainer)
         hostAndLayout(emptyAccount)
@@ -213,13 +213,13 @@ final class TiimoDeepLinkAndWiringTests: XCTestCase {
 
     @MainActor
     func testSheetDestinationViewHostsAllFiveAppSheets() throws {
-        let container = try TiimoModelContainerFactory.makeContainer(inMemory: true)
-        let defaults = TiimoSharedDefaults(suiteName: suiteName)
-        let coordinator = TiimoRootCoordinator(sharedDefaults: defaults)
+        let container = try YolloaModelContainerFactory.makeContainer(inMemory: true)
+        let defaults = YolloaSharedDefaults(suiteName: suiteName)
+        let coordinator = YolloaRootCoordinator(sharedDefaults: defaults)
         coordinator.bootstrapIfNeeded(in: container.mainContext)
 
         let task = try XCTUnwrap(
-            try container.mainContext.fetch(FetchDescriptor<TiimoTask>()).first
+            try container.mainContext.fetch(FetchDescriptor<YolloaTask>()).first
         )
         let trophy = try XCTUnwrap(
             try container.mainContext.fetch(FetchDescriptor<TrophyRecord>()).first
@@ -237,7 +237,7 @@ final class TiimoDeepLinkAndWiringTests: XCTestCase {
 
         #if canImport(UIKit)
         for sheet in allSheets {
-            let hosted = TiimoSheetDestinationView(sheet: sheet, coordinator: coordinator)
+            let hosted = YolloaSheetDestinationView(sheet: sheet, coordinator: coordinator)
                 .modelContainer(container)
             hostAndLayout(hosted)
         }

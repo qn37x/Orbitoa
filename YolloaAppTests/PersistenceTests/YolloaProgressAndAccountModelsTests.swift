@@ -1,9 +1,9 @@
 import Foundation
 import XCTest
 
-@testable import TiimoApp
+@testable import YolloaApp
 
-final class TiimoProgressAndAccountModelsTests: XCTestCase {
+final class YolloaProgressAndAccountModelsTests: XCTestCase {
     func testFocusMoodAndTrophyModels() {
         let zeroSession = FocusSessionRecord(
             taskTitle: "Quick",

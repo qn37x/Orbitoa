@@ -2,7 +2,7 @@ import Foundation
 import SwiftUI
 import XCTest
 
-@testable import TiimoApp
+@testable import YolloaApp
 
 private enum MutationTestError: LocalizedError {
     case entitlementDenied
@@ -12,19 +12,19 @@ private enum MutationTestError: LocalizedError {
     }
 }
 
-private final class StubLiveActivityController: TiimoLiveActivityControlling, @unchecked Sendable {
+private final class StubLiveActivityController: YolloaLiveActivityControlling, @unchecked Sendable {
     private let lock = NSLock()
     var areActivitiesEnabled = true
     var activeActivityCount = 0
     var startError: Error?
-    var startedAttributes: [TiimoFocusActivityAttributes] = []
-    var startedStates: [TiimoFocusActivityAttributes.ContentState] = []
-    var updatedStates: [TiimoFocusActivityAttributes.ContentState] = []
-    var endedFinalStates: [TiimoFocusActivityAttributes.ContentState?] = []
+    var startedAttributes: [YolloaFocusActivityAttributes] = []
+    var startedStates: [YolloaFocusActivityAttributes.ContentState] = []
+    var updatedStates: [YolloaFocusActivityAttributes.ContentState] = []
+    var endedFinalStates: [YolloaFocusActivityAttributes.ContentState?] = []
 
     func startActivity(
-        attributes: TiimoFocusActivityAttributes,
-        state: TiimoFocusActivityAttributes.ContentState
+        attributes: YolloaFocusActivityAttributes,
+        state: YolloaFocusActivityAttributes.ContentState
     ) throws -> String? {
         lock.lock()
         defer { lock.unlock() }
@@ -37,13 +37,13 @@ private final class StubLiveActivityController: TiimoLiveActivityControlling, @u
         return "stub-activity-\(startedAttributes.count)"
     }
 
-    func updateActiveActivities(state: TiimoFocusActivityAttributes.ContentState) async {
+    func updateActiveActivities(state: YolloaFocusActivityAttributes.ContentState) async {
         lock.lock()
         updatedStates.append(state)
         lock.unlock()
     }
 
-    func endActiveActivities(finalState: TiimoFocusActivityAttributes.ContentState?) async {
+    func endActiveActivities(finalState: YolloaFocusActivityAttributes.ContentState?) async {
         lock.lock()
         endedFinalStates.append(finalState)
         activeActivityCount = 0
@@ -51,7 +51,7 @@ private final class StubLiveActivityController: TiimoLiveActivityControlling, @u
     }
 }
 
-private final class StubWidgetReloader: TiimoWidgetReloading, @unchecked Sendable {
+private final class StubWidgetReloader: YolloaWidgetReloading, @unchecked Sendable {
     private let lock = NSLock()
     var reloadAllCount = 0
 
@@ -66,19 +66,19 @@ private final class StubWidgetReloader: TiimoWidgetReloading, @unchecked Sendabl
     }
 }
 
-final class TiimoLiveActivityAndStoreMutationTests: XCTestCase {
+final class YolloaLiveActivityAndStoreMutationTests: XCTestCase {
     private static func makeSuiteName() -> String {
-        "group.com.tiimoclone.livemutation.\(UUID().uuidString)"
+        "group.com.yolloa.livemutation.\(UUID().uuidString)"
     }
 
     @MainActor
     func testMakeAttributesContentStateAndEndWhenInactive() async {
         let suiteName = Self.makeSuiteName()
         defer { UserDefaults(suiteName: suiteName)?.removePersistentDomain(forName: suiteName) }
-        let store = TiimoSharedDefaults(suiteName: suiteName)
+        let store = YolloaSharedDefaults(suiteName: suiteName)
         let controller = StubLiveActivityController()
         let reloader = StubWidgetReloader()
-        let manager = TiimoLiveActivityManager(
+        let manager = YolloaLiveActivityManager(
             sharedDefaults: store,
             activityController: controller,
             widgetReloader: reloader
@@ -95,17 +95,17 @@ final class TiimoLiveActivityAndStoreMutationTests: XCTestCase {
             soundscape: .brownNoise,
             updatedAt: now
         )
-        let customAttr = TiimoLiveActivityManager.makeAttributes(
+        let customAttr = YolloaLiveActivityManager.makeAttributes(
             from: snapshot,
-            badgeColorHex: TiimoBadgeColor.mint.hexValue
+            badgeColorHex: YolloaBadgeColor.mint.hexValue
         )
         XCTAssertEqual(customAttr.taskID, snapshot.taskID)
         XCTAssertEqual(customAttr.badgeColorHex, "#D7F5EE")
 
-        let defaultAttr = TiimoLiveActivityManager.makeAttributes(from: snapshot)
+        let defaultAttr = YolloaLiveActivityManager.makeAttributes(from: snapshot)
         XCTAssertEqual(defaultAttr.badgeColorHex, "#E8E2FF")
 
-        let pausedState = TiimoLiveActivityManager.makeContentState(from: snapshot, referenceDate: now)
+        let pausedState = YolloaLiveActivityManager.makeContentState(from: snapshot, referenceDate: now)
         XCTAssertFalse(pausedState.isRunning)
         XCTAssertEqual(pausedState.soundscapeName, "Brown Noise")
         XCTAssertNil(pausedState.targetEndDate)
@@ -126,9 +126,9 @@ final class TiimoLiveActivityAndStoreMutationTests: XCTestCase {
     func testLiveActivityPausedAndZeroRemainingRunningBranches() async {
         let suiteName = Self.makeSuiteName()
         defer { UserDefaults(suiteName: suiteName)?.removePersistentDomain(forName: suiteName) }
-        let store = TiimoSharedDefaults(suiteName: suiteName)
+        let store = YolloaSharedDefaults(suiteName: suiteName)
         let controller = StubLiveActivityController()
-        let manager = TiimoLiveActivityManager(
+        let manager = YolloaLiveActivityManager(
             sharedDefaults: store,
             activityController: controller,
             widgetReloader: StubWidgetReloader()
@@ -147,7 +147,7 @@ final class TiimoLiveActivityAndStoreMutationTests: XCTestCase {
 
         await manager.syncFocusSnapshot(
             pausedStart,
-            badgeColorHex: TiimoBadgeColor.peach.hexValue,
+            badgeColorHex: YolloaBadgeColor.peach.hexValue,
             referenceDate: now
         )
         XCTAssertEqual(controller.startedAttributes.count, 1)
@@ -194,10 +194,10 @@ final class TiimoLiveActivityAndStoreMutationTests: XCTestCase {
     func testLiveActivityExistingCountOnlyAndErrorRecovery() async {
         let suiteName = Self.makeSuiteName()
         defer { UserDefaults(suiteName: suiteName)?.removePersistentDomain(forName: suiteName) }
-        let store = TiimoSharedDefaults(suiteName: suiteName)
+        let store = YolloaSharedDefaults(suiteName: suiteName)
         let controller = StubLiveActivityController()
         let reloader = StubWidgetReloader()
-        let manager = TiimoLiveActivityManager(
+        let manager = YolloaLiveActivityManager(
             sharedDefaults: store,
             activityController: controller,
             widgetReloader: reloader

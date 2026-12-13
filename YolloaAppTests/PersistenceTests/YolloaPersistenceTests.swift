@@ -2,14 +2,14 @@ import Foundation
 import SwiftData
 import XCTest
 
-@testable import TiimoApp
+@testable import YolloaApp
 
-final class TiimoPersistenceTests: XCTestCase {
+final class YolloaPersistenceTests: XCTestCase {
     private var suiteName: String = ""
 
     override func setUp() {
         super.setUp()
-        suiteName = "group.com.tiimoclone.tests.\(UUID().uuidString)"
+        suiteName = "group.com.yolloa.tests.\(UUID().uuidString)"
     }
 
     override func tearDown() {
@@ -21,23 +21,23 @@ final class TiimoPersistenceTests: XCTestCase {
     }
 
     func testAppGroupConstantsAndSharedDefaultsRoundTrip() {
-        XCTAssertEqual(TiimoAppGroup.identifier, "group.com.tiimoclone.shared")
-        XCTAssertFalse(TiimoAppGroup.snapshotKey.isEmpty)
-        XCTAssertFalse(TiimoAppGroup.focusStateKey.isEmpty)
-        XCTAssertNotEqual(TiimoAppGroup.snapshotKey, TiimoAppGroup.focusStateKey)
+        XCTAssertEqual(YolloaAppGroup.identifier, "group.com.yolloa.shared")
+        XCTAssertFalse(YolloaAppGroup.snapshotKey.isEmpty)
+        XCTAssertFalse(YolloaAppGroup.focusStateKey.isEmpty)
+        XCTAssertNotEqual(YolloaAppGroup.snapshotKey, YolloaAppGroup.focusStateKey)
 
-        let store = TiimoSharedDefaults(suiteName: suiteName)
+        let store = YolloaSharedDefaults(suiteName: suiteName)
         XCTAssertTrue(store.loadWidgetTasks().isEmpty)
         XCTAssertNil(store.loadFocusSnapshot())
 
         let startTime = Date(timeIntervalSince1970: 1_700_000_000)
-        let sourceTask = TiimoTask(
+        let sourceTask = YolloaTask(
             title: "Deep work", emoji: "🧠", badgeColor: .lavender, section: .morning,
             scheduledDate: startTime, startTime: startTime, durationMinutes: 90, isCompleted: false
         )
         let widgetSnapshot = WidgetTaskSnapshot(task: sourceTask)
         XCTAssertEqual(widgetSnapshot.id, sourceTask.id)
-        XCTAssertEqual(widgetSnapshot.badgeColorHex, TiimoBadgeColor.lavender.hexValue)
+        XCTAssertEqual(widgetSnapshot.badgeColorHex, YolloaBadgeColor.lavender.hexValue)
         XCTAssertEqual(widgetSnapshot.durationMinutes, 90)
 
         store.saveWidgetTasks([widgetSnapshot])
@@ -56,14 +56,14 @@ final class TiimoPersistenceTests: XCTestCase {
         store.saveFocusSnapshot(nil)
         XCTAssertNil(store.loadFocusSnapshot())
         XCTAssertEqual(store.loadWidgetTasks().count, 1)
-        XCTAssertNil(UserDefaults(suiteName: suiteName)?.data(forKey: TiimoAppGroup.focusStateKey))
+        XCTAssertNil(UserDefaults(suiteName: suiteName)?.data(forKey: YolloaAppGroup.focusStateKey))
 
         store.saveFocusSnapshot(focusSnapshot)
         store.clearAll()
         XCTAssertTrue(store.loadWidgetTasks().isEmpty)
         XCTAssertNil(store.loadFocusSnapshot())
-        XCTAssertNil(UserDefaults(suiteName: suiteName)?.data(forKey: TiimoAppGroup.snapshotKey))
-        XCTAssertNil(UserDefaults(suiteName: suiteName)?.data(forKey: TiimoAppGroup.focusStateKey))
+        XCTAssertNil(UserDefaults(suiteName: suiteName)?.data(forKey: YolloaAppGroup.snapshotKey))
+        XCTAssertNil(UserDefaults(suiteName: suiteName)?.data(forKey: YolloaAppGroup.focusStateKey))
 
         store.saveWidgetTasks([widgetSnapshot])
         XCTAssertEqual(store.loadWidgetTasks().count, 1)
@@ -72,16 +72,16 @@ final class TiimoPersistenceTests: XCTestCase {
     }
 
     func testSharedDefaultsHandlesCorruptPayloadsSafely() {
-        let store = TiimoSharedDefaults(suiteName: suiteName)
+        let store = YolloaSharedDefaults(suiteName: suiteName)
         let rawDefaults = UserDefaults(suiteName: suiteName)
-        rawDefaults?.set(Data("not-json".utf8), forKey: TiimoAppGroup.snapshotKey)
-        rawDefaults?.set(Data("not-json".utf8), forKey: TiimoAppGroup.focusStateKey)
+        rawDefaults?.set(Data("not-json".utf8), forKey: YolloaAppGroup.snapshotKey)
+        rawDefaults?.set(Data("not-json".utf8), forKey: YolloaAppGroup.focusStateKey)
 
         XCTAssertTrue(store.loadWidgetTasks().isEmpty)
         XCTAssertNil(store.loadFocusSnapshot())
 
-        rawDefaults?.set(Data("{}".utf8), forKey: TiimoAppGroup.snapshotKey)
-        rawDefaults?.set(Data("[]".utf8), forKey: TiimoAppGroup.focusStateKey)
+        rawDefaults?.set(Data("{}".utf8), forKey: YolloaAppGroup.snapshotKey)
+        rawDefaults?.set(Data("[]".utf8), forKey: YolloaAppGroup.focusStateKey)
         XCTAssertTrue(store.loadWidgetTasks().isEmpty)
         XCTAssertNil(store.loadFocusSnapshot())
     }
@@ -99,7 +99,7 @@ final class TiimoPersistenceTests: XCTestCase {
         )
         XCTAssertEqual(directNeg.durationMinutes, 1)
 
-        let task = TiimoTask(title: "Mutated", durationMinutes: 10)
+        let task = YolloaTask(title: "Mutated", durationMinutes: 10)
         task.durationMinutes = 0
         XCTAssertEqual(WidgetTaskSnapshot(task: task).durationMinutes, 1)
 
@@ -110,15 +110,15 @@ final class TiimoPersistenceTests: XCTestCase {
         XCTAssertEqual(clampedFocus.totalSeconds, 1)
         XCTAssertEqual(clampedFocus.remainingSeconds, 0)
 
-        addTeardownBlock { TiimoSharedDefaults(suiteName: nil).clearAll() }
+        addTeardownBlock { YolloaSharedDefaults(suiteName: nil).clearAll() }
 
-        let emptySuite = TiimoSharedDefaults(suiteName: "")
+        let emptySuite = YolloaSharedDefaults(suiteName: "")
         emptySuite.saveWidgetTasks([directZero])
         XCTAssertEqual(emptySuite.loadWidgetTasks().count, 1)
         emptySuite.clearAll()
         XCTAssertTrue(emptySuite.loadWidgetTasks().isEmpty)
 
-        let nilSuite = TiimoSharedDefaults(suiteName: nil)
+        let nilSuite = YolloaSharedDefaults(suiteName: nil)
         nilSuite.saveFocusSnapshot(clampedFocus)
         XCTAssertEqual(nilSuite.loadFocusSnapshot(), clampedFocus)
         nilSuite.clearAll()
@@ -126,18 +126,18 @@ final class TiimoPersistenceTests: XCTestCase {
     }
 
     func testSchemaTypesContainsAllTenModels() {
-        XCTAssertEqual(TiimoModelContainerFactory.schemaTypes.count, 10)
+        XCTAssertEqual(YolloaModelContainerFactory.schemaTypes.count, 10)
     }
 
     @MainActor
     func testSeedStoreIsIdempotentAndResetsCleanly() async throws {
-        let container = try TiimoModelContainerFactory.makeContainer(inMemory: true)
+        let container = try YolloaModelContainerFactory.makeContainer(inMemory: true)
         let context = container.mainContext
         let referenceDate = Date(timeIntervalSince1970: 1_700_000_000)
 
-        try TiimoSeedStore.seedIfNeeded(in: context, referenceDate: referenceDate)
+        try YolloaSeedStore.seedIfNeeded(in: context, referenceDate: referenceDate)
 
-        let tasks = try context.fetch(FetchDescriptor<TiimoTask>())
+        let tasks = try context.fetch(FetchDescriptor<YolloaTask>())
         let lists = try context.fetch(FetchDescriptor<TaskList>())
         let routines = try context.fetch(FetchDescriptor<RoutineTemplate>())
         let trophies = try context.fetch(FetchDescriptor<TrophyRecord>())
@@ -170,8 +170,8 @@ final class TiimoPersistenceTests: XCTestCase {
         XCTAssertEqual(profiles.first?.currentStreakDays, 4)
         XCTAssertTrue(routines.allSatisfy { !$0.steps.isEmpty })
 
-        try TiimoSeedStore.seedIfNeeded(in: context, referenceDate: referenceDate)
-        XCTAssertEqual(try context.fetchCount(FetchDescriptor<TiimoTask>()), 6)
+        try YolloaSeedStore.seedIfNeeded(in: context, referenceDate: referenceDate)
+        XCTAssertEqual(try context.fetchCount(FetchDescriptor<YolloaTask>()), 6)
         XCTAssertEqual(try context.fetchCount(FetchDescriptor<TaskList>()), 3)
         XCTAssertEqual(try context.fetchCount(FetchDescriptor<RoutineTemplate>()), 3)
         XCTAssertEqual(try context.fetchCount(FetchDescriptor<TrophyRecord>()), 8)
@@ -182,8 +182,8 @@ final class TiimoPersistenceTests: XCTestCase {
         context.insert(MoodReflection(mood: .calm))
         try context.save()
 
-        try TiimoSeedStore.resetAllData(in: context)
-        XCTAssertEqual(try context.fetchCount(FetchDescriptor<TiimoTask>()), 0)
+        try YolloaSeedStore.resetAllData(in: context)
+        XCTAssertEqual(try context.fetchCount(FetchDescriptor<YolloaTask>()), 0)
         XCTAssertEqual(try context.fetchCount(FetchDescriptor<SubTask>()), 0)
         XCTAssertEqual(try context.fetchCount(FetchDescriptor<TaskList>()), 0)
         XCTAssertEqual(try context.fetchCount(FetchDescriptor<RoutineTemplate>()), 0)
@@ -194,17 +194,17 @@ final class TiimoPersistenceTests: XCTestCase {
         XCTAssertEqual(try context.fetchCount(FetchDescriptor<CalendarConnection>()), 0)
         XCTAssertEqual(try context.fetchCount(FetchDescriptor<UserProfile>()), 0)
 
-        try TiimoSeedStore.seedIfNeeded(in: context, referenceDate: referenceDate)
-        XCTAssertEqual(try context.fetchCount(FetchDescriptor<TiimoTask>()), 6)
+        try YolloaSeedStore.seedIfNeeded(in: context, referenceDate: referenceDate)
+        XCTAssertEqual(try context.fetchCount(FetchDescriptor<YolloaTask>()), 6)
         XCTAssertEqual(try context.fetchCount(FetchDescriptor<TrophyRecord>()), 8)
     }
 
     @MainActor
     func testCascadeDeletesRemoveChildSubtasksAndRoutineSteps() async throws {
-        let container = try TiimoModelContainerFactory.makeContainer(inMemory: true)
+        let container = try YolloaModelContainerFactory.makeContainer(inMemory: true)
         let context = container.mainContext
 
-        let parentTask = TiimoTask(title: "Pack bag")
+        let parentTask = YolloaTask(title: "Pack bag")
         context.insert(parentTask)
         for (index, title) in ["Laptop", "Water bottle"].enumerated() {
             let subtask = SubTask(title: title, sortOrder: index)
@@ -228,7 +228,7 @@ final class TiimoPersistenceTests: XCTestCase {
         context.delete(routine)
         try context.save()
 
-        XCTAssertEqual(try context.fetchCount(FetchDescriptor<TiimoTask>()), 0)
+        XCTAssertEqual(try context.fetchCount(FetchDescriptor<YolloaTask>()), 0)
         XCTAssertEqual(try context.fetchCount(FetchDescriptor<SubTask>()), 0)
         XCTAssertEqual(try context.fetchCount(FetchDescriptor<RoutineTemplate>()), 0)
         XCTAssertEqual(try context.fetchCount(FetchDescriptor<RoutineStep>()), 0)
@@ -236,7 +236,7 @@ final class TiimoPersistenceTests: XCTestCase {
 
     @MainActor
     func testSeedStorePreservesExistingListsAndChildCountsOnReseed() async throws {
-        let container = try TiimoModelContainerFactory.makeContainer(inMemory: true)
+        let container = try YolloaModelContainerFactory.makeContainer(inMemory: true)
         let context = container.mainContext
         let referenceDate = Date(timeIntervalSince1970: 1_700_000_000)
 
@@ -244,16 +244,16 @@ final class TiimoPersistenceTests: XCTestCase {
         context.insert(customList)
         try context.save()
 
-        try TiimoSeedStore.seedIfNeeded(in: context, referenceDate: referenceDate)
+        try YolloaSeedStore.seedIfNeeded(in: context, referenceDate: referenceDate)
 
         XCTAssertEqual(try context.fetchCount(FetchDescriptor<TaskList>()), 1)
-        XCTAssertEqual(try context.fetchCount(FetchDescriptor<TiimoTask>()), 6)
+        XCTAssertEqual(try context.fetchCount(FetchDescriptor<YolloaTask>()), 6)
         let initialSubtasks = try context.fetchCount(FetchDescriptor<SubTask>())
         let initialSteps = try context.fetchCount(FetchDescriptor<RoutineStep>())
         XCTAssertGreaterThan(initialSubtasks, 0)
         XCTAssertGreaterThan(initialSteps, 0)
 
-        try TiimoSeedStore.seedIfNeeded(in: context, referenceDate: referenceDate)
+        try YolloaSeedStore.seedIfNeeded(in: context, referenceDate: referenceDate)
         XCTAssertEqual(try context.fetchCount(FetchDescriptor<TaskList>()), 1)
         XCTAssertEqual(try context.fetchCount(FetchDescriptor<SubTask>()), initialSubtasks)
         XCTAssertEqual(try context.fetchCount(FetchDescriptor<RoutineStep>()), initialSteps)
@@ -265,9 +265,9 @@ final class TiimoPersistenceTests: XCTestCase {
         XCTAssertGreaterThan(try context.fetchCount(FetchDescriptor<FocusSessionRecord>()), 0)
         XCTAssertGreaterThan(try context.fetchCount(FetchDescriptor<MoodReflection>()), 0)
 
-        try TiimoSeedStore.resetAllData(in: context)
+        try YolloaSeedStore.resetAllData(in: context)
         XCTAssertEqual(try context.fetchCount(FetchDescriptor<TaskList>()), 0)
-        XCTAssertEqual(try context.fetchCount(FetchDescriptor<TiimoTask>()), 0)
+        XCTAssertEqual(try context.fetchCount(FetchDescriptor<YolloaTask>()), 0)
         XCTAssertEqual(try context.fetchCount(FetchDescriptor<SubTask>()), 0)
         XCTAssertEqual(try context.fetchCount(FetchDescriptor<RoutineTemplate>()), 0)
         XCTAssertEqual(try context.fetchCount(FetchDescriptor<RoutineStep>()), 0)
