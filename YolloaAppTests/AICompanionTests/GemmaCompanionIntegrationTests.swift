@@ -80,11 +80,12 @@ private enum GemmaKit {
     }
     @MainActor
     static func engine(
-        runtime: GemmaMockRuntime = GemmaMockRuntime(), registry: GemmaTaskToolRegistry = GemmaTaskToolRegistry()
+        runtime: GemmaMockRuntime? = nil, registry: GemmaTaskToolRegistry? = nil
     ) -> GemmaPlannerEngine {
         let caps = GemmaDeviceCapabilities(physicalMemoryBytes: 8 * 1024 * 1024 * 1024, isSimulator: false)
         return GemmaPlannerEngine(
-            runtime: runtime, capabilities: caps, taskToolRegistry: registry, observeMemoryWarnings: false
+            runtime: runtime ?? GemmaMockRuntime(), capabilities: caps,
+            taskToolRegistry: registry ?? GemmaTaskToolRegistry(), observeMemoryWarnings: false
         )
     }
     @MainActor
