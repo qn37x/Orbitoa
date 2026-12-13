@@ -140,7 +140,6 @@ final class AuthValidationAndAccountTests: XCTestCase {
         XCTAssertEqual(profile.email, "mina@icloud.com")
         XCTAssertEqual(profile.displayName, "Mina Sol")
         XCTAssertNil(authVM.errorMessage)
-        XCTAssertEqual(vmOrNil(authVM.errorMessage), nil)
 
         // Repeat sign-in with nil email/name preserves existing profile details
         try authVM.applyAppleCredential(
