@@ -238,6 +238,35 @@ final class AICompanionViewModelTests: XCTestCase {
         XCTAssertNil(viewModel.voiceErrorMessage)
         XCTAssertEqual(viewModel.orbMood, .waving)
     }
+
+    @MainActor
+    func testDefaultAndNilOptionalDependenciesInitializeCleanlyAndPreserveInjectedIdentity() {
+        let defaultViewModel = AICompanionViewModel()
+        XCTAssertEqual(defaultViewModel.messages.count, 1)
+        XCTAssertFalse(defaultViewModel.gemmaService.hasPendingMedia)
+        XCTAssertEqual(defaultViewModel.gemmaService.downloadManager.sourceURL, GemmaModelSpec.downloadURL)
+        XCTAssertEqual(defaultViewModel.gemmaService.audioRecorder.state, .idle)
+        XCTAssertNotNil(defaultViewModel.gemmaService.audioRecorder.onAutoStop)
+
+        let nilServiceViewModel = AICompanionViewModel(gemmaService: nil)
+        XCTAssertFalse(nilServiceViewModel.gemmaService.hasPendingMedia)
+        XCTAssertEqual(nilServiceViewModel.gemmaService.downloadManager.sourceURL, GemmaModelSpec.downloadURL)
+        XCTAssertEqual(nilServiceViewModel.gemmaService.audioRecorder.state, .idle)
+        XCTAssertFalse(nilServiceViewModel.gemmaService === defaultViewModel.gemmaService)
+
+        let defaultService = GemmaCompanionService(downloadManager: nil, audioRecorder: nil)
+        XCTAssertEqual(defaultService.downloadManager.sourceURL, GemmaModelSpec.downloadURL)
+        XCTAssertEqual(defaultService.audioRecorder.state, .idle)
+        XCTAssertNotNil(defaultService.audioRecorder.onAutoStop)
+
+        let injectedViewModel = AICompanionViewModel(
+            voiceClient: MockTaskVoiceCaptureClient(),
+            sharedDefaults: YolloaSharedDefaults(suiteName: suiteName),
+            calendar: utcCalendar,
+            gemmaService: defaultService
+        )
+        XCTAssertTrue(injectedViewModel.gemmaService === defaultService)
+    }
 }
 
 private struct HangingVoiceCaptureClient: TaskVoiceCaptureClient {
