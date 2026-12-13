@@ -21,12 +21,12 @@ public struct TodoInboxView: View {
     private let onStartFocus: (YolloaTask) -> Void
 
     public init(
-        viewModel: TodoInboxViewModel = TodoInboxViewModel(),
+        viewModel: TodoInboxViewModel? = nil,
         onAddTask: @escaping () -> Void = {},
         onSelectTask: @escaping (YolloaTask) -> Void = { _ in },
         onStartFocus: @escaping (YolloaTask) -> Void = { _ in }
     ) {
-        _viewModel = State(initialValue: viewModel)
+        _viewModel = State(initialValue: viewModel ?? TodoInboxViewModel())
         self.onAddTask = onAddTask
         self.onSelectTask = onSelectTask
         self.onStartFocus = onStartFocus
