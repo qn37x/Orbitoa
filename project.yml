@@ -1,7 +1,7 @@
-name: Tiimo
+name: Yolloa
 
 options:
-  bundleIdPrefix: com.tiimoclone
+  bundleIdPrefix: com.yolloa
   deploymentTarget:
     iOS: "18.0"
   xcodeVersion: "16.2"
@@ -18,69 +18,69 @@ packages:
     from: 0.20.1
 
 targets:
-  TiimoApp:
+  YolloaApp:
     type: application
     platform: iOS
     sources:
-      - path: TiimoApp
+      - path: YolloaApp
         excludes:
           - "**/*.md"
           - "**/*.plist"
           - "**/*.entitlements"
     dependencies:
-      - target: TiimoWidgets
+      - target: YolloaWidgets
         embed: true
       - package: LiteRTLM
         product: LiteRTLM
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.tiimoclone.app
+        PRODUCT_BUNDLE_IDENTIFIER: com.yolloa.app
         TARGETED_DEVICE_FAMILY: "1,2"
-        INFOPLIST_FILE: TiimoApp/App/Info.plist
-        CODE_SIGN_ENTITLEMENTS: TiimoApp/App/TiimoApp.entitlements
+        INFOPLIST_FILE: YolloaApp/App/Info.plist
+        CODE_SIGN_ENTITLEMENTS: YolloaApp/App/YolloaApp.entitlements
 
-  TiimoWidgets:
+  YolloaWidgets:
     type: app-extension
     platform: iOS
     sources:
-      - path: TiimoWidgets
+      - path: YolloaWidgets
         excludes:
           - "**/*.md"
           - "**/*.plist"
           - "**/*.entitlements"
-      - path: TiimoApp/SystemIntegrations/TiimoFocusActivityAttributes.swift
+      - path: YolloaApp/SystemIntegrations/YolloaFocusActivityAttributes.swift
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.tiimoclone.app.widgets
+        PRODUCT_BUNDLE_IDENTIFIER: com.yolloa.app.widgets
         TARGETED_DEVICE_FAMILY: "1,2"
-        INFOPLIST_FILE: TiimoWidgets/Info.plist
-        CODE_SIGN_ENTITLEMENTS: TiimoWidgets/TiimoWidgets.entitlements
+        INFOPLIST_FILE: YolloaWidgets/Info.plist
+        CODE_SIGN_ENTITLEMENTS: YolloaWidgets/YolloaWidgets.entitlements
         SKIP_INSTALL: YES
         APPLICATION_EXTENSION_API_ONLY: YES
         LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks"
 
-  TiimoAppTests:
+  YolloaAppTests:
     type: bundle.unit-test
     platform: iOS
     sources:
-      - path: TiimoAppTests
+      - path: YolloaAppTests
     dependencies:
-      - target: TiimoApp
+      - target: YolloaApp
     settings:
       base:
         GENERATE_INFOPLIST_FILE: YES
-        PRODUCT_BUNDLE_IDENTIFIER: com.tiimoclone.app.tests
-        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/TiimoApp.app/TiimoApp"
+        PRODUCT_BUNDLE_IDENTIFIER: com.yolloa.app.tests
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/YolloaApp.app/YolloaApp"
         BUNDLE_LOADER: "$(TEST_HOST)"
 
 schemes:
-  TiimoApp:
+  YolloaApp:
     build:
       targets:
-        TiimoApp: all
-        TiimoWidgets: all
-        TiimoAppTests:
+        YolloaApp: all
+        YolloaWidgets: all
+        YolloaAppTests:
           - test
     test:
       targets:
-        - TiimoAppTests
+        - YolloaAppTests
