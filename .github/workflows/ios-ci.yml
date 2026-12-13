@@ -74,8 +74,8 @@ jobs:
       - name: Build and run tests
         run: |
           xcodebuild test \
-            -project Tiimo.xcodeproj \
-            -scheme TiimoApp \
+            -project Yolloa.xcodeproj \
+            -scheme YolloaApp \
             -destination "$SIM_DEST" \
             CODE_SIGN_STYLE=Manual \
             CODE_SIGN_IDENTITY="-" \

@@ -18,7 +18,7 @@ VALID_PLIST = """<?xml version="1.0" encoding="UTF-8"?>
 <plist version="1.0">
 <dict>
     <key>CFBundleName</key>
-    <string>Tiimo</string>
+    <string>Yolloa</string>
 </dict>
 </plist>
 """
@@ -28,23 +28,23 @@ def create_minimal_valid_repo(root: Path) -> None:
     (root / ".swiftlint.yml").write_text("line_length: 130\n", encoding="utf-8")
     (root / "Package.swift").write_text("// swift-tools-version: 6.0\n", encoding="utf-8")
     (root / "project.yml").write_text(
-        "name: Tiimo\ntargets:\n  TiimoApp:\n    sources:\n      - path: TiimoApp\n  TiimoAppTests:\n    sources:\n      - path: TiimoAppTests\n",
+        "name: Yolloa\ntargets:\n  YolloaApp:\n    sources:\n      - path: YolloaApp\n  YolloaAppTests:\n    sources:\n      - path: YolloaAppTests\n",
         encoding="utf-8",
     )
     workflows = root / ".github" / "workflows"
     workflows.mkdir(parents=True, exist_ok=True)
     (workflows / "ios-ci.yml").write_text("name: iOS CI\n", encoding="utf-8")
 
-    app_dir = root / "TiimoApp" / "App"
+    app_dir = root / "YolloaApp" / "App"
     app_dir.mkdir(parents=True, exist_ok=True)
     (app_dir / "Info.plist").write_text(VALID_PLIST, encoding="utf-8")
-    (app_dir / "TiimoApp.entitlements").write_text(VALID_PLIST, encoding="utf-8")
-    (app_dir / "TiimoApp.swift").write_text(
-        "import SwiftUI\n@main\nstruct TiimoApp: App {\n    var body: some Scene {\n        WindowGroup { Text(\"Hi\") }\n    }\n}\n",
+    (app_dir / "YolloaApp.entitlements").write_text(VALID_PLIST, encoding="utf-8")
+    (app_dir / "YolloaApp.swift").write_text(
+        "import SwiftUI\n@main\nstruct YolloaApp: App {\n    var body: some Scene {\n        WindowGroup { Text(\"Hi\") }\n    }\n}\n",
         encoding="utf-8",
     )
 
-    tests_dir = root / "TiimoAppTests"
+    tests_dir = root / "YolloaAppTests"
     tests_dir.mkdir(parents=True, exist_ok=True)
     (tests_dir / "AppTests.swift").write_text(
         "import XCTest\nfinal class AppTests: XCTestCase {\n    func testOk() { XCTAssertTrue(true) }\n}\n",
@@ -174,8 +174,8 @@ class DuplicateTopLevelTypesTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             create_minimal_valid_repo(root)
-            (root / "TiimoApp" / "A.swift").write_text("public struct SharedCard {}\n", encoding="utf-8")
-            (root / "TiimoApp" / "B.swift").write_text("final class SharedCard {}\n", encoding="utf-8")
+            (root / "YolloaApp" / "A.swift").write_text("public struct SharedCard {}\n", encoding="utf-8")
+            (root / "YolloaApp" / "B.swift").write_text("final class SharedCard {}\n", encoding="utf-8")
             ok, issues = verify_swift.verify_project(root)
             self.assertFalse(ok)
             self.assertTrue(any("Duplicate" in i.message and "SharedCard" in i.message for i in issues))
@@ -184,8 +184,8 @@ class DuplicateTopLevelTypesTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             create_minimal_valid_repo(root)
-            (root / "TiimoApp" / "A.swift").write_text("struct WidgetModel {}\n", encoding="utf-8")
-            widgets = root / "TiimoWidgets"
+            (root / "YolloaApp" / "A.swift").write_text("struct WidgetModel {}\n", encoding="utf-8")
+            widgets = root / "YolloaWidgets"
             widgets.mkdir(parents=True, exist_ok=True)
             (widgets / "W.swift").write_text("struct WidgetModel {}\n", encoding="utf-8")
             ok, issues = verify_swift.verify_project(root)
@@ -216,7 +216,7 @@ class ForbiddenPatternsTests(unittest.TestCase):
         ]
         for code, expected in samples:
             stripped = verify_swift.strip_swift_comments_and_strings(code)
-            issues = verify_swift.check_forbidden_patterns(code, stripped, "TiimoApp/Sample.swift")
+            issues = verify_swift.check_forbidden_patterns(code, stripped, "YolloaApp/Sample.swift")
             self.assertTrue(
                 len(issues) > 0,
                 f"Expected forbidden pattern issue for '{expected}' in: {code}",
@@ -226,7 +226,7 @@ class ForbiddenPatternsTests(unittest.TestCase):
         code = """
         import Foundation
         func loadURL() -> URL? {
-            let url = URL(string: "https://tiimoapp.com")
+            let url = URL(string: "https://yolloaapp.com")
             let first = [1, 2, 3].first
             let last = [1, 2, 3].last
             let label = "Not implemented warning is in string only"
@@ -237,7 +237,7 @@ class ForbiddenPatternsTests(unittest.TestCase):
         }
         """
         stripped = verify_swift.strip_swift_comments_and_strings(code)
-        issues = verify_swift.check_forbidden_patterns(code, stripped, "TiimoApp/Safe.swift")
+        issues = verify_swift.check_forbidden_patterns(code, stripped, "YolloaApp/Safe.swift")
         self.assertEqual(issues, [])
 
 
@@ -245,37 +245,37 @@ class SwiftUIAndSwiftDataTests(unittest.TestCase):
     def test_model_on_struct_fails(self) -> None:
         code = "@Model\nstruct TaskItem {\n    var title: String\n}\n"
         stripped = verify_swift.strip_swift_comments_and_strings(code)
-        issues = verify_swift.check_swiftui_swiftdata(stripped, "TiimoApp/TaskItem.swift")
+        issues = verify_swift.check_swiftui_swiftdata(stripped, "YolloaApp/TaskItem.swift")
         self.assertTrue(any("@Model" in i.message for i in issues))
 
     def test_model_on_class_passes(self) -> None:
         code = "@Model\nfinal class TaskItem {\n    var title: String = \"\"\n}\n"
         stripped = verify_swift.strip_swift_comments_and_strings(code)
-        issues = verify_swift.check_swiftui_swiftdata(stripped, "TiimoApp/TaskItem.swift")
+        issues = verify_swift.check_swiftui_swiftdata(stripped, "YolloaApp/TaskItem.swift")
         self.assertEqual(issues, [])
 
     def test_view_struct_without_body_fails(self) -> None:
         code = "import SwiftUI\nstruct EmptyViewBug: View {\n    let title: String\n}\n"
         stripped = verify_swift.strip_swift_comments_and_strings(code)
-        issues = verify_swift.check_swiftui_swiftdata(stripped, "TiimoApp/EmptyViewBug.swift")
+        issues = verify_swift.check_swiftui_swiftdata(stripped, "YolloaApp/EmptyViewBug.swift")
         self.assertTrue(any("body" in i.message for i in issues))
 
     def test_view_struct_with_body_passes(self) -> None:
         code = "import SwiftUI\nstruct GoodView: View {\n    var body: some View {\n        Text(\"Hi\")\n    }\n}\n"
         stripped = verify_swift.strip_swift_comments_and_strings(code)
-        issues = verify_swift.check_swiftui_swiftdata(stripped, "TiimoApp/GoodView.swift")
+        issues = verify_swift.check_swiftui_swiftdata(stripped, "YolloaApp/GoodView.swift")
         self.assertEqual(issues, [])
 
     def test_non_view_struct_with_generic_view_constraint_passes(self) -> None:
         code = "import SwiftUI\nstruct Holder<Content: View> {\n    let content: Content\n}\n"
         stripped = verify_swift.strip_swift_comments_and_strings(code)
-        issues = verify_swift.check_swiftui_swiftdata(stripped, "TiimoApp/Holder.swift")
+        issues = verify_swift.check_swiftui_swiftdata(stripped, "YolloaApp/Holder.swift")
         self.assertEqual(issues, [])
 
     def test_material_without_reduce_transparency_fails(self) -> None:
         code = "import SwiftUI\nstruct GlassCard: View {\n    var body: some View {\n        Text(\"Hi\").background(.ultraThinMaterial)\n    }\n}\n"
         stripped = verify_swift.strip_swift_comments_and_strings(code)
-        issues = verify_swift.check_swiftui_swiftdata(stripped, "TiimoApp/GlassCard.swift")
+        issues = verify_swift.check_swiftui_swiftdata(stripped, "YolloaApp/GlassCard.swift")
         self.assertTrue(any("accessibilityReduceTransparency" in i.message for i in issues))
 
     def test_glass_effect_with_reduce_transparency_passes(self) -> None:
@@ -289,7 +289,7 @@ class SwiftUIAndSwiftDataTests(unittest.TestCase):
         }
         """
         stripped = verify_swift.strip_swift_comments_and_strings(code)
-        issues = verify_swift.check_swiftui_swiftdata(stripped, "TiimoApp/GlassCard.swift")
+        issues = verify_swift.check_swiftui_swiftdata(stripped, "YolloaApp/GlassCard.swift")
         self.assertEqual(issues, [])
 
 
@@ -298,7 +298,7 @@ class ConfigAndParityTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             create_minimal_valid_repo(root)
-            (root / "TiimoApp" / "App" / "Info.plist").write_text("<plist><broken>", encoding="utf-8")
+            (root / "YolloaApp" / "App" / "Info.plist").write_text("<plist><broken>", encoding="utf-8")
             issues = verify_swift.check_config_and_xml(root)
             self.assertTrue(any("Info.plist" in i.file_path for i in issues))
 
@@ -315,17 +315,17 @@ class ConfigAndParityTests(unittest.TestCase):
             root = Path(tmp)
             create_minimal_valid_repo(root)
             (root / "project.yml").write_text(
-                "name: Tiimo\ntargets:\n  TiimoApp:\n    sources:\n      - path: TiimoMissingDir\n",
+                "name: Yolloa\ntargets:\n  YolloaApp:\n    sources:\n      - path: YolloaMissingDir\n",
                 encoding="utf-8",
             )
             issues = verify_swift.check_config_and_xml(root)
-            self.assertTrue(any("TiimoMissingDir" in i.message for i in issues))
+            self.assertTrue(any("YolloaMissingDir" in i.message for i in issues))
 
     def test_feature_without_tests_fails_parity(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             create_minimal_valid_repo(root)
-            feat = root / "TiimoApp" / "Features" / "Planner"
+            feat = root / "YolloaApp" / "Features" / "Planner"
             feat.mkdir(parents=True, exist_ok=True)
             (feat / "PlannerView.swift").write_text("struct PlannerView {}\n", encoding="utf-8")
             issues = verify_swift.check_feature_test_parity(root)
@@ -335,10 +335,10 @@ class ConfigAndParityTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             create_minimal_valid_repo(root)
-            feat = root / "TiimoApp" / "Features" / "Planner"
+            feat = root / "YolloaApp" / "Features" / "Planner"
             feat.mkdir(parents=True, exist_ok=True)
             (feat / "PlannerView.swift").write_text("struct PlannerView {}\n", encoding="utf-8")
-            feat_tests = root / "TiimoAppTests" / "PlannerTests"
+            feat_tests = root / "YolloaAppTests" / "PlannerTests"
             feat_tests.mkdir(parents=True, exist_ok=True)
             (feat_tests / "PlannerTests.swift").write_text(
                 "import XCTest\nfinal class PlannerTests: XCTestCase {\n    func testPlan() { XCTAssertEqual(1, 1) }\n}\n",
@@ -353,7 +353,7 @@ class CliAndAuditBranchesTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             create_minimal_valid_repo(root)
-            (root / "TiimoApp" / "Logic.swift").write_text(
+            (root / "YolloaApp" / "Logic.swift").write_text(
                 "func check(a: Int, b: Int) -> Bool {\n    guard a >= 0 && b > 0 else { return false }\n    return a == b || a < b\n}\n",
                 encoding="utf-8",
             )
@@ -373,9 +373,9 @@ class CliAndAuditBranchesTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             create_minimal_valid_repo(root)
-            bad = root / "TiimoApp" / "Bad.swift"
+            bad = root / "YolloaApp" / "Bad.swift"
             bad.write_text("let x = items.first!\n", encoding="utf-8")
-            good = root / "TiimoApp" / "Good.swift"
+            good = root / "YolloaApp" / "Good.swift"
             good.write_text("let y = 42\n", encoding="utf-8")
 
             rc_good = verify_swift.main(["--root", str(root), "--strict", "--files", str(good)])
@@ -389,7 +389,7 @@ class CliAndAuditBranchesTests(unittest.TestCase):
             worktree_root = Path(tmp) / ".factory" / "worktrees" / "story-1"
             worktree_root.mkdir(parents=True, exist_ok=True)
             create_minimal_valid_repo(worktree_root)
-            (worktree_root / "TiimoApp" / "Broken.swift").write_text("let bad = items.first!\n", encoding="utf-8")
+            (worktree_root / "YolloaApp" / "Broken.swift").write_text("let bad = items.first!\n", encoding="utf-8")
 
             ok, issues = verify_swift.verify_project(worktree_root, strict=True)
             self.assertFalse(ok)
