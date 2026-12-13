@@ -27,11 +27,11 @@ public struct AICompanionProposalCard: View {
     }
 
     private var cardShape: RoundedRectangle {
-        RoundedRectangle(cornerRadius: TiimoRadius.card, style: .continuous)
+        RoundedRectangle(cornerRadius: YolloaRadius.card, style: .continuous)
     }
 
     public var body: some View {
-        VStack(alignment: .leading, spacing: TiimoSpacing.sm) {
+        VStack(alignment: .leading, spacing: YolloaSpacing.sm) {
             headerRow
 
             if !proposal.subtasks.isEmpty {
@@ -40,7 +40,7 @@ public struct AICompanionProposalCard: View {
 
             acceptButton
         }
-        .padding(TiimoSpacing.md)
+        .padding(YolloaSpacing.md)
         .background(cardBackground)
         .overlay(
             cardShape.strokeBorder(Color.white.opacity(0.12), lineWidth: 1)
@@ -48,77 +48,77 @@ public struct AICompanionProposalCard: View {
     }
 
     private var headerRow: some View {
-        HStack(alignment: .center, spacing: TiimoSpacing.sm) {
-            TiimoIconBadge(
+        HStack(alignment: .center, spacing: YolloaSpacing.sm) {
+            YolloaIconBadge(
                 icon: proposal.emoji,
                 color: proposal.badgeColor,
                 size: 40
             )
 
-            VStack(alignment: .leading, spacing: TiimoSpacing.xxs) {
+            VStack(alignment: .leading, spacing: YolloaSpacing.xxs) {
                 Text(proposal.title)
-                    .font(TiimoTypography.cardTitle)
+                    .font(YolloaTypography.cardTitle)
                     .foregroundStyle(Color.white)
                     .lineLimit(2)
 
-                HStack(spacing: TiimoSpacing.xs) {
+                HStack(spacing: YolloaSpacing.xs) {
                     Text(timeRangeText)
-                        .font(TiimoTypography.caption)
+                        .font(YolloaTypography.caption)
                         .foregroundStyle(Color.white.opacity(0.78))
 
                     Text("•")
-                        .font(TiimoTypography.caption)
+                        .font(YolloaTypography.caption)
                         .foregroundStyle(Color.white.opacity(0.45))
                         .accessibilityHidden(true)
 
                     Text(proposal.section.displayTitle)
-                        .font(TiimoTypography.caption)
-                        .foregroundStyle(TiimoColor.hex("#D5C8F8"))
+                        .font(YolloaTypography.caption)
+                        .foregroundStyle(YolloaColor.hex("#D5C8F8"))
                 }
             }
 
-            Spacer(minLength: TiimoSpacing.xs)
+            Spacer(minLength: YolloaSpacing.xs)
         }
     }
 
     private var subtaskPreviewList: some View {
-        VStack(alignment: .leading, spacing: TiimoSpacing.xxs) {
+        VStack(alignment: .leading, spacing: YolloaSpacing.xxs) {
             ForEach(Array(proposal.subtasks.prefix(4).enumerated()), id: \.offset) { _, step in
-                HStack(alignment: .top, spacing: TiimoSpacing.xs) {
+                HStack(alignment: .top, spacing: YolloaSpacing.xs) {
                     Image(systemName: "circle")
                         .font(.system(size: 10, weight: .semibold))
-                        .foregroundStyle(TiimoColor.hex("#D5C8F8"))
+                        .foregroundStyle(YolloaColor.hex("#D5C8F8"))
                         .padding(.top, 4)
                         .accessibilityHidden(true)
 
                     Text(step)
-                        .font(TiimoTypography.caption)
+                        .font(YolloaTypography.caption)
                         .foregroundStyle(Color.white.opacity(0.84))
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
         }
-        .padding(.leading, TiimoSpacing.xxs)
+        .padding(.leading, YolloaSpacing.xxs)
     }
 
     private var acceptButton: some View {
         Button(action: onAccept) {
-            HStack(spacing: TiimoSpacing.xs) {
+            HStack(spacing: YolloaSpacing.xs) {
                 Image(systemName: proposal.isAccepted ? "checkmark.circle.fill" : "plus.circle.fill")
                     .font(.system(.subheadline, weight: .semibold))
                     .accessibilityHidden(true)
 
                 Text(proposal.isAccepted ? "Added to Today" : "Add to day")
-                    .font(TiimoTypography.ctaLabel)
+                    .font(YolloaTypography.ctaLabel)
             }
-            .foregroundStyle(proposal.isAccepted ? TiimoColor.success : Color.white)
+            .foregroundStyle(proposal.isAccepted ? YolloaColor.success : Color.white)
             .frame(maxWidth: .infinity, minHeight: 44)
             .background(
                 Capsule()
                     .fill(
                         proposal.isAccepted
-                            ? TiimoColor.success.opacity(0.18)
-                            : TiimoColor.periwinkleAccent
+                            ? YolloaColor.success.opacity(0.18)
+                            : YolloaColor.periwinkleAccent
                     )
             )
         }
@@ -135,9 +135,9 @@ public struct AICompanionProposalCard: View {
     @ViewBuilder
     private var cardBackground: some View {
         if reduceTransparency {
-            cardShape.fill(TiimoColor.hex("#252038"))
+            cardShape.fill(YolloaColor.hex("#252038"))
         } else {
-            cardShape.fill(TiimoColor.hex("#252038").opacity(0.92))
+            cardShape.fill(YolloaColor.hex("#252038").opacity(0.92))
         }
     }
 }

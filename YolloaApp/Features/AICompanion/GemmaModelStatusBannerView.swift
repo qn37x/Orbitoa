@@ -30,42 +30,42 @@ public struct GemmaModelStatusBannerView: View {
     }
 
     public var body: some View {
-        VStack(spacing: TiimoSpacing.xs) {
+        VStack(spacing: YolloaSpacing.xs) {
             if let warning = ramWarningMessage {
                 ramWarningPill(warning)
             }
             downloadStateCard
         }
-        .padding(.horizontal, TiimoSpacing.md)
-        .padding(.bottom, TiimoSpacing.xs)
+        .padding(.horizontal, YolloaSpacing.md)
+        .padding(.bottom, YolloaSpacing.xs)
     }
 }
 
 private extension GemmaModelStatusBannerView {
     var amberTint: Color {
-        TiimoColor.hex("#FFB36B")
+        YolloaColor.hex("#FFB36B")
     }
 
     var cardShape: RoundedRectangle {
-        RoundedRectangle(cornerRadius: TiimoRadius.sm, style: .continuous)
+        RoundedRectangle(cornerRadius: YolloaRadius.sm, style: .continuous)
     }
 
     func ramWarningPill(_ message: String) -> some View {
-        HStack(spacing: TiimoSpacing.xs) {
+        HStack(spacing: YolloaSpacing.xs) {
             Image(systemName: "exclamationmark.triangle.fill")
                 .font(.system(.caption, weight: .semibold))
                 .foregroundStyle(amberTint)
                 .accessibilityHidden(true)
 
             Text(message)
-                .font(TiimoTypography.caption)
+                .font(YolloaTypography.caption)
                 .foregroundStyle(Color.white)
                 .lineLimit(2)
 
             Spacer(minLength: 0)
         }
-        .padding(.horizontal, TiimoSpacing.sm)
-        .padding(.vertical, TiimoSpacing.xs)
+        .padding(.horizontal, YolloaSpacing.sm)
+        .padding(.vertical, YolloaSpacing.xs)
         .background(amberTint.opacity(0.16), in: cardShape)
         .overlay(cardShape.strokeBorder(amberTint.opacity(0.35), lineWidth: 1))
     }
@@ -76,7 +76,7 @@ private extension GemmaModelStatusBannerView {
         case .notDownloaded:
             actionRow(
                 icon: "arrow.down.circle.fill",
-                tint: TiimoColor.periwinkleAccent,
+                tint: YolloaColor.periwinkleAccent,
                 title: "Gemma 4 E2B (2.6 GB)",
                 buttonTitle: "Download",
                 accessibilityHint: "Downloads the on-device Gemma 4 E2B model",
@@ -97,7 +97,7 @@ private extension GemmaModelStatusBannerView {
         case .failed(let message):
             actionRow(
                 icon: "exclamationmark.circle.fill",
-                tint: TiimoColor.destructive,
+                tint: YolloaColor.destructive,
                 title: message,
                 buttonTitle: "Retry",
                 accessibilityHint: "Retries downloading the on-device Gemma 4 E2B model",
@@ -116,24 +116,24 @@ private extension GemmaModelStatusBannerView {
         accessibilityHint: String,
         action: @escaping () -> Void
     ) -> some View {
-        HStack(spacing: TiimoSpacing.xs) {
+        HStack(spacing: YolloaSpacing.xs) {
             Image(systemName: icon)
                 .font(.system(.subheadline, weight: .semibold))
                 .foregroundStyle(tint)
                 .accessibilityHidden(true)
 
             Text(title)
-                .font(TiimoTypography.caption)
+                .font(YolloaTypography.caption)
                 .foregroundStyle(Color.white)
                 .lineLimit(2)
 
-            Spacer(minLength: TiimoSpacing.xs)
+            Spacer(minLength: YolloaSpacing.xs)
 
             capsuleButton(title: buttonTitle, tint: tint, hint: accessibilityHint, action: action)
         }
-        .padding(.horizontal, TiimoSpacing.sm)
+        .padding(.horizontal, YolloaSpacing.sm)
         .padding(.vertical, 6)
-        .background(TiimoColor.aiBubble.opacity(0.92), in: cardShape)
+        .background(YolloaColor.aiBubble.opacity(0.92), in: cardShape)
         .overlay(cardShape.strokeBorder(Color.white.opacity(0.12), lineWidth: 1))
     }
 
@@ -145,57 +145,57 @@ private extension GemmaModelStatusBannerView {
             totalBytes: totalBytes
         )
 
-        return HStack(spacing: TiimoSpacing.xs) {
+        return HStack(spacing: YolloaSpacing.xs) {
             VStack(alignment: .leading, spacing: 6) {
-                HStack(spacing: TiimoSpacing.xs) {
+                HStack(spacing: YolloaSpacing.xs) {
                     Text("Downloading Gemma 4 E2B • \(pct)%")
-                        .font(TiimoTypography.caption)
+                        .font(YolloaTypography.caption)
                         .foregroundStyle(Color.white)
                     Spacer(minLength: 0)
                     Text(byteText)
-                        .font(TiimoTypography.caption.monospacedDigit())
+                        .font(YolloaTypography.caption.monospacedDigit())
                         .foregroundStyle(Color.white.opacity(0.75))
                 }
 
                 ProgressView(value: clamped)
-                    .tint(TiimoColor.periwinkleAccent)
+                    .tint(YolloaColor.periwinkleAccent)
             }
 
             capsuleButton(
                 title: "Pause",
-                tint: TiimoColor.periwinkleAccent,
+                tint: YolloaColor.periwinkleAccent,
                 hint: "Pauses the model download",
                 action: onPause
             )
         }
-        .padding(.horizontal, TiimoSpacing.sm)
-        .padding(.vertical, TiimoSpacing.xs)
-        .background(TiimoColor.aiBubble.opacity(0.92), in: cardShape)
+        .padding(.horizontal, YolloaSpacing.sm)
+        .padding(.vertical, YolloaSpacing.xs)
+        .background(YolloaColor.aiBubble.opacity(0.92), in: cardShape)
         .overlay(cardShape.strokeBorder(Color.white.opacity(0.12), lineWidth: 1))
     }
 
     var readyBadge: some View {
-        HStack(spacing: TiimoSpacing.xs) {
+        HStack(spacing: YolloaSpacing.xs) {
             Image(systemName: "cpu")
                 .font(.system(.caption, weight: .semibold))
-                .foregroundStyle(TiimoColor.success)
+                .foregroundStyle(YolloaColor.success)
                 .accessibilityHidden(true)
 
             Text("Gemma 4 E2B ready on device")
-                .font(TiimoTypography.caption)
+                .font(YolloaTypography.caption)
                 .foregroundStyle(Color.white.opacity(0.9))
 
             Spacer(minLength: 0)
 
             Image(systemName: "sparkles")
                 .font(.system(.caption, weight: .semibold))
-                .foregroundStyle(TiimoColor.hex("#D5C8F8"))
+                .foregroundStyle(YolloaColor.hex("#D5C8F8"))
                 .accessibilityHidden(true)
         }
-        .padding(.horizontal, TiimoSpacing.sm)
-        .padding(.vertical, TiimoSpacing.xs)
-        .background(TiimoColor.aiBubble.opacity(0.78), in: cardShape)
-        .overlay(cardShape.strokeBorder(TiimoColor.success.opacity(0.32), lineWidth: 1))
+        .padding(.horizontal, YolloaSpacing.sm)
+        .padding(.vertical, YolloaSpacing.xs)
+        .background(YolloaColor.aiBubble.opacity(0.78), in: cardShape)
+        .overlay(cardShape.strokeBorder(YolloaColor.success.opacity(0.32), lineWidth: 1))
     }
 
     func capsuleButton(
@@ -206,9 +206,9 @@ private extension GemmaModelStatusBannerView {
     ) -> some View {
         Button(action: action) {
             Text(title)
-                .font(TiimoTypography.caption)
+                .font(YolloaTypography.caption)
                 .foregroundStyle(Color.white)
-                .padding(.horizontal, TiimoSpacing.sm)
+                .padding(.horizontal, YolloaSpacing.sm)
                 .frame(minHeight: 44)
                 .background(tint.opacity(0.28), in: Capsule())
                 .overlay(Capsule().strokeBorder(tint.opacity(0.55), lineWidth: 1))

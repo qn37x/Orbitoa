@@ -115,7 +115,7 @@ public final class GemmaCompanionService {
     public func sendTurn(
         text: String,
         modelContext: ModelContext,
-        sharedDefaults: TiimoSharedDefaults,
+        sharedDefaults: YolloaSharedDefaults,
         calendar: Calendar = .current,
         referenceDate: Date = Date()
     ) async throws -> GemmaInferenceResponse {

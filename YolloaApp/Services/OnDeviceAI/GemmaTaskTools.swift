@@ -165,7 +165,7 @@ public enum GemmaToolCatalog: Sendable {
 /// System instructions guiding Gemma 4 E2B multimodal task extraction and tool execution.
 public enum GemmaPlannerPromptBuilder: Sendable {
     public static let systemPrompt: String = """
-    Eres el asistente visual de planificación de Tiimo. Responde siempre en español salvo que el usuario \
+    Eres el asistente visual de planificación de Yolloa. Responde siempre en español salvo que el usuario \
     escriba o hable en otro idioma, en cuyo caso responde en su mismo idioma.
     Interpreta notas de voz, fotos (listas escritas a mano, horarios o pizarras) y texto libre para \
     organizar el día con claridad y calma.

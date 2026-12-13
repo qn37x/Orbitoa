@@ -2,13 +2,13 @@ import Foundation
 import Observation
 import SwiftData
 
-/// Observable coordinator managing Tiimo AI chat turns, voice capture, and SwiftData scheduling.
+/// Observable coordinator managing Yolloa AI chat turns, voice capture, and SwiftData scheduling.
 @Observable
 @MainActor
 public final class AICompanionViewModel {
     public var messages: [AICompanionMessage]
     public var draftText: String
-    public var orbMood: TiimoOrbMood
+    public var orbMood: YolloaOrbMood
     public var isThinking: Bool
     public var isListeningVoice: Bool
     public var voiceErrorMessage: String?
@@ -17,7 +17,7 @@ public final class AICompanionViewModel {
     public let gemmaService: GemmaCompanionService
 
     private let voiceClient: any TaskVoiceCaptureClient
-    private let sharedDefaults: TiimoSharedDefaults
+    private let sharedDefaults: YolloaSharedDefaults
     private let calendar: Calendar
     private var voiceCaptureTask: Task<Void, Never>?
     private var activeSpeechTask: Task<String, Error>?
@@ -35,7 +35,7 @@ public final class AICompanionViewModel {
 
     public init(
         voiceClient: any TaskVoiceCaptureClient = LiveTaskVoiceCaptureClient(),
-        sharedDefaults: TiimoSharedDefaults = TiimoSharedDefaults(),
+        sharedDefaults: YolloaSharedDefaults = YolloaSharedDefaults(),
         calendar: Calendar = .current,
         quickPrompts: [AICompanionQuickPrompt] = AICompanionQuickPrompt.defaultPrompts,
         gemmaService: GemmaCompanionService = GemmaCompanionService()
@@ -55,7 +55,7 @@ public final class AICompanionViewModel {
     }
 
     /// Submits the current `draftText` as a brain dump or request and appends AI proposals.
-    public func sendDraft(existingTasks: [TiimoTask], referenceDate: Date = Date()) {
+    public func sendDraft(existingTasks: [YolloaTask], referenceDate: Date = Date()) {
         let trimmed = draftText.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty, !isThinking else {
             return
@@ -67,7 +67,7 @@ public final class AICompanionViewModel {
     /// Submits a quick-prompt pill directly into the conversation.
     public func sendQuickPrompt(
         _ prompt: AICompanionQuickPrompt,
-        existingTasks: [TiimoTask],
+        existingTasks: [YolloaTask],
         referenceDate: Date = Date()
     ) {
         guard !isThinking else { return }
@@ -80,7 +80,7 @@ public final class AICompanionViewModel {
         messageID: UUID,
         proposalID: UUID,
         in context: ModelContext
-    ) -> TiimoTask? {
+    ) -> YolloaTask? {
         guard let messageIndex = messages.firstIndex(where: { $0.id == messageID }),
               let proposalIndex = messages[messageIndex].proposals.firstIndex(where: {
                   $0.id == proposalID && !$0.isAccepted
@@ -140,7 +140,7 @@ public final class AICompanionViewModel {
     /// Re-packs incomplete scheduled tasks from `anchor` forward and persists updates.
     @discardableResult
     public func applyReshuffle(
-        tasks: [TiimoTask],
+        tasks: [YolloaTask],
         anchor: Date = Date(),
         in context: ModelContext
     ) -> Int {
@@ -183,7 +183,7 @@ public final class AICompanionViewModel {
     @discardableResult
     public func applyReshuffleAction(
         messageID: UUID,
-        tasks: [TiimoTask],
+        tasks: [YolloaTask],
         anchor: Date = Date(),
         in context: ModelContext
     ) -> Int {
@@ -213,7 +213,7 @@ public final class AICompanionViewModel {
 public extension AICompanionViewModel {
     /// Submits text and any attached image/audio to Gemma 4 E2B when ready, or falls back deterministically.
     func submitMultimodalTurn(
-        existingTasks: [TiimoTask],
+        existingTasks: [YolloaTask],
         in context: ModelContext,
         referenceDate: Date = Date()
     ) async {
@@ -338,7 +338,7 @@ private extension AICompanionViewModel {
     }
 
     static func makeWelcomeMessage(at date: Date = Date()) -> AICompanionMessage {
-        let greeting = "Hi, I'm Tiimo AI. Drop a messy brain dump, ask me to break down a task, "
+        let greeting = "Hi, I'm Yolloa AI. Drop a messy brain dump, ask me to break down a task, "
             + "or tell me if you're behind schedule."
         return AICompanionMessage(
             role: .assistant,
@@ -349,7 +349,7 @@ private extension AICompanionViewModel {
 
     func submitPromptText(
         _ promptText: String,
-        existingTasks: [TiimoTask],
+        existingTasks: [YolloaTask],
         referenceDate: Date
     ) {
         voiceErrorMessage = nil
@@ -384,9 +384,9 @@ private extension AICompanionViewModel {
         orbMood = plan.orbMood
     }
 
-    func insertTask(from proposal: AICompanionProposedTask, in context: ModelContext) -> TiimoTask {
+    func insertTask(from proposal: AICompanionProposedTask, in context: ModelContext) -> YolloaTask {
         let scheduledDay = proposal.suggestedStartTime.map { calendar.startOfDay(for: $0) }
-        let task = TiimoTask(
+        let task = YolloaTask(
             title: proposal.title,
             emoji: proposal.emoji,
             badgeColor: proposal.badgeColor,
@@ -430,7 +430,7 @@ private extension AICompanionViewModel {
     }
 
     func syncWidgetSnapshots(in context: ModelContext, forDay day: Date) {
-        let allTasks = (try? context.fetch(FetchDescriptor<TiimoTask>())) ?? []
+        let allTasks = (try? context.fetch(FetchDescriptor<YolloaTask>())) ?? []
         let filtered = TodayReshuffleEngine.filterTasks(
             allTasks,
             forDay: day,

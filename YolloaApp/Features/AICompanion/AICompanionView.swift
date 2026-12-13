@@ -11,7 +11,7 @@ public struct AICompanionView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
 
-    @Query(sort: \TiimoTask.sortOrder) private var existingTasks: [TiimoTask]
+    @Query(sort: \YolloaTask.sortOrder) private var existingTasks: [YolloaTask]
     @Query private var profiles: [UserProfile]
 
     @State private var fallbackViewModel = AICompanionViewModel()
@@ -38,9 +38,9 @@ public struct AICompanionView: View {
 
             VStack(spacing: 0) {
                 headerBar
-                    .padding(.horizontal, TiimoSpacing.md)
-                    .padding(.top, TiimoSpacing.sm)
-                    .padding(.bottom, TiimoSpacing.xs)
+                    .padding(.horizontal, YolloaSpacing.md)
+                    .padding(.top, YolloaSpacing.sm)
+                    .padding(.bottom, YolloaSpacing.xs)
 
                 modelStatusBanner
 
@@ -49,7 +49,7 @@ public struct AICompanionView: View {
                 transcriptScrollView
 
                 quickPromptsRow
-                    .padding(.top, TiimoSpacing.xs)
+                    .padding(.top, YolloaSpacing.xs)
 
                 inputBarSection
             }
@@ -75,12 +75,12 @@ private extension AICompanionView {
 
     var cosmicBackground: some View {
         ZStack {
-            TiimoColor.aiCanvas.ignoresSafeArea()
+            YolloaColor.aiCanvas.ignoresSafeArea()
 
             RadialGradient(
                 colors: [
-                    TiimoColor.aiGlow.opacity(0.95),
-                    TiimoColor.aiCanvas.opacity(0.0)
+                    YolloaColor.aiGlow.opacity(0.95),
+                    YolloaColor.aiCanvas.opacity(0.0)
                 ],
                 center: .top,
                 startRadius: 24,
@@ -98,20 +98,20 @@ private extension AICompanionView {
     }
 
     var headerBar: some View {
-        HStack(spacing: TiimoSpacing.sm) {
-            TiimoOrbMascotView(mood: activeViewModel.orbMood, size: 46)
+        HStack(spacing: YolloaSpacing.sm) {
+            YolloaOrbMascotView(mood: activeViewModel.orbMood, size: 46)
 
             VStack(alignment: .leading, spacing: 2) {
-                Text("Tiimo AI")
-                    .font(TiimoTypography.editorialHeadline)
+                Text("Yolloa AI")
+                    .font(YolloaTypography.editorialHeadline)
                     .foregroundStyle(Color.white)
 
                 Text(headerSubtitle)
-                    .font(TiimoTypography.caption)
+                    .font(YolloaTypography.caption)
                     .foregroundStyle(Color.white.opacity(0.72))
             }
 
-            Spacer(minLength: TiimoSpacing.xs)
+            Spacer(minLength: YolloaSpacing.xs)
 
             Button {
                 activeViewModel.clearConversation()
@@ -124,7 +124,7 @@ private extension AICompanionView {
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Reset conversation")
-            .accessibilityHint("Starts a fresh Tiimo AI chat")
+            .accessibilityHint("Starts a fresh Yolloa AI chat")
 
             Button {
                 activeViewModel.cancelVoiceCapture()
@@ -142,7 +142,7 @@ private extension AICompanionView {
                     .background(Color.white.opacity(0.12), in: Circle())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("Close Tiimo AI")
+            .accessibilityLabel("Close Yolloa AI")
             .accessibilityHint("Dismisses the AI planning companion")
         }
     }
@@ -162,39 +162,39 @@ private extension AICompanionView {
     @ViewBuilder
     var statusBannerSection: some View {
         if let errorText = activeViewModel.voiceErrorMessage {
-            bannerPill(text: errorText, icon: "mic.slash.fill", tint: TiimoColor.destructive)
+            bannerPill(text: errorText, icon: "mic.slash.fill", tint: YolloaColor.destructive)
         } else if let mediaError = activeViewModel.gemmaService.mediaErrorMessage {
-            bannerPill(text: mediaError, icon: "exclamationmark.circle.fill", tint: TiimoColor.destructive)
+            bannerPill(text: mediaError, icon: "exclamationmark.circle.fill", tint: YolloaColor.destructive)
         } else if let statusText = activeViewModel.statusMessage {
-            bannerPill(text: statusText, icon: "checkmark.circle.fill", tint: TiimoColor.success)
+            bannerPill(text: statusText, icon: "checkmark.circle.fill", tint: YolloaColor.success)
         }
     }
 
     func bannerPill(text: String, icon: String, tint: Color) -> some View {
-        HStack(spacing: TiimoSpacing.xs) {
+        HStack(spacing: YolloaSpacing.xs) {
             Image(systemName: icon)
                 .font(.system(.caption, weight: .semibold))
                 .foregroundStyle(tint)
                 .accessibilityHidden(true)
 
             Text(text)
-                .font(TiimoTypography.caption)
+                .font(YolloaTypography.caption)
                 .foregroundStyle(Color.white)
                 .lineLimit(2)
 
             Spacer(minLength: 0)
         }
-        .padding(.horizontal, TiimoSpacing.sm)
-        .padding(.vertical, TiimoSpacing.xs)
-        .background(tint.opacity(0.18), in: RoundedRectangle(cornerRadius: TiimoRadius.sm, style: .continuous))
-        .padding(.horizontal, TiimoSpacing.md)
-        .padding(.bottom, TiimoSpacing.xs)
+        .padding(.horizontal, YolloaSpacing.sm)
+        .padding(.vertical, YolloaSpacing.xs)
+        .background(tint.opacity(0.18), in: RoundedRectangle(cornerRadius: YolloaRadius.sm, style: .continuous))
+        .padding(.horizontal, YolloaSpacing.md)
+        .padding(.bottom, YolloaSpacing.xs)
     }
 
     var transcriptScrollView: some View {
         ScrollViewReader { proxy in
             ScrollView {
-                LazyVStack(spacing: TiimoSpacing.md) {
+                LazyVStack(spacing: YolloaSpacing.md) {
                     ForEach(activeViewModel.messages) { message in
                         AICompanionMessageRow(
                             message: message,
@@ -223,8 +223,8 @@ private extension AICompanionView {
                         .id(message.id)
                     }
                 }
-                .padding(.horizontal, TiimoSpacing.md)
-                .padding(.vertical, TiimoSpacing.sm)
+                .padding(.horizontal, YolloaSpacing.md)
+                .padding(.vertical, YolloaSpacing.sm)
             }
             .onChange(of: activeViewModel.messages.count) {
                 guard let lastID = activeViewModel.messages.last?.id else { return }
@@ -241,7 +241,7 @@ private extension AICompanionView {
 
     var quickPromptsRow: some View {
         ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: TiimoSpacing.xs) {
+            HStack(spacing: YolloaSpacing.xs) {
                 ForEach(activeViewModel.quickPrompts) { prompt in
                     Button {
                         activeViewModel.sendQuickPrompt(prompt, existingTasks: existingTasks)
@@ -249,26 +249,26 @@ private extension AICompanionView {
                         HStack(spacing: 6) {
                             Image(systemName: prompt.systemImage)
                                 .font(.system(.caption, weight: .semibold))
-                                .foregroundStyle(TiimoColor.hex("#D5C8F8"))
+                                .foregroundStyle(YolloaColor.hex("#D5C8F8"))
                                 .accessibilityHidden(true)
 
                             Text(prompt.title)
-                                .font(TiimoTypography.caption)
+                                .font(YolloaTypography.caption)
                                 .foregroundStyle(Color.white)
                         }
-                        .padding(.horizontal, TiimoSpacing.sm)
+                        .padding(.horizontal, YolloaSpacing.sm)
                         .frame(minHeight: 44)
-                        .background(TiimoColor.aiBubble, in: Capsule())
+                        .background(YolloaColor.aiBubble, in: Capsule())
                         .overlay(
                             Capsule().strokeBorder(Color.white.opacity(0.12), lineWidth: 1)
                         )
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(prompt.title)
-                    .accessibilityHint("Sends the quick prompt to Tiimo AI")
+                    .accessibilityHint("Sends the quick prompt to Yolloa AI")
                 }
             }
-            .padding(.horizontal, TiimoSpacing.md)
+            .padding(.horizontal, YolloaSpacing.md)
         }
     }
 
@@ -311,9 +311,9 @@ private extension AICompanionView {
             onClearImage: { service.clearAttachedImage() },
             onClearAudio: { service.clearAttachedAudio() }
         )
-        .padding(.horizontal, TiimoSpacing.md)
-        .padding(.top, TiimoSpacing.xs)
-        .padding(.bottom, TiimoSpacing.md)
+        .padding(.horizontal, YolloaSpacing.md)
+        .padding(.top, YolloaSpacing.xs)
+        .padding(.bottom, YolloaSpacing.md)
     }
 
     func handleToggleVoice() {

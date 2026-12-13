@@ -23,7 +23,7 @@ public struct GemmaCreateTaskInput: Equatable, Sendable {
     }
 }
 
-/// Result returned to Gemma after creating a `TiimoTask` in SwiftData.
+/// Result returned to Gemma after creating a `YolloaTask` in SwiftData.
 public struct GemmaCreatedTaskResult: Equatable, Sendable {
     public let taskID: String
     public let title: String
@@ -59,7 +59,7 @@ public struct GemmaCreatedTaskResult: Equatable, Sendable {
     }
 }
 
-/// Result returned to Gemma after appending subtasks to an existing `TiimoTask`.
+/// Result returned to Gemma after appending subtasks to an existing `YolloaTask`.
 public struct GemmaAddedSubtasksResult: Equatable, Sendable {
     public let taskID: String
     public let addedCount: Int
@@ -143,7 +143,7 @@ public enum GemmaTaskToolError: Error, LocalizedError, Equatable, Sendable {
     }
 }
 
-/// Concurrency-safe service interface bridging Gemma tools to Tiimo's task store.
+/// Concurrency-safe service interface bridging Gemma tools to Yolloa's task store.
 public protocol GemmaTaskStoreServing: Sendable {
     func createTask(_ input: GemmaCreateTaskInput) async throws -> GemmaCreatedTaskResult
     func addSubtasks(taskID: String, steps: [String]) async throws -> GemmaAddedSubtasksResult
@@ -191,19 +191,19 @@ public enum GemmaBadgeColorMapper: Sendable {
         let blue: Int
     }
 
-    /// Maps a hex string to the exact or closest `TiimoBadgeColor` in RGB space, defaulting to `.lavender`.
-    public static func nearestBadgeColor(forHex hex: String) -> TiimoBadgeColor {
+    /// Maps a hex string to the exact or closest `YolloaBadgeColor` in RGB space, defaulting to `.lavender`.
+    public static func nearestBadgeColor(forHex hex: String) -> YolloaBadgeColor {
         let normalized = normalizeHex(hex)
-        if let exact = TiimoBadgeColor.allCases.first(where: {
+        if let exact = YolloaBadgeColor.allCases.first(where: {
             $0.hexValue.caseInsensitiveCompare(normalized) == .orderedSame
         }) {
             return exact
         }
         guard let targetRGB = parseRGB(fromNormalizedHex: normalized) else { return .lavender }
 
-        var bestColor: TiimoBadgeColor = .lavender
+        var bestColor: YolloaBadgeColor = .lavender
         var bestDistance = Int.max
-        for candidate in TiimoBadgeColor.allCases {
+        for candidate in YolloaBadgeColor.allCases {
             guard let candidateRGB = parseRGB(fromNormalizedHex: candidate.hexValue) else { continue }
             let deltaRed = targetRGB.red - candidateRGB.red
             let deltaGreen = targetRGB.green - candidateRGB.green
@@ -278,13 +278,13 @@ public enum GemmaBadgeColorMapper: Sendable {
 @MainActor
 public final class SwiftDataGemmaTaskStore: GemmaTaskStoreServing {
     private let modelContext: ModelContext
-    private let sharedDefaults: TiimoSharedDefaults
+    private let sharedDefaults: YolloaSharedDefaults
     private let calendar: Calendar
     private let nowProvider: @Sendable () -> Date
 
     public init(
         modelContext: ModelContext,
-        sharedDefaults: TiimoSharedDefaults = TiimoSharedDefaults(),
+        sharedDefaults: YolloaSharedDefaults = YolloaSharedDefaults(),
         calendar: Calendar = .current,
         nowProvider: @escaping @Sendable () -> Date = { Date() }
     ) {
@@ -305,7 +305,7 @@ public final class SwiftDataGemmaTaskStore: GemmaTaskStoreServing {
             TimeOfDaySection.section(forHour: calendar.component(.hour, from: $0))
         } ?? .anytime
 
-        let task = TiimoTask(
+        let task = YolloaTask(
             title: trimmedTitle,
             emoji: trimmedEmoji.isEmpty ? "✅" : trimmedEmoji,
             badgeColor: GemmaBadgeColorMapper.nearestBadgeColor(forHex: input.colorHex),
@@ -375,7 +375,7 @@ public final class SwiftDataGemmaTaskStore: GemmaTaskStoreServing {
         rawSteps.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
     }
 
-    private func appendSubtasks(_ steps: [String], startingOrder: Int, to task: TiimoTask) {
+    private func appendSubtasks(_ steps: [String], startingOrder: Int, to task: YolloaTask) {
         for (offset, stepTitle) in steps.enumerated() {
             let subtask = SubTask(
                 title: stepTitle, isCompleted: false, sortOrder: startingOrder + offset, parentTask: task
@@ -385,8 +385,8 @@ public final class SwiftDataGemmaTaskStore: GemmaTaskStoreServing {
         }
     }
 
-    private func fetchAllTasks() throws -> [TiimoTask] {
-        do { return try modelContext.fetch(FetchDescriptor<TiimoTask>()) } catch {
+    private func fetchAllTasks() throws -> [YolloaTask] {
+        do { return try modelContext.fetch(FetchDescriptor<YolloaTask>()) } catch {
             throw GemmaTaskToolError.persistenceFailed(error.localizedDescription)
         }
     }
@@ -409,7 +409,7 @@ public final class SwiftDataGemmaTaskStore: GemmaTaskStoreServing {
     }
 
     private func syncWidgetSnapshots(forDay day: Date) {
-        let allTasks = (try? modelContext.fetch(FetchDescriptor<TiimoTask>())) ?? []
+        let allTasks = (try? modelContext.fetch(FetchDescriptor<YolloaTask>())) ?? []
         let filtered = TodayReshuffleEngine.filterTasks(
             allTasks, forDay: day, includeAnytime: true, calendar: calendar
         )

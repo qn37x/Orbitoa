@@ -54,12 +54,12 @@ public struct AICompanionInputBar: View {
     }
 
     public var body: some View {
-        VStack(alignment: .leading, spacing: TiimoSpacing.xs) {
+        VStack(alignment: .leading, spacing: YolloaSpacing.xs) {
             if hasAttachments {
                 attachmentChipsRow
             }
 
-            HStack(alignment: .bottom, spacing: TiimoSpacing.xs) {
+            HStack(alignment: .bottom, spacing: YolloaSpacing.xs) {
                 voiceButton
 
                 if onPickPhoto != nil {
@@ -70,7 +70,7 @@ public struct AICompanionInputBar: View {
 
                 sendButton
             }
-            .padding(.horizontal, TiimoSpacing.xs)
+            .padding(.horizontal, YolloaSpacing.xs)
             .padding(.vertical, 6)
             .background(inputBackground)
             .overlay(
@@ -90,7 +90,7 @@ private extension AICompanionInputBar {
     }
 
     var barShape: RoundedRectangle {
-        RoundedRectangle(cornerRadius: TiimoRadius.sheet, style: .continuous)
+        RoundedRectangle(cornerRadius: YolloaRadius.sheet, style: .continuous)
     }
 
     var draftTextField: some View {
@@ -99,9 +99,9 @@ private extension AICompanionInputBar {
             text: $draftText,
             axis: .vertical
         )
-        .font(TiimoTypography.cardSubtitle)
+        .font(YolloaTypography.cardSubtitle)
         .foregroundStyle(Color.white)
-        .tint(TiimoColor.hex("#D5C8F8"))
+        .tint(YolloaColor.hex("#D5C8F8"))
         .lineLimit(1...4)
         .padding(.vertical, 10)
         .submitLabel(.send)
@@ -111,12 +111,12 @@ private extension AICompanionInputBar {
             }
         }
         .accessibilityLabel("Brain dump message")
-        .accessibilityHint("Type tasks, times, or ask Tiimo AI to reshuffle your day")
+        .accessibilityHint("Type tasks, times, or ask Yolloa AI to reshuffle your day")
     }
 
     var attachmentChipsRow: some View {
         ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: TiimoSpacing.xs) {
+            HStack(spacing: YolloaSpacing.xs) {
                 if attachedImageData != nil {
                     attachmentChip(
                         icon: "photo.fill",
@@ -146,11 +146,11 @@ private extension AICompanionInputBar {
         HStack(spacing: 6) {
             Image(systemName: icon)
                 .font(.system(.caption, weight: .semibold))
-                .foregroundStyle(TiimoColor.hex("#D5C8F8"))
+                .foregroundStyle(YolloaColor.hex("#D5C8F8"))
                 .accessibilityHidden(true)
 
             Text(label)
-                .font(TiimoTypography.caption)
+                .font(YolloaTypography.caption)
                 .foregroundStyle(Color.white)
 
             if let onClear {
@@ -163,9 +163,9 @@ private extension AICompanionInputBar {
                 .accessibilityLabel(removeLabel)
             }
         }
-        .padding(.horizontal, TiimoSpacing.sm)
+        .padding(.horizontal, YolloaSpacing.sm)
         .frame(minHeight: 36)
-        .background(TiimoColor.aiBubble, in: Capsule())
+        .background(YolloaColor.aiBubble, in: Capsule())
         .overlay(Capsule().strokeBorder(Color.white.opacity(0.14), lineWidth: 1))
     }
 
@@ -176,16 +176,16 @@ private extension AICompanionInputBar {
                     .font(.system(size: 18, weight: .semibold))
                 if isRecordingAudioClip {
                     Text("\(audioCountdownSeconds)s")
-                        .font(TiimoTypography.caption.monospacedDigit())
+                        .font(YolloaTypography.caption.monospacedDigit())
                 }
             }
-            .foregroundStyle(isVoiceActive ? TiimoColor.destructive : TiimoColor.hex("#D5C8F8"))
-            .padding(.horizontal, isRecordingAudioClip ? TiimoSpacing.sm : 0)
+            .foregroundStyle(isVoiceActive ? YolloaColor.destructive : YolloaColor.hex("#D5C8F8"))
+            .padding(.horizontal, isRecordingAudioClip ? YolloaSpacing.sm : 0)
             .frame(minWidth: 44, minHeight: 44)
             .background(
                 Capsule().fill(
                     isVoiceActive
-                        ? TiimoColor.destructive.opacity(0.22)
+                        ? YolloaColor.destructive.opacity(0.22)
                         : Color.white.opacity(0.08)
                 )
             )
@@ -231,7 +231,7 @@ private extension AICompanionInputBar {
     var mediaPickerIcon: some View {
         Image(systemName: "photo.badge.plus")
             .font(.system(size: 17, weight: .semibold))
-            .foregroundStyle(TiimoColor.hex("#D5C8F8"))
+            .foregroundStyle(YolloaColor.hex("#D5C8F8"))
             .frame(width: 44, height: 44)
             .background(Circle().fill(Color.white.opacity(0.08)))
     }
@@ -244,23 +244,23 @@ private extension AICompanionInputBar {
                 .frame(width: 44, height: 44)
                 .background(
                     Circle().fill(
-                        canSend ? TiimoColor.periwinkleAccent : Color.white.opacity(0.14)
+                        canSend ? YolloaColor.periwinkleAccent : Color.white.opacity(0.14)
                     )
                 )
         }
         .buttonStyle(.plain)
         .disabled(!canSend)
-        .accessibilityLabel("Send to Tiimo AI")
+        .accessibilityLabel("Send to Yolloa AI")
         .accessibilityHint("Generates calm scheduled task proposals from your message")
     }
 
     @ViewBuilder
     var inputBackground: some View {
         if reduceTransparency {
-            barShape.fill(TiimoColor.hex("#241E38"))
+            barShape.fill(YolloaColor.hex("#241E38"))
         } else {
             barShape.fill(.ultraThinMaterial)
-                .overlay(barShape.fill(TiimoColor.aiBubble.opacity(0.55)))
+                .overlay(barShape.fill(YolloaColor.aiBubble.opacity(0.55)))
         }
     }
 }
