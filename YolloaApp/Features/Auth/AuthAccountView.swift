@@ -17,14 +17,14 @@ public struct AuthAccountView: View {
     public init(
         profile: UserProfile,
         showGuestOption: Bool = false,
-        viewModel: AuthViewModel = AuthViewModel(),
+        viewModel: AuthViewModel? = nil,
         onAuthenticated: (() -> Void)? = nil,
         onContinueAsGuest: (() -> Void)? = nil,
         onAccountDeleted: (() -> Void)? = nil
     ) {
         self.profile = profile
         self.showGuestOption = showGuestOption
-        _viewModel = State(initialValue: viewModel)
+        _viewModel = State(initialValue: viewModel ?? AuthViewModel())
         self.onAuthenticated = onAuthenticated
         self.onContinueAsGuest = onContinueAsGuest
         self.onAccountDeleted = onAccountDeleted

@@ -178,7 +178,9 @@ class DuplicateTopLevelTypesTests(unittest.TestCase):
             (root / "YolloaApp" / "B.swift").write_text("final class SharedCard {}\n", encoding="utf-8")
             ok, issues = verify_swift.verify_project(root)
             self.assertFalse(ok)
-            self.assertTrue(any("Duplicate" in i.message and "SharedCard" in i.message for i in issues))
+            self.assertTrue(
+                any("Duplicate top-level type 'SharedCard'" in i.message for i in issues)
+            )
 
     def test_same_type_across_different_targets_allowed(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -397,6 +399,270 @@ class CliAndAuditBranchesTests(unittest.TestCase):
 
             audit = verify_swift.audit_branches(worktree_root)
             self.assertGreaterEqual(len(audit["files"]), 2)
+
+
+class IsolatedDefaultArgInitTests(unittest.TestCase):
+    def test_main_actor_class_in_init_default_arg_flagged_with_exact_line_and_message(self) -> None:
+        src = (
+            "@MainActor\n"
+            "final class MyService {}\n"
+            "\n"
+            "final class Consumer {\n"
+            "    init(service: MyService = MyService()) {}\n"
+            "}\n"
+        )
+        stripped = verify_swift.strip_swift_comments_and_strings(src)
+        isolated = verify_swift.extract_isolated_type_names(stripped)
+        self.assertEqual(isolated, {"MyService"})
+
+        issues = verify_swift.check_isolated_default_arg_inits(stripped, isolated, "YolloaApp/Consumer.swift")
+        self.assertEqual(len(issues), 1)
+        self.assertEqual(issues[0].severity, "error")
+        self.assertEqual(issues[0].file_path, "YolloaApp/Consumer.swift")
+        self.assertEqual(issues[0].line, 5)
+        self.assertEqual(
+            issues[0].message,
+            "Isolated type 'MyService' instantiated in default parameter; use 'MyService? = nil' and assign inside the body",
+        )
+
+    def test_actor_in_func_default_arg_flagged_with_exact_line_and_message(self) -> None:
+        src = (
+            "public actor EngineActor {}\n"
+            "\n"
+            "struct Runner {\n"
+            "    func run(\n"
+            "        engine: EngineActor = EngineActor()\n"
+            "    ) {}\n"
+            "}\n"
+        )
+        stripped = verify_swift.strip_swift_comments_and_strings(src)
+        isolated = verify_swift.extract_isolated_type_names(stripped)
+        self.assertEqual(isolated, {"EngineActor"})
+
+        issues = verify_swift.check_isolated_default_arg_inits(stripped, isolated, "YolloaApp/Runner.swift")
+        self.assertEqual(len(issues), 1)
+        self.assertEqual(issues[0].severity, "error")
+        self.assertEqual(issues[0].line, 5)
+        self.assertEqual(
+            issues[0].message,
+            "Isolated type 'EngineActor' instantiated in default parameter; use 'EngineActor? = nil' and assign inside the body",
+        )
+
+    def test_main_actor_struct_in_init_default_arg_flagged(self) -> None:
+        src = (
+            "@MainActor\n"
+            "struct IsolatedConfig {\n"
+            "    var flag = true\n"
+            "}\n"
+            "struct Holder {\n"
+            "    init(config: IsolatedConfig = IsolatedConfig()) {}\n"
+            "}\n"
+        )
+        stripped = verify_swift.strip_swift_comments_and_strings(src)
+        isolated = verify_swift.extract_isolated_type_names(stripped)
+        self.assertIn("IsolatedConfig", isolated)
+
+        issues = verify_swift.check_isolated_default_arg_inits(stripped, isolated, "YolloaApp/Holder.swift")
+        self.assertEqual(len(issues), 1)
+        self.assertEqual(issues[0].line, 6)
+        self.assertIn("IsolatedConfig", issues[0].message)
+
+    def test_optional_nil_default_assigned_in_body_passes(self) -> None:
+        src = (
+            "@MainActor\n"
+            "final class MyService {}\n"
+            "\n"
+            "final class Consumer {\n"
+            "    private let service: MyService\n"
+            "    init(service: MyService? = nil) {\n"
+            "        self.service = service ?? MyService()\n"
+            "    }\n"
+            "}\n"
+        )
+        stripped = verify_swift.strip_swift_comments_and_strings(src)
+        isolated = verify_swift.extract_isolated_type_names(stripped)
+        issues = verify_swift.check_isolated_default_arg_inits(stripped, isolated, "YolloaApp/Consumer.swift")
+        self.assertEqual(issues, [])
+
+    def test_non_isolated_struct_and_class_default_arg_passes(self) -> None:
+        src = (
+            "struct PlainConfig {}\n"
+            "final class PlainHelper {}\n"
+            "@MainActor\n"
+            "func unrelatedMainActorFunc() {}\n"
+            "struct StillPlain {}\n"
+            "\n"
+            "struct Consumer {\n"
+            "    init(\n"
+            "        config: PlainConfig = PlainConfig(),\n"
+            "        helper: PlainHelper = PlainHelper(),\n"
+            "        plain: StillPlain = StillPlain()\n"
+            "    ) {}\n"
+            "}\n"
+        )
+        stripped = verify_swift.strip_swift_comments_and_strings(src)
+        isolated = verify_swift.extract_isolated_type_names(stripped)
+        self.assertEqual(isolated, set())
+        issues = verify_swift.check_isolated_default_arg_inits(stripped, isolated, "YolloaApp/Consumer.swift")
+        self.assertEqual(issues, [])
+
+    def test_commented_out_and_string_literal_default_arg_ignored(self) -> None:
+        src = (
+            "@MainActor\n"
+            "final class MyService {}\n"
+            "\n"
+            "struct Consumer {\n"
+            "    // init(service: MyService = MyService()) {}\n"
+            "    /* func helper(service: MyService = MyService()) {} */\n"
+            '    let example = "init(service: MyService = MyService()) {}"\n'
+            "    // @MainActor\n"
+            "    struct PlainBox {}\n"
+            "    init(box: PlainBox = PlainBox()) {}\n"
+            "}\n"
+        )
+        stripped = verify_swift.strip_swift_comments_and_strings(src)
+        isolated = verify_swift.extract_isolated_type_names(stripped)
+        self.assertEqual(isolated, {"MyService"})
+        issues = verify_swift.check_isolated_default_arg_inits(stripped, isolated, "YolloaApp/Consumer.swift")
+        self.assertEqual(issues, [])
+
+    def test_cross_file_verify_project_full_and_single_file_scan(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            create_minimal_valid_repo(root)
+            service_file = root / "YolloaApp" / "MyService.swift"
+            service_file.write_text(
+                "@MainActor\n@Observable\nfinal class MyService {}\n",
+                encoding="utf-8",
+            )
+            consumer_file = root / "YolloaApp" / "ConsumerViewModel.swift"
+            consumer_file.write_text(
+                "final class ConsumerViewModel {\n    init(service: MyService = MyService()) {}\n}\n",
+                encoding="utf-8",
+            )
+
+            ok_full, issues_full = verify_swift.verify_project(root, strict=True)
+            self.assertFalse(ok_full)
+            self.assertEqual(len(issues_full), 1)
+            self.assertEqual(issues_full[0].file_path, "YolloaApp/ConsumerViewModel.swift")
+            self.assertEqual(issues_full[0].line, 2)
+            self.assertIn("MyService", issues_full[0].message)
+
+            ok_single, issues_single = verify_swift.verify_project(
+                root,
+                files=[consumer_file],
+                strict=True,
+            )
+            self.assertFalse(ok_single)
+            self.assertEqual(len(issues_single), 1)
+            self.assertEqual(issues_single[0].file_path, "YolloaApp/ConsumerViewModel.swift")
+            self.assertEqual(issues_single[0].line, 2)
+            self.assertIn("MyService", issues_single[0].message)
+
+    def test_multiple_parameters_with_nested_parens_before_offending_default_arg(self) -> None:
+        src = (
+            "@MainActor\n"
+            "final class MyService {}\n"
+            "\n"
+            "struct ButtonRow {\n"
+            "    init(\n"
+            "        title: String = String(describing: 1),\n"
+            "        onTap: () -> Void = {},\n"
+            "        service: MyService = MyService()\n"
+            "    ) {}\n"
+            "}\n"
+        )
+        stripped = verify_swift.strip_swift_comments_and_strings(src)
+        isolated = verify_swift.extract_isolated_type_names(stripped)
+        issues = verify_swift.check_isolated_default_arg_inits(stripped, isolated, "YolloaApp/ButtonRow.swift")
+        self.assertEqual(len(issues), 1)
+        self.assertEqual(issues[0].line, 8)
+        self.assertIn("MyService", issues[0].message)
+
+    def test_main_actor_enum_failable_init_and_external_file_outside_root(self) -> None:
+        src = (
+            "@MainActor\n"
+            "public enum IsolatedMode { case fast }\n"
+            "\n"
+            "class Base {\n"
+            "    init(flag: Bool) {}\n"
+            "}\n"
+            "final class Sub: Base {\n"
+            "    init?(mode: IsolatedMode = IsolatedMode(), flag: Bool = 1 == 2) {\n"
+            "        super.init(flag: flag)\n"
+            "    }\n"
+            "    func make<T>(mode: IsolatedMode = IsolatedMode()) {}\n"
+            "}\n"
+        )
+        stripped = verify_swift.strip_swift_comments_and_strings(src)
+        isolated = verify_swift.extract_isolated_type_names(stripped)
+        self.assertEqual(isolated, {"IsolatedMode"})
+        issues = verify_swift.check_isolated_default_arg_inits(stripped, isolated, "YolloaApp/Sub.swift")
+        self.assertEqual([i.line for i in issues], [8, 11])
+
+        with tempfile.TemporaryDirectory() as repo_tmp, tempfile.TemporaryDirectory() as ext_tmp:
+            root = Path(repo_tmp)
+            create_minimal_valid_repo(root)
+            ext_file = Path(ext_tmp) / "External.swift"
+            ext_file.write_text(
+                "@MainActor final class ExtService {}\nstruct ExtUser { init(s: ExtService = ExtService()) {} }\n",
+                encoding="utf-8",
+            )
+            ok, ext_issues = verify_swift.verify_project(root, files=[ext_file], strict=True)
+            self.assertFalse(ok)
+            self.assertEqual(len(ext_issues), 1)
+            self.assertEqual(ext_issues[0].line, 2)
+            self.assertIn("ExtService", ext_issues[0].message)
+
+    def test_find_matching_paren_exact_indices_and_unclosed_fallback(self) -> None:
+        self.assertEqual(verify_swift._find_matching_paren("()", 0), 2)
+        self.assertEqual(verify_swift._find_matching_paren("(a(b)c)rest", 0), 7)
+        self.assertEqual(verify_swift._find_matching_paren("(unclosed", 0), 9)
+
+    def test_isolated_instantiation_in_body_and_comparison_default_not_flagged(self) -> None:
+        src = (
+            "@MainActor\n"
+            "final class MyService {\n"
+            "    static func <= (lhs: Int, rhs: MyService) -> Bool { true }\n"
+            "    static func >= (lhs: Int, rhs: MyService) -> Bool { true }\n"
+            "}\n"
+            "\n"
+            "struct Builder {\n"
+            "    init(x: Int = 1, lt: Bool = 1 <= MyService(), gt: Bool = 1 >= MyService()) {\n"
+            "        let local = MyService()\n"
+            "        _ = local\n"
+            "    }\n"
+            "    func build(x: Int = 1) {\n"
+            "        let local = MyService()\n"
+            "        _ = local\n"
+            "    }\n"
+            "}\n"
+        )
+        stripped = verify_swift.strip_swift_comments_and_strings(src)
+        isolated = verify_swift.extract_isolated_type_names(stripped)
+        self.assertEqual(isolated, {"MyService"})
+        issues = verify_swift.check_isolated_default_arg_inits(stripped, isolated, "YolloaApp/Builder.swift")
+        self.assertEqual(issues, [])
+
+    def test_attributed_mixed_case_digit_types_and_operator_func_signatures(self) -> None:
+        src = (
+            "@globalActor actor eXample2Actor {}\n"
+            "@MainActor\n"
+            "struct myService2 {}\n"
+            "\n"
+            "struct Ops {\n"
+            "    func Make2(a: eXample2Actor = eXample2Actor()) {}\n"
+            "    func mB2(b: myService2 = myService2()) {}\n"
+            "    static func != (lhs: Ops, rhs: myService2 = myService2()) -> Bool { true }\n"
+            "    static func < (lhs: Ops, rhs: myService2 = myService2()) -> Bool { true }\n"
+            "    static func > (lhs: Ops, rhs: myService2 = myService2()) -> Bool { true }\n"
+            "}\n"
+        )
+        stripped = verify_swift.strip_swift_comments_and_strings(src)
+        isolated = verify_swift.extract_isolated_type_names(stripped)
+        self.assertEqual(isolated, {"eXample2Actor", "myService2"})
+        issues = verify_swift.check_isolated_default_arg_inits(stripped, isolated, "YolloaApp/Ops.swift")
+        self.assertEqual([i.line for i in issues], [6, 7, 8, 9, 10])
 
 
 if __name__ == "__main__":

@@ -18,13 +18,13 @@ public struct TodayPlannerView: View {
     private let onOpenSettings: () -> Void
 
     public init(
-        viewModel: TodayPlannerViewModel = TodayPlannerViewModel(),
+        viewModel: TodayPlannerViewModel? = nil,
         onAddTask: @escaping () -> Void = {},
         onSelectTask: @escaping (YolloaTask) -> Void = { _ in },
         onStartFocus: @escaping (YolloaTask) -> Void = { _ in },
         onOpenSettings: @escaping () -> Void = {}
     ) {
-        _viewModel = State(initialValue: viewModel)
+        _viewModel = State(initialValue: viewModel ?? TodayPlannerViewModel())
         self.onAddTask = onAddTask
         self.onSelectTask = onSelectTask
         self.onStartFocus = onStartFocus

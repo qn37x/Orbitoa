@@ -76,14 +76,14 @@ public final class YolloaRootCoordinator {
     public let liveActivityManager: YolloaLiveActivityManager
 
     public init(
-        router: AppRouter = AppRouter(),
+        router: AppRouter? = nil,
         focusedTask: YolloaTask? = nil,
         isShowingWidgetGuide: Bool = false,
         isShowingLearnHub: Bool = false,
         sharedDefaults: YolloaSharedDefaults = YolloaSharedDefaults(),
         liveActivityManager: YolloaLiveActivityManager? = nil
     ) {
-        self.router = router
+        self.router = router ?? AppRouter()
         self.focusedTask = focusedTask
         self.isShowingWidgetGuide = isShowingWidgetGuide
         self.isShowingLearnHub = isShowingLearnHub
