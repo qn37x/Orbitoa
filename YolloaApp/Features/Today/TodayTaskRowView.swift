@@ -1,10 +1,10 @@
 import SwiftUI
 
-/// Elevated Tiimo task card row with icon badge, time range, completion toggle, and quick actions.
+/// Elevated Yolloa task card row with icon badge, time range, completion toggle, and quick actions.
 public struct TodayTaskRowView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    public let task: TiimoTask
+    public let task: YolloaTask
     public let use24Hour: Bool
     public let onToggleComplete: () -> Void
     public let onSelect: () -> Void
@@ -14,7 +14,7 @@ public struct TodayTaskRowView: View {
     public let onReschedule: () -> Void
 
     public init(
-        task: TiimoTask,
+        task: YolloaTask,
         use24Hour: Bool = false,
         onToggleComplete: @escaping () -> Void,
         onSelect: @escaping () -> Void,
@@ -42,7 +42,7 @@ public struct TodayTaskRowView: View {
     }
 
     public var body: some View {
-        HStack(spacing: TiimoSpacing.sm) {
+        HStack(spacing: YolloaSpacing.sm) {
             Button(action: onSelect) {
                 rowContent
             }
@@ -52,9 +52,9 @@ public struct TodayTaskRowView: View {
 
             completionCheckbox
         }
-        .padding(.horizontal, TiimoSpacing.md)
-        .padding(.vertical, TiimoSpacing.sm)
-        .tiimoCardStyle(cornerRadius: TiimoRadius.card)
+        .padding(.horizontal, YolloaSpacing.md)
+        .padding(.vertical, YolloaSpacing.sm)
+        .yolloaCardStyle(cornerRadius: YolloaRadius.card)
         .opacity(task.isCompleted ? 0.62 : 1.0)
         .contextMenu {
             contextMenuItems
@@ -62,34 +62,34 @@ public struct TodayTaskRowView: View {
     }
 
     private var rowContent: some View {
-        HStack(spacing: TiimoSpacing.sm) {
-            TiimoIconBadge(
+        HStack(spacing: YolloaSpacing.sm) {
+            YolloaIconBadge(
                 icon: task.emoji,
                 color: task.badgeColor,
                 size: 44
             )
 
-            VStack(alignment: .leading, spacing: TiimoSpacing.xxs) {
-                HStack(spacing: TiimoSpacing.xs) {
+            VStack(alignment: .leading, spacing: YolloaSpacing.xxs) {
+                HStack(spacing: YolloaSpacing.xs) {
                     Text(task.title)
-                        .font(TiimoTypography.cardTitle)
-                        .foregroundStyle(task.isCompleted ? TiimoColor.secondaryInk : TiimoColor.primaryInk)
-                        .strikethrough(task.isCompleted, color: TiimoColor.secondaryInk)
+                        .font(YolloaTypography.cardTitle)
+                        .foregroundStyle(task.isCompleted ? YolloaColor.secondaryInk : YolloaColor.primaryInk)
+                        .strikethrough(task.isCompleted, color: YolloaColor.secondaryInk)
                         .lineLimit(2)
                         .multilineTextAlignment(.leading)
 
                     if task.priority == .high && !task.isCompleted {
                         Circle()
-                            .fill(TiimoColor.periwinkleAccent)
+                            .fill(YolloaColor.periwinkleAccent)
                             .frame(width: 7, height: 7)
                             .accessibilityLabel("High priority")
                     }
                 }
 
-                HStack(spacing: TiimoSpacing.xs) {
+                HStack(spacing: YolloaSpacing.xs) {
                     Text(formattedTimeLabel)
-                        .font(TiimoTypography.cardSubtitle)
-                        .foregroundStyle(TiimoColor.secondaryInk)
+                        .font(YolloaTypography.cardSubtitle)
+                        .foregroundStyle(YolloaColor.secondaryInk)
                         .lineLimit(1)
 
                     if !task.subtasks.isEmpty {
@@ -97,13 +97,13 @@ public struct TodayTaskRowView: View {
                             "\(task.completedSubtaskCount)/\(task.subtasks.count)",
                             systemImage: "checklist"
                         )
-                        .font(TiimoTypography.caption)
-                        .foregroundStyle(TiimoColor.tertiaryInk)
+                        .font(YolloaTypography.caption)
+                        .foregroundStyle(YolloaColor.tertiaryInk)
                     }
                 }
             }
 
-            Spacer(minLength: TiimoSpacing.xs)
+            Spacer(minLength: YolloaSpacing.xs)
         }
         .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
         .contentShape(Rectangle())
@@ -121,19 +121,19 @@ public struct TodayTaskRowView: View {
         } label: {
             ZStack {
                 Circle()
-                    .fill(task.isCompleted ? TiimoColor.periwinkleAccent : Color.clear)
+                    .fill(task.isCompleted ? YolloaColor.periwinkleAccent : Color.clear)
                     .frame(width: 26, height: 26)
                     .overlay {
                         if !task.isCompleted {
                             Circle()
-                                .strokeBorder(TiimoColor.tertiaryInk.opacity(0.65), lineWidth: 2)
+                                .strokeBorder(YolloaColor.tertiaryInk.opacity(0.65), lineWidth: 2)
                         }
                     }
 
                 if task.isCompleted {
                     Image(systemName: "checkmark")
                         .font(.system(size: 12, weight: .bold))
-                        .foregroundStyle(TiimoColor.invertedInk)
+                        .foregroundStyle(YolloaColor.invertedInk)
                 }
             }
             .frame(width: 44, height: 44)

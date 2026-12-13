@@ -53,22 +53,22 @@ public struct TodayPlannerHeaderView: View {
     }
 
     public var body: some View {
-        VStack(alignment: .leading, spacing: TiimoSpacing.sm) {
+        VStack(alignment: .leading, spacing: YolloaSpacing.sm) {
             topActionRow
 
             HStack(alignment: .firstTextBaseline) {
                 Text(dayTitle)
-                    .font(TiimoTypography.displayTitle)
-                    .foregroundStyle(TiimoColor.primaryInk)
+                    .font(YolloaTypography.displayTitle)
+                    .foregroundStyle(YolloaColor.primaryInk)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
 
-                Spacer(minLength: TiimoSpacing.sm)
+                Spacer(minLength: YolloaSpacing.sm)
 
                 Text(monthYearTitle)
-                    .font(TiimoTypography.sectionPill)
+                    .font(YolloaTypography.sectionPill)
                     .tracking(0.9)
-                    .foregroundStyle(TiimoColor.secondaryInk)
+                    .foregroundStyle(YolloaColor.secondaryInk)
             }
             .accessibilityElement(children: .combine)
             .accessibilityLabel("\(dayTitle), \(monthYearTitle)")
@@ -83,22 +83,22 @@ public struct TodayPlannerHeaderView: View {
     }
 
     private var topActionRow: some View {
-        HStack(spacing: TiimoSpacing.xs) {
+        HStack(spacing: YolloaSpacing.xs) {
             Button(action: onJumpToToday) {
                 HStack(spacing: 6) {
                     Text("🎉")
                         .font(.subheadline)
                     Text("\(streakDays)")
-                        .font(TiimoTypography.cardTitle)
-                        .foregroundStyle(TiimoColor.primaryInk)
+                        .font(YolloaTypography.cardTitle)
+                        .foregroundStyle(YolloaColor.primaryInk)
                         .monospacedDigit()
                 }
-                .padding(.horizontal, TiimoSpacing.sm)
+                .padding(.horizontal, YolloaSpacing.sm)
                 .frame(minHeight: 44)
-                .background(TiimoColor.elevatedSurface, in: Capsule())
+                .background(YolloaColor.elevatedSurface, in: Capsule())
                 .overlay(
                     Capsule()
-                        .strokeBorder(TiimoColor.divider, lineWidth: 1)
+                        .strokeBorder(YolloaColor.divider, lineWidth: 1)
                 )
             }
             .buttonStyle(.plain)
@@ -110,12 +110,12 @@ public struct TodayPlannerHeaderView: View {
             Button(action: onAddTask) {
                 Image(systemName: "plus")
                     .font(.system(size: 17, weight: .semibold))
-                    .foregroundStyle(TiimoColor.primaryInk)
+                    .foregroundStyle(YolloaColor.primaryInk)
                     .frame(width: 44, height: 44)
-                    .background(TiimoColor.elevatedSurface, in: Circle())
+                    .background(YolloaColor.elevatedSurface, in: Circle())
                     .overlay(
                         Circle()
-                            .strokeBorder(TiimoColor.divider, lineWidth: 1)
+                            .strokeBorder(YolloaColor.divider, lineWidth: 1)
                     )
             }
             .buttonStyle(.plain)
@@ -166,12 +166,12 @@ public struct TodayPlannerHeaderView: View {
         } label: {
             Image(systemName: "ellipsis")
                 .font(.system(size: 17, weight: .semibold))
-                .foregroundStyle(TiimoColor.primaryInk)
+                .foregroundStyle(YolloaColor.primaryInk)
                 .frame(width: 44, height: 44)
-                .background(TiimoColor.elevatedSurface, in: Circle())
+                .background(YolloaColor.elevatedSurface, in: Circle())
                 .overlay(
                     Circle()
-                        .strokeBorder(TiimoColor.divider, lineWidth: 1)
+                        .strokeBorder(YolloaColor.divider, lineWidth: 1)
                 )
         }
         .accessibilityLabel("Planner options")

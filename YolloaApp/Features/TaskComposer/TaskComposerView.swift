@@ -12,14 +12,14 @@ public struct TaskComposerView: View {
     @State private var newSubtaskTitle = ""
     @State private var saveErrorMessage: String?
 
-    private let editingTask: TiimoTask?
-    private let onSaved: (TiimoTask) -> Void
+    private let editingTask: YolloaTask?
+    private let onSaved: (YolloaTask) -> Void
 
     public init(
-        editingTask: TiimoTask? = nil,
+        editingTask: YolloaTask? = nil,
         defaultSection: TimeOfDaySection = .anytime,
         defaultDate: Date? = nil,
-        onSaved: @escaping (TiimoTask) -> Void = { _ in }
+        onSaved: @escaping (YolloaTask) -> Void = { _ in }
     ) {
         self.editingTask = editingTask
         self.onSaved = onSaved
@@ -34,8 +34,8 @@ public struct TaskComposerView: View {
 
     public init(
         viewModel: TaskComposerViewModel,
-        editingTask: TiimoTask? = nil,
-        onSaved: @escaping (TiimoTask) -> Void = { _ in }
+        editingTask: YolloaTask? = nil,
+        onSaved: @escaping (YolloaTask) -> Void = { _ in }
     ) {
         self.editingTask = editingTask
         self.onSaved = onSaved
@@ -45,7 +45,7 @@ public struct TaskComposerView: View {
     public var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: TiimoSpacing.md) {
+                VStack(alignment: .leading, spacing: YolloaSpacing.md) {
                     headerInputCard
 
                     TaskComposerVoiceCaptureCard(voiceState: viewModel.voiceState) {
@@ -96,16 +96,16 @@ public struct TaskComposerView: View {
 
                     if let saveErrorMessage {
                         Label(saveErrorMessage, systemImage: "exclamationmark.triangle.fill")
-                            .font(TiimoTypography.caption)
-                            .foregroundStyle(TiimoColor.destructive)
-                            .padding(.horizontal, TiimoSpacing.xs)
+                            .font(YolloaTypography.caption)
+                            .foregroundStyle(YolloaColor.destructive)
+                            .padding(.horizontal, YolloaSpacing.xs)
                     }
                 }
-                .padding(.horizontal, TiimoSpacing.md)
-                .padding(.top, TiimoSpacing.sm)
-                .padding(.bottom, TiimoSpacing.xl)
+                .padding(.horizontal, YolloaSpacing.md)
+                .padding(.top, YolloaSpacing.sm)
+                .padding(.bottom, YolloaSpacing.xl)
             }
-            .background(TiimoColor.canvas.ignoresSafeArea())
+            .background(YolloaColor.canvas.ignoresSafeArea())
             .navigationTitle(editingTask == nil ? "New Task" : "Edit Task")
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
@@ -130,56 +130,56 @@ public struct TaskComposerView: View {
     }
 
     private var headerInputCard: some View {
-        VStack(alignment: .leading, spacing: TiimoSpacing.sm) {
-            HStack(spacing: TiimoSpacing.md) {
-                TiimoIconBadge(
+        VStack(alignment: .leading, spacing: YolloaSpacing.sm) {
+            HStack(spacing: YolloaSpacing.md) {
+                YolloaIconBadge(
                     icon: viewModel.emoji,
                     color: viewModel.badgeColor,
                     size: 56
                 )
 
                 TextField("What would you like to do?", text: $viewModel.title)
-                    .font(TiimoTypography.editorialHeadline)
-                    .foregroundStyle(TiimoColor.primaryInk)
+                    .font(YolloaTypography.editorialHeadline)
+                    .foregroundStyle(YolloaColor.primaryInk)
                     .submitLabel(.done)
                     .accessibilityLabel("Task title")
             }
 
             Divider()
-                .overlay(TiimoColor.divider)
+                .overlay(YolloaColor.divider)
 
             TextField(
                 "Add calm notes or context (optional)…",
                 text: $viewModel.notes,
                 axis: .vertical
             )
-            .font(TiimoTypography.cardSubtitle)
-            .foregroundStyle(TiimoColor.secondaryInk)
+            .font(YolloaTypography.cardSubtitle)
+            .foregroundStyle(YolloaColor.secondaryInk)
             .lineLimit(2...5)
             .accessibilityLabel("Task notes")
         }
-        .padding(TiimoSpacing.md)
-        .tiimoCardStyle()
+        .padding(YolloaSpacing.md)
+        .yolloaCardStyle()
     }
 
     private var bottomSaveBar: some View {
         VStack(spacing: 0) {
             Divider()
-                .overlay(TiimoColor.divider)
+                .overlay(YolloaColor.divider)
 
-            TiimoPrimaryButton(
+            YolloaPrimaryButton(
                 title: editingTask == nil ? "Create task" : "Save changes",
                 trailingSystemImage: "checkmark",
                 isEnabled: viewModel.canSave
             ) {
                 saveAndDismiss()
             }
-            .padding(.horizontal, TiimoSpacing.md)
-            .padding(.vertical, TiimoSpacing.sm)
+            .padding(.horizontal, YolloaSpacing.md)
+            .padding(.vertical, YolloaSpacing.sm)
         }
         .background(
             reduceTransparency
-                ? AnyShapeStyle(TiimoColor.elevatedSurface)
+                ? AnyShapeStyle(YolloaColor.elevatedSurface)
                 : AnyShapeStyle(.ultraThinMaterial)
         )
     }

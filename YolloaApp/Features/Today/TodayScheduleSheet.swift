@@ -4,7 +4,7 @@ import SwiftUI
 public struct TodayScheduleSheet: View {
     @Environment(\.dismiss) private var dismiss
 
-    public let task: TiimoTask
+    public let task: YolloaTask
     public let initialDate: Date
     public let onSaveSchedule: (Date, Date?) -> Void
     public let onMoveToAnytime: () -> Void
@@ -14,7 +14,7 @@ public struct TodayScheduleSheet: View {
     @State private var chosenTime: Date
 
     public init(
-        task: TiimoTask,
+        task: YolloaTask,
         initialDate: Date,
         onSaveSchedule: @escaping (Date, Date?) -> Void,
         onMoveToAnytime: @escaping () -> Void
@@ -35,15 +35,15 @@ public struct TodayScheduleSheet: View {
     public var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: TiimoSpacing.lg) {
+                VStack(alignment: .leading, spacing: YolloaSpacing.lg) {
                     taskHeaderCard
 
                     dateSelectionCard
 
                     quickSectionButtons
 
-                    VStack(spacing: TiimoSpacing.sm) {
-                        TiimoPrimaryButton(
+                    VStack(spacing: YolloaSpacing.sm) {
+                        YolloaPrimaryButton(
                             title: "Save schedule",
                             trailingSystemImage: "checkmark"
                         ) {
@@ -51,7 +51,7 @@ public struct TodayScheduleSheet: View {
                             dismiss()
                         }
 
-                        TiimoSecondaryButton(
+                        YolloaSecondaryButton(
                             title: "Move to Anytime",
                             leadingSystemImage: "clock"
                         ) {
@@ -60,9 +60,9 @@ public struct TodayScheduleSheet: View {
                         }
                     }
                 }
-                .padding(TiimoSpacing.md)
+                .padding(YolloaSpacing.md)
             }
-            .background(TiimoColor.canvas.ignoresSafeArea())
+            .background(YolloaColor.canvas.ignoresSafeArea())
             .navigationTitle("Schedule Task")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -77,43 +77,43 @@ public struct TodayScheduleSheet: View {
     }
 
     private var taskHeaderCard: some View {
-        HStack(spacing: TiimoSpacing.sm) {
-            TiimoIconBadge(icon: task.emoji, color: task.badgeColor, size: 44)
+        HStack(spacing: YolloaSpacing.sm) {
+            YolloaIconBadge(icon: task.emoji, color: task.badgeColor, size: 44)
 
-            VStack(alignment: .leading, spacing: TiimoSpacing.xxs) {
+            VStack(alignment: .leading, spacing: YolloaSpacing.xxs) {
                 Text(task.title)
-                    .font(TiimoTypography.cardTitle)
-                    .foregroundStyle(TiimoColor.primaryInk)
+                    .font(YolloaTypography.cardTitle)
+                    .foregroundStyle(YolloaColor.primaryInk)
                     .lineLimit(2)
 
                 Text("Duration: \(task.formattedDuration)")
-                    .font(TiimoTypography.cardSubtitle)
-                    .foregroundStyle(TiimoColor.secondaryInk)
+                    .font(YolloaTypography.cardSubtitle)
+                    .foregroundStyle(YolloaColor.secondaryInk)
             }
 
             Spacer()
         }
-        .padding(TiimoSpacing.md)
-        .tiimoCardStyle()
+        .padding(YolloaSpacing.md)
+        .yolloaCardStyle()
     }
 
     private var dateSelectionCard: some View {
-        VStack(alignment: .leading, spacing: TiimoSpacing.md) {
+        VStack(alignment: .leading, spacing: YolloaSpacing.md) {
             DatePicker(
                 "Day",
                 selection: $chosenDate,
                 displayedComponents: .date
             )
-            .font(TiimoTypography.cardTitle)
-            .foregroundStyle(TiimoColor.primaryInk)
+            .font(YolloaTypography.cardTitle)
+            .foregroundStyle(YolloaColor.primaryInk)
 
             Divider()
-                .overlay(TiimoColor.divider)
+                .overlay(YolloaColor.divider)
 
             Toggle("Assign time block", isOn: $hasSpecificTime)
-                .font(TiimoTypography.cardTitle)
-                .foregroundStyle(TiimoColor.primaryInk)
-                .tint(TiimoColor.periwinkleAccent)
+                .font(YolloaTypography.cardTitle)
+                .foregroundStyle(YolloaColor.primaryInk)
+                .tint(YolloaColor.periwinkleAccent)
 
             if hasSpecificTime {
                 DatePicker(
@@ -121,22 +121,22 @@ public struct TodayScheduleSheet: View {
                     selection: $chosenTime,
                     displayedComponents: .hourAndMinute
                 )
-                .font(TiimoTypography.cardSubtitle)
-                .foregroundStyle(TiimoColor.primaryInk)
+                .font(YolloaTypography.cardSubtitle)
+                .foregroundStyle(YolloaColor.primaryInk)
             }
         }
-        .padding(TiimoSpacing.md)
-        .tiimoCardStyle()
+        .padding(YolloaSpacing.md)
+        .yolloaCardStyle()
     }
 
     private var quickSectionButtons: some View {
-        VStack(alignment: .leading, spacing: TiimoSpacing.xs) {
+        VStack(alignment: .leading, spacing: YolloaSpacing.xs) {
             Text("QUICK TIME PRESETS")
-                .font(TiimoTypography.sectionPill)
+                .font(YolloaTypography.sectionPill)
                 .tracking(0.8)
-                .foregroundStyle(TiimoColor.secondaryInk)
+                .foregroundStyle(YolloaColor.secondaryInk)
 
-            HStack(spacing: TiimoSpacing.xs) {
+            HStack(spacing: YolloaSpacing.xs) {
                 presetButton(title: "Morning", hour: 8, systemImage: "sunrise")
                 presetButton(title: "Day", hour: 12, systemImage: "sun.max")
                 presetButton(title: "Evening", hour: 18, systemImage: "moon.stars")
@@ -155,10 +155,10 @@ public struct TodayScheduleSheet: View {
             ) ?? chosenDate
         } label: {
             Label(title, systemImage: systemImage)
-                .font(TiimoTypography.caption)
-                .foregroundStyle(TiimoColor.primaryInk)
+                .font(YolloaTypography.caption)
+                .foregroundStyle(YolloaColor.primaryInk)
                 .frame(maxWidth: .infinity, minHeight: 44)
-                .background(TiimoColor.lavenderSurface, in: Capsule())
+                .background(YolloaColor.lavenderSurface, in: Capsule())
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Set time to \(title)")

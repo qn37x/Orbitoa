@@ -9,47 +9,47 @@ struct TaskComposerVoiceCaptureCard: View {
     let onTapCapture: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: TiimoSpacing.sm) {
-            HStack(spacing: TiimoSpacing.sm) {
+        VStack(alignment: .leading, spacing: YolloaSpacing.sm) {
+            HStack(spacing: YolloaSpacing.sm) {
                 Button(action: onTapCapture) {
-                    HStack(spacing: TiimoSpacing.sm) {
+                    HStack(spacing: YolloaSpacing.sm) {
                         Image(systemName: isListening ? "waveform.circle.fill" : "mic.fill")
                             .font(.system(.title3, weight: .semibold))
-                            .foregroundStyle(isListening ? TiimoColor.invertedInk : TiimoColor.periwinkleAccent)
+                            .foregroundStyle(isListening ? YolloaColor.invertedInk : YolloaColor.periwinkleAccent)
                             .accessibilityHidden(true)
 
                         VStack(alignment: .leading, spacing: 2) {
                             Text(isListening ? "Listening for your task…" : "Speak your task")
-                                .font(TiimoTypography.cardTitle)
-                                .foregroundStyle(isListening ? TiimoColor.invertedInk : TiimoColor.primaryInk)
+                                .font(YolloaTypography.cardTitle)
+                                .foregroundStyle(isListening ? YolloaColor.invertedInk : YolloaColor.primaryInk)
 
                             Text("Try \"Do laundry for 45m in the evening\"")
-                                .font(TiimoTypography.caption)
+                                .font(YolloaTypography.caption)
                                 .foregroundStyle(
                                     isListening
-                                        ? TiimoColor.invertedInk.opacity(0.85)
-                                        : TiimoColor.secondaryInk
+                                        ? YolloaColor.invertedInk.opacity(0.85)
+                                        : YolloaColor.secondaryInk
                                 )
                                 .lineLimit(2)
                         }
 
-                        Spacer(minLength: TiimoSpacing.xs)
+                        Spacer(minLength: YolloaSpacing.xs)
 
                         if isListening {
                             TaskComposerWaveformBars(isAnimating: !reduceMotion && isAnimatingWave)
                         } else {
                             Image(systemName: "sparkles")
                                 .font(.system(.subheadline, weight: .semibold))
-                                .foregroundStyle(TiimoColor.periwinkleAccent)
+                                .foregroundStyle(YolloaColor.periwinkleAccent)
                                 .accessibilityHidden(true)
                         }
                     }
-                    .padding(.horizontal, TiimoSpacing.md)
-                    .padding(.vertical, TiimoSpacing.sm)
+                    .padding(.horizontal, YolloaSpacing.md)
+                    .padding(.vertical, YolloaSpacing.sm)
                     .frame(minHeight: 54)
                     .background(
-                        RoundedRectangle(cornerRadius: TiimoRadius.md, style: .continuous)
-                            .fill(isListening ? TiimoColor.periwinkleAccent : TiimoColor.lavenderSurface)
+                        RoundedRectangle(cornerRadius: YolloaRadius.md, style: .continuous)
+                            .fill(isListening ? YolloaColor.periwinkleAccent : YolloaColor.lavenderSurface)
                     )
                 }
                 .buttonStyle(.plain)
@@ -96,21 +96,21 @@ struct TaskComposerVoiceCaptureCard: View {
             EmptyView()
         case .finished(let transcript):
             Label("Heard: \"\(transcript)\"", systemImage: "checkmark.circle.fill")
-                .font(TiimoTypography.caption)
-                .foregroundStyle(TiimoColor.success)
+                .font(YolloaTypography.caption)
+                .foregroundStyle(YolloaColor.success)
                 .fixedSize(horizontal: false, vertical: true)
         case .denied:
             Label(
                 "Microphone or Speech access is off. Enable permissions in Settings to dictate tasks.",
                 systemImage: "exclamationmark.triangle.fill"
             )
-            .font(TiimoTypography.caption)
-            .foregroundStyle(TiimoColor.destructive)
+            .font(YolloaTypography.caption)
+            .foregroundStyle(YolloaColor.destructive)
             .fixedSize(horizontal: false, vertical: true)
         case .failed(let message):
             Label(message, systemImage: "exclamationmark.circle.fill")
-                .font(TiimoTypography.caption)
-                .foregroundStyle(TiimoColor.destructive)
+                .font(YolloaTypography.caption)
+                .foregroundStyle(YolloaColor.destructive)
                 .fixedSize(horizontal: false, vertical: true)
         }
     }
@@ -125,7 +125,7 @@ private struct TaskComposerWaveformBars: View {
             ForEach(Array(baseHeights.enumerated()), id: \.offset) { index, baseHeight in
                 let activeHeight = index.isMultiple(of: 2) ? baseHeight * 0.55 : baseHeight * 1.15
                 Capsule()
-                    .fill(TiimoColor.invertedInk)
+                    .fill(YolloaColor.invertedInk)
                     .frame(width: 4, height: isAnimating ? activeHeight : baseHeight)
             }
         }
@@ -137,7 +137,7 @@ private struct TaskComposerWaveformBars: View {
 /// Emoji and pastel badge color picker card.
 struct TaskComposerStylePickerCard: View {
     @Binding var selectedEmoji: String
-    @Binding var selectedColor: TiimoBadgeColor
+    @Binding var selectedColor: YolloaBadgeColor
     let onAutoMatchStyle: () -> Void
 
     private let curatedEmojis: [String] = [
@@ -146,24 +146,24 @@ struct TaskComposerStylePickerCard: View {
     ]
 
     var body: some View {
-        VStack(alignment: .leading, spacing: TiimoSpacing.sm) {
+        VStack(alignment: .leading, spacing: YolloaSpacing.sm) {
             HStack {
                 Text("ICON & COLOR")
-                    .font(TiimoTypography.sectionPill)
+                    .font(YolloaTypography.sectionPill)
                     .tracking(0.8)
-                    .foregroundStyle(TiimoColor.secondaryInk)
+                    .foregroundStyle(YolloaColor.secondaryInk)
 
                 Spacer()
 
                 Button("Match title", action: onAutoMatchStyle)
-                    .font(TiimoTypography.caption)
-                    .foregroundStyle(TiimoColor.periwinkleAccent)
+                    .font(YolloaTypography.caption)
+                    .foregroundStyle(YolloaColor.periwinkleAccent)
                     .frame(minWidth: 44, minHeight: 44)
                     .accessibilityLabel("Match icon and color to title")
             }
 
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: TiimoSpacing.xs) {
+                HStack(spacing: YolloaSpacing.xs) {
                     ForEach(curatedEmojis, id: \.self) { emoji in
                         let isSelected = selectedEmoji == emoji
                         Button {
@@ -174,13 +174,13 @@ struct TaskComposerStylePickerCard: View {
                                 .frame(width: 44, height: 44)
                                 .contentShape(Rectangle())
                                 .background(
-                                    RoundedRectangle(cornerRadius: TiimoRadius.sm, style: .continuous)
-                                        .fill(isSelected ? TiimoColor.lavenderSurface : TiimoColor.canvas)
+                                    RoundedRectangle(cornerRadius: YolloaRadius.sm, style: .continuous)
+                                        .fill(isSelected ? YolloaColor.lavenderSurface : YolloaColor.canvas)
                                 )
                                 .overlay(
-                                    RoundedRectangle(cornerRadius: TiimoRadius.sm, style: .continuous)
+                                    RoundedRectangle(cornerRadius: YolloaRadius.sm, style: .continuous)
                                         .strokeBorder(
-                                            isSelected ? TiimoColor.periwinkleAccent : TiimoColor.divider,
+                                            isSelected ? YolloaColor.periwinkleAccent : YolloaColor.divider,
                                             lineWidth: isSelected ? 2 : 1
                                         )
                                 )
@@ -193,8 +193,8 @@ struct TaskComposerStylePickerCard: View {
             }
 
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: TiimoSpacing.xs) {
-                    ForEach(TiimoBadgeColor.allCases) { color in
+                HStack(spacing: YolloaSpacing.xs) {
+                    ForEach(YolloaBadgeColor.allCases) { color in
                         let isSelected = selectedColor == color
                         Button {
                             selectedColor = color
@@ -206,7 +206,7 @@ struct TaskComposerStylePickerCard: View {
                                     .overlay(
                                         Circle()
                                             .strokeBorder(
-                                                isSelected ? TiimoColor.primaryInk : TiimoColor.divider,
+                                                isSelected ? YolloaColor.primaryInk : YolloaColor.divider,
                                                 lineWidth: isSelected ? 2.5 : 1
                                             )
                                     )
@@ -227,8 +227,8 @@ struct TaskComposerStylePickerCard: View {
                 }
             }
         }
-        .padding(TiimoSpacing.md)
-        .tiimoCardStyle()
+        .padding(YolloaSpacing.md)
+        .yolloaCardStyle()
     }
 }
 
@@ -241,24 +241,24 @@ struct TaskComposerScheduleCard: View {
     @Binding var startTime: Date
 
     var body: some View {
-        VStack(alignment: .leading, spacing: TiimoSpacing.md) {
+        VStack(alignment: .leading, spacing: YolloaSpacing.md) {
             durationSection
             sectionSelector
             startTimeSection
         }
-        .padding(TiimoSpacing.md)
-        .tiimoCardStyle()
+        .padding(YolloaSpacing.md)
+        .yolloaCardStyle()
     }
 
     private var durationSection: some View {
-        VStack(alignment: .leading, spacing: TiimoSpacing.xs) {
+        VStack(alignment: .leading, spacing: YolloaSpacing.xs) {
             Text("DURATION")
-                .font(TiimoTypography.sectionPill)
+                .font(YolloaTypography.sectionPill)
                 .tracking(0.8)
-                .foregroundStyle(TiimoColor.secondaryInk)
+                .foregroundStyle(YolloaColor.secondaryInk)
 
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: TiimoSpacing.xs) {
+                HStack(spacing: YolloaSpacing.xs) {
                     ForEach(TaskComposerViewModel.durationPresets, id: \.self) { minutes in
                         let isSelected = durationMinutes == minutes
                         let label = TaskComposerViewModel.presetLabel(for: minutes)
@@ -266,14 +266,14 @@ struct TaskComposerScheduleCard: View {
                             durationMinutes = minutes
                         } label: {
                             Text(label)
-                                .font(TiimoTypography.caption)
+                                .font(YolloaTypography.caption)
                                 .fontWeight(.semibold)
-                                .foregroundStyle(isSelected ? TiimoColor.invertedInk : TiimoColor.primaryInk)
-                                .padding(.horizontal, TiimoSpacing.md)
+                                .foregroundStyle(isSelected ? YolloaColor.invertedInk : YolloaColor.primaryInk)
+                                .padding(.horizontal, YolloaSpacing.md)
                                 .frame(minWidth: 52, minHeight: 44)
                                 .background(
                                     Capsule()
-                                        .fill(isSelected ? TiimoColor.primaryInk : TiimoColor.lavenderSurface)
+                                        .fill(isSelected ? YolloaColor.primaryInk : YolloaColor.lavenderSurface)
                                 )
                         }
                         .buttonStyle(.plain)
@@ -286,33 +286,33 @@ struct TaskComposerScheduleCard: View {
     }
 
     private var sectionSelector: some View {
-        VStack(alignment: .leading, spacing: TiimoSpacing.xs) {
+        VStack(alignment: .leading, spacing: YolloaSpacing.xs) {
             Text("TIME OF DAY")
-                .font(TiimoTypography.sectionPill)
+                .font(YolloaTypography.sectionPill)
                 .tracking(0.8)
-                .foregroundStyle(TiimoColor.secondaryInk)
+                .foregroundStyle(YolloaColor.secondaryInk)
 
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: TiimoSpacing.xs) {
+                HStack(spacing: YolloaSpacing.xs) {
                     ForEach(TimeOfDaySection.allCases) { item in
                         let isSelected = section == item
                         Button {
                             section = item
                         } label: {
-                            HStack(spacing: TiimoSpacing.xxs) {
+                            HStack(spacing: YolloaSpacing.xxs) {
                                 Image(systemName: item.systemImage)
                                     .font(.system(.caption, weight: .semibold))
                                     .accessibilityHidden(true)
 
                                 Text(item.displayTitle)
-                                    .font(TiimoTypography.sectionPill)
+                                    .font(YolloaTypography.sectionPill)
                             }
-                            .foregroundStyle(isSelected ? TiimoColor.invertedInk : TiimoColor.primaryInk)
-                            .padding(.horizontal, TiimoSpacing.sm)
+                            .foregroundStyle(isSelected ? YolloaColor.invertedInk : YolloaColor.primaryInk)
+                            .padding(.horizontal, YolloaSpacing.sm)
                             .frame(minHeight: 44)
                             .background(
                                 Capsule()
-                                    .fill(isSelected ? TiimoColor.periwinkleAccent : TiimoColor.lavenderSurface)
+                                    .fill(isSelected ? YolloaColor.periwinkleAccent : YolloaColor.lavenderSurface)
                             )
                         }
                         .buttonStyle(.plain)
@@ -325,17 +325,17 @@ struct TaskComposerScheduleCard: View {
     }
 
     private var startTimeSection: some View {
-        VStack(alignment: .leading, spacing: TiimoSpacing.xs) {
+        VStack(alignment: .leading, spacing: YolloaSpacing.xs) {
             Toggle(isOn: $includeStartTime) {
                 Label("Set specific start time", systemImage: "clock")
-                    .font(TiimoTypography.cardSubtitle)
-                    .foregroundStyle(TiimoColor.primaryInk)
+                    .font(YolloaTypography.cardSubtitle)
+                    .foregroundStyle(YolloaColor.primaryInk)
             }
-            .tint(TiimoColor.periwinkleAccent)
+            .tint(YolloaColor.periwinkleAccent)
             .frame(minHeight: 44)
 
             if includeStartTime {
-                HStack(spacing: TiimoSpacing.sm) {
+                HStack(spacing: YolloaSpacing.sm) {
                     DatePicker(
                         "Date",
                         selection: $scheduledDate,

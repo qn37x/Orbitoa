@@ -31,7 +31,7 @@ public enum TaskComposerError: Error, LocalizedError, Equatable, Sendable {
     }
 }
 
-/// Observable state and business logic for creating or editing a `TiimoTask`.
+/// Observable state and business logic for creating or editing a `YolloaTask`.
 @Observable
 @MainActor
 public final class TaskComposerViewModel {
@@ -40,7 +40,7 @@ public final class TaskComposerViewModel {
     public var title: String
     public var notes: String
     public var emoji: String
-    public var badgeColor: TiimoBadgeColor
+    public var badgeColor: YolloaBadgeColor
     public var section: TimeOfDaySection
     public var priority: TaskPriority
     public var scheduledDate: Date?
@@ -76,7 +76,7 @@ public final class TaskComposerViewModel {
     }
 
     public init(
-        editingTask: TiimoTask? = nil,
+        editingTask: YolloaTask? = nil,
         defaultSection: TimeOfDaySection = .anytime,
         defaultDate: Date? = nil,
         voiceClient: any TaskVoiceCaptureClient = LiveTaskVoiceCaptureClient(),
@@ -190,9 +190,9 @@ public final class TaskComposerViewModel {
         return "\(minutes)m"
     }
 
-    /// Creates a new `TiimoTask` or updates an existing one in SwiftData along with included subtasks.
+    /// Creates a new `YolloaTask` or updates an existing one in SwiftData along with included subtasks.
     @discardableResult
-    public func saveTask(editing existingTask: TiimoTask? = nil, in context: ModelContext) throws -> TiimoTask {
+    public func saveTask(editing existingTask: YolloaTask? = nil, in context: ModelContext) throws -> YolloaTask {
         let cleanTitle = title.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !cleanTitle.isEmpty else {
             throw TaskComposerError.emptyTitle
@@ -225,7 +225,7 @@ public final class TaskComposerViewModel {
             return existingTask
         }
 
-        let newTask = TiimoTask(
+        let newTask = YolloaTask(
             title: cleanTitle,
             notes: cleanNotes,
             emoji: emoji,
@@ -412,7 +412,7 @@ private extension TaskComposerViewModel {
     }
 
     func reconcileSubtasks(
-        for task: TiimoTask,
+        for task: YolloaTask,
         with includedDrafts: [TaskDraftSubtask],
         in context: ModelContext
     ) {

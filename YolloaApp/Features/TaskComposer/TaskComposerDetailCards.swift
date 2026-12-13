@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Tiimo AI "Suggest breakdown" button and interactive subtask checklist card.
+/// Yolloa AI "Suggest breakdown" button and interactive subtask checklist card.
 struct TaskComposerBreakdownCard: View {
     @Binding var newSubtaskTitle: String
     let draftSubtasks: [TaskDraftSubtask]
@@ -11,27 +11,27 @@ struct TaskComposerBreakdownCard: View {
     let onAddCustomSubtask: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: TiimoSpacing.sm) {
-            HStack(spacing: TiimoSpacing.sm) {
+        VStack(alignment: .leading, spacing: YolloaSpacing.sm) {
+            HStack(spacing: YolloaSpacing.sm) {
                 Text("SUBTASKS")
-                    .font(TiimoTypography.sectionPill)
+                    .font(YolloaTypography.sectionPill)
                     .tracking(0.8)
-                    .foregroundStyle(TiimoColor.secondaryInk)
+                    .foregroundStyle(YolloaColor.secondaryInk)
 
                 Spacer()
 
                 Button(action: onSuggestBreakdown) {
-                    HStack(spacing: TiimoSpacing.xxs) {
+                    HStack(spacing: YolloaSpacing.xxs) {
                         Text("✨ Suggest breakdown")
-                            .font(TiimoTypography.caption)
+                            .font(YolloaTypography.caption)
                             .fontWeight(.semibold)
                     }
-                    .foregroundStyle(TiimoColor.invertedInk)
-                    .padding(.horizontal, TiimoSpacing.sm)
+                    .foregroundStyle(YolloaColor.invertedInk)
+                    .padding(.horizontal, YolloaSpacing.sm)
                     .frame(minHeight: 44)
                     .background(
                         Capsule()
-                            .fill(TiimoColor.periwinkleAccent)
+                            .fill(YolloaColor.periwinkleAccent)
                     )
                 }
                 .buttonStyle(.plain)
@@ -41,29 +41,29 @@ struct TaskComposerBreakdownCard: View {
             }
 
             if !draftSubtasks.isEmpty {
-                VStack(spacing: TiimoSpacing.xs) {
+                VStack(spacing: YolloaSpacing.xs) {
                     ForEach(draftSubtasks) { item in
                         subtaskRow(for: item)
                     }
                 }
             }
 
-            HStack(spacing: TiimoSpacing.xs) {
+            HStack(spacing: YolloaSpacing.xs) {
                 TextField("Add a custom step…", text: $newSubtaskTitle)
-                    .font(TiimoTypography.cardSubtitle)
+                    .font(YolloaTypography.cardSubtitle)
                     .submitLabel(.done)
                     .onSubmit(onAddCustomSubtask)
-                    .padding(.horizontal, TiimoSpacing.sm)
+                    .padding(.horizontal, YolloaSpacing.sm)
                     .frame(minHeight: 44)
                     .background(
-                        RoundedRectangle(cornerRadius: TiimoRadius.sm, style: .continuous)
-                            .fill(TiimoColor.canvas)
+                        RoundedRectangle(cornerRadius: YolloaRadius.sm, style: .continuous)
+                            .fill(YolloaColor.canvas)
                     )
 
                 Button(action: onAddCustomSubtask) {
                     Image(systemName: "plus.circle.fill")
                         .font(.title2)
-                        .foregroundStyle(TiimoColor.periwinkleAccent)
+                        .foregroundStyle(YolloaColor.periwinkleAccent)
                         .frame(width: 44, height: 44)
                         .contentShape(Rectangle())
                 }
@@ -72,32 +72,32 @@ struct TaskComposerBreakdownCard: View {
                 .accessibilityLabel("Add custom step")
             }
         }
-        .padding(TiimoSpacing.md)
-        .tiimoCardStyle()
+        .padding(YolloaSpacing.md)
+        .yolloaCardStyle()
     }
 
     private func subtaskRow(for item: TaskDraftSubtask) -> some View {
-        HStack(spacing: TiimoSpacing.xs) {
+        HStack(spacing: YolloaSpacing.xs) {
             Button {
                 onToggleSubtask(item.id)
             } label: {
-                HStack(spacing: TiimoSpacing.xs) {
+                HStack(spacing: YolloaSpacing.xs) {
                     Image(systemName: item.isIncluded ? "checkmark.circle.fill" : "circle")
                         .font(.system(.body, weight: .semibold))
                         .foregroundStyle(
-                            item.isIncluded ? TiimoColor.periwinkleAccent : TiimoColor.tertiaryInk
+                            item.isIncluded ? YolloaColor.periwinkleAccent : YolloaColor.tertiaryInk
                         )
                         .accessibilityHidden(true)
 
                     Text(item.title)
-                        .font(TiimoTypography.cardSubtitle)
+                        .font(YolloaTypography.cardSubtitle)
                         .foregroundStyle(
-                            item.isIncluded ? TiimoColor.primaryInk : TiimoColor.secondaryInk
+                            item.isIncluded ? YolloaColor.primaryInk : YolloaColor.secondaryInk
                         )
                         .strikethrough(!item.isIncluded)
                         .multilineTextAlignment(.leading)
 
-                    Spacer(minLength: TiimoSpacing.xs)
+                    Spacer(minLength: YolloaSpacing.xs)
                 }
                 .frame(minHeight: 44)
             }
@@ -110,7 +110,7 @@ struct TaskComposerBreakdownCard: View {
             } label: {
                 Image(systemName: "xmark")
                     .font(.system(.caption, weight: .bold))
-                    .foregroundStyle(TiimoColor.tertiaryInk)
+                    .foregroundStyle(YolloaColor.tertiaryInk)
                     .frame(width: 44, height: 44)
                     .contentShape(Rectangle())
             }
@@ -128,27 +128,27 @@ struct TaskComposerDetailsCard: View {
     let taskLists: [TaskList]
 
     var body: some View {
-        VStack(alignment: .leading, spacing: TiimoSpacing.md) {
-            VStack(alignment: .leading, spacing: TiimoSpacing.xs) {
+        VStack(alignment: .leading, spacing: YolloaSpacing.md) {
+            VStack(alignment: .leading, spacing: YolloaSpacing.xs) {
                 Text("PRIORITY")
-                    .font(TiimoTypography.sectionPill)
+                    .font(YolloaTypography.sectionPill)
                     .tracking(0.8)
-                    .foregroundStyle(TiimoColor.secondaryInk)
+                    .foregroundStyle(YolloaColor.secondaryInk)
 
-                HStack(spacing: TiimoSpacing.xs) {
+                HStack(spacing: YolloaSpacing.xs) {
                     ForEach(TaskPriority.allCases) { level in
                         let isSelected = priority == level
                         Button {
                             priority = level
                         } label: {
                             Text(level.displayName)
-                                .font(TiimoTypography.caption)
+                                .font(YolloaTypography.caption)
                                 .fontWeight(.semibold)
-                                .foregroundStyle(isSelected ? TiimoColor.invertedInk : TiimoColor.primaryInk)
+                                .foregroundStyle(isSelected ? YolloaColor.invertedInk : YolloaColor.primaryInk)
                                 .frame(maxWidth: .infinity, minHeight: 44)
                                 .background(
                                     Capsule()
-                                        .fill(isSelected ? TiimoColor.primaryInk : TiimoColor.lavenderSurface)
+                                        .fill(isSelected ? YolloaColor.primaryInk : YolloaColor.lavenderSurface)
                                 )
                         }
                         .buttonStyle(.plain)
@@ -159,14 +159,14 @@ struct TaskComposerDetailsCard: View {
             }
 
             if !taskLists.isEmpty {
-                VStack(alignment: .leading, spacing: TiimoSpacing.xs) {
+                VStack(alignment: .leading, spacing: YolloaSpacing.xs) {
                     Text("LIST")
-                        .font(TiimoTypography.sectionPill)
+                        .font(YolloaTypography.sectionPill)
                         .tracking(0.8)
-                        .foregroundStyle(TiimoColor.secondaryInk)
+                        .foregroundStyle(YolloaColor.secondaryInk)
 
                     ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(spacing: TiimoSpacing.xs) {
+                        HStack(spacing: YolloaSpacing.xs) {
                             listChip(id: nil, label: "No list", emoji: "✨")
                             ForEach(taskLists) { list in
                                 listChip(id: list.id, label: list.name, emoji: list.emoji)
@@ -176,24 +176,24 @@ struct TaskComposerDetailsCard: View {
                 }
             }
 
-            VStack(alignment: .leading, spacing: TiimoSpacing.xs) {
+            VStack(alignment: .leading, spacing: YolloaSpacing.xs) {
                 Text("CATEGORY")
-                    .font(TiimoTypography.sectionPill)
+                    .font(YolloaTypography.sectionPill)
                     .tracking(0.8)
-                    .foregroundStyle(TiimoColor.secondaryInk)
+                    .foregroundStyle(YolloaColor.secondaryInk)
 
                 TextField("Optional category (e.g. Home, Focus)", text: $categoryText)
-                    .font(TiimoTypography.cardSubtitle)
-                    .padding(.horizontal, TiimoSpacing.sm)
+                    .font(YolloaTypography.cardSubtitle)
+                    .padding(.horizontal, YolloaSpacing.sm)
                     .frame(minHeight: 44)
                     .background(
-                        RoundedRectangle(cornerRadius: TiimoRadius.sm, style: .continuous)
-                            .fill(TiimoColor.canvas)
+                        RoundedRectangle(cornerRadius: YolloaRadius.sm, style: .continuous)
+                            .fill(YolloaColor.canvas)
                     )
             }
         }
-        .padding(TiimoSpacing.md)
-        .tiimoCardStyle()
+        .padding(YolloaSpacing.md)
+        .yolloaCardStyle()
     }
 
     private func listChip(id: UUID?, label: String, emoji: String) -> some View {
@@ -201,18 +201,18 @@ struct TaskComposerDetailsCard: View {
         return Button {
             selectedListID = id
         } label: {
-            HStack(spacing: TiimoSpacing.xxs) {
+            HStack(spacing: YolloaSpacing.xxs) {
                 Text(emoji)
                 Text(label)
-                    .font(TiimoTypography.caption)
+                    .font(YolloaTypography.caption)
                     .fontWeight(.semibold)
             }
-            .foregroundStyle(isSelected ? TiimoColor.invertedInk : TiimoColor.primaryInk)
-            .padding(.horizontal, TiimoSpacing.sm)
+            .foregroundStyle(isSelected ? YolloaColor.invertedInk : YolloaColor.primaryInk)
+            .padding(.horizontal, YolloaSpacing.sm)
             .frame(minHeight: 44)
             .background(
                 Capsule()
-                    .fill(isSelected ? TiimoColor.periwinkleAccent : TiimoColor.lavenderSurface)
+                    .fill(isSelected ? YolloaColor.periwinkleAccent : YolloaColor.lavenderSurface)
             )
         }
         .buttonStyle(.plain)

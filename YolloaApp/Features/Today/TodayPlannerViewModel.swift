@@ -5,11 +5,11 @@ import SwiftData
 /// Grouped section container rendered in the Today visual planner.
 public struct TodaySectionGroup: Identifiable {
     public let section: TimeOfDaySection
-    public let tasks: [TiimoTask]
+    public let tasks: [YolloaTask]
 
     public var id: TimeOfDaySection { section }
 
-    public init(section: TimeOfDaySection, tasks: [TiimoTask]) {
+    public init(section: TimeOfDaySection, tasks: [YolloaTask]) {
         self.section = section
         self.tasks = tasks
     }
@@ -106,7 +106,7 @@ public final class TodayPlannerViewModel {
     }
 
     /// Filters, sorts, and groups tasks into ordered non-empty `TodaySectionGroup`s.
-    public func groupedTasks(from tasks: [TiimoTask]) -> [TodaySectionGroup] {
+    public func groupedTasks(from tasks: [YolloaTask]) -> [TodaySectionGroup] {
         let dayTasks = TodayReshuffleEngine.filterTasks(
             tasks,
             forDay: selectedDate,
@@ -127,7 +127,7 @@ public final class TodayPlannerViewModel {
     }
 
     /// Toggles task completion and increments milestone trophies when completing a task.
-    public func toggleCompletion(for task: TiimoTask, in context: ModelContext) {
+    public func toggleCompletion(for task: YolloaTask, in context: ModelContext) {
         task.toggleCompleted()
         if task.isCompleted {
             incrementCompletionTrophies(for: task, in: context)
@@ -137,7 +137,7 @@ public final class TodayPlannerViewModel {
 
     /// Moves a task to another `TimeOfDaySection`, assigning or clearing schedule timestamps as needed.
     public func moveTask(
-        _ task: TiimoTask,
+        _ task: YolloaTask,
         toSection section: TimeOfDaySection,
         in context: ModelContext
     ) {
@@ -155,7 +155,7 @@ public final class TodayPlannerViewModel {
 
     /// Schedules a task onto `date` and optional `startTime`, deriving the matching section.
     public func scheduleTask(
-        _ task: TiimoTask,
+        _ task: YolloaTask,
         on date: Date,
         startTime: Date?,
         in context: ModelContext
@@ -180,7 +180,7 @@ public final class TodayPlannerViewModel {
     }
 
     /// Moves a task to the following calendar day while preserving its time of day if set.
-    public func moveToTomorrow(_ task: TiimoTask, in context: ModelContext) {
+    public func moveToTomorrow(_ task: YolloaTask, in context: ModelContext) {
         let baseDay = calendar.startOfDay(for: task.scheduledDate ?? selectedDate)
         let tomorrow = calendar.date(byAdding: .day, value: 1, to: baseDay) ?? baseDay
         scheduleTask(task, on: tomorrow, startTime: task.startTime, in: context)
@@ -189,7 +189,7 @@ public final class TodayPlannerViewModel {
     /// Re-packs incomplete scheduled tasks from `anchor` forward and returns the count updated.
     @discardableResult
     public func reshuffleRemaining(
-        tasks: [TiimoTask],
+        tasks: [YolloaTask],
         from anchor: Date = Date(),
         in context: ModelContext
     ) -> Int {
@@ -222,8 +222,8 @@ public final class TodayPlannerViewModel {
 
     /// Writes the active day's task snapshots to shared App Group defaults for widgets.
     public func syncWidgetSnapshots(
-        from tasks: [TiimoTask],
-        defaults: TiimoSharedDefaults = TiimoSharedDefaults()
+        from tasks: [YolloaTask],
+        defaults: YolloaSharedDefaults = YolloaSharedDefaults()
     ) {
         let filtered = TodayReshuffleEngine.filterTasks(
             tasks,
@@ -236,7 +236,7 @@ public final class TodayPlannerViewModel {
     }
 
     private func resolvedStartTime(
-        for task: TiimoTask,
+        for task: YolloaTask,
         in section: TimeOfDaySection,
         on dayStart: Date
     ) -> Date? {
@@ -253,7 +253,7 @@ public final class TodayPlannerViewModel {
         return calendar.date(bySettingHour: defaultHour, minute: 0, second: 0, of: dayStart)
     }
 
-    private func incrementCompletionTrophies(for task: TiimoTask, in context: ModelContext) {
+    private func incrementCompletionTrophies(for task: YolloaTask, in context: ModelContext) {
         guard let trophies = try? context.fetch(FetchDescriptor<TrophyRecord>()) else {
             return
         }
