@@ -23,36 +23,36 @@ jobs:
       - name: Resolve Swift Package Manager dependencies
         run: |
           xcodebuild -resolvePackageDependencies \
-            -project Tiimo.xcodeproj \
-            -scheme TiimoApp
+            -project Yolloa.xcodeproj \
+            -scheme YolloaApp
 
       - name: Archive unsigned iOS app
         run: |
           xcodebuild archive \
-            -project Tiimo.xcodeproj \
-            -scheme TiimoApp \
+            -project Yolloa.xcodeproj \
+            -scheme YolloaApp \
             -configuration Release \
             -destination "generic/platform=iOS" \
-            -archivePath build/TiimoApp.xcarchive \
+            -archivePath build/YolloaApp.xcarchive \
             CODE_SIGN_IDENTITY="" \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGNING_ALLOWED=NO
 
       - name: Package unsigned IPA
         run: |
-          rm -rf Payload TiimoApp-unsigned.ipa
+          rm -rf Payload YolloaApp-unsigned.ipa
           mkdir -p Payload
-          cp -R build/TiimoApp.xcarchive/Products/Applications/TiimoApp.app Payload/
-          zip -r -y TiimoApp-unsigned.ipa Payload
-          if [ ! -s TiimoApp-unsigned.ipa ]; then
-            echo "TiimoApp-unsigned.ipa was not created or is empty" >&2
+          cp -R build/YolloaApp.xcarchive/Products/Applications/YolloaApp.app Payload/
+          zip -r -y YolloaApp-unsigned.ipa Payload
+          if [ ! -s YolloaApp-unsigned.ipa ]; then
+            echo "YolloaApp-unsigned.ipa was not created or is empty" >&2
             exit 1
           fi
-          ls -lh TiimoApp-unsigned.ipa
+          ls -lh YolloaApp-unsigned.ipa
 
       - name: Upload unsigned IPA artifact
         uses: actions/upload-artifact@v4
         with:
-          name: TiimoApp-unsigned-ipa
-          path: TiimoApp-unsigned.ipa
+          name: YolloaApp-unsigned-ipa
+          path: YolloaApp-unsigned.ipa
           if-no-files-found: error
