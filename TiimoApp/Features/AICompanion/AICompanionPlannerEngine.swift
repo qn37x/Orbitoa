@@ -289,7 +289,7 @@ private extension AICompanionPlannerEngine {
         return proposals
     }
 
-    static func collectBusyIntervals(
+    private static func collectBusyIntervals(
         from tasks: [TiimoTask],
         referenceDate: Date,
         calendar: Calendar
@@ -307,7 +307,7 @@ private extension AICompanionPlannerEngine {
         .sorted { $0.start < $1.start }
     }
 
-    static func resolveSlotStart(
+    private static func resolveSlotStart(
         parsed: TaskParsedVoiceDraft,
         durationMinutes: Int,
         context: SlotSearchContext
@@ -343,7 +343,7 @@ private extension AICompanionPlannerEngine {
         )
     }
 
-    static func findNonOverlappingStart(
+    private static func findNonOverlappingStart(
         from initialStart: Date,
         durationMinutes: Int,
         busyIntervals: [TimeIntervalBlock],
