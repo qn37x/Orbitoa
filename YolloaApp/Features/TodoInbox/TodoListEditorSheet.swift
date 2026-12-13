@@ -15,7 +15,7 @@ public struct TodoListEditorSheet: View {
 
     @State private var name: String
     @State private var emoji: String
-    @State private var badgeColor: TiimoBadgeColor
+    @State private var badgeColor: YolloaBadgeColor
     @State private var category: String
     @State private var isPinned: Bool
     @State private var showDeleteConfirmation = false
@@ -52,7 +52,7 @@ public struct TodoListEditorSheet: View {
     public var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: TiimoSpacing.lg) {
+                VStack(alignment: .leading, spacing: YolloaSpacing.lg) {
                     previewCard
                     nameSection
                     emojiSection
@@ -64,9 +64,9 @@ public struct TodoListEditorSheet: View {
                         deleteListButton
                     }
                 }
-                .padding(TiimoSpacing.md)
+                .padding(YolloaSpacing.md)
             }
-            .background(TiimoColor.canvas.ignoresSafeArea())
+            .background(YolloaColor.canvas.ignoresSafeArea())
             .navigationTitle(editingList == nil ? "New List" : "Edit List")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -112,51 +112,51 @@ private extension TodoListEditorSheet {
     }
 
     var previewCard: some View {
-        HStack(spacing: TiimoSpacing.md) {
-            TiimoIconBadge(
+        HStack(spacing: YolloaSpacing.md) {
+            YolloaIconBadge(
                 icon: TodoOrganizationEngine.normalizedNonEmpty(emoji) ?? "📋",
                 color: badgeColor,
                 size: 52
             )
 
-            VStack(alignment: .leading, spacing: TiimoSpacing.xxs) {
+            VStack(alignment: .leading, spacing: YolloaSpacing.xxs) {
                 Text(TodoOrganizationEngine.validateListName(name) ?? "Untitled list")
-                    .font(TiimoTypography.editorialHeadline)
-                    .foregroundStyle(TiimoColor.primaryInk)
+                    .font(YolloaTypography.editorialHeadline)
+                    .foregroundStyle(YolloaColor.primaryInk)
                     .lineLimit(1)
 
-                HStack(spacing: TiimoSpacing.xs) {
+                HStack(spacing: YolloaSpacing.xs) {
                     Text(TodoOrganizationEngine.normalizedNonEmpty(category) ?? "General")
-                        .font(TiimoTypography.caption)
-                        .foregroundStyle(TiimoColor.secondaryInk)
+                        .font(YolloaTypography.caption)
+                        .foregroundStyle(YolloaColor.secondaryInk)
 
                     if isPinned {
                         Label("Pinned", systemImage: "pin.fill")
-                            .font(TiimoTypography.caption)
-                            .foregroundStyle(TiimoColor.periwinkleAccent)
+                            .font(YolloaTypography.caption)
+                            .foregroundStyle(YolloaColor.periwinkleAccent)
                     }
                 }
             }
 
             Spacer()
         }
-        .padding(TiimoSpacing.md)
-        .tiimoCardStyle()
+        .padding(YolloaSpacing.md)
+        .yolloaCardStyle()
         .accessibilityElement(children: .combine)
         .accessibilityLabel("List preview")
     }
 
     var nameSection: some View {
-        VStack(alignment: .leading, spacing: TiimoSpacing.xs) {
+        VStack(alignment: .leading, spacing: YolloaSpacing.xs) {
             Text("List Name")
-                .font(TiimoTypography.cardTitle)
-                .foregroundStyle(TiimoColor.primaryInk)
+                .font(YolloaTypography.cardTitle)
+                .foregroundStyle(YolloaColor.primaryInk)
 
             TextField("e.g. Errands, Creative Projects", text: $name)
-                .font(TiimoTypography.cardSubtitle)
-                .padding(.horizontal, TiimoSpacing.md)
+                .font(YolloaTypography.cardSubtitle)
+                .padding(.horizontal, YolloaSpacing.md)
                 .frame(minHeight: 48)
-                .tiimoCardStyle(cornerRadius: TiimoRadius.md)
+                .yolloaCardStyle(cornerRadius: YolloaRadius.md)
                 .accessibilityLabel("List name")
                 .onChange(of: name) { _, _ in
                     if validationError != nil {
@@ -166,31 +166,31 @@ private extension TodoListEditorSheet {
 
             if let validationError {
                 Text(validationError)
-                    .font(TiimoTypography.caption)
-                    .foregroundStyle(TiimoColor.destructive)
+                    .font(YolloaTypography.caption)
+                    .foregroundStyle(YolloaColor.destructive)
             }
         }
     }
 
     var emojiSection: some View {
-        VStack(alignment: .leading, spacing: TiimoSpacing.xs) {
+        VStack(alignment: .leading, spacing: YolloaSpacing.xs) {
             HStack {
                 Text("Emoji")
-                    .font(TiimoTypography.cardTitle)
-                    .foregroundStyle(TiimoColor.primaryInk)
+                    .font(YolloaTypography.cardTitle)
+                    .foregroundStyle(YolloaColor.primaryInk)
                 Spacer()
                 TextField("Custom", text: $emoji)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: true, vertical: false)
-                    .padding(.horizontal, TiimoSpacing.xs)
+                    .padding(.horizontal, YolloaSpacing.xs)
                     .frame(minWidth: 56, minHeight: 44)
-                    .tiimoCardStyle(cornerRadius: TiimoRadius.sm)
+                    .yolloaCardStyle(cornerRadius: YolloaRadius.sm)
                     .accessibilityLabel("Custom emoji")
             }
 
             LazyVGrid(
-                columns: Array(repeating: GridItem(.flexible(), spacing: TiimoSpacing.xs), count: 6),
-                spacing: TiimoSpacing.xs
+                columns: Array(repeating: GridItem(.flexible(), spacing: YolloaSpacing.xs), count: 6),
+                spacing: YolloaSpacing.xs
             ) {
                 ForEach(Self.emojiPresets, id: \.self) { item in
                     emojiButton(for: item)
@@ -210,13 +210,13 @@ private extension TodoListEditorSheet {
                 .font(.title3)
                 .frame(maxWidth: .infinity, minHeight: 44)
                 .background(
-                    isSelected ? TiimoColor.lavenderSurface : TiimoColor.elevatedSurface,
-                    in: RoundedRectangle(cornerRadius: TiimoRadius.sm, style: .continuous)
+                    isSelected ? YolloaColor.lavenderSurface : YolloaColor.elevatedSurface,
+                    in: RoundedRectangle(cornerRadius: YolloaRadius.sm, style: .continuous)
                 )
                 .overlay(
-                    RoundedRectangle(cornerRadius: TiimoRadius.sm, style: .continuous)
+                    RoundedRectangle(cornerRadius: YolloaRadius.sm, style: .continuous)
                         .strokeBorder(
-                            isSelected ? TiimoColor.periwinkleAccent : TiimoColor.divider,
+                            isSelected ? YolloaColor.periwinkleAccent : YolloaColor.divider,
                             lineWidth: isSelected ? 2 : 1
                         )
                 )
@@ -227,51 +227,51 @@ private extension TodoListEditorSheet {
     }
 
     var colorSwatchesSection: some View {
-        VStack(alignment: .leading, spacing: TiimoSpacing.xs) {
+        VStack(alignment: .leading, spacing: YolloaSpacing.xs) {
             Text("Badge Color")
-                .font(TiimoTypography.cardTitle)
-                .foregroundStyle(TiimoColor.primaryInk)
+                .font(YolloaTypography.cardTitle)
+                .foregroundStyle(YolloaColor.primaryInk)
 
             LazyVGrid(
-                columns: Array(repeating: GridItem(.flexible(), spacing: TiimoSpacing.xs), count: 4),
-                spacing: TiimoSpacing.xs
+                columns: Array(repeating: GridItem(.flexible(), spacing: YolloaSpacing.xs), count: 4),
+                spacing: YolloaSpacing.xs
             ) {
-                ForEach(TiimoBadgeColor.allCases) { swatch in
+                ForEach(YolloaBadgeColor.allCases) { swatch in
                     colorSwatchButton(for: swatch)
                 }
             }
         }
     }
 
-    func colorSwatchButton(for swatch: TiimoBadgeColor) -> some View {
+    func colorSwatchButton(for swatch: YolloaBadgeColor) -> some View {
         let isSelected = badgeColor == swatch
         return Button {
             selectWithOptionalMotion {
                 badgeColor = swatch
             }
         } label: {
-            HStack(spacing: TiimoSpacing.xxs) {
+            HStack(spacing: YolloaSpacing.xxs) {
                 Circle()
                     .fill(swatch.fillColor)
                     .frame(width: 20, height: 20)
                     .overlay(
-                        Circle().strokeBorder(TiimoColor.divider, lineWidth: 1)
+                        Circle().strokeBorder(YolloaColor.divider, lineWidth: 1)
                     )
                 Text(swatch.displayName)
-                    .font(TiimoTypography.caption)
-                    .foregroundStyle(TiimoColor.primaryInk)
+                    .font(YolloaTypography.caption)
+                    .foregroundStyle(YolloaColor.primaryInk)
                     .lineLimit(1)
             }
-            .padding(.horizontal, TiimoSpacing.xs)
+            .padding(.horizontal, YolloaSpacing.xs)
             .frame(maxWidth: .infinity, minHeight: 44)
             .background(
-                isSelected ? TiimoColor.lavenderSurface : TiimoColor.elevatedSurface,
-                in: RoundedRectangle(cornerRadius: TiimoRadius.sm, style: .continuous)
+                isSelected ? YolloaColor.lavenderSurface : YolloaColor.elevatedSurface,
+                in: RoundedRectangle(cornerRadius: YolloaRadius.sm, style: .continuous)
             )
             .overlay(
-                RoundedRectangle(cornerRadius: TiimoRadius.sm, style: .continuous)
+                RoundedRectangle(cornerRadius: YolloaRadius.sm, style: .continuous)
                     .strokeBorder(
-                        isSelected ? TiimoColor.periwinkleAccent : TiimoColor.divider,
+                        isSelected ? YolloaColor.periwinkleAccent : YolloaColor.divider,
                         lineWidth: isSelected ? 2 : 1
                     )
             )
@@ -284,20 +284,20 @@ private extension TodoListEditorSheet {
 
 private extension TodoListEditorSheet {
     var categorySection: some View {
-        VStack(alignment: .leading, spacing: TiimoSpacing.xs) {
+        VStack(alignment: .leading, spacing: YolloaSpacing.xs) {
             Text("Category Tag")
-                .font(TiimoTypography.cardTitle)
-                .foregroundStyle(TiimoColor.primaryInk)
+                .font(YolloaTypography.cardTitle)
+                .foregroundStyle(YolloaColor.primaryInk)
 
             TextField("Category (e.g. Life, Work)", text: $category)
-                .font(TiimoTypography.cardSubtitle)
-                .padding(.horizontal, TiimoSpacing.md)
+                .font(YolloaTypography.cardSubtitle)
+                .padding(.horizontal, YolloaSpacing.md)
                 .frame(minHeight: 48)
-                .tiimoCardStyle(cornerRadius: TiimoRadius.md)
+                .yolloaCardStyle(cornerRadius: YolloaRadius.md)
                 .accessibilityLabel("Category tag")
 
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: TiimoSpacing.xs) {
+                HStack(spacing: YolloaSpacing.xs) {
                     ForEach(mergedCategorySuggestions, id: \.self) { suggestion in
                         let isSelected = category.trimmingCharacters(in: .whitespacesAndNewlines)
                             .localizedCaseInsensitiveCompare(suggestion) == .orderedSame
@@ -309,16 +309,16 @@ private extension TodoListEditorSheet {
                             Text(suggestion)
                                 .font(
                                     isSelected
-                                        ? TiimoTypography.caption.weight(.bold)
-                                        : TiimoTypography.caption
+                                        ? YolloaTypography.caption.weight(.bold)
+                                        : YolloaTypography.caption
                                 )
                                 .foregroundStyle(
-                                    isSelected ? TiimoColor.invertedInk : TiimoColor.primaryInk
+                                    isSelected ? YolloaColor.invertedInk : YolloaColor.primaryInk
                                 )
-                                .padding(.horizontal, TiimoSpacing.sm)
+                                .padding(.horizontal, YolloaSpacing.sm)
                                 .frame(minHeight: 44)
                                 .background(
-                                    isSelected ? TiimoColor.periwinkleAccent : TiimoColor.lavenderSurface,
+                                    isSelected ? YolloaColor.periwinkleAccent : YolloaColor.lavenderSurface,
                                     in: Capsule()
                                 )
                         }
@@ -335,20 +335,20 @@ private extension TodoListEditorSheet {
         Toggle(isOn: $isPinned) {
             VStack(alignment: .leading, spacing: 2) {
                 Text("Pin list")
-                    .font(TiimoTypography.cardTitle)
-                    .foregroundStyle(TiimoColor.primaryInk)
+                    .font(YolloaTypography.cardTitle)
+                    .foregroundStyle(YolloaColor.primaryInk)
                 Text("Pinned lists appear first in your To-Do shelf.")
-                    .font(TiimoTypography.caption)
-                    .foregroundStyle(TiimoColor.secondaryInk)
+                    .font(YolloaTypography.caption)
+                    .foregroundStyle(YolloaColor.secondaryInk)
             }
         }
-        .tint(TiimoColor.periwinkleAccent)
-        .padding(TiimoSpacing.md)
-        .tiimoCardStyle()
+        .tint(YolloaColor.periwinkleAccent)
+        .padding(YolloaSpacing.md)
+        .yolloaCardStyle()
     }
 
     var saveButton: some View {
-        TiimoPrimaryButton(
+        YolloaPrimaryButton(
             title: editingList == nil ? "Create List" : "Save Changes",
             trailingSystemImage: "checkmark",
             isEnabled: canSave
@@ -362,16 +362,16 @@ private extension TodoListEditorSheet {
             showDeleteConfirmation = true
         } label: {
             Label("Delete List", systemImage: "trash")
-                .font(TiimoTypography.ctaLabel)
-                .foregroundStyle(TiimoColor.destructive)
+                .font(YolloaTypography.ctaLabel)
+                .foregroundStyle(YolloaColor.destructive)
                 .frame(maxWidth: .infinity, minHeight: 48)
                 .background(
-                    TiimoColor.elevatedSurface,
+                    YolloaColor.elevatedSurface,
                     in: Capsule()
                 )
                 .overlay(
                     Capsule()
-                        .strokeBorder(TiimoColor.destructive.opacity(0.35), lineWidth: 1)
+                        .strokeBorder(YolloaColor.destructive.opacity(0.35), lineWidth: 1)
                 )
         }
         .buttonStyle(.plain)

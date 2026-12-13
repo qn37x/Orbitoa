@@ -3,7 +3,7 @@ import SwiftData
 import SwiftUI
 import XCTest
 
-@testable import TiimoApp
+@testable import YolloaApp
 
 final class TaskComposerTests: XCTestCase {
     @MainActor
@@ -115,7 +115,7 @@ final class TaskComposerTests: XCTestCase {
 
     @MainActor
     func testSaveTaskCreateWithSwiftDataSubtasks() async throws {
-        let container = try TiimoModelContainerFactory.makeContainer(inMemory: true)
+        let container = try YolloaModelContainerFactory.makeContainer(inMemory: true)
         let context = container.mainContext
 
         let list = TaskList(name: "Home", emoji: "🏡", badgeColor: .mint)
@@ -161,16 +161,16 @@ final class TaskComposerTests: XCTestCase {
         let sortedSubtasks = created.subtasks.sorted { $0.sortOrder < $1.sortOrder }
         XCTAssertEqual(sortedSubtasks.map(\.title), ["Load washer", "Fold towels"])
         XCTAssertEqual(sortedSubtasks.map(\.sortOrder), [0, 1])
-        XCTAssertEqual(try context.fetchCount(FetchDescriptor<TiimoTask>()), 1)
+        XCTAssertEqual(try context.fetchCount(FetchDescriptor<YolloaTask>()), 1)
         XCTAssertEqual(try context.fetchCount(FetchDescriptor<SubTask>()), 2)
     }
 
     @MainActor
     func testSaveTaskUpdatePreservesCompletionAndCleansOrphans() async throws {
-        let container = try TiimoModelContainerFactory.makeContainer(inMemory: true)
+        let container = try YolloaModelContainerFactory.makeContainer(inMemory: true)
         let context = container.mainContext
 
-        let existing = TiimoTask(
+        let existing = YolloaTask(
             title: "Do laundry",
             emoji: "🧺",
             badgeColor: .sky,
@@ -208,7 +208,7 @@ final class TaskComposerTests: XCTestCase {
         XCTAssertEqual(updated.section, .evening)
         XCTAssertNil(updated.startTime)
         XCTAssertEqual(updated.durationMinutes, 60)
-        XCTAssertEqual(try context.fetchCount(FetchDescriptor<TiimoTask>()), 1)
+        XCTAssertEqual(try context.fetchCount(FetchDescriptor<YolloaTask>()), 1)
         XCTAssertEqual(try context.fetchCount(FetchDescriptor<SubTask>()), 2)
 
         let updatedSubtasks = updated.subtasks.sorted { $0.sortOrder < $1.sortOrder }
@@ -220,7 +220,7 @@ final class TaskComposerTests: XCTestCase {
     @MainActor
     func testTaskComposerViewInstantiatesCleanly() async {
         let newView = TaskComposerView(defaultSection: .day, defaultDate: Date()) { _ in }
-        let sampleTask = TiimoTask(title: "Sample", emoji: "✨", badgeColor: .lavender, section: .morning)
+        let sampleTask = YolloaTask(title: "Sample", emoji: "✨", badgeColor: .lavender, section: .morning)
         let editView = TaskComposerView(editingTask: sampleTask)
         let customVM = TaskComposerViewModel(voiceClient: MockTaskVoiceCaptureClient())
         let injectedView = TaskComposerView(viewModel: customVM)

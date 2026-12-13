@@ -1,7 +1,7 @@
 import Foundation
 import XCTest
 
-@testable import TiimoApp
+@testable import YolloaApp
 
 final class TaskBreakdownEngineTests: XCTestCase {
     func testInferVisualStyleMatchesCategoriesAndFallsBack() {

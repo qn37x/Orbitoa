@@ -1,7 +1,7 @@
 import Foundation
 import XCTest
 
-@testable import TiimoApp
+@testable import YolloaApp
 
 final class TodayReshuffleSlotTests: XCTestCase {
     private var mondayCalendar: Calendar {
@@ -36,28 +36,28 @@ final class TodayReshuffleSlotTests: XCTestCase {
             ).isEmpty
         )
 
-        let completed = TiimoTask(
+        let completed = YolloaTask(
             title: "Done",
             section: .morning,
             scheduledDate: day,
             startTime: makeDate(day: 13, hour: 8),
             isCompleted: true
         )
-        let undatedAnytime = TiimoTask(title: "Anytime", section: .anytime)
-        let datedAnytime = TiimoTask(
+        let undatedAnytime = YolloaTask(title: "Anytime", section: .anytime)
+        let datedAnytime = YolloaTask(
             title: "Dated anytime",
             section: .anytime,
             scheduledDate: day,
             startTime: makeDate(day: 13, hour: 9)
         )
-        let undatedMorning = TiimoTask(title: "No date", section: .morning)
-        let prevDay = TiimoTask(
+        let undatedMorning = YolloaTask(title: "No date", section: .morning)
+        let prevDay = YolloaTask(
             title: "Prev",
             section: .morning,
             scheduledDate: makeDate(day: 12),
             startTime: makeDate(day: 12, hour: 9)
         )
-        let nextDay = TiimoTask(
+        let nextDay = YolloaTask(
             title: "Next",
             section: .morning,
             scheduledDate: makeDate(day: 14),
@@ -77,21 +77,21 @@ final class TodayReshuffleSlotTests: XCTestCase {
         let day = makeDate(day: 13)
         let anchor = makeDate(day: 13, hour: 10, minute: 0)
 
-        let first = TiimoTask(
+        let first = YolloaTask(
             title: "First",
             section: .morning,
             scheduledDate: nil,
             startTime: makeDate(day: 13, hour: 9),
             durationMinutes: 60
         )
-        let second = TiimoTask(
+        let second = YolloaTask(
             title: "Second",
             section: .day,
             scheduledDate: day,
             startTime: makeDate(day: 14, hour: 11),
             durationMinutes: 120
         )
-        let third = TiimoTask(
+        let third = YolloaTask(
             title: "Third",
             section: .evening,
             scheduledDate: day,
@@ -128,7 +128,7 @@ final class TodayReshuffleSlotTests: XCTestCase {
         let day = makeDate(day: 13)
         let exactFitAnchor = makeDate(day: 13, hour: 21, minute: 30)
 
-        let fitTask = TiimoTask(
+        let fitTask = YolloaTask(
             title: "Exact fit",
             section: .evening,
             scheduledDate: day,
@@ -148,28 +148,28 @@ final class TodayReshuffleSlotTests: XCTestCase {
         XCTAssertFalse(exactSlots[0].movedToNextDay)
 
         let anchor = makeDate(day: 13, hour: 21, minute: 20)
-        let taskA = TiimoTask(
+        let taskA = YolloaTask(
             title: "Task A",
             section: .evening,
             scheduledDate: day,
             startTime: makeDate(day: 13, hour: 19),
             durationMinutes: 20
         )
-        let taskB = TiimoTask(
+        let taskB = YolloaTask(
             title: "Task B",
             section: .evening,
             scheduledDate: day,
             startTime: makeDate(day: 13, hour: 20),
             durationMinutes: 20
         )
-        let taskC = TiimoTask(
+        let taskC = YolloaTask(
             title: "Task C",
             section: .evening,
             scheduledDate: day,
             startTime: makeDate(day: 13, hour: 21),
             durationMinutes: 45
         )
-        let taskD = TiimoTask(
+        let taskD = YolloaTask(
             title: "Task D",
             section: .evening,
             scheduledDate: day,

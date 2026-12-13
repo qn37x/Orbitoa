@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// Visual card representing a `TiimoTask` in the To-Do inbox with quick organization actions.
+/// Visual card representing a `YolloaTask` in the To-Do inbox with quick organization actions.
 public struct TodoTaskRowCard: View {
-    private let task: TiimoTask
+    private let task: YolloaTask
     private let listName: String?
     private let lists: [TaskList]
     private let categories: [String]
@@ -15,7 +15,7 @@ public struct TodoTaskRowCard: View {
     private let onDelete: () -> Void
 
     public init(
-        task: TiimoTask,
+        task: YolloaTask,
         listName: String?,
         lists: [TaskList],
         categories: [String],
@@ -41,31 +41,31 @@ public struct TodoTaskRowCard: View {
     }
 
     public var body: some View {
-        HStack(alignment: .top, spacing: TiimoSpacing.sm) {
+        HStack(alignment: .top, spacing: YolloaSpacing.sm) {
             Button(action: onToggleComplete) {
                 Image(systemName: task.isCompleted ? "checkmark.circle.fill" : "circle")
                     .font(.system(size: 22, weight: .semibold))
-                    .foregroundStyle(task.isCompleted ? TiimoColor.success : TiimoColor.tertiaryInk)
+                    .foregroundStyle(task.isCompleted ? YolloaColor.success : YolloaColor.tertiaryInk)
                     .frame(width: 44, height: 44)
             }
             .buttonStyle(.plain)
             .accessibilityLabel(task.isCompleted ? "Mark \(task.title) incomplete" : "Complete \(task.title)")
 
             Button(action: onEdit) {
-                HStack(alignment: .top, spacing: TiimoSpacing.sm) {
-                    TiimoIconBadge(icon: task.emoji, color: task.badgeColor, size: 42)
+                HStack(alignment: .top, spacing: YolloaSpacing.sm) {
+                    YolloaIconBadge(icon: task.emoji, color: task.badgeColor, size: 42)
 
-                    VStack(alignment: .leading, spacing: TiimoSpacing.xxs) {
+                    VStack(alignment: .leading, spacing: YolloaSpacing.xxs) {
                         Text(task.title)
-                            .font(TiimoTypography.cardTitle)
-                            .foregroundStyle(task.isCompleted ? TiimoColor.secondaryInk : TiimoColor.primaryInk)
+                            .font(YolloaTypography.cardTitle)
+                            .foregroundStyle(task.isCompleted ? YolloaColor.secondaryInk : YolloaColor.primaryInk)
                             .strikethrough(task.isCompleted)
                             .multilineTextAlignment(.leading)
 
                         if !task.notes.isEmpty {
                             Text(task.notes)
-                                .font(TiimoTypography.cardSubtitle)
-                                .foregroundStyle(TiimoColor.secondaryInk)
+                                .font(YolloaTypography.cardSubtitle)
+                                .foregroundStyle(YolloaColor.secondaryInk)
                                 .lineLimit(2)
                                 .multilineTextAlignment(.leading)
                         }
@@ -85,13 +85,13 @@ public struct TodoTaskRowCard: View {
             } label: {
                 Image(systemName: "ellipsis")
                     .font(.system(size: 16, weight: .semibold))
-                    .foregroundStyle(TiimoColor.secondaryInk)
+                    .foregroundStyle(YolloaColor.secondaryInk)
                     .frame(width: 44, height: 44)
             }
             .accessibilityLabel("Actions for \(task.title)")
         }
-        .padding(TiimoSpacing.sm)
-        .tiimoCardStyle()
+        .padding(YolloaSpacing.sm)
+        .yolloaCardStyle()
         .contextMenu {
             quickActionButtons
         }
@@ -114,11 +114,11 @@ private extension TodoTaskRowCard {
     }
 
     var metadataPills: some View {
-        HStack(spacing: TiimoSpacing.xs) {
+        HStack(spacing: YolloaSpacing.xs) {
             pillBadge(text: task.formattedDuration, icon: "clock")
 
             if task.priority == .high {
-                pillBadge(text: "High", icon: "exclamationmark.circle", tint: TiimoColor.primaryInk)
+                pillBadge(text: "High", icon: "exclamationmark.circle", tint: YolloaColor.primaryInk)
             }
 
             if let listName {
@@ -126,7 +126,7 @@ private extension TodoTaskRowCard {
             }
 
             if let category = TodoOrganizationEngine.normalizedNonEmpty(task.categoryName) {
-                pillBadge(text: category, icon: "tag", tint: TiimoColor.primaryInk)
+                pillBadge(text: category, icon: "tag", tint: YolloaColor.primaryInk)
             }
 
             if !task.subtasks.isEmpty {
@@ -142,19 +142,19 @@ private extension TodoTaskRowCard {
     func pillBadge(
         text: String,
         icon: String,
-        tint: Color = TiimoColor.secondaryInk
+        tint: Color = YolloaColor.secondaryInk
     ) -> some View {
         HStack(spacing: 3) {
             Image(systemName: icon)
                 .font(.caption2.weight(.semibold))
             Text(text)
-                .font(TiimoTypography.caption.weight(.bold))
+                .font(YolloaTypography.caption.weight(.bold))
                 .lineLimit(1)
         }
         .foregroundStyle(tint)
-        .padding(.horizontal, TiimoSpacing.xs)
+        .padding(.horizontal, YolloaSpacing.xs)
         .padding(.vertical, 3)
-        .background(TiimoColor.lavenderSurface.opacity(0.65), in: Capsule())
+        .background(YolloaColor.lavenderSurface.opacity(0.65), in: Capsule())
     }
 
     @ViewBuilder

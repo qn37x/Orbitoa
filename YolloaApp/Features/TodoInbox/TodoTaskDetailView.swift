@@ -1,24 +1,24 @@
 import SwiftData
 import SwiftUI
 
-/// Detail editor screen for editing a `TiimoTask`, moving lists, setting category, subtasks, and deleting.
+/// Detail editor screen for editing a `YolloaTask`, moving lists, setting category, subtasks, and deleting.
 public struct TodoTaskDetailView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Query(sort: \TaskList.sortOrder) private var queriedLists: [TaskList]
 
-    private let task: TiimoTask
+    private let task: YolloaTask
     private let viewModel: TodoInboxViewModel
     private let providedLists: [TaskList]?
     private let availableCategories: [String]
-    private let onStartFocus: ((TiimoTask) -> Void)?
+    private let onStartFocus: ((YolloaTask) -> Void)?
     private let onDeleted: () -> Void
 
     @State private var title: String
     @State private var notes: String
     @State private var emoji: String
-    @State private var badgeColor: TiimoBadgeColor
+    @State private var badgeColor: YolloaBadgeColor
     @State private var priority: TaskPriority
     @State private var durationMinutes: Int
     @State private var selectedListID: UUID?
@@ -28,11 +28,11 @@ public struct TodoTaskDetailView: View {
     @State private var validationError: String?
 
     public init(
-        task: TiimoTask,
+        task: YolloaTask,
         viewModel: TodoInboxViewModel,
         lists: [TaskList]? = nil,
         availableCategories: [String] = [],
-        onStartFocus: ((TiimoTask) -> Void)? = nil,
+        onStartFocus: ((YolloaTask) -> Void)? = nil,
         onDeleted: @escaping () -> Void = {}
     ) {
         self.task = task
@@ -55,10 +55,10 @@ public struct TodoTaskDetailView: View {
         ScrollView {
             if !task.isDeleted, task.modelContext != nil {
                 formSections
-                    .padding(TiimoSpacing.md)
+                    .padding(YolloaSpacing.md)
             }
         }
-        .background(TiimoColor.canvas.ignoresSafeArea())
+        .background(YolloaColor.canvas.ignoresSafeArea())
         .navigationTitle("To-Do Details")
         .navigationBarTitleDisplayMode(.inline)
         .confirmationDialog(
@@ -78,7 +78,7 @@ public struct TodoTaskDetailView: View {
     }
 
     private var formSections: some View {
-        VStack(alignment: .leading, spacing: TiimoSpacing.lg) {
+        VStack(alignment: .leading, spacing: YolloaSpacing.lg) {
             TodoTaskDetailHeaderCard(
                 task: task,
                 emoji: emoji,
@@ -128,7 +128,7 @@ public struct TodoTaskDetailView: View {
                 }
             )
 
-            TiimoPrimaryButton(
+            YolloaPrimaryButton(
                 title: "Save To-Do",
                 trailingSystemImage: "checkmark",
                 isEnabled: TodoOrganizationEngine.normalizedNonEmpty(title) != nil
@@ -160,13 +160,13 @@ public struct TodoTaskDetailView: View {
             showDeleteConfirmation = true
         } label: {
             Label("Delete To-Do", systemImage: "trash")
-                .font(TiimoTypography.ctaLabel)
-                .foregroundStyle(TiimoColor.destructive)
+                .font(YolloaTypography.ctaLabel)
+                .foregroundStyle(YolloaColor.destructive)
                 .frame(maxWidth: .infinity, minHeight: 48)
-                .background(TiimoColor.elevatedSurface, in: Capsule())
+                .background(YolloaColor.elevatedSurface, in: Capsule())
                 .overlay(
                     Capsule()
-                        .strokeBorder(TiimoColor.destructive.opacity(0.35), lineWidth: 1)
+                        .strokeBorder(YolloaColor.destructive.opacity(0.35), lineWidth: 1)
                 )
         }
         .buttonStyle(.plain)

@@ -2,7 +2,7 @@ import SwiftUI
 
 struct TodoListsShelfView: View {
     let lists: [TaskList]
-    let tasks: [TiimoTask]
+    let tasks: [YolloaTask]
     let selectedListID: UUID?
     let includeCompleted: Bool
     let onSelectAll: () -> Void
@@ -14,7 +14,7 @@ struct TodoListsShelfView: View {
 
     var body: some View {
         ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: TiimoSpacing.sm) {
+            HStack(spacing: YolloaSpacing.sm) {
                 allTasksCard
                 ForEach(lists) { list in
                     taskListCard(list)
@@ -29,29 +29,29 @@ struct TodoListsShelfView: View {
         let isSelected = selectedListID == nil
         let activeCount = tasks.filter { includeCompleted || !$0.isCompleted }.count
         return Button(action: onSelectAll) {
-            VStack(alignment: .leading, spacing: TiimoSpacing.xs) {
+            VStack(alignment: .leading, spacing: YolloaSpacing.xs) {
                 HStack {
-                    TiimoIconBadge(icon: "checklist", isSystemImage: true, color: .lavender, size: 36)
+                    YolloaIconBadge(icon: "checklist", isSystemImage: true, color: .lavender, size: 36)
                     Spacer()
                     Text("\(activeCount)")
-                        .font(TiimoTypography.cardTitle)
-                        .foregroundStyle(TiimoColor.primaryInk)
+                        .font(YolloaTypography.cardTitle)
+                        .foregroundStyle(YolloaColor.primaryInk)
                 }
                 Text("All To-Dos")
-                    .font(TiimoTypography.cardTitle)
-                    .foregroundStyle(TiimoColor.primaryInk)
+                    .font(YolloaTypography.cardTitle)
+                    .foregroundStyle(YolloaColor.primaryInk)
                     .lineLimit(1)
             }
-            .padding(TiimoSpacing.sm)
+            .padding(YolloaSpacing.sm)
             .frame(width: 132, alignment: .leading)
             .background(
-                isSelected ? TiimoColor.lavenderSurface : TiimoColor.elevatedSurface,
-                in: RoundedRectangle(cornerRadius: TiimoRadius.card, style: .continuous)
+                isSelected ? YolloaColor.lavenderSurface : YolloaColor.elevatedSurface,
+                in: RoundedRectangle(cornerRadius: YolloaRadius.card, style: .continuous)
             )
             .overlay(
-                RoundedRectangle(cornerRadius: TiimoRadius.card, style: .continuous)
+                RoundedRectangle(cornerRadius: YolloaRadius.card, style: .continuous)
                     .strokeBorder(
-                        isSelected ? TiimoColor.periwinkleAccent : TiimoColor.divider,
+                        isSelected ? YolloaColor.periwinkleAccent : YolloaColor.divider,
                         lineWidth: isSelected ? 2 : 1
                     )
             )
@@ -71,35 +71,35 @@ struct TodoListsShelfView: View {
         return Button {
             onSelectList(list)
         } label: {
-            VStack(alignment: .leading, spacing: TiimoSpacing.xs) {
-                HStack(spacing: TiimoSpacing.xs) {
-                    TiimoIconBadge(icon: list.emoji, color: list.badgeColor, size: 36)
+            VStack(alignment: .leading, spacing: YolloaSpacing.xs) {
+                HStack(spacing: YolloaSpacing.xs) {
+                    YolloaIconBadge(icon: list.emoji, color: list.badgeColor, size: 36)
                     Spacer()
                     if list.isPinned {
                         Image(systemName: "pin.fill")
                             .font(.caption2)
-                            .foregroundStyle(TiimoColor.periwinkleAccent)
+                            .foregroundStyle(YolloaColor.periwinkleAccent)
                             .accessibilityHidden(true)
                     }
                     Text("\(count)")
-                        .font(TiimoTypography.cardTitle)
-                        .foregroundStyle(TiimoColor.primaryInk)
+                        .font(YolloaTypography.cardTitle)
+                        .foregroundStyle(YolloaColor.primaryInk)
                 }
                 Text(list.name)
-                    .font(TiimoTypography.cardTitle)
-                    .foregroundStyle(TiimoColor.primaryInk)
+                    .font(YolloaTypography.cardTitle)
+                    .foregroundStyle(YolloaColor.primaryInk)
                     .lineLimit(1)
             }
-            .padding(TiimoSpacing.sm)
+            .padding(YolloaSpacing.sm)
             .frame(width: 144, alignment: .leading)
             .background(
-                isSelected ? TiimoColor.lavenderSurface : TiimoColor.elevatedSurface,
-                in: RoundedRectangle(cornerRadius: TiimoRadius.card, style: .continuous)
+                isSelected ? YolloaColor.lavenderSurface : YolloaColor.elevatedSurface,
+                in: RoundedRectangle(cornerRadius: YolloaRadius.card, style: .continuous)
             )
             .overlay(
-                RoundedRectangle(cornerRadius: TiimoRadius.card, style: .continuous)
+                RoundedRectangle(cornerRadius: YolloaRadius.card, style: .continuous)
                     .strokeBorder(
-                        isSelected ? TiimoColor.periwinkleAccent : TiimoColor.divider,
+                        isSelected ? YolloaColor.periwinkleAccent : YolloaColor.divider,
                         lineWidth: isSelected ? 2 : 1
                     )
             )
@@ -129,24 +129,24 @@ struct TodoListsShelfView: View {
 
     private var newListPill: some View {
         Button(action: onNewList) {
-            VStack(spacing: TiimoSpacing.xs) {
+            VStack(spacing: YolloaSpacing.xs) {
                 Image(systemName: "plus.circle.fill")
                     .font(.title3)
-                    .foregroundStyle(TiimoColor.periwinkleAccent)
+                    .foregroundStyle(YolloaColor.periwinkleAccent)
                 Text("+ New List")
-                    .font(TiimoTypography.caption)
-                    .foregroundStyle(TiimoColor.primaryInk)
+                    .font(YolloaTypography.caption)
+                    .foregroundStyle(YolloaColor.primaryInk)
             }
-            .padding(.horizontal, TiimoSpacing.md)
+            .padding(.horizontal, YolloaSpacing.md)
             .frame(minWidth: 108, minHeight: 82)
             .background(
-                TiimoColor.lavenderSurface.opacity(0.6),
-                in: RoundedRectangle(cornerRadius: TiimoRadius.card, style: .continuous)
+                YolloaColor.lavenderSurface.opacity(0.6),
+                in: RoundedRectangle(cornerRadius: YolloaRadius.card, style: .continuous)
             )
             .overlay(
-                RoundedRectangle(cornerRadius: TiimoRadius.card, style: .continuous)
+                RoundedRectangle(cornerRadius: YolloaRadius.card, style: .continuous)
                     .strokeBorder(
-                        TiimoColor.periwinkleSoft,
+                        YolloaColor.periwinkleSoft,
                         style: StrokeStyle(lineWidth: 1.5, dash: [5])
                     )
             )
@@ -165,7 +165,7 @@ struct TodoCategoryChipsBar: View {
     var body: some View {
         if !categories.isEmpty {
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: TiimoSpacing.xs) {
+                HStack(spacing: YolloaSpacing.xs) {
                     chipButton(title: "All Categories", isSelected: selectedCategory == nil) {
                         onSelectCategory(nil)
                     }
@@ -189,17 +189,17 @@ struct TodoCategoryChipsBar: View {
     ) -> some View {
         Button(action: action) {
             Text(title)
-                .font(isSelected ? TiimoTypography.caption.weight(.bold) : TiimoTypography.caption)
-                .foregroundStyle(isSelected ? TiimoColor.invertedInk : TiimoColor.primaryInk)
-                .padding(.horizontal, TiimoSpacing.sm)
+                .font(isSelected ? YolloaTypography.caption.weight(.bold) : YolloaTypography.caption)
+                .foregroundStyle(isSelected ? YolloaColor.invertedInk : YolloaColor.primaryInk)
+                .padding(.horizontal, YolloaSpacing.sm)
                 .frame(minHeight: 44)
                 .background(
-                    isSelected ? TiimoColor.periwinkleAccent : TiimoColor.elevatedSurface,
+                    isSelected ? YolloaColor.periwinkleAccent : YolloaColor.elevatedSurface,
                     in: Capsule()
                 )
                 .overlay(
                     Capsule()
-                        .strokeBorder(isSelected ? Color.clear : TiimoColor.divider, lineWidth: 1)
+                        .strokeBorder(isSelected ? Color.clear : YolloaColor.divider, lineWidth: 1)
                 )
         }
         .buttonStyle(.plain)
@@ -214,12 +214,12 @@ struct TodoEmptyInboxCard: View {
     let onAddTask: () -> Void
 
     var body: some View {
-        VStack(spacing: TiimoSpacing.md) {
-            TiimoOrbMascotView(mood: .idle, size: 56)
+        VStack(spacing: YolloaSpacing.md) {
+            YolloaOrbMascotView(mood: .idle, size: 56)
 
             Text(hasActiveFilters ? "No matching to-dos" : "Your To-Do inbox is clear")
-                .font(TiimoTypography.editorialHeadline)
-                .foregroundStyle(TiimoColor.primaryInk)
+                .font(YolloaTypography.editorialHeadline)
+                .foregroundStyle(YolloaColor.primaryInk)
                 .multilineTextAlignment(.center)
 
             Text(
@@ -227,27 +227,27 @@ struct TodoEmptyInboxCard: View {
                     ? "Try clearing your search or category filter to see more tasks."
                     : "Capture tasks here anytime and organize them into lists when ready."
             )
-            .font(TiimoTypography.cardSubtitle)
-            .foregroundStyle(TiimoColor.secondaryInk)
+            .font(YolloaTypography.cardSubtitle)
+            .foregroundStyle(YolloaColor.secondaryInk)
             .multilineTextAlignment(.center)
 
             if hasActiveFilters {
-                TiimoSecondaryButton(
+                YolloaSecondaryButton(
                     title: "Clear Filters",
                     leadingSystemImage: "xmark",
                     action: onClearFilters
                 )
             } else {
-                TiimoPrimaryButton(
+                YolloaPrimaryButton(
                     title: "Add a To-Do",
                     trailingSystemImage: "plus",
                     action: onAddTask
                 )
             }
         }
-        .padding(TiimoSpacing.xl)
+        .padding(YolloaSpacing.xl)
         .frame(maxWidth: .infinity)
-        .tiimoCardStyle()
+        .yolloaCardStyle()
     }
 }
 
@@ -257,19 +257,19 @@ struct TodoUndoDeletionBanner: View {
     let onDismiss: () -> Void
 
     var body: some View {
-        HStack(spacing: TiimoSpacing.sm) {
+        HStack(spacing: YolloaSpacing.sm) {
             Text("Deleted \"\(deletedTitle)\"")
-                .font(TiimoTypography.caption)
-                .foregroundStyle(TiimoColor.primaryInk)
+                .font(YolloaTypography.caption)
+                .foregroundStyle(YolloaColor.primaryInk)
                 .lineLimit(1)
 
-            Spacer(minLength: TiimoSpacing.xs)
+            Spacer(minLength: YolloaSpacing.xs)
 
             Button(action: onUndo) {
                 Text("Undo")
-                    .font(TiimoTypography.caption.weight(.bold))
-                    .foregroundStyle(TiimoColor.periwinkleAccent)
-                    .padding(.horizontal, TiimoSpacing.sm)
+                    .font(YolloaTypography.caption.weight(.bold))
+                    .foregroundStyle(YolloaColor.periwinkleAccent)
+                    .padding(.horizontal, YolloaSpacing.sm)
                     .frame(minHeight: 44)
             }
             .buttonStyle(.plain)
@@ -278,16 +278,16 @@ struct TodoUndoDeletionBanner: View {
             Button(action: onDismiss) {
                 Image(systemName: "xmark")
                     .font(.caption.weight(.bold))
-                    .foregroundStyle(TiimoColor.tertiaryInk)
+                    .foregroundStyle(YolloaColor.tertiaryInk)
                     .frame(width: 44, height: 44)
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Dismiss undo banner")
         }
-        .padding(.leading, TiimoSpacing.md)
-        .padding(.trailing, TiimoSpacing.xs)
-        .tiimoGlassSurface(cornerRadius: TiimoRadius.pill)
-        .padding(.horizontal, TiimoSpacing.md)
-        .padding(.bottom, TiimoSpacing.sm)
+        .padding(.leading, YolloaSpacing.md)
+        .padding(.trailing, YolloaSpacing.xs)
+        .yolloaGlassSurface(cornerRadius: YolloaRadius.pill)
+        .padding(.horizontal, YolloaSpacing.md)
+        .padding(.bottom, YolloaSpacing.sm)
     }
 }

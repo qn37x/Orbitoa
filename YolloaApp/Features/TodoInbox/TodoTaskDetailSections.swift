@@ -1,9 +1,9 @@
 import SwiftUI
 
 struct TodoTaskDetailHeaderCard: View {
-    let task: TiimoTask
+    let task: YolloaTask
     let emoji: String
-    let badgeColor: TiimoBadgeColor
+    let badgeColor: YolloaBadgeColor
     let titlePreview: String
     let priority: TaskPriority
     let durationMinutes: Int
@@ -11,34 +11,34 @@ struct TodoTaskDetailHeaderCard: View {
     let onStartFocus: (() -> Void)?
 
     var body: some View {
-        HStack(spacing: TiimoSpacing.md) {
-            TiimoIconBadge(
+        HStack(spacing: YolloaSpacing.md) {
+            YolloaIconBadge(
                 icon: TodoOrganizationEngine.normalizedNonEmpty(emoji) ?? "✅",
                 color: badgeColor,
                 size: 48
             )
 
-            VStack(alignment: .leading, spacing: TiimoSpacing.xxs) {
+            VStack(alignment: .leading, spacing: YolloaSpacing.xxs) {
                 Text(titlePreview)
-                    .font(TiimoTypography.editorialHeadline)
-                    .foregroundStyle(TiimoColor.primaryInk)
+                    .font(YolloaTypography.editorialHeadline)
+                    .foregroundStyle(YolloaColor.primaryInk)
                     .strikethrough(task.isCompleted)
                     .lineLimit(2)
 
                 Text("\(max(1, durationMinutes)) min • \(priority.displayName) priority")
-                    .font(TiimoTypography.caption)
-                    .foregroundStyle(TiimoColor.secondaryInk)
+                    .font(YolloaTypography.caption)
+                    .foregroundStyle(YolloaColor.secondaryInk)
             }
 
-            Spacer(minLength: TiimoSpacing.xs)
+            Spacer(minLength: YolloaSpacing.xs)
 
             if let onStartFocus {
                 Button(action: onStartFocus) {
                     Image(systemName: "play.fill")
                         .font(.system(size: 14, weight: .bold))
-                        .foregroundStyle(TiimoColor.periwinkleAccent)
+                        .foregroundStyle(YolloaColor.periwinkleAccent)
                         .frame(width: 44, height: 44)
-                        .background(TiimoColor.lavenderSurface, in: Circle())
+                        .background(YolloaColor.lavenderSurface, in: Circle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Start focus session")
@@ -47,14 +47,14 @@ struct TodoTaskDetailHeaderCard: View {
             Button(action: onToggleComplete) {
                 Image(systemName: task.isCompleted ? "checkmark.circle.fill" : "circle")
                     .font(.system(size: 24, weight: .semibold))
-                    .foregroundStyle(task.isCompleted ? TiimoColor.success : TiimoColor.tertiaryInk)
+                    .foregroundStyle(task.isCompleted ? YolloaColor.success : YolloaColor.tertiaryInk)
                     .frame(width: 44, height: 44)
             }
             .buttonStyle(.plain)
             .accessibilityLabel(task.isCompleted ? "Mark incomplete" : "Mark complete")
         }
-        .padding(TiimoSpacing.md)
-        .tiimoCardStyle()
+        .padding(YolloaSpacing.md)
+        .yolloaCardStyle()
     }
 }
 
@@ -68,16 +68,16 @@ struct TodoTaskCoreFieldsSection: View {
     private static let durationPresets = [10, 15, 30, 45, 60, 90]
 
     var body: some View {
-        VStack(alignment: .leading, spacing: TiimoSpacing.sm) {
+        VStack(alignment: .leading, spacing: YolloaSpacing.sm) {
             Text("Details")
-                .font(TiimoTypography.cardTitle)
-                .foregroundStyle(TiimoColor.primaryInk)
+                .font(YolloaTypography.cardTitle)
+                .foregroundStyle(YolloaColor.primaryInk)
 
             TextField("To-do title", text: $title)
-                .font(TiimoTypography.cardSubtitle)
-                .padding(.horizontal, TiimoSpacing.md)
+                .font(YolloaTypography.cardSubtitle)
+                .padding(.horizontal, YolloaSpacing.md)
                 .frame(minHeight: 48)
-                .tiimoCardStyle(cornerRadius: TiimoRadius.md)
+                .yolloaCardStyle(cornerRadius: YolloaRadius.md)
                 .accessibilityLabel("To-do title")
                 .onChange(of: title) { _, _ in
                     if validationError != nil {
@@ -87,15 +87,15 @@ struct TodoTaskCoreFieldsSection: View {
 
             if let validationError {
                 Text(validationError)
-                    .font(TiimoTypography.caption)
-                    .foregroundStyle(TiimoColor.destructive)
+                    .font(YolloaTypography.caption)
+                    .foregroundStyle(YolloaColor.destructive)
             }
 
             TextField("Notes or context", text: $notes, axis: .vertical)
-                .font(TiimoTypography.cardSubtitle)
+                .font(YolloaTypography.cardSubtitle)
                 .lineLimit(3...6)
-                .padding(TiimoSpacing.md)
-                .tiimoCardStyle(cornerRadius: TiimoRadius.md)
+                .padding(YolloaSpacing.md)
+                .yolloaCardStyle(cornerRadius: YolloaRadius.md)
                 .accessibilityLabel("Notes")
 
             Picker("Priority", selection: $priority) {
@@ -111,36 +111,36 @@ struct TodoTaskCoreFieldsSection: View {
     }
 
     private var durationSelector: some View {
-        VStack(alignment: .leading, spacing: TiimoSpacing.xs) {
+        VStack(alignment: .leading, spacing: YolloaSpacing.xs) {
             Stepper(value: $durationMinutes, in: 1...480, step: 5) {
                 HStack {
                     Text("Duration")
-                        .font(TiimoTypography.cardSubtitle)
-                        .foregroundStyle(TiimoColor.primaryInk)
+                        .font(YolloaTypography.cardSubtitle)
+                        .foregroundStyle(YolloaColor.primaryInk)
                     Spacer()
                     Text("\(durationMinutes) min")
-                        .font(TiimoTypography.cardTitle)
-                        .foregroundStyle(TiimoColor.periwinkleAccent)
+                        .font(YolloaTypography.cardTitle)
+                        .foregroundStyle(YolloaColor.periwinkleAccent)
                 }
             }
-            .padding(.horizontal, TiimoSpacing.md)
+            .padding(.horizontal, YolloaSpacing.md)
             .frame(minHeight: 48)
-            .tiimoCardStyle(cornerRadius: TiimoRadius.md)
+            .yolloaCardStyle(cornerRadius: YolloaRadius.md)
 
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: TiimoSpacing.xs) {
+                HStack(spacing: YolloaSpacing.xs) {
                     ForEach(Self.durationPresets, id: \.self) { minutes in
                         let selected = durationMinutes == minutes
                         Button {
                             durationMinutes = minutes
                         } label: {
                             Text("\(minutes)m")
-                                .font(selected ? TiimoTypography.caption.weight(.bold) : TiimoTypography.caption)
-                                .foregroundStyle(selected ? TiimoColor.invertedInk : TiimoColor.primaryInk)
-                                .padding(.horizontal, TiimoSpacing.sm)
+                                .font(selected ? YolloaTypography.caption.weight(.bold) : YolloaTypography.caption)
+                                .foregroundStyle(selected ? YolloaColor.invertedInk : YolloaColor.primaryInk)
+                                .padding(.horizontal, YolloaSpacing.sm)
                                 .frame(minHeight: 44)
                                 .background(
-                                    selected ? TiimoColor.periwinkleAccent : TiimoColor.lavenderSurface,
+                                    selected ? YolloaColor.periwinkleAccent : YolloaColor.lavenderSurface,
                                     in: Capsule()
                                 )
                         }
@@ -162,13 +162,13 @@ struct TodoTaskOrganizationSection: View {
     let reduceMotion: Bool
 
     var body: some View {
-        VStack(alignment: .leading, spacing: TiimoSpacing.sm) {
+        VStack(alignment: .leading, spacing: YolloaSpacing.sm) {
             Text("List & Category")
-                .font(TiimoTypography.cardTitle)
-                .foregroundStyle(TiimoColor.primaryInk)
+                .font(YolloaTypography.cardTitle)
+                .foregroundStyle(YolloaColor.primaryInk)
 
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: TiimoSpacing.xs) {
+                HStack(spacing: YolloaSpacing.xs) {
                     listPill(title: "Inbox", emoji: "📥", isSelected: selectedListID == nil) {
                         select { selectedListID = nil }
                     }
@@ -180,12 +180,12 @@ struct TodoTaskOrganizationSection: View {
                 }
             }
 
-            HStack(spacing: TiimoSpacing.xs) {
+            HStack(spacing: YolloaSpacing.xs) {
                 TextField("Category tag (optional)", text: $categoryText)
-                    .font(TiimoTypography.cardSubtitle)
-                    .padding(.horizontal, TiimoSpacing.md)
+                    .font(YolloaTypography.cardSubtitle)
+                    .padding(.horizontal, YolloaSpacing.md)
                     .frame(minHeight: 48)
-                    .tiimoCardStyle(cornerRadius: TiimoRadius.md)
+                    .yolloaCardStyle(cornerRadius: YolloaRadius.md)
                     .accessibilityLabel("Category")
 
                 if !categoryText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
@@ -194,7 +194,7 @@ struct TodoTaskOrganizationSection: View {
                     } label: {
                         Image(systemName: "xmark.circle.fill")
                             .font(.title3)
-                            .foregroundStyle(TiimoColor.tertiaryInk)
+                            .foregroundStyle(YolloaColor.tertiaryInk)
                             .frame(width: 44, height: 44)
                     }
                     .buttonStyle(.plain)
@@ -203,7 +203,7 @@ struct TodoTaskOrganizationSection: View {
             }
 
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: TiimoSpacing.xs) {
+                HStack(spacing: YolloaSpacing.xs) {
                     ForEach(suggestedCategories, id: \.self) { category in
                         categoryChip(for: category)
                     }
@@ -221,14 +221,14 @@ struct TodoTaskOrganizationSection: View {
             Text(category)
                 .font(
                     isSelected
-                        ? TiimoTypography.caption.weight(.bold)
-                        : TiimoTypography.caption
+                        ? YolloaTypography.caption.weight(.bold)
+                        : YolloaTypography.caption
                 )
-                .foregroundStyle(isSelected ? TiimoColor.invertedInk : TiimoColor.primaryInk)
-                .padding(.horizontal, TiimoSpacing.sm)
+                .foregroundStyle(isSelected ? YolloaColor.invertedInk : YolloaColor.primaryInk)
+                .padding(.horizontal, YolloaSpacing.sm)
                 .frame(minHeight: 44)
                 .background(
-                    isSelected ? TiimoColor.periwinkleAccent : TiimoColor.lavenderSurface,
+                    isSelected ? YolloaColor.periwinkleAccent : YolloaColor.lavenderSurface,
                     in: Capsule()
                 )
         }
@@ -244,22 +244,22 @@ struct TodoTaskOrganizationSection: View {
         action: @escaping () -> Void
     ) -> some View {
         Button(action: action) {
-            HStack(spacing: TiimoSpacing.xxs) {
+            HStack(spacing: YolloaSpacing.xxs) {
                 Text(emoji)
                 Text(title)
-                    .font(isSelected ? TiimoTypography.caption.weight(.bold) : TiimoTypography.caption)
+                    .font(isSelected ? YolloaTypography.caption.weight(.bold) : YolloaTypography.caption)
                     .lineLimit(1)
             }
-            .foregroundStyle(isSelected ? TiimoColor.invertedInk : TiimoColor.primaryInk)
-            .padding(.horizontal, TiimoSpacing.sm)
+            .foregroundStyle(isSelected ? YolloaColor.invertedInk : YolloaColor.primaryInk)
+            .padding(.horizontal, YolloaSpacing.sm)
             .frame(minHeight: 44)
             .background(
-                isSelected ? TiimoColor.periwinkleAccent : TiimoColor.elevatedSurface,
+                isSelected ? YolloaColor.periwinkleAccent : YolloaColor.elevatedSurface,
                 in: Capsule()
             )
             .overlay(
                 Capsule()
-                    .strokeBorder(isSelected ? Color.clear : TiimoColor.divider, lineWidth: 1)
+                    .strokeBorder(isSelected ? Color.clear : YolloaColor.divider, lineWidth: 1)
             )
         }
         .buttonStyle(.plain)
@@ -280,19 +280,19 @@ struct TodoTaskOrganizationSection: View {
 
 struct TodoTaskAppearanceSection: View {
     @Binding var emoji: String
-    @Binding var badgeColor: TiimoBadgeColor
+    @Binding var badgeColor: YolloaBadgeColor
     let reduceMotion: Bool
 
     private static let emojiOptions = ["✅", "💳", "🧠", "🧺", "💻", "🌿", "📚", "☀️"]
 
     var body: some View {
-        VStack(alignment: .leading, spacing: TiimoSpacing.xs) {
+        VStack(alignment: .leading, spacing: YolloaSpacing.xs) {
             Text("Badge")
-                .font(TiimoTypography.cardTitle)
-                .foregroundStyle(TiimoColor.primaryInk)
+                .font(YolloaTypography.cardTitle)
+                .foregroundStyle(YolloaColor.primaryInk)
 
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: TiimoSpacing.xs) {
+                HStack(spacing: YolloaSpacing.xs) {
                     ForEach(Self.emojiOptions, id: \.self) { symbol in
                         let selected = emoji == symbol
                         Button {
@@ -302,13 +302,13 @@ struct TodoTaskAppearanceSection: View {
                                 .font(.title3)
                                 .frame(width: 44, height: 44)
                                 .background(
-                                    selected ? TiimoColor.lavenderSurface : TiimoColor.elevatedSurface,
+                                    selected ? YolloaColor.lavenderSurface : YolloaColor.elevatedSurface,
                                     in: Circle()
                                 )
                                 .overlay(
                                     Circle()
                                         .strokeBorder(
-                                            selected ? TiimoColor.periwinkleAccent : TiimoColor.divider,
+                                            selected ? YolloaColor.periwinkleAccent : YolloaColor.divider,
                                             lineWidth: selected ? 2 : 1
                                         )
                                 )
@@ -321,8 +321,8 @@ struct TodoTaskAppearanceSection: View {
             }
 
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: TiimoSpacing.xs) {
-                    ForEach(TiimoBadgeColor.allCases) { swatch in
+                HStack(spacing: YolloaSpacing.xs) {
+                    ForEach(YolloaBadgeColor.allCases) { swatch in
                         let selected = badgeColor == swatch
                         Button {
                             apply { badgeColor = swatch }
@@ -333,7 +333,7 @@ struct TodoTaskAppearanceSection: View {
                                 .overlay(
                                     Circle()
                                         .strokeBorder(
-                                            selected ? TiimoColor.periwinkleAccent : TiimoColor.divider,
+                                            selected ? YolloaColor.periwinkleAccent : YolloaColor.divider,
                                             lineWidth: selected ? 2.5 : 1
                                         )
                                 )
@@ -360,7 +360,7 @@ struct TodoTaskAppearanceSection: View {
 }
 
 struct TodoTaskSubtasksSection: View {
-    let task: TiimoTask
+    let task: YolloaTask
     @Binding var newSubtaskTitle: String
     let onAddSubtask: () -> Void
     let onToggleSubtask: (SubTask) -> Void
@@ -374,42 +374,42 @@ struct TodoTaskSubtasksSection: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: TiimoSpacing.xs) {
+        VStack(alignment: .leading, spacing: YolloaSpacing.xs) {
             HStack {
                 Text("Checklist")
-                    .font(TiimoTypography.cardTitle)
-                    .foregroundStyle(TiimoColor.primaryInk)
+                    .font(YolloaTypography.cardTitle)
+                    .foregroundStyle(YolloaColor.primaryInk)
                 Spacer()
                 if !task.isDeleted, task.modelContext != nil, !task.subtasks.isEmpty {
                     Text("\(task.completedSubtaskCount)/\(task.subtasks.count)")
-                        .font(TiimoTypography.caption)
-                        .foregroundStyle(TiimoColor.secondaryInk)
+                        .font(YolloaTypography.caption)
+                        .foregroundStyle(YolloaColor.secondaryInk)
                 }
             }
 
-            VStack(spacing: TiimoSpacing.xs) {
+            VStack(spacing: YolloaSpacing.xs) {
                 ForEach(sortedSubtasks) { subtask in
                     subtaskRow(subtask)
                 }
 
-                HStack(spacing: TiimoSpacing.xs) {
+                HStack(spacing: YolloaSpacing.xs) {
                     TextField("Add a step...", text: $newSubtaskTitle)
-                        .font(TiimoTypography.cardSubtitle)
-                        .padding(.horizontal, TiimoSpacing.md)
+                        .font(YolloaTypography.cardSubtitle)
+                        .padding(.horizontal, YolloaSpacing.md)
                         .frame(minHeight: 44)
-                        .tiimoCardStyle(cornerRadius: TiimoRadius.md)
+                        .yolloaCardStyle(cornerRadius: YolloaRadius.md)
                         .onSubmit(onAddSubtask)
                         .accessibilityLabel("New checklist step")
 
                     Button(action: onAddSubtask) {
                         Image(systemName: "plus")
                             .font(.body.weight(.semibold))
-                            .foregroundStyle(TiimoColor.invertedInk)
+                            .foregroundStyle(YolloaColor.invertedInk)
                             .frame(width: 44, height: 44)
                             .background(
                                 TodoOrganizationEngine.normalizedNonEmpty(newSubtaskTitle) == nil
-                                    ? TiimoColor.tertiaryInk
-                                    : TiimoColor.periwinkleAccent,
+                                    ? YolloaColor.tertiaryInk
+                                    : YolloaColor.periwinkleAccent,
                                 in: Circle()
                             )
                     }
@@ -422,23 +422,23 @@ struct TodoTaskSubtasksSection: View {
     }
 
     private func subtaskRow(_ subtask: SubTask) -> some View {
-        HStack(spacing: TiimoSpacing.xs) {
+        HStack(spacing: YolloaSpacing.xs) {
             Button {
                 onToggleSubtask(subtask)
             } label: {
-                HStack(spacing: TiimoSpacing.sm) {
+                HStack(spacing: YolloaSpacing.sm) {
                     Image(
                         systemName: subtask.isCompleted ? "checkmark.circle.fill" : "circle"
                     )
                     .font(.body.weight(.semibold))
                     .foregroundStyle(
-                        subtask.isCompleted ? TiimoColor.success : TiimoColor.tertiaryInk
+                        subtask.isCompleted ? YolloaColor.success : YolloaColor.tertiaryInk
                     )
 
                     Text(subtask.title)
-                        .font(TiimoTypography.cardSubtitle)
+                        .font(YolloaTypography.cardSubtitle)
                         .foregroundStyle(
-                            subtask.isCompleted ? TiimoColor.secondaryInk : TiimoColor.primaryInk
+                            subtask.isCompleted ? YolloaColor.secondaryInk : YolloaColor.primaryInk
                         )
                         .strikethrough(subtask.isCompleted)
                         .multilineTextAlignment(.leading)
@@ -455,13 +455,13 @@ struct TodoTaskSubtasksSection: View {
                 onDeleteSubtask(subtask)
             } label: {
                 Image(systemName: "minus.circle")
-                    .foregroundStyle(TiimoColor.tertiaryInk)
+                    .foregroundStyle(YolloaColor.tertiaryInk)
                     .frame(width: 44, height: 44)
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Remove step \(subtask.title)")
         }
-        .padding(.horizontal, TiimoSpacing.sm)
-        .tiimoCardStyle(cornerRadius: TiimoRadius.md)
+        .padding(.horizontal, YolloaSpacing.sm)
+        .yolloaCardStyle(cornerRadius: YolloaRadius.md)
     }
 }

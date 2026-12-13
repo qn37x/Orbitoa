@@ -27,9 +27,9 @@ public struct TodoFilterCriteria: Equatable, Sendable {
 public enum TodoOrganizationEngine {
     /// Filters and sorts tasks according to the provided `TodoFilterCriteria`.
     public static func filterAndSort(
-        _ tasks: [TiimoTask],
+        _ tasks: [YolloaTask],
         criteria: TodoFilterCriteria
-    ) -> [TiimoTask] {
+    ) -> [YolloaTask] {
         let normalizedCategory = normalizedNonEmpty(criteria.selectedCategory)
         let normalizedQuery = criteria.searchQuery.trimmingCharacters(in: .whitespacesAndNewlines)
 
@@ -59,7 +59,7 @@ public enum TodoOrganizationEngine {
 
     /// Extracts sorted, unique, non-empty category names across tasks and task lists.
     public static func extractCategories(
-        from tasks: [TiimoTask],
+        from tasks: [YolloaTask],
         lists: [TaskList]
     ) -> [String] {
         var seenLowercased: Set<String> = []
@@ -84,7 +84,7 @@ public enum TodoOrganizationEngine {
     /// Counts tasks belonging to a specific list, optionally including completed items.
     public static func taskCount(
         for listID: UUID,
-        in tasks: [TiimoTask],
+        in tasks: [YolloaTask],
         includeCompleted: Bool = false
     ) -> Int {
         tasks.reduce(into: 0) { count, task in
@@ -133,7 +133,7 @@ public enum TodoOrganizationEngine {
 }
 
 private extension TodoOrganizationEngine {
-    static func matchesSearch(_ task: TiimoTask, query: String) -> Bool {
+    static func matchesSearch(_ task: YolloaTask, query: String) -> Bool {
         if task.title.localizedCaseInsensitiveContains(query) {
             return true
         }
@@ -147,8 +147,8 @@ private extension TodoOrganizationEngine {
     }
 
     static func compare(
-        _ lhs: TiimoTask,
-        _ rhs: TiimoTask,
+        _ lhs: YolloaTask,
+        _ rhs: YolloaTask,
         using sortOption: TaskSortOption
     ) -> Bool {
         switch sortOption {
@@ -173,7 +173,7 @@ private extension TodoOrganizationEngine {
         }
     }
 
-    static func compareChronological(_ lhs: TiimoTask, _ rhs: TiimoTask) -> Bool {
+    static func compareChronological(_ lhs: YolloaTask, _ rhs: YolloaTask) -> Bool {
         let lhsSchedule = lhs.startTime ?? lhs.scheduledDate
         let rhsSchedule = rhs.startTime ?? rhs.scheduledDate
 
@@ -189,7 +189,7 @@ private extension TodoOrganizationEngine {
         }
     }
 
-    static func compareTieBreaker(_ lhs: TiimoTask, _ rhs: TiimoTask) -> Bool {
+    static func compareTieBreaker(_ lhs: YolloaTask, _ rhs: YolloaTask) -> Bool {
         if lhs.createdAt != rhs.createdAt {
             return lhs.createdAt < rhs.createdAt
         }

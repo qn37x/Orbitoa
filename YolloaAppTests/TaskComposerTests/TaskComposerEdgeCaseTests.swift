@@ -2,7 +2,7 @@ import Foundation
 import SwiftData
 import XCTest
 
-@testable import TiimoApp
+@testable import YolloaApp
 
 private enum StubCaptureOutcome: Sendable {
     case transcript(String)
@@ -279,7 +279,7 @@ final class TaskComposerEdgeCaseTests: XCTestCase {
             XCTAssertEqual(vm.draftSubtasks.count, 3)
         }
 
-        let existing = TiimoTask(title: "Old", durationMinutes: 0, subtasks: [
+        let existing = YolloaTask(title: "Old", durationMinutes: 0, subtasks: [
             SubTask(title: "Second", sortOrder: 1),
             SubTask(title: "First", sortOrder: 0)
         ])
@@ -291,7 +291,7 @@ final class TaskComposerEdgeCaseTests: XCTestCase {
 
     @MainActor
     func testSaveTaskClampingScheduleResolutionAndToggleOffOrphanDeletion() async throws {
-        let container = try TiimoModelContainerFactory.makeContainer(inMemory: true)
+        let container = try YolloaModelContainerFactory.makeContainer(inMemory: true)
         let context = container.mainContext
         let calendar = Calendar.current
 
@@ -300,7 +300,7 @@ final class TaskComposerEdgeCaseTests: XCTestCase {
         XCTAssertThrowsError(try vm.saveTask(in: context)) { error in
             XCTAssertEqual(error as? TaskComposerError, .emptyTitle)
         }
-        XCTAssertEqual(try context.fetchCount(FetchDescriptor<TiimoTask>()), 0)
+        XCTAssertEqual(try context.fetchCount(FetchDescriptor<YolloaTask>()), 0)
 
         vm.title = "Deep focus"
         vm.notes = "   "
@@ -329,7 +329,7 @@ final class TaskComposerEdgeCaseTests: XCTestCase {
         XCTAssertNil(savedUnscheduled.scheduledDate)
         XCTAssertNil(savedUnscheduled.startTime)
 
-        let editable = TiimoTask(title: "Routine", section: .morning)
+        let editable = YolloaTask(title: "Routine", section: .morning)
         context.insert(editable)
         let subA = SubTask(title: "Step A", isCompleted: true, sortOrder: 0)
         let subB = SubTask(title: "Step B", isCompleted: false, sortOrder: 1)
