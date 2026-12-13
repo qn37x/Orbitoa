@@ -86,11 +86,12 @@ private enum GemmaEngineTestFactory {
 
     static func makeEngine(
         runtime: (any GemmaInferenceRuntime)?, isSim: Bool = false,
-        registry: GemmaTaskToolRegistry = GemmaTaskToolRegistry()
+        registry: GemmaTaskToolRegistry? = nil
     ) -> GemmaPlannerEngine {
         let caps = GemmaDeviceCapabilities(physicalMemoryBytes: 8 * 1024 * 1024 * 1024, isSimulator: isSim)
         return GemmaPlannerEngine(
-            runtime: runtime, capabilities: caps, taskToolRegistry: registry, observeMemoryWarnings: false
+            runtime: runtime, capabilities: caps,
+            taskToolRegistry: registry ?? GemmaTaskToolRegistry(), observeMemoryWarnings: false
         )
     }
 
