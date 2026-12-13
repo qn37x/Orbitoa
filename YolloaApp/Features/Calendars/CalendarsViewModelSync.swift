@@ -108,7 +108,7 @@ extension CalendarsViewModel {
         syncDate: Date,
         in context: ModelContext
     ) -> CalendarSyncSummary {
-        let existingTasks = (try? context.fetch(FetchDescriptor<TiimoTask>())) ?? []
+        let existingTasks = (try? context.fetch(FetchDescriptor<YolloaTask>())) ?? []
         let plan = CalendarSyncEngine.reconcileEvents(
             batch.events,
             connections: activeConnections,
@@ -118,7 +118,7 @@ extension CalendarsViewModel {
 
         var nextSortOrder = (existingTasks.map(\.sortOrder).max() ?? -1) + 1
         for draft in plan.toInsert {
-            let task = TiimoTask(
+            let task = YolloaTask(
                 title: draft.title,
                 notes: draft.notes,
                 emoji: draft.emoji,
@@ -169,7 +169,7 @@ extension CalendarsViewModel {
     }
 
     func syncSharedWidgetTasks(for dayStart: Date, in context: ModelContext) {
-        let allTasks = (try? context.fetch(FetchDescriptor<TiimoTask>())) ?? []
+        let allTasks = (try? context.fetch(FetchDescriptor<YolloaTask>())) ?? []
         let dayTasks = allTasks.filter { task in
             if task.section == .anytime && task.scheduledDate == nil {
                 return true

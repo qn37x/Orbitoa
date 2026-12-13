@@ -5,18 +5,18 @@ import SwiftUI
 public struct FocusPresetSheet: View {
     @Environment(\.dismiss) private var dismiss
 
-    public let activeTasks: [TiimoTask]
+    public let activeTasks: [YolloaTask]
     public let selectedTaskID: UUID?
     public let selectedMinutes: Int
     public let onSelectPreset: (Int) -> Void
-    public let onSelectTask: (TiimoTask) -> Void
+    public let onSelectTask: (YolloaTask) -> Void
 
     public init(
-        activeTasks: [TiimoTask],
+        activeTasks: [YolloaTask],
         selectedTaskID: UUID?,
         selectedMinutes: Int,
         onSelectPreset: @escaping (Int) -> Void,
-        onSelectTask: @escaping (TiimoTask) -> Void
+        onSelectTask: @escaping (YolloaTask) -> Void
     ) {
         self.activeTasks = activeTasks
         self.selectedTaskID = selectedTaskID
@@ -28,13 +28,13 @@ public struct FocusPresetSheet: View {
     public var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: TiimoSpacing.lg) {
+                VStack(alignment: .leading, spacing: YolloaSpacing.lg) {
                     quickPresetsSection
                     activeTasksSection
                 }
-                .padding(TiimoSpacing.md)
+                .padding(YolloaSpacing.md)
             }
-            .background(TiimoColor.canvas)
+            .background(YolloaColor.canvas)
             .navigationTitle("Focus Session")
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
@@ -44,20 +44,20 @@ public struct FocusPresetSheet: View {
                     Button("Done") {
                         dismiss()
                     }
-                    .font(TiimoTypography.ctaLabel)
+                    .font(YolloaTypography.ctaLabel)
                 }
             }
         }
     }
 
     private var quickPresetsSection: some View {
-        VStack(alignment: .leading, spacing: TiimoSpacing.sm) {
+        VStack(alignment: .leading, spacing: YolloaSpacing.sm) {
             Text("QUICK PRESETS")
-                .font(TiimoTypography.sectionPill)
+                .font(YolloaTypography.sectionPill)
                 .tracking(0.8)
-                .foregroundStyle(TiimoColor.secondaryInk)
+                .foregroundStyle(YolloaColor.secondaryInk)
 
-            HStack(spacing: TiimoSpacing.sm) {
+            HStack(spacing: YolloaSpacing.sm) {
                 ForEach(FocusTimerEngine.quickPresetMinutes, id: \.self) { minutes in
                     presetChip(minutes: minutes)
                 }
@@ -72,12 +72,12 @@ public struct FocusPresetSheet: View {
             dismiss()
         } label: {
             Text("\(minutes)m")
-                .font(TiimoTypography.ctaLabel)
-                .foregroundStyle(isSelected ? TiimoColor.invertedInk : TiimoColor.primaryInk)
+                .font(YolloaTypography.ctaLabel)
+                .foregroundStyle(isSelected ? YolloaColor.invertedInk : YolloaColor.primaryInk)
                 .frame(maxWidth: .infinity, minHeight: 48)
                 .background(
                     Capsule()
-                        .fill(isSelected ? TiimoColor.periwinkleAccent : TiimoColor.lavenderSurface)
+                        .fill(isSelected ? YolloaColor.periwinkleAccent : YolloaColor.lavenderSurface)
                 )
         }
         .buttonStyle(.plain)
@@ -86,19 +86,19 @@ public struct FocusPresetSheet: View {
     }
 
     private var activeTasksSection: some View {
-        VStack(alignment: .leading, spacing: TiimoSpacing.sm) {
+        VStack(alignment: .leading, spacing: YolloaSpacing.sm) {
             Text("ACTIVE TASKS")
-                .font(TiimoTypography.sectionPill)
+                .font(YolloaTypography.sectionPill)
                 .tracking(0.8)
-                .foregroundStyle(TiimoColor.secondaryInk)
+                .foregroundStyle(YolloaColor.secondaryInk)
 
             if activeTasks.isEmpty {
                 Text("All planned tasks are complete. Choose a quick preset above to begin.")
-                    .font(TiimoTypography.cardSubtitle)
-                    .foregroundStyle(TiimoColor.secondaryInk)
-                    .padding(TiimoSpacing.md)
+                    .font(YolloaTypography.cardSubtitle)
+                    .foregroundStyle(YolloaColor.secondaryInk)
+                    .padding(YolloaSpacing.md)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .tiimoCardStyle()
+                    .yolloaCardStyle()
             } else {
                 ForEach(activeTasks) { task in
                     taskRow(for: task)
@@ -107,44 +107,44 @@ public struct FocusPresetSheet: View {
         }
     }
 
-    private func taskRow(for task: TiimoTask) -> some View {
+    private func taskRow(for task: YolloaTask) -> some View {
         let isSelected = selectedTaskID == task.id
         return Button {
             onSelectTask(task)
             dismiss()
         } label: {
-            HStack(spacing: TiimoSpacing.md) {
-                TiimoIconBadge(icon: task.emoji, color: task.badgeColor, size: 44)
+            HStack(spacing: YolloaSpacing.md) {
+                YolloaIconBadge(icon: task.emoji, color: task.badgeColor, size: 44)
 
-                VStack(alignment: .leading, spacing: TiimoSpacing.xxs) {
+                VStack(alignment: .leading, spacing: YolloaSpacing.xxs) {
                     Text(task.title)
-                        .font(TiimoTypography.cardTitle)
-                        .foregroundStyle(TiimoColor.primaryInk)
+                        .font(YolloaTypography.cardTitle)
+                        .foregroundStyle(YolloaColor.primaryInk)
 
                     Text(task.formattedDuration)
-                        .font(TiimoTypography.caption)
-                        .foregroundStyle(TiimoColor.secondaryInk)
+                        .font(YolloaTypography.caption)
+                        .foregroundStyle(YolloaColor.secondaryInk)
                 }
 
-                Spacer(minLength: TiimoSpacing.xs)
+                Spacer(minLength: YolloaSpacing.xs)
 
                 if isSelected {
                     Image(systemName: "checkmark.circle.fill")
                         .font(.system(size: 20))
-                        .foregroundStyle(TiimoColor.periwinkleAccent)
+                        .foregroundStyle(YolloaColor.periwinkleAccent)
                         .accessibilityHidden(true)
                 }
             }
-            .padding(TiimoSpacing.sm)
+            .padding(YolloaSpacing.sm)
             .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
             .background(
-                RoundedRectangle(cornerRadius: TiimoRadius.card, style: .continuous)
-                    .fill(isSelected ? TiimoColor.lavenderSurface : TiimoColor.elevatedSurface)
+                RoundedRectangle(cornerRadius: YolloaRadius.card, style: .continuous)
+                    .fill(isSelected ? YolloaColor.lavenderSurface : YolloaColor.elevatedSurface)
             )
             .overlay(
-                RoundedRectangle(cornerRadius: TiimoRadius.card, style: .continuous)
+                RoundedRectangle(cornerRadius: YolloaRadius.card, style: .continuous)
                     .strokeBorder(
-                        isSelected ? TiimoColor.periwinkleAccent : TiimoColor.divider,
+                        isSelected ? YolloaColor.periwinkleAccent : YolloaColor.divider,
                         lineWidth: isSelected ? 1.5 : 1
                     )
             )

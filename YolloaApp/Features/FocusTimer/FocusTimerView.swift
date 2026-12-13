@@ -4,18 +4,18 @@ import SwiftUI
 /// Primary visual focus timer screen with ambient soundscape pill, periwinkle progress ring, and session controls.
 public struct FocusTimerView: View {
     @Environment(\.modelContext) private var modelContext
-    @Query(filter: #Predicate<TiimoTask> { !$0.isCompleted }, sort: \TiimoTask.sortOrder)
-    private var activeTasks: [TiimoTask]
+    @Query(filter: #Predicate<YolloaTask> { !$0.isCompleted }, sort: \YolloaTask.sortOrder)
+    private var activeTasks: [YolloaTask]
 
     @State private var viewModel: FocusTimerViewModel
     @State private var appliedInitialTaskID: UUID?
-    private let initialTask: TiimoTask?
+    private let initialTask: YolloaTask?
     private let onSessionCompleted: (FocusSessionRecord) -> Void
 
     @MainActor
     public init(
         viewModel: FocusTimerViewModel? = nil,
-        initialTask: TiimoTask? = nil,
+        initialTask: YolloaTask? = nil,
         onSessionCompleted: @escaping (FocusSessionRecord) -> Void = { _ in }
     ) {
         if let viewModel {
@@ -33,7 +33,7 @@ public struct FocusTimerView: View {
         @Bindable var bindableModel = viewModel
 
         ScrollView {
-            VStack(spacing: TiimoSpacing.lg) {
+            VStack(spacing: YolloaSpacing.lg) {
                 topBar
                 headerSection
                 ringSection
@@ -50,10 +50,10 @@ public struct FocusTimerView: View {
                     markTaskCompleteToggle
                 }
             }
-            .padding(.horizontal, TiimoSpacing.md)
-            .padding(.vertical, TiimoSpacing.md)
+            .padding(.horizontal, YolloaSpacing.md)
+            .padding(.vertical, YolloaSpacing.md)
         }
-        .background(TiimoColor.canvas.ignoresSafeArea())
+        .background(YolloaColor.canvas.ignoresSafeArea())
         .sheet(isPresented: $bindableModel.isSoundscapePickerPresented) {
             soundscapeSheetContent
         }
@@ -130,22 +130,22 @@ private extension FocusTimerView {
     }
 
     var topBar: some View {
-        HStack(spacing: TiimoSpacing.sm) {
+        HStack(spacing: YolloaSpacing.sm) {
             Button {
                 viewModel.isSoundscapePickerPresented = true
             } label: {
-                HStack(spacing: TiimoSpacing.xs) {
+                HStack(spacing: YolloaSpacing.xs) {
                     Text("♪ \(viewModel.state.soundscape.displayName)")
-                        .font(TiimoTypography.caption.weight(.semibold))
-                        .foregroundStyle(TiimoColor.primaryInk)
+                        .font(YolloaTypography.caption.weight(.semibold))
+                        .foregroundStyle(YolloaColor.primaryInk)
                         .lineLimit(2)
                         .minimumScaleFactor(0.85)
 
                     FocusEqualizerView(isAnimating: viewModel.isSoundscapeActive)
                 }
-                .padding(.horizontal, TiimoSpacing.md)
+                .padding(.horizontal, YolloaSpacing.md)
                 .frame(minHeight: 44)
-                .tiimoGlassSurface(cornerRadius: TiimoRadius.pill)
+                .yolloaGlassSurface(cornerRadius: YolloaRadius.pill)
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Ambient soundscape: \(viewModel.state.soundscape.displayName)")
@@ -158,9 +158,9 @@ private extension FocusTimerView {
             } label: {
                 Image(systemName: "timer")
                     .font(.system(size: 18, weight: .semibold))
-                    .foregroundStyle(TiimoColor.primaryInk)
+                    .foregroundStyle(YolloaColor.primaryInk)
                     .frame(width: 44, height: 44)
-                    .tiimoGlassSurface(cornerRadius: TiimoRadius.pill)
+                    .yolloaGlassSurface(cornerRadius: YolloaRadius.pill)
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Choose task or focus preset")
@@ -169,18 +169,18 @@ private extension FocusTimerView {
     }
 
     var headerSection: some View {
-        VStack(spacing: TiimoSpacing.xxs) {
+        VStack(spacing: YolloaSpacing.xxs) {
             Text(viewModel.state.taskTitle)
-                .font(TiimoTypography.displayTitle)
-                .foregroundStyle(TiimoColor.primaryInk)
+                .font(YolloaTypography.displayTitle)
+                .foregroundStyle(YolloaColor.primaryInk)
                 .multilineTextAlignment(.center)
 
             Text(viewModel.subtitleText)
-                .font(TiimoTypography.cardSubtitle)
-                .foregroundStyle(TiimoColor.secondaryInk)
+                .font(YolloaTypography.cardSubtitle)
+                .foregroundStyle(YolloaColor.secondaryInk)
                 .multilineTextAlignment(.center)
         }
-        .padding(.top, TiimoSpacing.xs)
+        .padding(.top, YolloaSpacing.xs)
     }
 
     var ringSection: some View {
@@ -190,27 +190,27 @@ private extension FocusTimerView {
             badgeColor: viewModel.state.badgeColor,
             isRunning: viewModel.state.phase == .running
         )
-        .padding(.vertical, TiimoSpacing.xs)
+        .padding(.vertical, YolloaSpacing.xs)
     }
 
     var countdownSection: some View {
-        VStack(spacing: TiimoSpacing.xxs) {
+        VStack(spacing: YolloaSpacing.xxs) {
             Text(viewModel.state.formattedCountdown)
-                .font(TiimoTypography.timerDigits)
-                .foregroundStyle(TiimoColor.primaryInk)
+                .font(YolloaTypography.timerDigits)
+                .foregroundStyle(YolloaColor.primaryInk)
                 .contentTransition(.numericText())
                 .accessibilityLabel("Remaining time \(viewModel.state.formattedCountdown)")
 
             if viewModel.state.phase == .paused {
                 Text("Paused")
-                    .font(TiimoTypography.caption)
-                    .foregroundStyle(TiimoColor.secondaryInk)
+                    .font(YolloaTypography.caption)
+                    .foregroundStyle(YolloaColor.secondaryInk)
             }
         }
     }
 
     var quickPresetStrip: some View {
-        HStack(spacing: TiimoSpacing.xs) {
+        HStack(spacing: YolloaSpacing.xs) {
             ForEach(FocusTimerEngine.quickPresetMinutes, id: \.self) { minutes in
                 let isSelected = viewModel.state.taskID == nil
                     && viewModel.state.plannedMinutes == minutes
@@ -222,13 +222,13 @@ private extension FocusTimerView {
                     )
                 } label: {
                     Text("\(minutes)m")
-                        .font(TiimoTypography.caption.weight(.bold))
-                        .foregroundStyle(isSelected ? TiimoColor.invertedInk : TiimoColor.primaryInk)
-                        .padding(.horizontal, TiimoSpacing.md)
+                        .font(YolloaTypography.caption.weight(.bold))
+                        .foregroundStyle(isSelected ? YolloaColor.invertedInk : YolloaColor.primaryInk)
+                        .padding(.horizontal, YolloaSpacing.md)
                         .frame(minHeight: 44)
                         .background(
                             Capsule()
-                                .fill(isSelected ? TiimoColor.periwinkleAccent : TiimoColor.lavenderSurface)
+                                .fill(isSelected ? YolloaColor.periwinkleAccent : YolloaColor.lavenderSurface)
                         )
                 }
                 .buttonStyle(.plain)
@@ -239,23 +239,23 @@ private extension FocusTimerView {
     }
 
     var primaryControlsRow: some View {
-        HStack(spacing: TiimoSpacing.md) {
+        HStack(spacing: YolloaSpacing.md) {
             adjustButton(label: "-5", deltaMinutes: -5, isEnabled: viewModel.canDecreaseTime)
 
             Button {
                 viewModel.togglePlayPause()
             } label: {
-                HStack(spacing: TiimoSpacing.xs) {
+                HStack(spacing: YolloaSpacing.xs) {
                     Image(systemName: playPauseIconName)
                         .font(.system(size: 16, weight: .bold))
                         .accessibilityHidden(true)
 
                     Text(playPauseTitle)
-                        .font(TiimoTypography.ctaLabel)
+                        .font(YolloaTypography.ctaLabel)
                 }
-                .foregroundStyle(TiimoColor.invertedInk)
+                .foregroundStyle(YolloaColor.invertedInk)
                 .frame(maxWidth: .infinity, minHeight: 56)
-                .background(Capsule().fill(TiimoColor.primaryInk))
+                .background(Capsule().fill(YolloaColor.primaryInk))
             }
             .buttonStyle(.plain)
             .disabled(viewModel.state.phase == .completed)
@@ -270,16 +270,16 @@ private extension FocusTimerView {
             viewModel.adjustTime(minutes: deltaMinutes)
         } label: {
             Text(label)
-                .font(TiimoTypography.ctaLabel)
-                .foregroundStyle(isEnabled ? TiimoColor.primaryInk : TiimoColor.tertiaryInk)
+                .font(YolloaTypography.ctaLabel)
+                .foregroundStyle(isEnabled ? YolloaColor.primaryInk : YolloaColor.tertiaryInk)
                 .frame(minWidth: 56, minHeight: 56)
                 .background(
                     Circle()
-                        .fill(TiimoColor.elevatedSurface)
+                        .fill(YolloaColor.elevatedSurface)
                 )
                 .overlay(
                     Circle()
-                        .strokeBorder(TiimoColor.divider, lineWidth: 1.25)
+                        .strokeBorder(YolloaColor.divider, lineWidth: 1.25)
                 )
         }
         .buttonStyle(.plain)
@@ -288,15 +288,15 @@ private extension FocusTimerView {
     }
 
     var secondaryActionsRow: some View {
-        HStack(spacing: TiimoSpacing.sm) {
-            TiimoSecondaryButton(
+        HStack(spacing: YolloaSpacing.sm) {
+            YolloaSecondaryButton(
                 title: "Reset",
                 leadingSystemImage: "arrow.counterclockwise"
             ) {
                 viewModel.reset()
             }
 
-            TiimoSecondaryButton(
+            YolloaSecondaryButton(
                 title: "Complete",
                 leadingSystemImage: "checkmark.circle"
             ) {
@@ -329,13 +329,13 @@ private extension FocusTimerView {
         @Bindable var bindableModel = viewModel
         return Toggle(isOn: $bindableModel.markTaskCompleteOnFinish) {
             Text("Mark task complete on finish")
-                .font(TiimoTypography.cardSubtitle)
-                .foregroundStyle(TiimoColor.secondaryInk)
+                .font(YolloaTypography.cardSubtitle)
+                .foregroundStyle(YolloaColor.secondaryInk)
         }
-        .tint(TiimoColor.periwinkleAccent)
-        .padding(.horizontal, TiimoSpacing.md)
+        .tint(YolloaColor.periwinkleAccent)
+        .padding(.horizontal, YolloaSpacing.md)
         .frame(minHeight: 44)
-        .tiimoCardStyle()
+        .yolloaCardStyle()
     }
 
     var playPauseIconName: String {

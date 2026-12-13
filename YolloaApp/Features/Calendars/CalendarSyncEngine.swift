@@ -24,13 +24,13 @@ public struct CalendarSyncSummary: Equatable, Sendable {
     }
 }
 
-/// Value-type blueprint for inserting a new `TiimoTask` from an external calendar event.
+/// Value-type blueprint for inserting a new `YolloaTask` from an external calendar event.
 public struct CalendarTaskDraft: Equatable, Sendable {
     public let calendarEventIdentifier: String
     public let title: String
     public let notes: String
     public let emoji: String
-    public let badgeColor: TiimoBadgeColor
+    public let badgeColor: YolloaBadgeColor
     public let section: TimeOfDaySection
     public let scheduledDate: Date
     public let startTime: Date
@@ -42,7 +42,7 @@ public struct CalendarTaskDraft: Equatable, Sendable {
         title: String,
         notes: String,
         emoji: String,
-        badgeColor: TiimoBadgeColor,
+        badgeColor: YolloaBadgeColor,
         section: TimeOfDaySection,
         scheduledDate: Date,
         startTime: Date,
@@ -62,13 +62,13 @@ public struct CalendarTaskDraft: Equatable, Sendable {
     }
 }
 
-/// Value-type mutation descriptor for updating an existing synced `TiimoTask`.
+/// Value-type mutation descriptor for updating an existing synced `YolloaTask`.
 public struct CalendarTaskUpdate: Equatable, Sendable {
     public let existingTaskID: UUID
     public let calendarEventIdentifier: String
     public let title: String
     public let notes: String
-    public let badgeColor: TiimoBadgeColor
+    public let badgeColor: YolloaBadgeColor
     public let section: TimeOfDaySection
     public let scheduledDate: Date
     public let startTime: Date
@@ -80,7 +80,7 @@ public struct CalendarTaskUpdate: Equatable, Sendable {
         calendarEventIdentifier: String,
         title: String,
         notes: String,
-        badgeColor: TiimoBadgeColor,
+        badgeColor: YolloaBadgeColor,
         section: TimeOfDaySection,
         scheduledDate: Date,
         startTime: Date,
@@ -151,10 +151,10 @@ public enum CalendarSyncEngine: Sendable {
         return Int(bounded.rounded())
     }
 
-    /// Maps a calendar provider and normalized hex color into Tiimo's pastel `TiimoBadgeColor` palette.
-    public static func badgeColor(for provider: CalendarProvider, colorHex: String) -> TiimoBadgeColor {
+    /// Maps a calendar provider and normalized hex color into Yolloa's pastel `YolloaBadgeColor` palette.
+    public static func badgeColor(for provider: CalendarProvider, colorHex: String) -> YolloaBadgeColor {
         let normalized = normalizeColorHex(colorHex)
-        if let exact = TiimoBadgeColor.allCases.first(where: { $0.hexValue.uppercased() == normalized }) {
+        if let exact = YolloaBadgeColor.allCases.first(where: { $0.hexValue.uppercased() == normalized }) {
             return exact
         }
         guard let rgb = parseRGB(from: normalized) else {
@@ -163,18 +163,18 @@ public enum CalendarSyncEngine: Sendable {
         return mapRGBToBadgeColor(rgb, fallbackProvider: provider)
     }
 
-    /// Produces a canonical deduplication key stored in `TiimoTask.calendarEventIdentifier`.
+    /// Produces a canonical deduplication key stored in `YolloaTask.calendarEventIdentifier`.
     public static func buildTaskKey(provider: CalendarProvider, eventIdentifier: String) -> String {
         let prefix = provider == .appleEventKit ? "apple" : "google"
         let trimmed = eventIdentifier.trimmingCharacters(in: .whitespacesAndNewlines)
         return "\(prefix):\(trimmed)"
     }
 
-    /// Reconciles external events against active `CalendarConnection` feeds and existing `TiimoTask` records.
+    /// Reconciles external events against active `CalendarConnection` feeds and existing `YolloaTask` records.
     public static func reconcileEvents(
         _ events: [ExternalCalendarEvent],
         connections: [CalendarConnection],
-        existingTasks: [TiimoTask],
+        existingTasks: [YolloaTask],
         calendar: Calendar = .current
     ) -> CalendarReconcilePlan {
         let activeConnections = buildActiveConnectionLookup(from: connections)
@@ -258,8 +258,8 @@ private extension CalendarSyncEngine {
         return lookup
     }
 
-    static func buildExistingTaskLookup(from tasks: [TiimoTask]) -> [String: TiimoTask] {
-        var lookup: [String: TiimoTask] = [:]
+    static func buildExistingTaskLookup(from tasks: [YolloaTask]) -> [String: YolloaTask] {
+        var lookup: [String: YolloaTask] = [:]
         for task in tasks {
             guard let key = task.calendarEventIdentifier, !key.isEmpty else {
                 continue
@@ -309,7 +309,7 @@ private extension CalendarSyncEngine {
     }
 
     static func makeUpdateIfChanged(
-        existing: TiimoTask,
+        existing: YolloaTask,
         draft: CalendarTaskDraft
     ) -> CalendarTaskUpdate? {
         let hasChanges = existing.title != draft.title
@@ -355,7 +355,7 @@ private extension CalendarSyncEngine {
     static func mapRGBToBadgeColor(
         _ rgb: RGBComponents,
         fallbackProvider: CalendarProvider
-    ) -> TiimoBadgeColor {
+    ) -> YolloaBadgeColor {
         let maxChannel = max(rgb.red, rgb.green, rgb.blue)
         let minChannel = min(rgb.red, rgb.green, rgb.blue)
         let delta = maxChannel - minChannel
@@ -384,7 +384,7 @@ private extension CalendarSyncEngine {
         return degrees < 0 ? degrees + 360.0 : degrees
     }
 
-    static func badgeColor(forHueDegrees hue: Double) -> TiimoBadgeColor {
+    static func badgeColor(forHueDegrees hue: Double) -> YolloaBadgeColor {
         switch hue {
         case 0..<25:
             return .peach

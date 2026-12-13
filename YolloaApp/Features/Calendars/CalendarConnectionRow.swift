@@ -17,61 +17,61 @@ public struct CalendarConnectionRow: View {
     }
 
     public var body: some View {
-        HStack(spacing: TiimoSpacing.sm) {
+        HStack(spacing: YolloaSpacing.sm) {
             colorBadge
             feedDetails
-            Spacer(minLength: TiimoSpacing.xs)
+            Spacer(minLength: YolloaSpacing.xs)
             visibilityButton
             enabledToggleButton
         }
-        .padding(TiimoSpacing.md)
-        .tiimoCardStyle(cornerRadius: TiimoRadius.md)
+        .padding(YolloaSpacing.md)
+        .yolloaCardStyle(cornerRadius: YolloaRadius.md)
         .accessibilityElement(children: .contain)
     }
 
     private var colorBadge: some View {
         ZStack {
             Circle()
-                .fill(TiimoColor.hex(connection.colorHex).opacity(0.22))
+                .fill(YolloaColor.hex(connection.colorHex).opacity(0.22))
                 .frame(width: 44, height: 44)
 
             Circle()
-                .fill(TiimoColor.hex(connection.colorHex))
+                .fill(YolloaColor.hex(connection.colorHex))
                 .frame(width: 18, height: 18)
                 .overlay(
                     Circle()
-                        .strokeBorder(TiimoColor.elevatedSurface, lineWidth: 2)
+                        .strokeBorder(YolloaColor.elevatedSurface, lineWidth: 2)
                 )
         }
         .accessibilityHidden(true)
     }
 
     private var feedDetails: some View {
-        VStack(alignment: .leading, spacing: TiimoSpacing.xxs) {
-            HStack(spacing: TiimoSpacing.xs) {
+        VStack(alignment: .leading, spacing: YolloaSpacing.xxs) {
+            HStack(spacing: YolloaSpacing.xs) {
                 Text(connection.calendarTitle)
-                    .font(TiimoTypography.cardTitle)
-                    .foregroundStyle(TiimoColor.primaryInk)
+                    .font(YolloaTypography.cardTitle)
+                    .foregroundStyle(YolloaColor.primaryInk)
                     .lineLimit(1)
 
                 if !connection.isEnabled {
                     Text("Paused")
-                        .font(TiimoTypography.caption)
-                        .foregroundStyle(TiimoColor.tertiaryInk)
-                        .padding(.horizontal, TiimoSpacing.xs)
+                        .font(YolloaTypography.caption)
+                        .foregroundStyle(YolloaColor.tertiaryInk)
+                        .padding(.horizontal, YolloaSpacing.xs)
                         .padding(.vertical, 2)
-                        .background(TiimoColor.lavenderSurface, in: Capsule())
+                        .background(YolloaColor.lavenderSurface, in: Capsule())
                 }
             }
 
             Text(connection.accountEmail)
-                .font(TiimoTypography.cardSubtitle)
-                .foregroundStyle(TiimoColor.secondaryInk)
+                .font(YolloaTypography.cardSubtitle)
+                .foregroundStyle(YolloaColor.secondaryInk)
                 .lineLimit(1)
 
             Text(syncTimestampLabel)
-                .font(TiimoTypography.caption)
-                .foregroundStyle(TiimoColor.tertiaryInk)
+                .font(YolloaTypography.caption)
+                .foregroundStyle(YolloaColor.tertiaryInk)
                 .lineLimit(1)
         }
     }
@@ -82,11 +82,11 @@ public struct CalendarConnectionRow: View {
                 .font(.system(.subheadline, weight: .semibold))
                 .foregroundStyle(
                     connection.isVisibleInTimeline
-                        ? TiimoColor.periwinkleAccent
-                        : TiimoColor.tertiaryInk
+                        ? YolloaColor.periwinkleAccent
+                        : YolloaColor.tertiaryInk
                 )
                 .frame(width: 44, height: 44)
-                .background(TiimoColor.lavenderSurface.opacity(0.65), in: Circle())
+                .background(YolloaColor.lavenderSurface.opacity(0.65), in: Circle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Timeline visibility for \(connection.calendarTitle)")
@@ -99,7 +99,7 @@ public struct CalendarConnectionRow: View {
             Image(systemName: connection.isEnabled ? "checkmark.circle.fill" : "circle")
                 .font(.system(.title3, weight: .semibold))
                 .foregroundStyle(
-                    connection.isEnabled ? TiimoColor.success : TiimoColor.tertiaryInk
+                    connection.isEnabled ? YolloaColor.success : YolloaColor.tertiaryInk
                 )
                 .frame(width: 44, height: 44)
         }

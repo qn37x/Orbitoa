@@ -45,7 +45,7 @@ public struct FocusEqualizerView: View {
 
     private func equalizerBar(height: CGFloat, delay: Double, shouldAnimate: Bool) -> some View {
         Capsule()
-            .fill(TiimoColor.periwinkleAccent)
+            .fill(YolloaColor.periwinkleAccent)
             .frame(width: 3, height: height)
             .animation(
                 shouldAnimate
@@ -78,19 +78,19 @@ public struct FocusSoundscapeSheet: View {
     public var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: TiimoSpacing.sm) {
+                VStack(alignment: .leading, spacing: YolloaSpacing.sm) {
                     Text("Ambient soundscapes help anchor attention gently without sudden transitions.")
-                        .font(TiimoTypography.cardSubtitle)
-                        .foregroundStyle(TiimoColor.secondaryInk)
-                        .padding(.bottom, TiimoSpacing.xs)
+                        .font(YolloaTypography.cardSubtitle)
+                        .foregroundStyle(YolloaColor.secondaryInk)
+                        .padding(.bottom, YolloaSpacing.xs)
 
                     ForEach(SoundscapeKind.allCases) { kind in
                         soundscapeRow(for: kind)
                     }
                 }
-                .padding(TiimoSpacing.md)
+                .padding(YolloaSpacing.md)
             }
-            .background(TiimoColor.canvas)
+            .background(YolloaColor.canvas)
             .navigationTitle("Soundscape")
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
@@ -100,7 +100,7 @@ public struct FocusSoundscapeSheet: View {
                     Button("Done") {
                         dismiss()
                     }
-                    .font(TiimoTypography.ctaLabel)
+                    .font(YolloaTypography.ctaLabel)
                 }
             }
         }
@@ -112,44 +112,44 @@ public struct FocusSoundscapeSheet: View {
             onSelect(kind)
             dismiss()
         } label: {
-            HStack(spacing: TiimoSpacing.md) {
-                TiimoIconBadge(
+            HStack(spacing: YolloaSpacing.md) {
+                YolloaIconBadge(
                     icon: kind.systemImage,
                     isSystemImage: true,
                     color: isSelected ? .lavender : .cream,
                     size: 44
                 )
 
-                VStack(alignment: .leading, spacing: TiimoSpacing.xxs) {
+                VStack(alignment: .leading, spacing: YolloaSpacing.xxs) {
                     Text(kind.displayName)
-                        .font(TiimoTypography.cardTitle)
-                        .foregroundStyle(TiimoColor.primaryInk)
+                        .font(YolloaTypography.cardTitle)
+                        .foregroundStyle(YolloaColor.primaryInk)
 
                     Text(kind.subtitle)
-                        .font(TiimoTypography.caption)
-                        .foregroundStyle(TiimoColor.secondaryInk)
+                        .font(YolloaTypography.caption)
+                        .foregroundStyle(YolloaColor.secondaryInk)
                         .multilineTextAlignment(.leading)
                 }
 
-                Spacer(minLength: TiimoSpacing.xs)
+                Spacer(minLength: YolloaSpacing.xs)
 
                 if isSelected {
                     Image(systemName: "checkmark.circle.fill")
                         .font(.system(size: 22))
-                        .foregroundStyle(TiimoColor.periwinkleAccent)
+                        .foregroundStyle(YolloaColor.periwinkleAccent)
                         .accessibilityHidden(true)
                 }
             }
-            .padding(TiimoSpacing.sm)
+            .padding(YolloaSpacing.sm)
             .frame(maxWidth: .infinity, minHeight: 60, alignment: .leading)
             .background(
-                RoundedRectangle(cornerRadius: TiimoRadius.card, style: .continuous)
-                    .fill(isSelected ? TiimoColor.lavenderSurface : TiimoColor.elevatedSurface)
+                RoundedRectangle(cornerRadius: YolloaRadius.card, style: .continuous)
+                    .fill(isSelected ? YolloaColor.lavenderSurface : YolloaColor.elevatedSurface)
             )
             .overlay(
-                RoundedRectangle(cornerRadius: TiimoRadius.card, style: .continuous)
+                RoundedRectangle(cornerRadius: YolloaRadius.card, style: .continuous)
                     .strokeBorder(
-                        isSelected ? TiimoColor.periwinkleAccent : TiimoColor.divider,
+                        isSelected ? YolloaColor.periwinkleAccent : YolloaColor.divider,
                         lineWidth: isSelected ? 1.5 : 1
                     )
             )

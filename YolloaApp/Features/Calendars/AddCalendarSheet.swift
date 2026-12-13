@@ -34,7 +34,7 @@ public struct AddCalendarSheet: View {
     public var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: TiimoSpacing.lg) {
+                VStack(alignment: .leading, spacing: YolloaSpacing.lg) {
                     detailsCard
                     colorSwatchCard
                     visibilityCard
@@ -43,7 +43,7 @@ public struct AddCalendarSheet: View {
                         errorBanner(errorMessage)
                     }
 
-                    TiimoPrimaryButton(
+                    YolloaPrimaryButton(
                         title: "Add Calendar",
                         trailingSystemImage: "plus",
                         isEnabled: canSubmit
@@ -53,9 +53,9 @@ public struct AddCalendarSheet: View {
                         }
                     }
                 }
-                .padding(TiimoSpacing.md)
+                .padding(YolloaSpacing.md)
             }
-            .background(TiimoColor.canvas)
+            .background(YolloaColor.canvas)
             .navigationTitle("Add Calendar")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -70,32 +70,32 @@ public struct AddCalendarSheet: View {
     }
 
     private var detailsCard: some View {
-        VStack(alignment: .leading, spacing: TiimoSpacing.md) {
-            VStack(alignment: .leading, spacing: TiimoSpacing.xs) {
+        VStack(alignment: .leading, spacing: YolloaSpacing.md) {
+            VStack(alignment: .leading, spacing: YolloaSpacing.xs) {
                 Text("Calendar title")
-                    .font(TiimoTypography.caption)
-                    .foregroundStyle(TiimoColor.secondaryInk)
+                    .font(YolloaTypography.caption)
+                    .foregroundStyle(YolloaColor.secondaryInk)
 
                 TextField("e.g. Studio Schedule", text: $draft.title)
-                    .font(TiimoTypography.cardSubtitle)
-                    .foregroundStyle(TiimoColor.primaryInk)
-                    .padding(.horizontal, TiimoSpacing.md)
+                    .font(YolloaTypography.cardSubtitle)
+                    .foregroundStyle(YolloaColor.primaryInk)
+                    .padding(.horizontal, YolloaSpacing.md)
                     .frame(minHeight: 48)
                     .background(
-                        TiimoColor.canvas,
-                        in: RoundedRectangle(cornerRadius: TiimoRadius.sm, style: .continuous)
+                        YolloaColor.canvas,
+                        in: RoundedRectangle(cornerRadius: YolloaRadius.sm, style: .continuous)
                     )
                     .overlay(
-                        RoundedRectangle(cornerRadius: TiimoRadius.sm, style: .continuous)
-                            .strokeBorder(TiimoColor.divider, lineWidth: 1)
+                        RoundedRectangle(cornerRadius: YolloaRadius.sm, style: .continuous)
+                            .strokeBorder(YolloaColor.divider, lineWidth: 1)
                     )
                     .accessibilityLabel("Calendar title")
             }
 
-            VStack(alignment: .leading, spacing: TiimoSpacing.xs) {
+            VStack(alignment: .leading, spacing: YolloaSpacing.xs) {
                 Text("Provider")
-                    .font(TiimoTypography.caption)
-                    .foregroundStyle(TiimoColor.secondaryInk)
+                    .font(YolloaTypography.caption)
+                    .foregroundStyle(YolloaColor.secondaryInk)
 
                 Picker("Provider", selection: $draft.provider) {
                     ForEach(CalendarProvider.allCases) { provider in
@@ -106,43 +106,43 @@ public struct AddCalendarSheet: View {
                 .accessibilityLabel("Calendar provider")
             }
 
-            VStack(alignment: .leading, spacing: TiimoSpacing.xs) {
+            VStack(alignment: .leading, spacing: YolloaSpacing.xs) {
                 Text("Account email (optional)")
-                    .font(TiimoTypography.caption)
-                    .foregroundStyle(TiimoColor.secondaryInk)
+                    .font(YolloaTypography.caption)
+                    .foregroundStyle(YolloaColor.secondaryInk)
 
                 TextField("alex@domain.com", text: $draft.accountEmail)
                     .keyboardType(.emailAddress)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled(true)
                     .textContentType(.emailAddress)
-                    .font(TiimoTypography.cardSubtitle)
-                    .foregroundStyle(TiimoColor.primaryInk)
-                    .padding(.horizontal, TiimoSpacing.md)
+                    .font(YolloaTypography.cardSubtitle)
+                    .foregroundStyle(YolloaColor.primaryInk)
+                    .padding(.horizontal, YolloaSpacing.md)
                     .frame(minHeight: 48)
                     .background(
-                        TiimoColor.canvas,
-                        in: RoundedRectangle(cornerRadius: TiimoRadius.sm, style: .continuous)
+                        YolloaColor.canvas,
+                        in: RoundedRectangle(cornerRadius: YolloaRadius.sm, style: .continuous)
                     )
                     .overlay(
-                        RoundedRectangle(cornerRadius: TiimoRadius.sm, style: .continuous)
-                            .strokeBorder(TiimoColor.divider, lineWidth: 1)
+                        RoundedRectangle(cornerRadius: YolloaRadius.sm, style: .continuous)
+                            .strokeBorder(YolloaColor.divider, lineWidth: 1)
                     )
                     .accessibilityLabel("Account email")
             }
         }
-        .padding(TiimoSpacing.md)
-        .tiimoCardStyle()
+        .padding(YolloaSpacing.md)
+        .yolloaCardStyle()
     }
 
     private var colorSwatchCard: some View {
-        VStack(alignment: .leading, spacing: TiimoSpacing.sm) {
+        VStack(alignment: .leading, spacing: YolloaSpacing.sm) {
             Text("FEED COLOR")
-                .font(TiimoTypography.sectionPill)
+                .font(YolloaTypography.sectionPill)
                 .tracking(0.8)
-                .foregroundStyle(TiimoColor.secondaryInk)
+                .foregroundStyle(YolloaColor.secondaryInk)
 
-            HStack(spacing: TiimoSpacing.sm) {
+            HStack(spacing: YolloaSpacing.sm) {
                 ForEach(colorSwatches, id: \.hex) { swatch in
                     let isSelected = CalendarSyncEngine.normalizeColorHex(draft.colorHex) == swatch.hex
                     Button {
@@ -150,12 +150,12 @@ public struct AddCalendarSheet: View {
                     } label: {
                         ZStack {
                             Circle()
-                                .fill(TiimoColor.hex(swatch.hex))
+                                .fill(YolloaColor.hex(swatch.hex))
                                 .frame(width: 34, height: 34)
 
                             if isSelected {
                                 Circle()
-                                    .strokeBorder(TiimoColor.primaryInk, lineWidth: 2.5)
+                                    .strokeBorder(YolloaColor.primaryInk, lineWidth: 2.5)
                                     .frame(width: 42, height: 42)
                             }
                         }
@@ -167,43 +167,43 @@ public struct AddCalendarSheet: View {
                 }
             }
         }
-        .padding(TiimoSpacing.md)
+        .padding(YolloaSpacing.md)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .tiimoCardStyle()
+        .yolloaCardStyle()
     }
 
     private var visibilityCard: some View {
         Toggle(isOn: $draft.isVisibleInTimeline) {
             VStack(alignment: .leading, spacing: 2) {
                 Text("Show on Today timeline")
-                    .font(TiimoTypography.cardTitle)
-                    .foregroundStyle(TiimoColor.primaryInk)
+                    .font(YolloaTypography.cardTitle)
+                    .foregroundStyle(YolloaColor.primaryInk)
 
                 Text("Overlay events alongside your planned tasks")
-                    .font(TiimoTypography.caption)
-                    .foregroundStyle(TiimoColor.secondaryInk)
+                    .font(YolloaTypography.caption)
+                    .foregroundStyle(YolloaColor.secondaryInk)
             }
         }
-        .tint(TiimoColor.periwinkleAccent)
-        .padding(TiimoSpacing.md)
-        .tiimoCardStyle()
+        .tint(YolloaColor.periwinkleAccent)
+        .padding(YolloaSpacing.md)
+        .yolloaCardStyle()
     }
 
     private func errorBanner(_ text: String) -> some View {
-        HStack(spacing: TiimoSpacing.xs) {
+        HStack(spacing: YolloaSpacing.xs) {
             Image(systemName: "exclamationmark.triangle.fill")
-                .foregroundStyle(TiimoColor.destructive)
+                .foregroundStyle(YolloaColor.destructive)
                 .accessibilityHidden(true)
 
             Text(text)
-                .font(TiimoTypography.caption)
-                .foregroundStyle(TiimoColor.destructive)
+                .font(YolloaTypography.caption)
+                .foregroundStyle(YolloaColor.destructive)
         }
-        .padding(TiimoSpacing.sm)
+        .padding(YolloaSpacing.sm)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(
-            TiimoColor.destructive.opacity(0.12),
-            in: RoundedRectangle(cornerRadius: TiimoRadius.sm, style: .continuous)
+            YolloaColor.destructive.opacity(0.12),
+            in: RoundedRectangle(cornerRadius: YolloaRadius.sm, style: .continuous)
         )
         .accessibilityElement(children: .combine)
     }

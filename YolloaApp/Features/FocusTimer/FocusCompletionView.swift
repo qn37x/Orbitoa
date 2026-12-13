@@ -3,13 +3,13 @@ import SwiftUI
 /// Warm celebratory summary presented after a focus session finishes or completes early.
 public struct FocusCompletionView: View {
     public let record: FocusSessionRecord
-    public let badgeColor: TiimoBadgeColor
+    public let badgeColor: YolloaBadgeColor
     public let didUnlockDeepDiver: Bool
     public let onDone: () -> Void
 
     public init(
         record: FocusSessionRecord,
-        badgeColor: TiimoBadgeColor = .cream,
+        badgeColor: YolloaBadgeColor = .cream,
         didUnlockDeepDiver: Bool = false,
         onDone: @escaping () -> Void
     ) {
@@ -21,19 +21,19 @@ public struct FocusCompletionView: View {
 
     public var body: some View {
         ScrollView {
-            VStack(spacing: TiimoSpacing.lg) {
-                TiimoOrbMascotView(mood: .happy, size: 84)
-                    .padding(.top, TiimoSpacing.lg)
+            VStack(spacing: YolloaSpacing.lg) {
+                YolloaOrbMascotView(mood: .happy, size: 84)
+                    .padding(.top, YolloaSpacing.lg)
 
-                VStack(spacing: TiimoSpacing.xs) {
+                VStack(spacing: YolloaSpacing.xs) {
                     Text("Beautiful focus")
-                        .font(TiimoTypography.displayTitle)
-                        .foregroundStyle(TiimoColor.primaryInk)
+                        .font(YolloaTypography.displayTitle)
+                        .foregroundStyle(YolloaColor.primaryInk)
                         .multilineTextAlignment(.center)
 
                     Text("You stayed present with \(record.taskTitle).")
-                        .font(TiimoTypography.cardSubtitle)
-                        .foregroundStyle(TiimoColor.secondaryInk)
+                        .font(YolloaTypography.cardSubtitle)
+                        .foregroundStyle(YolloaColor.secondaryInk)
                         .multilineTextAlignment(.center)
                 }
 
@@ -43,83 +43,83 @@ public struct FocusCompletionView: View {
                     trophyBanner
                 }
             }
-            .padding(TiimoSpacing.xl)
+            .padding(YolloaSpacing.xl)
             .frame(maxWidth: .infinity)
         }
-        .background(TiimoColor.canvas.ignoresSafeArea())
+        .background(YolloaColor.canvas.ignoresSafeArea())
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            TiimoPrimaryButton(
+            YolloaPrimaryButton(
                 title: "Done",
                 trailingSystemImage: "checkmark",
                 action: onDone
             )
-            .padding(.horizontal, TiimoSpacing.xl)
-            .padding(.vertical, TiimoSpacing.md)
-            .background(TiimoColor.canvas)
+            .padding(.horizontal, YolloaSpacing.xl)
+            .padding(.vertical, YolloaSpacing.md)
+            .background(YolloaColor.canvas)
         }
     }
 
     private var summaryCard: some View {
-        VStack(spacing: TiimoSpacing.md) {
-            HStack(spacing: TiimoSpacing.md) {
-                TiimoIconBadge(icon: record.taskEmoji, color: badgeColor, size: 48)
+        VStack(spacing: YolloaSpacing.md) {
+            HStack(spacing: YolloaSpacing.md) {
+                YolloaIconBadge(icon: record.taskEmoji, color: badgeColor, size: 48)
 
-                VStack(alignment: .leading, spacing: TiimoSpacing.xxs) {
+                VStack(alignment: .leading, spacing: YolloaSpacing.xxs) {
                     Text(record.taskTitle)
-                        .font(TiimoTypography.cardTitle)
-                        .foregroundStyle(TiimoColor.primaryInk)
+                        .font(YolloaTypography.cardTitle)
+                        .foregroundStyle(YolloaColor.primaryInk)
 
                     Text(focusedDurationText)
-                        .font(TiimoTypography.cardSubtitle)
-                        .foregroundStyle(TiimoColor.secondaryInk)
+                        .font(YolloaTypography.cardSubtitle)
+                        .foregroundStyle(YolloaColor.secondaryInk)
                 }
 
                 Spacer()
             }
 
             Divider()
-                .overlay(TiimoColor.divider)
+                .overlay(YolloaColor.divider)
 
-            HStack(spacing: TiimoSpacing.sm) {
+            HStack(spacing: YolloaSpacing.sm) {
                 Label(record.soundscape.displayName, systemImage: record.soundscape.systemImage)
-                    .font(TiimoTypography.caption)
-                    .foregroundStyle(TiimoColor.secondaryInk)
+                    .font(YolloaTypography.caption)
+                    .foregroundStyle(YolloaColor.secondaryInk)
 
                 Spacer()
 
                 Text("\(record.plannedMinutes) min plan")
-                    .font(TiimoTypography.caption)
-                    .foregroundStyle(TiimoColor.secondaryInk)
+                    .font(YolloaTypography.caption)
+                    .foregroundStyle(YolloaColor.secondaryInk)
             }
         }
-        .padding(TiimoSpacing.md)
-        .tiimoCardStyle()
+        .padding(YolloaSpacing.md)
+        .yolloaCardStyle()
         .accessibilityElement(children: .combine)
     }
 
     private var trophyBanner: some View {
-        HStack(spacing: TiimoSpacing.sm) {
+        HStack(spacing: YolloaSpacing.sm) {
             Image(systemName: "trophy.fill")
                 .font(.system(size: 18, weight: .semibold))
-                .foregroundStyle(TiimoColor.periwinkleAccent)
+                .foregroundStyle(YolloaColor.periwinkleAccent)
                 .accessibilityHidden(true)
 
             VStack(alignment: .leading, spacing: 2) {
                 Text("Deep Diver Unlocked")
-                    .font(TiimoTypography.cardTitle)
-                    .foregroundStyle(TiimoColor.primaryInk)
+                    .font(YolloaTypography.cardTitle)
+                    .foregroundStyle(YolloaColor.primaryInk)
 
                 Text(TrophyKind.deepDiver.subtitle)
-                    .font(TiimoTypography.caption)
-                    .foregroundStyle(TiimoColor.secondaryInk)
+                    .font(YolloaTypography.caption)
+                    .foregroundStyle(YolloaColor.secondaryInk)
             }
 
             Spacer()
         }
-        .padding(TiimoSpacing.md)
+        .padding(YolloaSpacing.md)
         .background(
-            TiimoColor.lavenderSurface,
-            in: RoundedRectangle(cornerRadius: TiimoRadius.card, style: .continuous)
+            YolloaColor.lavenderSurface,
+            in: RoundedRectangle(cornerRadius: YolloaRadius.card, style: .continuous)
         )
         .accessibilityElement(children: .combine)
     }

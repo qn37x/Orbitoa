@@ -43,7 +43,7 @@ public struct CalendarSettingsView: View {
         }
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
-        .background(TiimoColor.canvas)
+        .background(YolloaColor.canvas)
         .navigationTitle("Calendar Sync")
         .onAppear {
             activeViewModel.refreshAppleAuthorizationStatus()
@@ -104,8 +104,8 @@ private extension CalendarSettingsView {
 
     var actionsSection: some View {
         Section {
-            VStack(spacing: TiimoSpacing.sm) {
-                TiimoPrimaryButton(
+            VStack(spacing: YolloaSpacing.sm) {
+                YolloaPrimaryButton(
                     title: activeViewModel.isBusy ? "Working..." : "Sync Today's Events",
                     trailingSystemImage: "arrow.triangle.2.circlepath",
                     isEnabled: !activeViewModel.isBusy
@@ -116,7 +116,7 @@ private extension CalendarSettingsView {
                 }
                 .accessibilityHint("Imports and updates today's events from visible calendars")
 
-                HStack(spacing: TiimoSpacing.sm) {
+                HStack(spacing: YolloaSpacing.sm) {
                     actionTileButton(
                         title: "Connect Apple Calendar",
                         systemImage: "calendar.badge.plus",
@@ -137,7 +137,7 @@ private extension CalendarSettingsView {
                     }
                 }
 
-                TiimoSecondaryButton(
+                YolloaSecondaryButton(
                     title: "Add Calendar",
                     leadingSystemImage: "plus"
                 ) {
@@ -155,23 +155,23 @@ private extension CalendarSettingsView {
     func actionTileButton(
         title: String,
         systemImage: String,
-        color: TiimoBadgeColor,
+        color: YolloaBadgeColor,
         action: @escaping () -> Void
     ) -> some View {
         Button(action: action) {
-            VStack(alignment: .leading, spacing: TiimoSpacing.xs) {
-                TiimoIconBadge(icon: systemImage, isSystemImage: true, color: color, size: 36)
+            VStack(alignment: .leading, spacing: YolloaSpacing.xs) {
+                YolloaIconBadge(icon: systemImage, isSystemImage: true, color: color, size: 36)
 
                 Text(title)
-                    .font(TiimoTypography.caption)
+                    .font(YolloaTypography.caption)
                     .fontWeight(.semibold)
-                    .foregroundStyle(TiimoColor.primaryInk)
+                    .foregroundStyle(YolloaColor.primaryInk)
                     .multilineTextAlignment(.leading)
                     .lineLimit(2)
             }
-            .padding(TiimoSpacing.sm)
+            .padding(YolloaSpacing.sm)
             .frame(maxWidth: .infinity, minHeight: 88, alignment: .topLeading)
-            .tiimoCardStyle(cornerRadius: TiimoRadius.md)
+            .yolloaCardStyle(cornerRadius: YolloaRadius.md)
         }
         .buttonStyle(.plain)
         .disabled(activeViewModel.isBusy)
@@ -184,7 +184,7 @@ private extension CalendarSettingsView {
             || activeViewModel.statusMessage != nil
             || activeViewModel.lastSyncSummary != nil {
             Section {
-                VStack(alignment: .leading, spacing: TiimoSpacing.xs) {
+                VStack(alignment: .leading, spacing: YolloaSpacing.xs) {
                     if let error = activeViewModel.errorMessage, !error.isEmpty {
                         bannerView(text: error, isError: true)
                     } else if let status = activeViewModel.statusMessage, !status.isEmpty {
@@ -196,8 +196,8 @@ private extension CalendarSettingsView {
                             "Last sync: \(summary.importedCount) imported, "
                                 + "\(summary.updatedCount) updated, \(summary.skippedCount) skipped"
                         )
-                        .font(TiimoTypography.caption)
-                        .foregroundStyle(TiimoColor.secondaryInk)
+                        .font(YolloaTypography.caption)
+                        .foregroundStyle(YolloaColor.secondaryInk)
                     }
                 }
                 .listRowSeparator(.hidden)
@@ -208,21 +208,21 @@ private extension CalendarSettingsView {
     }
 
     func bannerView(text: String, isError: Bool) -> some View {
-        let accent = isError ? TiimoColor.destructive : TiimoColor.success
-        return HStack(spacing: TiimoSpacing.xs) {
+        let accent = isError ? YolloaColor.destructive : YolloaColor.success
+        return HStack(spacing: YolloaSpacing.xs) {
             Image(systemName: isError ? "exclamationmark.triangle.fill" : "checkmark.circle.fill")
                 .foregroundStyle(accent)
                 .accessibilityHidden(true)
 
             Text(text)
-                .font(TiimoTypography.caption)
-                .foregroundStyle(TiimoColor.primaryInk)
+                .font(YolloaTypography.caption)
+                .foregroundStyle(YolloaColor.primaryInk)
         }
-        .padding(TiimoSpacing.sm)
+        .padding(YolloaSpacing.sm)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(
             accent.opacity(0.12),
-            in: RoundedRectangle(cornerRadius: TiimoRadius.sm, style: .continuous)
+            in: RoundedRectangle(cornerRadius: YolloaRadius.sm, style: .continuous)
         )
         .accessibilityElement(children: .combine)
     }
@@ -231,18 +231,18 @@ private extension CalendarSettingsView {
     var connectedCalendarsSections: some View {
         if connections.isEmpty {
             Section {
-                VStack(alignment: .leading, spacing: TiimoSpacing.xs) {
+                VStack(alignment: .leading, spacing: YolloaSpacing.xs) {
                     Text("No calendars connected yet")
-                        .font(TiimoTypography.cardTitle)
-                        .foregroundStyle(TiimoColor.primaryInk)
+                        .font(YolloaTypography.cardTitle)
+                        .foregroundStyle(YolloaColor.primaryInk)
 
                     Text("Connect Apple Calendar, link Google Calendar, or add a custom feed above.")
-                        .font(TiimoTypography.cardSubtitle)
-                        .foregroundStyle(TiimoColor.secondaryInk)
+                        .font(YolloaTypography.cardSubtitle)
+                        .foregroundStyle(YolloaColor.secondaryInk)
                 }
-                .padding(TiimoSpacing.md)
+                .padding(YolloaSpacing.md)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .tiimoCardStyle()
+                .yolloaCardStyle()
                 .listRowSeparator(.hidden)
                 .listRowBackground(Color.clear)
                 .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 16, trailing: 16))
@@ -286,9 +286,9 @@ private extension CalendarSettingsView {
                 }
             } header: {
                 Text(title.uppercased())
-                    .font(TiimoTypography.sectionPill)
+                    .font(YolloaTypography.sectionPill)
                     .tracking(0.8)
-                    .foregroundStyle(TiimoColor.secondaryInk)
+                    .foregroundStyle(YolloaColor.secondaryInk)
             }
         }
     }
@@ -310,47 +310,47 @@ private struct CalendarSettingsHeaderCard: View {
     let reduceTransparency: Bool
 
     var body: some View {
-        VStack(alignment: .leading, spacing: TiimoSpacing.sm) {
-            HStack(spacing: TiimoSpacing.md) {
-                TiimoOrbMascotView(mood: isBusy ? .thinking : .happy, size: 48)
+        VStack(alignment: .leading, spacing: YolloaSpacing.sm) {
+            HStack(spacing: YolloaSpacing.md) {
+                YolloaOrbMascotView(mood: isBusy ? .thinking : .happy, size: 48)
 
-                VStack(alignment: .leading, spacing: TiimoSpacing.xxs) {
+                VStack(alignment: .leading, spacing: YolloaSpacing.xxs) {
                     Text("Calendar Sync")
-                        .font(TiimoTypography.editorialHeadline)
-                        .foregroundStyle(TiimoColor.primaryInk)
+                        .font(YolloaTypography.editorialHeadline)
+                        .foregroundStyle(YolloaColor.primaryInk)
 
                     Text("Overlay Apple and Google events onto your Today timeline.")
-                        .font(TiimoTypography.cardSubtitle)
-                        .foregroundStyle(TiimoColor.secondaryInk)
+                        .font(YolloaTypography.cardSubtitle)
+                        .foregroundStyle(YolloaColor.secondaryInk)
                 }
             }
 
-            HStack(spacing: TiimoSpacing.xs) {
+            HStack(spacing: YolloaSpacing.xs) {
                 Image(systemName: appleStatus.isAuthorized ? "checkmark.seal.fill" : "calendar")
                     .font(.system(.caption, weight: .semibold))
                     .foregroundStyle(
-                        appleStatus.isAuthorized ? TiimoColor.success : TiimoColor.periwinkleAccent
+                        appleStatus.isAuthorized ? YolloaColor.success : YolloaColor.periwinkleAccent
                     )
                     .accessibilityHidden(true)
 
                 Text("Apple Calendar: \(appleStatus.displayName)")
-                    .font(TiimoTypography.caption)
-                    .foregroundStyle(TiimoColor.primaryInk)
+                    .font(YolloaTypography.caption)
+                    .foregroundStyle(YolloaColor.primaryInk)
             }
-            .padding(.horizontal, TiimoSpacing.sm)
-            .padding(.vertical, TiimoSpacing.xs)
-            .background(TiimoColor.elevatedSurface, in: Capsule())
+            .padding(.horizontal, YolloaSpacing.sm)
+            .padding(.vertical, YolloaSpacing.xs)
+            .background(YolloaColor.elevatedSurface, in: Capsule())
             .accessibilityElement(children: .combine)
         }
-        .padding(TiimoSpacing.md)
+        .padding(YolloaSpacing.md)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(
-            reduceTransparency ? TiimoColor.elevatedSurface : TiimoColor.lavenderSurface,
-            in: RoundedRectangle(cornerRadius: TiimoRadius.card, style: .continuous)
+            reduceTransparency ? YolloaColor.elevatedSurface : YolloaColor.lavenderSurface,
+            in: RoundedRectangle(cornerRadius: YolloaRadius.card, style: .continuous)
         )
         .overlay(
-            RoundedRectangle(cornerRadius: TiimoRadius.card, style: .continuous)
-                .strokeBorder(TiimoColor.divider, lineWidth: reduceTransparency ? 1 : 0)
+            RoundedRectangle(cornerRadius: YolloaRadius.card, style: .continuous)
+                .strokeBorder(YolloaColor.divider, lineWidth: reduceTransparency ? 1 : 0)
         )
     }
 }

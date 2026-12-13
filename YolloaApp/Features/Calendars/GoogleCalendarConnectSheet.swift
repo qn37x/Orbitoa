@@ -28,7 +28,7 @@ public struct GoogleCalendarConnectSheet: View {
     public var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: TiimoSpacing.lg) {
+                VStack(alignment: .leading, spacing: YolloaSpacing.lg) {
                     headerCard
                     emailInputCard
                     permissionsCard
@@ -37,7 +37,7 @@ public struct GoogleCalendarConnectSheet: View {
                         errorBanner(errorMessage)
                     }
 
-                    TiimoPrimaryButton(
+                    YolloaPrimaryButton(
                         title: isConnecting ? "Connecting..." : "Connect Google Calendar",
                         trailingSystemImage: isConnecting ? "hourglass" : "arrow.right",
                         isEnabled: canSubmit
@@ -46,9 +46,9 @@ public struct GoogleCalendarConnectSheet: View {
                     }
                     .accessibilityHint("Links your Google Calendar feeds for read-only overlay")
                 }
-                .padding(TiimoSpacing.md)
+                .padding(YolloaSpacing.md)
             }
-            .background(TiimoColor.canvas)
+            .background(YolloaColor.canvas)
             .navigationTitle("Google Calendar")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -63,65 +63,65 @@ public struct GoogleCalendarConnectSheet: View {
     }
 
     private var headerCard: some View {
-        VStack(alignment: .leading, spacing: TiimoSpacing.sm) {
-            HStack(spacing: TiimoSpacing.md) {
-                TiimoOrbMascotView(mood: .waving, size: 52)
+        VStack(alignment: .leading, spacing: YolloaSpacing.sm) {
+            HStack(spacing: YolloaSpacing.md) {
+                YolloaOrbMascotView(mood: .waving, size: 52)
 
-                VStack(alignment: .leading, spacing: TiimoSpacing.xxs) {
+                VStack(alignment: .leading, spacing: YolloaSpacing.xxs) {
                     Text("Connect Google Calendar")
-                        .font(TiimoTypography.editorialHeadline)
-                        .foregroundStyle(TiimoColor.primaryInk)
+                        .font(YolloaTypography.editorialHeadline)
+                        .foregroundStyle(YolloaColor.primaryInk)
 
-                    Text("See meetings alongside your gentle daily plan without leaving Tiimo.")
-                        .font(TiimoTypography.cardSubtitle)
-                        .foregroundStyle(TiimoColor.secondaryInk)
+                    Text("See meetings alongside your gentle daily plan without leaving Yolloa.")
+                        .font(YolloaTypography.cardSubtitle)
+                        .foregroundStyle(YolloaColor.secondaryInk)
                 }
             }
         }
-        .padding(TiimoSpacing.md)
+        .padding(YolloaSpacing.md)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(
-            TiimoColor.lavenderSurface,
-            in: RoundedRectangle(cornerRadius: TiimoRadius.card, style: .continuous)
+            YolloaColor.lavenderSurface,
+            in: RoundedRectangle(cornerRadius: YolloaRadius.card, style: .continuous)
         )
     }
 
     private var emailInputCard: some View {
-        VStack(alignment: .leading, spacing: TiimoSpacing.xs) {
+        VStack(alignment: .leading, spacing: YolloaSpacing.xs) {
             Text("Google account email")
-                .font(TiimoTypography.caption)
-                .foregroundStyle(TiimoColor.secondaryInk)
+                .font(YolloaTypography.caption)
+                .foregroundStyle(YolloaColor.secondaryInk)
 
             TextField("alex@gmail.com", text: $emailInput)
                 .keyboardType(.emailAddress)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled(true)
                 .textContentType(.emailAddress)
-                .font(TiimoTypography.cardSubtitle)
-                .foregroundStyle(TiimoColor.primaryInk)
-                .padding(.horizontal, TiimoSpacing.md)
+                .font(YolloaTypography.cardSubtitle)
+                .foregroundStyle(YolloaColor.primaryInk)
+                .padding(.horizontal, YolloaSpacing.md)
                 .frame(minHeight: 48)
                 .background(
-                    TiimoColor.canvas,
-                    in: RoundedRectangle(cornerRadius: TiimoRadius.sm, style: .continuous)
+                    YolloaColor.canvas,
+                    in: RoundedRectangle(cornerRadius: YolloaRadius.sm, style: .continuous)
                 )
                 .overlay(
-                    RoundedRectangle(cornerRadius: TiimoRadius.sm, style: .continuous)
-                        .strokeBorder(TiimoColor.divider, lineWidth: 1)
+                    RoundedRectangle(cornerRadius: YolloaRadius.sm, style: .continuous)
+                        .strokeBorder(YolloaColor.divider, lineWidth: 1)
                 )
                 .accessibilityLabel("Google account email")
                 .accessibilityHint("Enter your Gmail or Google Workspace email address")
         }
-        .padding(TiimoSpacing.md)
-        .tiimoCardStyle()
+        .padding(YolloaSpacing.md)
+        .yolloaCardStyle()
     }
 
     private var permissionsCard: some View {
-        VStack(alignment: .leading, spacing: TiimoSpacing.sm) {
-            Text("WHAT TIIMO ACCESSES")
-                .font(TiimoTypography.sectionPill)
+        VStack(alignment: .leading, spacing: YolloaSpacing.sm) {
+            Text("WHAT YOLLOA ACCESSES")
+                .font(YolloaTypography.sectionPill)
                 .tracking(0.8)
-                .foregroundStyle(TiimoColor.secondaryInk)
+                .foregroundStyle(YolloaColor.secondaryInk)
 
             permissionRow(
                 icon: "eye",
@@ -138,45 +138,45 @@ public struct GoogleCalendarConnectSheet: View {
             permissionRow(
                 icon: "lock.shield",
                 title: "Stored locally on device",
-                subtitle: "Your schedule stays private inside your local Tiimo workspace."
+                subtitle: "Your schedule stays private inside your local Yolloa workspace."
             )
         }
-        .padding(TiimoSpacing.md)
-        .tiimoCardStyle()
+        .padding(YolloaSpacing.md)
+        .yolloaCardStyle()
     }
 
     private func permissionRow(icon: String, title: String, subtitle: String) -> some View {
-        HStack(alignment: .top, spacing: TiimoSpacing.sm) {
-            TiimoIconBadge(icon: icon, isSystemImage: true, color: .mint, size: 36)
+        HStack(alignment: .top, spacing: YolloaSpacing.sm) {
+            YolloaIconBadge(icon: icon, isSystemImage: true, color: .mint, size: 36)
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
-                    .font(TiimoTypography.cardTitle)
-                    .foregroundStyle(TiimoColor.primaryInk)
+                    .font(YolloaTypography.cardTitle)
+                    .foregroundStyle(YolloaColor.primaryInk)
 
                 Text(subtitle)
-                    .font(TiimoTypography.caption)
-                    .foregroundStyle(TiimoColor.secondaryInk)
+                    .font(YolloaTypography.caption)
+                    .foregroundStyle(YolloaColor.secondaryInk)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private func errorBanner(_ text: String) -> some View {
-        HStack(spacing: TiimoSpacing.xs) {
+        HStack(spacing: YolloaSpacing.xs) {
             Image(systemName: "exclamationmark.triangle.fill")
-                .foregroundStyle(TiimoColor.destructive)
+                .foregroundStyle(YolloaColor.destructive)
                 .accessibilityHidden(true)
 
             Text(text)
-                .font(TiimoTypography.caption)
-                .foregroundStyle(TiimoColor.destructive)
+                .font(YolloaTypography.caption)
+                .foregroundStyle(YolloaColor.destructive)
         }
-        .padding(TiimoSpacing.sm)
+        .padding(YolloaSpacing.sm)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(
-            TiimoColor.destructive.opacity(0.12),
-            in: RoundedRectangle(cornerRadius: TiimoRadius.sm, style: .continuous)
+            YolloaColor.destructive.opacity(0.12),
+            in: RoundedRectangle(cornerRadius: YolloaRadius.sm, style: .continuous)
         )
         .accessibilityElement(children: .combine)
     }

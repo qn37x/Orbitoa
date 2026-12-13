@@ -32,7 +32,7 @@ public struct AuthAccountView: View {
 
     public var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: TiimoSpacing.lg) {
+            VStack(alignment: .leading, spacing: YolloaSpacing.lg) {
                 if profile.isAuthenticated {
                     AuthSignedInProfileCard(profile: profile) {
                         viewModel.isShowingSignOutConfirmation = true
@@ -51,9 +51,9 @@ public struct AuthAccountView: View {
                     destructiveAccountSection
                 }
             }
-            .padding(TiimoSpacing.md)
+            .padding(YolloaSpacing.md)
         }
-        .background(TiimoColor.canvas)
+        .background(YolloaColor.canvas)
         .alert("Sign out?", isPresented: $viewModel.isShowingSignOutConfirmation) {
             Button("Sign out", role: .destructive) {
                 viewModel.signOut(profile: profile, context: modelContext)
@@ -73,7 +73,7 @@ public struct AuthAccountView: View {
     }
 
     private var signInMethodsSection: some View {
-        VStack(alignment: .leading, spacing: TiimoSpacing.md) {
+        VStack(alignment: .leading, spacing: YolloaSpacing.md) {
             SignInWithAppleButton(.signIn) { request in
                 request.requestedScopes = [.fullName, .email]
             } onCompletion: { result in
@@ -105,7 +105,7 @@ public struct AuthAccountView: View {
             }
 
             if showGuestOption {
-                TiimoSecondaryButton(
+                YolloaSecondaryButton(
                     title: "Continue as guest",
                     leadingSystemImage: "person.crop.circle"
                 ) {
@@ -118,46 +118,46 @@ public struct AuthAccountView: View {
     }
 
     private var dividerLabel: some View {
-        HStack(spacing: TiimoSpacing.sm) {
+        HStack(spacing: YolloaSpacing.sm) {
             Rectangle()
-                .fill(TiimoColor.divider)
+                .fill(YolloaColor.divider)
                 .frame(height: 1)
 
             Text("or use email")
-                .font(TiimoTypography.caption)
-                .foregroundStyle(TiimoColor.tertiaryInk)
+                .font(YolloaTypography.caption)
+                .foregroundStyle(YolloaColor.tertiaryInk)
 
             Rectangle()
-                .fill(TiimoColor.divider)
+                .fill(YolloaColor.divider)
                 .frame(height: 1)
         }
         .accessibilityHidden(true)
     }
 
     private var destructiveAccountSection: some View {
-        VStack(alignment: .leading, spacing: TiimoSpacing.xs) {
+        VStack(alignment: .leading, spacing: YolloaSpacing.xs) {
             Text("Danger zone")
-                .font(TiimoTypography.caption)
-                .foregroundStyle(TiimoColor.tertiaryInk)
+                .font(YolloaTypography.caption)
+                .foregroundStyle(YolloaColor.tertiaryInk)
 
             Button(role: .destructive) {
                 viewModel.isShowingDeleteConfirmation = true
             } label: {
-                HStack(spacing: TiimoSpacing.xs) {
+                HStack(spacing: YolloaSpacing.xs) {
                     Image(systemName: "trash")
                         .accessibilityHidden(true)
                     Text("Delete account & local data")
-                        .font(TiimoTypography.ctaLabel)
+                        .font(YolloaTypography.ctaLabel)
                 }
-                .foregroundStyle(TiimoColor.destructive)
+                .foregroundStyle(YolloaColor.destructive)
                 .frame(maxWidth: .infinity, minHeight: 48)
                 .background(
-                    TiimoColor.elevatedSurface,
-                    in: RoundedRectangle(cornerRadius: TiimoRadius.md, style: .continuous)
+                    YolloaColor.elevatedSurface,
+                    in: RoundedRectangle(cornerRadius: YolloaRadius.md, style: .continuous)
                 )
                 .overlay(
-                    RoundedRectangle(cornerRadius: TiimoRadius.md, style: .continuous)
-                        .strokeBorder(TiimoColor.destructive.opacity(0.35), lineWidth: 1)
+                    RoundedRectangle(cornerRadius: YolloaRadius.md, style: .continuous)
+                        .strokeBorder(YolloaColor.destructive.opacity(0.35), lineWidth: 1)
                 )
             }
             .buttonStyle(.plain)
@@ -181,51 +181,51 @@ private struct AuthSignedInProfileCard: View {
     let onTapSignOut: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: TiimoSpacing.md) {
-            HStack(spacing: TiimoSpacing.md) {
-                TiimoOrbMascotView(mood: .happy, size: 52)
+        VStack(alignment: .leading, spacing: YolloaSpacing.md) {
+            HStack(spacing: YolloaSpacing.md) {
+                YolloaOrbMascotView(mood: .happy, size: 52)
 
-                VStack(alignment: .leading, spacing: TiimoSpacing.xxs) {
+                VStack(alignment: .leading, spacing: YolloaSpacing.xxs) {
                     Text(profile.displayName)
-                        .font(TiimoTypography.editorialHeadline)
-                        .foregroundStyle(TiimoColor.primaryInk)
+                        .font(YolloaTypography.editorialHeadline)
+                        .foregroundStyle(YolloaColor.primaryInk)
 
                     Text(profile.email.isEmpty ? "Private Apple relay" : profile.email)
-                        .font(TiimoTypography.cardSubtitle)
-                        .foregroundStyle(TiimoColor.secondaryInk)
+                        .font(YolloaTypography.cardSubtitle)
+                        .foregroundStyle(YolloaColor.secondaryInk)
                 }
 
-                Spacer(minLength: TiimoSpacing.xs)
+                Spacer(minLength: YolloaSpacing.xs)
             }
 
-            HStack(spacing: TiimoSpacing.xs) {
+            HStack(spacing: YolloaSpacing.xs) {
                 Label(
                     profile.authProvider == "apple" ? "Apple ID" : "Email",
                     systemImage: "checkmark.shield.fill"
                 )
-                .font(TiimoTypography.caption)
-                .foregroundStyle(TiimoColor.primaryInk)
-                .padding(.horizontal, TiimoSpacing.sm)
-                .padding(.vertical, TiimoSpacing.xxs)
-                .background(TiimoColor.lavenderSurface, in: Capsule())
+                .font(YolloaTypography.caption)
+                .foregroundStyle(YolloaColor.primaryInk)
+                .padding(.horizontal, YolloaSpacing.sm)
+                .padding(.vertical, YolloaSpacing.xxs)
+                .background(YolloaColor.lavenderSurface, in: Capsule())
 
                 Label("\(profile.currentStreakDays)d streak", systemImage: "flame.fill")
-                    .font(TiimoTypography.caption)
-                    .foregroundStyle(TiimoColor.primaryInk)
-                    .padding(.horizontal, TiimoSpacing.sm)
-                    .padding(.vertical, TiimoSpacing.xxs)
-                    .background(TiimoColor.lavenderSurface, in: Capsule())
+                    .font(YolloaTypography.caption)
+                    .foregroundStyle(YolloaColor.primaryInk)
+                    .padding(.horizontal, YolloaSpacing.sm)
+                    .padding(.vertical, YolloaSpacing.xxs)
+                    .background(YolloaColor.lavenderSurface, in: Capsule())
             }
 
-            TiimoSecondaryButton(
+            YolloaSecondaryButton(
                 title: "Sign out",
                 leadingSystemImage: "rectangle.portrait.and.arrow.right",
                 action: onTapSignOut
             )
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .padding(TiimoSpacing.lg)
-        .tiimoCardStyle()
+        .padding(YolloaSpacing.lg)
+        .yolloaCardStyle()
     }
 }
 
@@ -235,46 +235,46 @@ private struct AuthEmailSignInCard: View {
     let onSubmit: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: TiimoSpacing.sm) {
+        VStack(alignment: .leading, spacing: YolloaSpacing.sm) {
             Text("Email sign-in")
-                .font(TiimoTypography.cardTitle)
-                .foregroundStyle(TiimoColor.primaryInk)
+                .font(YolloaTypography.cardTitle)
+                .foregroundStyle(YolloaColor.primaryInk)
 
             TextField("name@domain.com", text: $emailInput)
                 .keyboardType(.emailAddress)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
                 .textContentType(.emailAddress)
-                .padding(TiimoSpacing.sm)
+                .padding(YolloaSpacing.sm)
                 .frame(minHeight: 44)
                 .background(
-                    TiimoColor.canvas,
-                    in: RoundedRectangle(cornerRadius: TiimoRadius.sm, style: .continuous)
+                    YolloaColor.canvas,
+                    in: RoundedRectangle(cornerRadius: YolloaRadius.sm, style: .continuous)
                 )
                 .overlay(
-                    RoundedRectangle(cornerRadius: TiimoRadius.sm, style: .continuous)
-                        .strokeBorder(TiimoColor.divider, lineWidth: 1)
+                    RoundedRectangle(cornerRadius: YolloaRadius.sm, style: .continuous)
+                        .strokeBorder(YolloaColor.divider, lineWidth: 1)
                 )
                 .accessibilityLabel("Email address")
 
             SecureField("Password (8+ characters)", text: $passwordInput)
                 .textContentType(.password)
-                .padding(TiimoSpacing.sm)
+                .padding(YolloaSpacing.sm)
                 .frame(minHeight: 44)
                 .background(
-                    TiimoColor.canvas,
-                    in: RoundedRectangle(cornerRadius: TiimoRadius.sm, style: .continuous)
+                    YolloaColor.canvas,
+                    in: RoundedRectangle(cornerRadius: YolloaRadius.sm, style: .continuous)
                 )
                 .overlay(
-                    RoundedRectangle(cornerRadius: TiimoRadius.sm, style: .continuous)
-                        .strokeBorder(TiimoColor.divider, lineWidth: 1)
+                    RoundedRectangle(cornerRadius: YolloaRadius.sm, style: .continuous)
+                        .strokeBorder(YolloaColor.divider, lineWidth: 1)
                 )
                 .accessibilityLabel("Password")
 
-            TiimoPrimaryButton(title: "Sign in with email", action: onSubmit)
+            YolloaPrimaryButton(title: "Sign in with email", action: onSubmit)
         }
-        .padding(TiimoSpacing.md)
-        .tiimoCardStyle()
+        .padding(YolloaSpacing.md)
+        .yolloaCardStyle()
     }
 }
 
@@ -283,21 +283,21 @@ private struct AuthFeedbackBanner: View {
     let isError: Bool
 
     var body: some View {
-        let accent = isError ? TiimoColor.destructive : TiimoColor.success
+        let accent = isError ? YolloaColor.destructive : YolloaColor.success
         let icon = isError ? "exclamationmark.circle.fill" : "checkmark.circle.fill"
-        HStack(spacing: TiimoSpacing.xs) {
+        HStack(spacing: YolloaSpacing.xs) {
             Image(systemName: icon)
                 .foregroundStyle(accent)
                 .accessibilityHidden(true)
             Text(text)
-                .font(TiimoTypography.caption)
-                .foregroundStyle(TiimoColor.primaryInk)
+                .font(YolloaTypography.caption)
+                .foregroundStyle(YolloaColor.primaryInk)
         }
-        .padding(TiimoSpacing.sm)
+        .padding(YolloaSpacing.sm)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(
             accent.opacity(0.12),
-            in: RoundedRectangle(cornerRadius: TiimoRadius.sm, style: .continuous)
+            in: RoundedRectangle(cornerRadius: YolloaRadius.sm, style: .continuous)
         )
         .accessibilityElement(children: .combine)
     }

@@ -13,7 +13,7 @@ public struct FocusTimerState: Equatable, Sendable {
     public var taskID: UUID?
     public var taskTitle: String
     public var taskEmoji: String
-    public var badgeColor: TiimoBadgeColor
+    public var badgeColor: YolloaBadgeColor
     public var totalSeconds: Int
     public var remainingSeconds: Int
     public var elapsedSeconds: Int
@@ -24,7 +24,7 @@ public struct FocusTimerState: Equatable, Sendable {
         taskID: UUID? = nil,
         taskTitle: String = "Deep focus",
         taskEmoji: String = "🎯",
-        badgeColor: TiimoBadgeColor = .cream,
+        badgeColor: YolloaBadgeColor = .cream,
         totalSeconds: Int = 1_500,
         remainingSeconds: Int? = nil,
         elapsedSeconds: Int = 0,
