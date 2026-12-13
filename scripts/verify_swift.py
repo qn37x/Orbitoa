@@ -437,6 +437,80 @@ def check_swiftui_swiftdata(stripped_source: str, file_path: str) -> list[Issue]
     return issues
 
 
+ACTOR_DECL_RE = re.compile(
+    r"(?:^|[\n;{])[ \t]*(?:@\w+(?:\([^)]*\))?\s+|"
+    r"\b(?:public|internal|private|fileprivate|open|package|final|distributed)\b\s+)*"
+    r"\bactor\s+([A-Za-z_][A-Za-z0-9_]*)\b"
+)
+MAIN_ACTOR_TYPE_RE = re.compile(
+    r"@MainActor\b"
+    r"(?:\s*(?:@\w+(?:\([^)]*\))?|\b(?:public|internal|private|fileprivate|open|package|final|indirect|nonisolated)\b))*"
+    r"\s*\b(?:class|struct|enum)\s+([A-Za-z_][A-Za-z0-9_]*)\b"
+)
+SIGNATURE_START_RE = re.compile(
+    r"(?:(?<![.`])\binit[?!]?|\bfunc\s+(?:[A-Za-z_][A-Za-z0-9_]*|[+\-*/%&|^~<>!=?.]+))(?:\s*<[^;{}()]*>)?\s*\("
+)
+DEFAULT_ARG_INIT_RE = re.compile(
+    r"(?<![=!<>])=(?!=)\s*([A-Za-z_][A-Za-z0-9_]*)\s*\("
+)
+
+
+def extract_isolated_type_names(stripped_source: str) -> set[str]:
+    """Return actor and @MainActor class/struct/enum names declared in stripped Swift source."""
+    names = set(ACTOR_DECL_RE.findall(stripped_source))
+    names.update(MAIN_ACTOR_TYPE_RE.findall(stripped_source))
+    return names
+
+
+def _find_matching_paren(source: str, open_paren_index: int) -> int:
+    """Return exclusive end index of balanced (...) starting at open_paren_index."""
+    depth = 0
+    for idx in range(open_paren_index, len(source)):
+        if source[idx] == "(":
+            depth += 1
+        elif source[idx] == ")":
+            depth -= 1
+            if depth == 0:
+                return idx + 1
+    return len(source)
+
+
+def check_isolated_default_arg_inits(
+    stripped_source: str,
+    isolated_types: set[str],
+    file_path: str,
+) -> list[Issue]:
+    """Flag init/func default parameter expressions that directly instantiate isolated types."""
+    if not isolated_types:
+        return []
+
+    issues: list[Issue] = []
+    pos = 0
+    n = len(stripped_source)
+    while pos < n:
+        match = SIGNATURE_START_RE.search(stripped_source, pos)
+        if not match:
+            break
+        open_idx = match.end() - 1
+        end_idx = _find_matching_paren(stripped_source, open_idx)
+        param_list = stripped_source[open_idx:end_idx]
+        for default_match in DEFAULT_ARG_INIT_RE.finditer(param_list):
+            type_name = default_match.group(1)
+            if type_name in isolated_types:
+                line_no = stripped_source[: open_idx + default_match.start(1)].count("\n") + 1
+                issues.append(
+                    Issue(
+                        "error",
+                        file_path,
+                        line_no,
+                        f"Isolated type '{type_name}' instantiated in default parameter; "
+                        f"use '{type_name}? = nil' and assign inside the body",
+                    )
+                )
+        pos = end_idx
+    return issues
+
+
 def _extract_project_yml_sources(project_yml_text: str) -> list[str]:
     """Parse `sources:` `- path: ...` entries from project.yml."""
     paths: list[str] = []
@@ -634,15 +708,24 @@ def verify_project(
         issues.extend(check_feature_test_parity(root))
 
     swift_files = _resolve_swift_files(root, files)
-    seen_types: dict[tuple[str, str], tuple[str, int]] = {}
+    context_files = list(dict.fromkeys([*_iter_files_by_suffix(root, (".swift",)), *swift_files]))
+    scanned: dict[Path, tuple[str, str, str, list[Issue]]] = {}
+    isolated_types: set[str] = set()
 
-    for swift_file in swift_files:
+    for swift_file in context_files:
         try:
             rel_path = str(swift_file.resolve().relative_to(root))
         except ValueError:
             rel_path = str(swift_file)
         raw = swift_file.read_text(encoding="utf-8")
         stripped, lex_issues = _scan_swift(raw, rel_path)
+        scanned[swift_file] = (rel_path, raw, stripped, lex_issues)
+        isolated_types.update(extract_isolated_type_names(stripped))
+
+    seen_types: dict[tuple[str, str], tuple[str, int]] = {}
+
+    for swift_file in swift_files:
+        rel_path, raw, stripped, lex_issues = scanned[swift_file]
         issues.extend(lex_issues)
 
         target = _target_name_for_path(rel_path)
@@ -666,6 +749,8 @@ def verify_project(
         if _is_production_path(rel_path):
             issues.extend(check_forbidden_patterns(raw, stripped, rel_path))
             issues.extend(check_swiftui_swiftdata(stripped, rel_path))
+
+        issues.extend(check_isolated_default_arg_inits(stripped, isolated_types, rel_path))
 
     if strict:
         ok = len(issues) == 0

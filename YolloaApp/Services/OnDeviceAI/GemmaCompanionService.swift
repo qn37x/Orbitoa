@@ -34,13 +34,13 @@ public final class GemmaCompanionService {
     }
 
     public init(
-        downloadManager: ModelDownloadManager = ModelDownloadManager(),
-        audioRecorder: GemmaAudioRecorder = GemmaAudioRecorder(),
+        downloadManager: ModelDownloadManager? = nil,
+        audioRecorder: GemmaAudioRecorder? = nil,
         engine: GemmaPlannerEngine? = nil,
         deviceCapabilities: GemmaDeviceCapabilities = .current
     ) {
-        self.downloadManager = downloadManager
-        self.audioRecorder = audioRecorder
+        self.downloadManager = downloadManager ?? ModelDownloadManager()
+        self.audioRecorder = audioRecorder ?? GemmaAudioRecorder()
         self.deviceCapabilities = deviceCapabilities
         self.engine = engine ?? GemmaPlannerEngine(capabilities: deviceCapabilities)
         self.audioRecorder.onAutoStop = { [weak self] clips in
