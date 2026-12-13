@@ -1,104 +1,104 @@
 import SwiftUI
 
-/// Live preview card rendering Tiimo's Small Today Home Screen widget.
+/// Live preview card rendering Yolloa's Small Today Home Screen widget.
 struct SmallTodayWidgetPreviewCard: View {
     let model: WidgetGallerySnapshotModel
 
     var body: some View {
-        VStack(alignment: .leading, spacing: TiimoSpacing.sm) {
+        VStack(alignment: .leading, spacing: YolloaSpacing.sm) {
             HStack {
                 Text("Today")
-                    .font(TiimoTypography.cardTitle)
-                    .foregroundStyle(TiimoColor.primaryInk)
+                    .font(YolloaTypography.cardTitle)
+                    .foregroundStyle(YolloaColor.primaryInk)
                 Spacer()
                 Text("\(model.completedCount)/\(model.totalCount)")
-                    .font(TiimoTypography.caption)
+                    .font(YolloaTypography.caption)
                     .fontWeight(.bold)
-                    .foregroundStyle(TiimoColor.periwinkleAccent)
-                    .padding(.horizontal, TiimoSpacing.xs)
+                    .foregroundStyle(YolloaColor.periwinkleAccent)
+                    .padding(.horizontal, YolloaSpacing.xs)
                     .padding(.vertical, 3)
-                    .background(TiimoColor.lavenderSurface, in: Capsule())
+                    .background(YolloaColor.lavenderSurface, in: Capsule())
             }
 
             if let nextTask = model.nextIncompleteTask ?? model.tasks.first {
-                HStack(spacing: TiimoSpacing.xs) {
-                    TiimoIconBadge(
+                HStack(spacing: YolloaSpacing.xs) {
+                    YolloaIconBadge(
                         icon: nextTask.emoji,
                         color: badgeColor(for: nextTask.badgeColorHex),
                         size: 32
                     )
                     VStack(alignment: .leading, spacing: 2) {
                         Text(nextTask.title)
-                            .font(TiimoTypography.caption)
+                            .font(YolloaTypography.caption)
                             .fontWeight(.semibold)
-                            .foregroundStyle(TiimoColor.primaryInk)
+                            .foregroundStyle(YolloaColor.primaryInk)
                             .lineLimit(2)
                         Text("\(nextTask.durationMinutes)m")
-                            .font(TiimoTypography.caption)
-                            .foregroundStyle(TiimoColor.secondaryInk)
+                            .font(YolloaTypography.caption)
+                            .foregroundStyle(YolloaColor.secondaryInk)
                     }
                 }
             }
 
             Spacer(minLength: 0)
-            TiimoProgressTrack(progress: model.progressFraction)
+            YolloaProgressTrack(progress: model.progressFraction)
         }
-        .padding(TiimoSpacing.md)
+        .padding(YolloaSpacing.md)
         .frame(width: 176, height: 176, alignment: .topLeading)
-        .tiimoCardStyle(cornerRadius: 24)
+        .yolloaCardStyle(cornerRadius: 24)
         .accessibilityElement(children: .combine)
         .accessibilityLabel(
             "Small Today widget preview, \(model.completedCount) of \(model.totalCount) tasks complete"
         )
     }
 
-    private func badgeColor(for hex: String) -> TiimoBadgeColor {
-        TiimoBadgeColor.allCases.first(where: { $0.hexValue.caseInsensitiveCompare(hex) == .orderedSame })
+    private func badgeColor(for hex: String) -> YolloaBadgeColor {
+        YolloaBadgeColor.allCases.first(where: { $0.hexValue.caseInsensitiveCompare(hex) == .orderedSame })
             ?? .lavender
     }
 }
 
-/// Live preview card rendering Tiimo's Medium Timeline Home Screen widget.
+/// Live preview card rendering Yolloa's Medium Timeline Home Screen widget.
 struct MediumTimelineWidgetPreviewCard: View {
     let model: WidgetGallerySnapshotModel
 
     var body: some View {
-        HStack(spacing: TiimoSpacing.md) {
-            VStack(alignment: .leading, spacing: TiimoSpacing.xs) {
+        HStack(spacing: YolloaSpacing.md) {
+            VStack(alignment: .leading, spacing: YolloaSpacing.xs) {
                 Text("TODAY")
-                    .font(TiimoTypography.sectionPill)
+                    .font(YolloaTypography.sectionPill)
                     .tracking(0.8)
-                    .foregroundStyle(TiimoColor.periwinkleAccent)
+                    .foregroundStyle(YolloaColor.periwinkleAccent)
 
                 Text("\(model.completedCount)/\(model.totalCount) done")
-                    .font(TiimoTypography.cardTitle)
-                    .foregroundStyle(TiimoColor.primaryInk)
+                    .font(YolloaTypography.cardTitle)
+                    .foregroundStyle(YolloaColor.primaryInk)
 
                 Spacer(minLength: 0)
 
                 HStack(spacing: 6) {
                     Text(model.focus.taskEmoji)
                         .font(.caption)
-                    Text(TiimoFocusActivityFormatter.formattedRemaining(seconds: model.focus.remainingSeconds))
-                        .font(TiimoTypography.caption)
+                    Text(YolloaFocusActivityFormatter.formattedRemaining(seconds: model.focus.remainingSeconds))
+                        .font(YolloaTypography.caption)
                         .monospacedDigit()
-                        .foregroundStyle(TiimoColor.secondaryInk)
+                        .foregroundStyle(YolloaColor.secondaryInk)
                 }
-                .padding(.horizontal, TiimoSpacing.xs)
+                .padding(.horizontal, YolloaSpacing.xs)
                 .padding(.vertical, 4)
-                .background(TiimoColor.lavenderSurface, in: Capsule())
+                .background(YolloaColor.lavenderSurface, in: Capsule())
             }
             .frame(maxWidth: 112, alignment: .leading)
 
-            VStack(alignment: .leading, spacing: TiimoSpacing.xs) {
+            VStack(alignment: .leading, spacing: YolloaSpacing.xs) {
                 ForEach(model.tasks.prefix(3)) { task in
-                    HStack(spacing: TiimoSpacing.xs) {
+                    HStack(spacing: YolloaSpacing.xs) {
                         Text(task.emoji)
                             .font(.subheadline)
                         Text(task.title)
-                            .font(TiimoTypography.caption)
+                            .font(YolloaTypography.caption)
                             .foregroundStyle(
-                                task.isCompleted ? TiimoColor.tertiaryInk : TiimoColor.primaryInk
+                                task.isCompleted ? YolloaColor.tertiaryInk : YolloaColor.primaryInk
                             )
                             .strikethrough(task.isCompleted)
                             .lineLimit(1)
@@ -106,15 +106,15 @@ struct MediumTimelineWidgetPreviewCard: View {
                         Image(systemName: task.isCompleted ? "checkmark.circle.fill" : "circle")
                             .font(.caption)
                             .foregroundStyle(
-                                task.isCompleted ? TiimoColor.success : TiimoColor.tertiaryInk
+                                task.isCompleted ? YolloaColor.success : YolloaColor.tertiaryInk
                             )
                     }
                 }
             }
         }
-        .padding(TiimoSpacing.md)
+        .padding(YolloaSpacing.md)
         .frame(maxWidth: 340, minHeight: 164, alignment: .leading)
-        .tiimoCardStyle(cornerRadius: 24)
+        .yolloaCardStyle(cornerRadius: 24)
         .accessibilityElement(children: .combine)
         .accessibilityLabel(
             "Medium Timeline widget preview showing \(min(3, model.tasks.count)) tasks"
@@ -122,14 +122,14 @@ struct MediumTimelineWidgetPreviewCard: View {
     }
 }
 
-/// Live preview card rendering Tiimo's Lock Screen accessory widgets.
+/// Live preview card rendering Yolloa's Lock Screen accessory widgets.
 struct LockScreenWidgetPreviewCard: View {
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     let model: WidgetGallerySnapshotModel
 
     var body: some View {
-        HStack(spacing: TiimoSpacing.md) {
+        HStack(spacing: YolloaSpacing.md) {
             ZStack {
                 Circle()
                     .stroke(Color.white.opacity(0.25), lineWidth: 5)
@@ -138,29 +138,29 @@ struct LockScreenWidgetPreviewCard: View {
                     .stroke(Color.white, style: StrokeStyle(lineWidth: 5, lineCap: .round))
                     .rotationEffect(.degrees(-90))
                 Text("\(model.completedCount)/\(model.totalCount)")
-                    .font(TiimoTypography.caption)
+                    .font(YolloaTypography.caption)
                     .fontWeight(.bold)
                     .foregroundStyle(Color.white)
             }
             .frame(width: 56, height: 56)
 
             VStack(alignment: .leading, spacing: 4) {
-                Text("NEXT IN TIIMO")
-                    .font(TiimoTypography.sectionPill)
+                Text("NEXT IN YOLLOA")
+                    .font(YolloaTypography.sectionPill)
                     .foregroundStyle(Color.white.opacity(0.75))
                 if let nextTask = model.nextIncompleteTask ?? model.tasks.first {
                     Text("\(nextTask.emoji) \(nextTask.title)")
-                        .font(TiimoTypography.cardTitle)
+                        .font(YolloaTypography.cardTitle)
                         .foregroundStyle(Color.white)
                         .lineLimit(1)
                     Text("\(nextTask.durationMinutes) min block")
-                        .font(TiimoTypography.caption)
+                        .font(YolloaTypography.caption)
                         .foregroundStyle(Color.white.opacity(0.8))
                 }
             }
             Spacer(minLength: 0)
         }
-        .padding(TiimoSpacing.md)
+        .padding(YolloaSpacing.md)
         .frame(maxWidth: 340)
         .background(lockScreenBackground)
         .accessibilityElement(children: .combine)
@@ -171,10 +171,10 @@ struct LockScreenWidgetPreviewCard: View {
     private var lockScreenBackground: some View {
         let shape = RoundedRectangle(cornerRadius: 24, style: .continuous)
         if reduceTransparency {
-            shape.fill(TiimoColor.aiCanvas)
+            shape.fill(YolloaColor.aiCanvas)
         } else {
             shape
-                .fill(TiimoColor.aiCanvas.opacity(0.92))
+                .fill(YolloaColor.aiCanvas.opacity(0.92))
                 .overlay(
                     shape.fill(.ultraThinMaterial).opacity(0.18)
                 )
@@ -182,60 +182,60 @@ struct LockScreenWidgetPreviewCard: View {
     }
 }
 
-/// Live preview card rendering Tiimo's Focus Live Activity banner & Dynamic Island pill.
+/// Live preview card rendering Yolloa's Focus Live Activity banner & Dynamic Island pill.
 struct LiveActivityWidgetPreviewCard: View {
     let model: WidgetGallerySnapshotModel
 
     var body: some View {
-        let state = TiimoFocusActivityAttributes.ContentState.from(
+        let state = YolloaFocusActivityAttributes.ContentState.from(
             remainingSeconds: model.focus.remainingSeconds,
             totalSeconds: model.focus.totalSeconds,
             isRunning: model.focus.isRunning,
             soundscapeName: model.focus.soundscape.displayName
         )
 
-        VStack(spacing: TiimoSpacing.sm) {
-            HStack(spacing: TiimoSpacing.sm) {
+        VStack(spacing: YolloaSpacing.sm) {
+            HStack(spacing: YolloaSpacing.sm) {
                 Text(model.focus.taskEmoji)
                     .font(.subheadline)
                 Spacer()
                 Text(state.formattedRemaining)
-                    .font(TiimoTypography.caption)
+                    .font(YolloaTypography.caption)
                     .fontWeight(.bold)
                     .monospacedDigit()
-                    .foregroundStyle(TiimoColor.periwinkleSoft)
+                    .foregroundStyle(YolloaColor.periwinkleSoft)
             }
-            .padding(.horizontal, TiimoSpacing.md)
+            .padding(.horizontal, YolloaSpacing.md)
             .frame(width: 196, height: 36)
             .background(Color.black, in: Capsule())
 
-            VStack(alignment: .leading, spacing: TiimoSpacing.sm) {
-                HStack(spacing: TiimoSpacing.sm) {
-                    TiimoOrbMascotView(mood: .idle, size: 36)
+            VStack(alignment: .leading, spacing: YolloaSpacing.sm) {
+                HStack(spacing: YolloaSpacing.sm) {
+                    YolloaOrbMascotView(mood: .idle, size: 36)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(model.focus.taskTitle)
-                            .font(TiimoTypography.cardTitle)
+                            .font(YolloaTypography.cardTitle)
                             .foregroundStyle(Color.white)
                             .lineLimit(1)
                         Text(state.soundscapeName)
-                            .font(TiimoTypography.caption)
+                            .font(YolloaTypography.caption)
                             .foregroundStyle(Color.white.opacity(0.78))
                     }
                     Spacer()
                     Text(state.formattedRemaining)
-                        .font(TiimoTypography.editorialHeadline)
+                        .font(YolloaTypography.editorialHeadline)
                         .monospacedDigit()
-                        .foregroundStyle(TiimoColor.periwinkleSoft)
+                        .foregroundStyle(YolloaColor.periwinkleSoft)
                 }
 
                 ProgressView(value: state.progressFraction)
-                    .tint(TiimoColor.periwinkleAccent)
+                    .tint(YolloaColor.periwinkleAccent)
             }
-            .padding(TiimoSpacing.md)
+            .padding(YolloaSpacing.md)
             .frame(maxWidth: 340)
             .background(
                 RoundedRectangle(cornerRadius: 24, style: .continuous)
-                    .fill(TiimoColor.aiCanvas)
+                    .fill(YolloaColor.aiCanvas)
             )
         }
         .accessibilityElement(children: .combine)

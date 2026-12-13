@@ -8,25 +8,25 @@ import WidgetKit
 #endif
 
 /// Abstraction over ActivityKit Live Activity lifecycle for deterministic testing.
-public protocol TiimoLiveActivityControlling: Sendable {
+public protocol YolloaLiveActivityControlling: Sendable {
     var areActivitiesEnabled: Bool { get }
     var activeActivityCount: Int { get }
     func startActivity(
-        attributes: TiimoFocusActivityAttributes,
-        state: TiimoFocusActivityAttributes.ContentState
+        attributes: YolloaFocusActivityAttributes,
+        state: YolloaFocusActivityAttributes.ContentState
     ) throws -> String?
-    func updateActiveActivities(state: TiimoFocusActivityAttributes.ContentState) async
-    func endActiveActivities(finalState: TiimoFocusActivityAttributes.ContentState?) async
+    func updateActiveActivities(state: YolloaFocusActivityAttributes.ContentState) async
+    func endActiveActivities(finalState: YolloaFocusActivityAttributes.ContentState?) async
 }
 
 /// Abstraction over WidgetKit timeline reloads for deterministic testing.
-public protocol TiimoWidgetReloading: Sendable {
+public protocol YolloaWidgetReloading: Sendable {
     func reloadAllTimelines()
     func reloadTimelines(ofKind kind: String)
 }
 
-/// Production ActivityKit controller for `TiimoFocusActivityAttributes`.
-public struct LiveTiimoActivityController: TiimoLiveActivityControlling {
+/// Production ActivityKit controller for `YolloaFocusActivityAttributes`.
+public struct LiveYolloaActivityController: YolloaLiveActivityControlling {
     public init() {}
 
     public var areActivitiesEnabled: Bool {
@@ -39,15 +39,15 @@ public struct LiveTiimoActivityController: TiimoLiveActivityControlling {
 
     public var activeActivityCount: Int {
         #if canImport(ActivityKit)
-        Activity<TiimoFocusActivityAttributes>.activities.count
+        Activity<YolloaFocusActivityAttributes>.activities.count
         #else
         0
         #endif
     }
 
     public func startActivity(
-        attributes: TiimoFocusActivityAttributes,
-        state: TiimoFocusActivityAttributes.ContentState
+        attributes: YolloaFocusActivityAttributes,
+        state: YolloaFocusActivityAttributes.ContentState
     ) throws -> String? {
         #if canImport(ActivityKit)
         let content = ActivityContent(state: state, staleDate: nil)
@@ -62,19 +62,19 @@ public struct LiveTiimoActivityController: TiimoLiveActivityControlling {
         #endif
     }
 
-    public func updateActiveActivities(state: TiimoFocusActivityAttributes.ContentState) async {
+    public func updateActiveActivities(state: YolloaFocusActivityAttributes.ContentState) async {
         #if canImport(ActivityKit)
         let content = ActivityContent(state: state, staleDate: nil)
-        for activity in Activity<TiimoFocusActivityAttributes>.activities {
+        for activity in Activity<YolloaFocusActivityAttributes>.activities {
             await activity.update(content)
         }
         #endif
     }
 
-    public func endActiveActivities(finalState: TiimoFocusActivityAttributes.ContentState?) async {
+    public func endActiveActivities(finalState: YolloaFocusActivityAttributes.ContentState?) async {
         #if canImport(ActivityKit)
         let content = finalState.map { ActivityContent(state: $0, staleDate: nil) }
-        for activity in Activity<TiimoFocusActivityAttributes>.activities {
+        for activity in Activity<YolloaFocusActivityAttributes>.activities {
             await activity.end(content, dismissalPolicy: .immediate)
         }
         #endif
@@ -82,7 +82,7 @@ public struct LiveTiimoActivityController: TiimoLiveActivityControlling {
 }
 
 /// Production WidgetKit reloader backed by `WidgetCenter.shared`.
-public struct LiveTiimoWidgetReloader: TiimoWidgetReloading {
+public struct LiveYolloaWidgetReloader: YolloaWidgetReloading {
     public init() {}
 
     public func reloadAllTimelines() {
@@ -101,21 +101,21 @@ public struct LiveTiimoWidgetReloader: TiimoWidgetReloading {
 /// Coordinates App Group snapshots, WidgetKit timeline refreshes, and Focus Live Activities.
 @Observable
 @MainActor
-public final class TiimoLiveActivityManager {
-    private let sharedDefaults: TiimoSharedDefaults
-    private let activityController: any TiimoLiveActivityControlling
-    private let widgetReloader: any TiimoWidgetReloading
+public final class YolloaLiveActivityManager {
+    private let sharedDefaults: YolloaSharedDefaults
+    private let activityController: any YolloaLiveActivityControlling
+    private let widgetReloader: any YolloaWidgetReloading
 
     public private(set) var activeActivityID: String?
-    public private(set) var lastSyncedState: TiimoFocusActivityAttributes.ContentState?
+    public private(set) var lastSyncedState: YolloaFocusActivityAttributes.ContentState?
     public private(set) var lastErrorMessage: String?
     public private(set) var reloadCount = 0
     public private(set) var lastReloadDate: Date?
 
     public init(
-        sharedDefaults: TiimoSharedDefaults = TiimoSharedDefaults(),
-        activityController: any TiimoLiveActivityControlling = LiveTiimoActivityController(),
-        widgetReloader: any TiimoWidgetReloading = LiveTiimoWidgetReloader()
+        sharedDefaults: YolloaSharedDefaults = YolloaSharedDefaults(),
+        activityController: any YolloaLiveActivityControlling = LiveYolloaActivityController(),
+        widgetReloader: any YolloaWidgetReloading = LiveYolloaWidgetReloader()
     ) {
         self.sharedDefaults = sharedDefaults
         self.activityController = activityController
@@ -125,9 +125,9 @@ public final class TiimoLiveActivityManager {
     /// Maps a persisted `FocusActivitySnapshot` to static ActivityKit attributes.
     public static func makeAttributes(
         from snapshot: FocusActivitySnapshot,
-        badgeColorHex: String = TiimoBadgeColor.lavender.hexValue
-    ) -> TiimoFocusActivityAttributes {
-        TiimoFocusActivityAttributes(
+        badgeColorHex: String = YolloaBadgeColor.lavender.hexValue
+    ) -> YolloaFocusActivityAttributes {
+        YolloaFocusActivityAttributes(
             taskID: snapshot.taskID,
             taskTitle: snapshot.taskTitle,
             taskEmoji: snapshot.taskEmoji,
@@ -139,8 +139,8 @@ public final class TiimoLiveActivityManager {
     public static func makeContentState(
         from snapshot: FocusActivitySnapshot,
         referenceDate: Date = Date()
-    ) -> TiimoFocusActivityAttributes.ContentState {
-        TiimoFocusActivityAttributes.ContentState.from(
+    ) -> YolloaFocusActivityAttributes.ContentState {
+        YolloaFocusActivityAttributes.ContentState.from(
             remainingSeconds: snapshot.remainingSeconds,
             totalSeconds: snapshot.totalSeconds,
             isRunning: snapshot.isRunning,
@@ -152,7 +152,7 @@ public final class TiimoLiveActivityManager {
     /// Synchronizes ActivityKit state with a focus snapshot, handling Simulator entitlement errors safely.
     public func syncFocusSnapshot(
         _ snapshot: FocusActivitySnapshot?,
-        badgeColorHex: String = TiimoBadgeColor.lavender.hexValue,
+        badgeColorHex: String = YolloaBadgeColor.lavender.hexValue,
         referenceDate: Date = Date()
     ) async {
         guard let snapshot else {
@@ -198,7 +198,7 @@ public final class TiimoLiveActivityManager {
     /// Saves a focus snapshot to App Group defaults, reloads widgets, and updates the Live Activity.
     public func publishFocusSnapshot(
         _ snapshot: FocusActivitySnapshot?,
-        badgeColorHex: String = TiimoBadgeColor.lavender.hexValue,
+        badgeColorHex: String = YolloaBadgeColor.lavender.hexValue,
         referenceDate: Date = Date()
     ) async {
         sharedDefaults.saveFocusSnapshot(snapshot)
@@ -219,7 +219,7 @@ public final class TiimoLiveActivityManager {
         await syncFocusSnapshot(snapshot, referenceDate: referenceDate)
     }
 
-    /// Triggers WidgetKit to reload all Tiimo timelines.
+    /// Triggers WidgetKit to reload all Yolloa timelines.
     public func reloadWidgets(at date: Date = Date()) {
         widgetReloader.reloadAllTimelines()
         reloadCount += 1

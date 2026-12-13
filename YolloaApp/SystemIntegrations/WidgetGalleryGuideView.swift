@@ -72,7 +72,7 @@ public struct WidgetGallerySnapshotModel: Equatable, Sendable {
     }
 
     /// Loads live App Group snapshots or falls back to curated sample tasks when empty.
-    public static func load(from defaults: TiimoSharedDefaults) -> WidgetGallerySnapshotModel {
+    public static func load(from defaults: YolloaSharedDefaults) -> WidgetGallerySnapshotModel {
         let savedTasks = defaults.loadWidgetTasks()
         let savedFocus = defaults.loadFocusSnapshot()
 
@@ -92,7 +92,7 @@ public struct WidgetGallerySnapshotModel: Equatable, Sendable {
                 id: UUID(),
                 title: "Morning routine",
                 emoji: "☀️",
-                badgeColorHex: TiimoBadgeColor.peach.hexValue,
+                badgeColorHex: YolloaBadgeColor.peach.hexValue,
                 section: .morning,
                 startTime: nil,
                 durationMinutes: 30,
@@ -102,7 +102,7 @@ public struct WidgetGallerySnapshotModel: Equatable, Sendable {
                 id: UUID(),
                 title: "Deep work",
                 emoji: "🧠",
-                badgeColorHex: TiimoBadgeColor.lavender.hexValue,
+                badgeColorHex: YolloaBadgeColor.lavender.hexValue,
                 section: .morning,
                 startTime: nil,
                 durationMinutes: 90,
@@ -112,7 +112,7 @@ public struct WidgetGallerySnapshotModel: Equatable, Sendable {
                 id: UUID(),
                 title: "Lunch break",
                 emoji: "🥗",
-                badgeColorHex: TiimoBadgeColor.sage.hexValue,
+                badgeColorHex: YolloaBadgeColor.sage.hexValue,
                 section: .day,
                 startTime: nil,
                 durationMinutes: 45,
@@ -139,56 +139,56 @@ public struct WidgetGalleryGuideView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dismiss) private var dismiss
 
-    private let sharedDefaults: TiimoSharedDefaults
+    private let sharedDefaults: YolloaSharedDefaults
     private let onDismiss: (() -> Void)?
 
     @State private var selectedFamily: WidgetPreviewFamily = .smallToday
     @State private var snapshotModel: WidgetGallerySnapshotModel
-    @State private var liveActivityManager: TiimoLiveActivityManager
+    @State private var liveActivityManager: YolloaLiveActivityManager
     @State private var statusMessage: String?
 
     public init(
-        sharedDefaults: TiimoSharedDefaults = TiimoSharedDefaults(),
-        liveActivityManager: TiimoLiveActivityManager? = nil,
+        sharedDefaults: YolloaSharedDefaults = YolloaSharedDefaults(),
+        liveActivityManager: YolloaLiveActivityManager? = nil,
         onDismiss: (() -> Void)? = nil
     ) {
         self.sharedDefaults = sharedDefaults
         self.onDismiss = onDismiss
         _snapshotModel = State(initialValue: WidgetGallerySnapshotModel.load(from: sharedDefaults))
         _liveActivityManager = State(
-            initialValue: liveActivityManager ?? TiimoLiveActivityManager(sharedDefaults: sharedDefaults)
+            initialValue: liveActivityManager ?? YolloaLiveActivityManager(sharedDefaults: sharedDefaults)
         )
     }
 
     public var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: TiimoSpacing.lg) {
+            VStack(alignment: .leading, spacing: YolloaSpacing.lg) {
                 headerSection
                 familySelector
                 previewStage
                 instructionsCard
                 refreshSection
             }
-            .padding(TiimoSpacing.md)
+            .padding(YolloaSpacing.md)
         }
-        .background(TiimoColor.canvas.ignoresSafeArea())
+        .background(YolloaColor.canvas.ignoresSafeArea())
         .navigationTitle("Add a Widget")
         .navigationBarTitleDisplayMode(.inline)
     }
 
     private var headerSection: some View {
-        HStack(alignment: .top, spacing: TiimoSpacing.sm) {
-            VStack(alignment: .leading, spacing: TiimoSpacing.xxs) {
+        HStack(alignment: .top, spacing: YolloaSpacing.sm) {
+            VStack(alignment: .leading, spacing: YolloaSpacing.xxs) {
                 Text("Add a Widget")
-                    .font(TiimoTypography.displayTitle)
-                    .foregroundStyle(TiimoColor.primaryInk)
+                    .font(YolloaTypography.displayTitle)
+                    .foregroundStyle(YolloaColor.primaryInk)
 
                 Text("Keep your visual timeline and focus timer within reach on Home & Lock Screen.")
-                    .font(TiimoTypography.cardSubtitle)
-                    .foregroundStyle(TiimoColor.secondaryInk)
+                    .font(YolloaTypography.cardSubtitle)
+                    .foregroundStyle(YolloaColor.secondaryInk)
             }
 
-            Spacer(minLength: TiimoSpacing.xs)
+            Spacer(minLength: YolloaSpacing.xs)
 
             if onDismiss != nil {
                 Button {
@@ -197,9 +197,9 @@ public struct WidgetGalleryGuideView: View {
                 } label: {
                     Image(systemName: "xmark")
                         .font(.system(size: 16, weight: .semibold))
-                        .foregroundStyle(TiimoColor.primaryInk)
+                        .foregroundStyle(YolloaColor.primaryInk)
                         .frame(width: 44, height: 44)
-                        .background(TiimoColor.elevatedSurface, in: Circle())
+                        .background(YolloaColor.elevatedSurface, in: Circle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Close widget guide")
@@ -209,26 +209,26 @@ public struct WidgetGalleryGuideView: View {
 
     private var familySelector: some View {
         ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: TiimoSpacing.xs) {
+            HStack(spacing: YolloaSpacing.xs) {
                 ForEach(WidgetPreviewFamily.allCases) { family in
                     let isSelected = selectedFamily == family
                     Button {
                         selectFamily(family)
                     } label: {
                         Text(family.title)
-                            .font(TiimoTypography.caption)
+                            .font(YolloaTypography.caption)
                             .fontWeight(isSelected ? .bold : .medium)
-                            .foregroundStyle(isSelected ? TiimoColor.invertedInk : TiimoColor.primaryInk)
-                            .padding(.horizontal, TiimoSpacing.md)
+                            .foregroundStyle(isSelected ? YolloaColor.invertedInk : YolloaColor.primaryInk)
+                            .padding(.horizontal, YolloaSpacing.md)
                             .frame(minHeight: 44)
                             .background(
                                 Capsule()
-                                    .fill(isSelected ? TiimoColor.periwinkleAccent : TiimoColor.elevatedSurface)
+                                    .fill(isSelected ? YolloaColor.periwinkleAccent : YolloaColor.elevatedSurface)
                             )
                             .overlay(
                                 Capsule()
                                     .strokeBorder(
-                                        isSelected ? Color.clear : TiimoColor.divider,
+                                        isSelected ? Color.clear : YolloaColor.divider,
                                         lineWidth: 1
                                     )
                             )
@@ -242,18 +242,18 @@ public struct WidgetGalleryGuideView: View {
     }
 
     private var previewStage: some View {
-        VStack(alignment: .leading, spacing: TiimoSpacing.sm) {
+        VStack(alignment: .leading, spacing: YolloaSpacing.sm) {
             HStack {
                 Text(selectedFamily.title.uppercased())
-                    .font(TiimoTypography.sectionPill)
+                    .font(YolloaTypography.sectionPill)
                     .tracking(0.8)
-                    .foregroundStyle(TiimoColor.periwinkleAccent)
+                    .foregroundStyle(YolloaColor.periwinkleAccent)
 
                 Spacer()
 
                 Text(snapshotModel.isShowingSamplePreview ? "Sample Preview" : "Live Snapshot")
-                    .font(TiimoTypography.caption)
-                    .foregroundStyle(TiimoColor.secondaryInk)
+                    .font(YolloaTypography.caption)
+                    .foregroundStyle(YolloaColor.secondaryInk)
             }
 
             HStack {
@@ -261,16 +261,16 @@ public struct WidgetGalleryGuideView: View {
                 selectedPreviewCard
                 Spacer(minLength: 0)
             }
-            .padding(.vertical, TiimoSpacing.sm)
+            .padding(.vertical, YolloaSpacing.sm)
 
             Text(selectedFamily.subtitle)
-                .font(TiimoTypography.cardSubtitle)
-                .foregroundStyle(TiimoColor.secondaryInk)
+                .font(YolloaTypography.cardSubtitle)
+                .foregroundStyle(YolloaColor.secondaryInk)
         }
-        .padding(TiimoSpacing.md)
+        .padding(YolloaSpacing.md)
         .background(
-            TiimoColor.lavenderSurface.opacity(0.65),
-            in: RoundedRectangle(cornerRadius: TiimoRadius.card, style: .continuous)
+            YolloaColor.lavenderSurface.opacity(0.65),
+            in: RoundedRectangle(cornerRadius: YolloaRadius.card, style: .continuous)
         )
     }
 
@@ -289,10 +289,10 @@ public struct WidgetGalleryGuideView: View {
     }
 
     private var instructionsCard: some View {
-        VStack(alignment: .leading, spacing: TiimoSpacing.sm) {
+        VStack(alignment: .leading, spacing: YolloaSpacing.sm) {
             Text("How to add on iPhone or iPad")
-                .font(TiimoTypography.cardTitle)
-                .foregroundStyle(TiimoColor.primaryInk)
+                .font(YolloaTypography.cardTitle)
+                .foregroundStyle(YolloaColor.primaryInk)
 
             instructionRow(
                 step: "1",
@@ -304,38 +304,38 @@ public struct WidgetGalleryGuideView: View {
             )
             instructionRow(
                 step: "3",
-                text: "Search for Tiimo and select Small, Medium, or Lock Screen."
+                text: "Search for Yolloa and select Small, Medium, or Lock Screen."
             )
             instructionRow(
                 step: "4",
                 text: "Tap tasks right on your widget to check them off without opening the app."
             )
         }
-        .padding(TiimoSpacing.md)
+        .padding(YolloaSpacing.md)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .tiimoCardStyle()
+        .yolloaCardStyle()
     }
 
     private func instructionRow(step: String, text: String) -> some View {
-        HStack(alignment: .top, spacing: TiimoSpacing.sm) {
+        HStack(alignment: .top, spacing: YolloaSpacing.sm) {
             Text(step)
-                .font(TiimoTypography.caption)
+                .font(YolloaTypography.caption)
                 .fontWeight(.bold)
-                .foregroundStyle(TiimoColor.periwinkleAccent)
+                .foregroundStyle(YolloaColor.periwinkleAccent)
                 .frame(width: 24, height: 24)
-                .background(TiimoColor.lavenderSurface, in: Circle())
+                .background(YolloaColor.lavenderSurface, in: Circle())
                 .accessibilityHidden(true)
 
             Text(text)
-                .font(TiimoTypography.cardSubtitle)
-                .foregroundStyle(TiimoColor.secondaryInk)
+                .font(YolloaTypography.cardSubtitle)
+                .foregroundStyle(YolloaColor.secondaryInk)
                 .fixedSize(horizontal: false, vertical: true)
         }
     }
 
     private var refreshSection: some View {
-        VStack(alignment: .leading, spacing: TiimoSpacing.xs) {
-            TiimoPrimaryButton(
+        VStack(alignment: .leading, spacing: YolloaSpacing.xs) {
+            YolloaPrimaryButton(
                 title: "Refresh Widget Snapshot",
                 trailingSystemImage: "arrow.clockwise"
             ) {
@@ -345,8 +345,8 @@ public struct WidgetGalleryGuideView: View {
 
             if let statusMessage {
                 Text(statusMessage)
-                    .font(TiimoTypography.caption)
-                    .foregroundStyle(TiimoColor.success)
+                    .font(YolloaTypography.caption)
+                    .foregroundStyle(YolloaColor.success)
                     .accessibilityLabel(statusMessage)
             }
         }

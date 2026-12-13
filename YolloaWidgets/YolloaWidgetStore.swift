@@ -10,15 +10,15 @@ import UIKit
 import WidgetKit
 #endif
 
-/// App Group constants matching `TiimoPersistence` in the main app target.
-enum TiimoWidgetAppGroup {
-    static let identifier = "group.com.tiimoclone.shared"
-    static let snapshotKey = "tiimo.widget.tasks.snapshot"
-    static let focusStateKey = "tiimo.widget.focus.snapshot"
+/// App Group constants matching `YolloaPersistence` in the main app target.
+enum YolloaWidgetAppGroup {
+    static let identifier = "group.com.yolloa.shared"
+    static let snapshotKey = "yolloa.widget.tasks.snapshot"
+    static let focusStateKey = "yolloa.widget.focus.snapshot"
 }
 
 /// Self-contained task projection matching `WidgetTaskSnapshot` JSON schema.
-struct TiimoWidgetTaskItem: Codable, Hashable, Sendable, Identifiable {
+struct YolloaWidgetTaskItem: Codable, Hashable, Sendable, Identifiable {
     let id: UUID
     let title: String
     let emoji: String
@@ -30,7 +30,7 @@ struct TiimoWidgetTaskItem: Codable, Hashable, Sendable, Identifiable {
 }
 
 /// Self-contained focus projection matching `FocusActivitySnapshot` JSON schema.
-struct TiimoWidgetFocusItem: Codable, Hashable, Sendable {
+struct YolloaWidgetFocusItem: Codable, Hashable, Sendable {
     let taskID: UUID?
     let taskTitle: String
     let taskEmoji: String
@@ -60,11 +60,11 @@ struct TiimoWidgetFocusItem: Codable, Hashable, Sendable {
     }
 }
 
-/// App Group defaults reader/writer used inside the `TiimoWidgets` extension.
-struct TiimoWidgetStore: Sendable {
+/// App Group defaults reader/writer used inside the `YolloaWidgets` extension.
+struct YolloaWidgetStore: Sendable {
     let suiteName: String?
 
-    init(suiteName: String? = TiimoWidgetAppGroup.identifier) {
+    init(suiteName: String? = YolloaWidgetAppGroup.identifier) {
         self.suiteName = suiteName
     }
 
@@ -76,31 +76,31 @@ struct TiimoWidgetStore: Sendable {
         return suiteDefaults
     }
 
-    func loadTasks() -> [TiimoWidgetTaskItem] {
-        guard let data = resolveDefaults().data(forKey: TiimoWidgetAppGroup.snapshotKey) else {
+    func loadTasks() -> [YolloaWidgetTaskItem] {
+        guard let data = resolveDefaults().data(forKey: YolloaWidgetAppGroup.snapshotKey) else {
             return []
         }
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601
-        return (try? decoder.decode([TiimoWidgetTaskItem].self, from: data)) ?? []
+        return (try? decoder.decode([YolloaWidgetTaskItem].self, from: data)) ?? []
     }
 
-    func saveTasks(_ tasks: [TiimoWidgetTaskItem]) {
+    func saveTasks(_ tasks: [YolloaWidgetTaskItem]) {
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .iso8601
         guard let data = try? encoder.encode(tasks) else {
             return
         }
-        resolveDefaults().set(data, forKey: TiimoWidgetAppGroup.snapshotKey)
+        resolveDefaults().set(data, forKey: YolloaWidgetAppGroup.snapshotKey)
     }
 
-    func loadFocus() -> TiimoWidgetFocusItem? {
-        guard let data = resolveDefaults().data(forKey: TiimoWidgetAppGroup.focusStateKey) else {
+    func loadFocus() -> YolloaWidgetFocusItem? {
+        guard let data = resolveDefaults().data(forKey: YolloaWidgetAppGroup.focusStateKey) else {
             return nil
         }
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601
-        return try? decoder.decode(TiimoWidgetFocusItem.self, from: data)
+        return try? decoder.decode(YolloaWidgetFocusItem.self, from: data)
     }
 
     func toggleTask(idString: String) {
@@ -115,9 +115,9 @@ struct TiimoWidgetStore: Sendable {
         saveTasks(tasks)
     }
 
-    static var sampleTasks: [TiimoWidgetTaskItem] {
+    static var sampleTasks: [YolloaWidgetTaskItem] {
         [
-            TiimoWidgetTaskItem(
+            YolloaWidgetTaskItem(
                 id: UUID(),
                 title: "Morning routine",
                 emoji: "☀️",
@@ -127,7 +127,7 @@ struct TiimoWidgetStore: Sendable {
                 durationMinutes: 30,
                 isCompleted: true
             ),
-            TiimoWidgetTaskItem(
+            YolloaWidgetTaskItem(
                 id: UUID(),
                 title: "Deep work",
                 emoji: "🧠",
@@ -137,7 +137,7 @@ struct TiimoWidgetStore: Sendable {
                 durationMinutes: 90,
                 isCompleted: false
             ),
-            TiimoWidgetTaskItem(
+            YolloaWidgetTaskItem(
                 id: UUID(),
                 title: "Lunch break",
                 emoji: "🥗",
@@ -151,8 +151,8 @@ struct TiimoWidgetStore: Sendable {
     }
 }
 
-/// Self-contained color helpers for widgets without importing `TiimoApp/DesignSystem`.
-enum TiimoWidgetPalette {
+/// Self-contained color helpers for widgets without importing `YolloaApp/DesignSystem`.
+enum YolloaWidgetPalette {
     static let periwinkle = Color(red: 0.545, green: 0.471, blue: 1.0)
     static let periwinkleSoft = Color(red: 0.835, green: 0.784, blue: 0.973)
     static let lavenderSurface = Color(red: 0.933, green: 0.925, blue: 0.984)
@@ -204,7 +204,7 @@ struct ToggleWidgetTaskIntent: AppIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult {
-        TiimoWidgetStore().toggleTask(idString: taskIDString)
+        YolloaWidgetStore().toggleTask(idString: taskIDString)
         #if canImport(WidgetKit)
         WidgetCenter.shared.reloadAllTimelines()
         #endif

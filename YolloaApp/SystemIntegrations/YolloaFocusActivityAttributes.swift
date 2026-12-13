@@ -4,7 +4,7 @@ import ActivityKit
 import Foundation
 
 /// Pure formatting and progress utilities shared between the main app and Live Activity views.
-public enum TiimoFocusActivityFormatter: Sendable {
+public enum YolloaFocusActivityFormatter: Sendable {
     /// Returns completion progress clamped within `0.0...1.0`.
     public static func clampedProgress(remainingSeconds: Int, totalSeconds: Int) -> Double {
         guard totalSeconds > 0 else {
@@ -47,8 +47,8 @@ public enum TiimoFocusActivityFormatter: Sendable {
     }
 }
 
-/// Shared ActivityKit attributes payload compiled into both `TiimoApp` and `TiimoWidgets`.
-public struct TiimoFocusActivityAttributes: Sendable {
+/// Shared ActivityKit attributes payload compiled into both `YolloaApp` and `YolloaWidgets`.
+public struct YolloaFocusActivityAttributes: Sendable {
     /// Dynamic countdown state updated during an active focus session.
     public struct ContentState: Codable, Hashable, Sendable {
         public let remainingSeconds: Int
@@ -79,7 +79,7 @@ public struct TiimoFocusActivityAttributes: Sendable {
             self.targetEndDate = targetEndDate
         }
 
-        /// Builds a normalized `ContentState` using `TiimoFocusActivityFormatter`.
+        /// Builds a normalized `ContentState` using `YolloaFocusActivityFormatter`.
         public static func from(
             remainingSeconds: Int,
             totalSeconds: Int,
@@ -89,12 +89,12 @@ public struct TiimoFocusActivityAttributes: Sendable {
         ) -> ContentState {
             let clampedTotal = max(1, totalSeconds)
             let clampedRemaining = max(0, remainingSeconds)
-            let progress = TiimoFocusActivityFormatter.clampedProgress(
+            let progress = YolloaFocusActivityFormatter.clampedProgress(
                 remainingSeconds: clampedRemaining,
                 totalSeconds: clampedTotal
             )
-            let formatted = TiimoFocusActivityFormatter.formattedRemaining(seconds: clampedRemaining)
-            let endDate = TiimoFocusActivityFormatter.targetEndDate(
+            let formatted = YolloaFocusActivityFormatter.formattedRemaining(seconds: clampedRemaining)
+            let endDate = YolloaFocusActivityFormatter.targetEndDate(
                 remainingSeconds: clampedRemaining,
                 isRunning: isRunning,
                 from: referenceDate
@@ -130,5 +130,5 @@ public struct TiimoFocusActivityAttributes: Sendable {
 }
 
 #if canImport(ActivityKit)
-extension TiimoFocusActivityAttributes: ActivityAttributes {}
+extension YolloaFocusActivityAttributes: ActivityAttributes {}
 #endif

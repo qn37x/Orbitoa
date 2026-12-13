@@ -7,11 +7,11 @@ import WidgetKit
 #endif
 
 #if canImport(WidgetKit)
-/// Timeline snapshot rendered by `TiimoTodayWidget`.
-struct TiimoTodayEntry: TimelineEntry, Sendable {
+/// Timeline snapshot rendered by `YolloaTodayWidget`.
+struct YolloaTodayEntry: TimelineEntry, Sendable {
     let date: Date
-    let tasks: [TiimoWidgetTaskItem]
-    let focus: TiimoWidgetFocusItem?
+    let tasks: [YolloaWidgetTaskItem]
+    let focus: YolloaWidgetFocusItem?
     let isPlaceholder: Bool
 
     var completedCount: Int {
@@ -29,39 +29,39 @@ struct TiimoTodayEntry: TimelineEntry, Sendable {
         return Double(completedCount) / Double(tasks.count)
     }
 
-    var nextIncompleteTask: TiimoWidgetTaskItem? {
+    var nextIncompleteTask: YolloaWidgetTaskItem? {
         tasks.first(where: { !$0.isCompleted })
     }
 }
 
-/// Timeline provider reading App Group task and focus snapshots for Tiimo widgets.
-struct TiimoTodayTimelineProvider: TimelineProvider {
-    private let store = TiimoWidgetStore()
+/// Timeline provider reading App Group task and focus snapshots for Yolloa widgets.
+struct YolloaTodayTimelineProvider: TimelineProvider {
+    private let store = YolloaWidgetStore()
 
-    func placeholder(in context: Context) -> TiimoTodayEntry {
-        TiimoTodayEntry(
+    func placeholder(in context: Context) -> YolloaTodayEntry {
+        YolloaTodayEntry(
             date: Date(),
-            tasks: TiimoWidgetStore.sampleTasks,
+            tasks: YolloaWidgetStore.sampleTasks,
             focus: nil,
             isPlaceholder: true
         )
     }
 
-    func getSnapshot(in context: Context, completion: @escaping (TiimoTodayEntry) -> Void) {
+    func getSnapshot(in context: Context, completion: @escaping (YolloaTodayEntry) -> Void) {
         let tasks = store.loadTasks()
-        let entry = TiimoTodayEntry(
+        let entry = YolloaTodayEntry(
             date: Date(),
-            tasks: tasks.isEmpty ? TiimoWidgetStore.sampleTasks : tasks,
+            tasks: tasks.isEmpty ? YolloaWidgetStore.sampleTasks : tasks,
             focus: store.loadFocus(),
             isPlaceholder: tasks.isEmpty
         )
         completion(entry)
     }
 
-    func getTimeline(in context: Context, completion: @escaping (Timeline<TiimoTodayEntry>) -> Void) {
+    func getTimeline(in context: Context, completion: @escaping (Timeline<YolloaTodayEntry>) -> Void) {
         let now = Date()
         let tasks = store.loadTasks()
-        let entry = TiimoTodayEntry(
+        let entry = YolloaTodayEntry(
             date: now,
             tasks: tasks,
             focus: store.loadFocus(),
@@ -74,18 +74,18 @@ struct TiimoTodayTimelineProvider: TimelineProvider {
 }
 
 /// Multi-family SwiftUI view for Today's Plan Home Screen & Lock Screen widgets.
-struct TiimoTodayWidgetEntryView: View {
+struct YolloaTodayWidgetEntryView: View {
     @Environment(\.widgetFamily) private var family
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
-    let entry: TiimoTodayEntry
+    let entry: YolloaTodayEntry
 
     var body: some View {
         content
             .containerBackground(for: .widget) {
                 widgetBackground
             }
-            .widgetURL(URL(string: "tiimo://today"))
+            .widgetURL(URL(string: "yolloa://today"))
     }
 
     @ViewBuilder
@@ -111,12 +111,12 @@ struct TiimoTodayWidgetEntryView: View {
             Color.clear
         default:
             if reduceTransparency {
-                TiimoWidgetPalette.systemBackground
+                YolloaWidgetPalette.systemBackground
             } else {
                 LinearGradient(
                     colors: [
-                        TiimoWidgetPalette.systemBackground,
-                        TiimoWidgetPalette.lavenderSurface.opacity(0.45)
+                        YolloaWidgetPalette.systemBackground,
+                        YolloaWidgetPalette.lavenderSurface.opacity(0.45)
                     ],
                     startPoint: .topLeading,
                     endPoint: .bottomTrailing
@@ -134,28 +134,28 @@ struct TiimoTodayWidgetEntryView: View {
                 Spacer()
                 Text("\(entry.completedCount)/\(entry.totalCount)")
                     .font(.caption.weight(.bold))
-                    .foregroundStyle(TiimoWidgetPalette.periwinkle)
+                    .foregroundStyle(YolloaWidgetPalette.periwinkle)
                     .padding(.horizontal, 8)
                     .padding(.vertical, 3)
-                    .background(TiimoWidgetPalette.lavenderSurface, in: Capsule())
+                    .background(YolloaWidgetPalette.lavenderSurface, in: Capsule())
             }
 
             if let task = entry.nextIncompleteTask ?? entry.tasks.first {
                 interactiveSmallTaskRow(task)
             } else {
-                Text("Plan your first block in Tiimo")
+                Text("Plan your first block in Yolloa")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
 
             Spacer(minLength: 0)
             ProgressView(value: entry.progressFraction)
-                .tint(TiimoWidgetPalette.periwinkle)
+                .tint(YolloaWidgetPalette.periwinkle)
         }
     }
 
     @ViewBuilder
-    private func interactiveSmallTaskRow(_ task: TiimoWidgetTaskItem) -> some View {
+    private func interactiveSmallTaskRow(_ task: YolloaWidgetTaskItem) -> some View {
         #if canImport(AppIntents)
         Button(intent: ToggleWidgetTaskIntent(taskIDString: task.id.uuidString)) {
             smallTaskLabel(task)
@@ -166,13 +166,13 @@ struct TiimoTodayWidgetEntryView: View {
         #endif
     }
 
-    private func smallTaskLabel(_ task: TiimoWidgetTaskItem) -> some View {
+    private func smallTaskLabel(_ task: YolloaWidgetTaskItem) -> some View {
         HStack(spacing: 8) {
             Text(task.emoji)
                 .font(.title3)
                 .frame(width: 32, height: 32)
                 .background(
-                    TiimoWidgetPalette.color(hex: task.badgeColorHex),
+                    YolloaWidgetPalette.color(hex: task.badgeColorHex),
                     in: RoundedRectangle(cornerRadius: 10, style: .continuous)
                 )
 
@@ -196,7 +196,7 @@ struct TiimoTodayWidgetEntryView: View {
                 Text("TODAY")
                     .font(.caption2.weight(.bold))
                     .tracking(0.8)
-                    .foregroundStyle(TiimoWidgetPalette.periwinkle)
+                    .foregroundStyle(YolloaWidgetPalette.periwinkle)
 
                 Text("\(entry.completedCount)/\(entry.totalCount) done")
                     .font(.headline)
@@ -208,23 +208,23 @@ struct TiimoTodayWidgetEntryView: View {
                     HStack(spacing: 4) {
                         Text(focus.taskEmoji)
                             .font(.caption2)
-                        Text(TiimoFocusActivityFormatter.formattedRemaining(seconds: focus.remainingSeconds))
+                        Text(YolloaFocusActivityFormatter.formattedRemaining(seconds: focus.remainingSeconds))
                             .font(.caption2.weight(.semibold))
                             .monospacedDigit()
                     }
                     .padding(.horizontal, 8)
                     .padding(.vertical, 4)
-                    .background(TiimoWidgetPalette.lavenderSurface, in: Capsule())
+                    .background(YolloaWidgetPalette.lavenderSurface, in: Capsule())
                 } else {
                     ProgressView(value: entry.progressFraction)
-                        .tint(TiimoWidgetPalette.periwinkle)
+                        .tint(YolloaWidgetPalette.periwinkle)
                 }
             }
             .frame(maxWidth: 108, alignment: .leading)
 
             VStack(alignment: .leading, spacing: 6) {
                 if entry.tasks.isEmpty {
-                    Text("No tasks synced yet.\nTap to plan in Tiimo.")
+                    Text("No tasks synced yet.\nTap to plan in Yolloa.")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 } else {
@@ -238,7 +238,7 @@ struct TiimoTodayWidgetEntryView: View {
     }
 
     @ViewBuilder
-    private func interactiveMediumTaskRow(_ task: TiimoWidgetTaskItem) -> some View {
+    private func interactiveMediumTaskRow(_ task: YolloaWidgetTaskItem) -> some View {
         #if canImport(AppIntents)
         Button(intent: ToggleWidgetTaskIntent(taskIDString: task.id.uuidString)) {
             mediumTaskLabel(task)
@@ -249,7 +249,7 @@ struct TiimoTodayWidgetEntryView: View {
         #endif
     }
 
-    private func mediumTaskLabel(_ task: TiimoWidgetTaskItem) -> some View {
+    private func mediumTaskLabel(_ task: YolloaWidgetTaskItem) -> some View {
         HStack(spacing: 8) {
             Text(task.emoji)
                 .font(.subheadline)
@@ -262,7 +262,7 @@ struct TiimoTodayWidgetEntryView: View {
             Image(systemName: task.isCompleted ? "checkmark.circle.fill" : "circle")
                 .font(.subheadline)
                 .foregroundStyle(
-                    task.isCompleted ? TiimoWidgetPalette.success : TiimoWidgetPalette.periwinkle
+                    task.isCompleted ? YolloaWidgetPalette.success : YolloaWidgetPalette.periwinkle
                 )
         }
         .frame(minHeight: 28)
@@ -270,7 +270,7 @@ struct TiimoTodayWidgetEntryView: View {
 
     private var accessoryCircularView: some View {
         Gauge(value: entry.progressFraction) {
-            Text("Tiimo")
+            Text("Yolloa")
         } currentValueLabel: {
             Text("\(entry.completedCount)/\(entry.totalCount)")
                 .font(.caption2.weight(.bold))
@@ -280,7 +280,7 @@ struct TiimoTodayWidgetEntryView: View {
 
     private var accessoryRectangularView: some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text("TIIMO TODAY")
+            Text("YOLLOA TODAY")
                 .font(.caption2.weight(.bold))
                 .widgetAccentable()
 
@@ -300,13 +300,13 @@ struct TiimoTodayWidgetEntryView: View {
     }
 }
 
-/// Interactive Home Screen and Lock Screen widget displaying Today's Tiimo plan.
-struct TiimoTodayWidget: Widget {
-    static let kind = "com.tiimoclone.app.widgets.today"
+/// Interactive Home Screen and Lock Screen widget displaying Today's Yolloa plan.
+struct YolloaTodayWidget: Widget {
+    static let kind = "com.yolloa.app.widgets.today"
 
     var body: some WidgetConfiguration {
-        StaticConfiguration(kind: Self.kind, provider: TiimoTodayTimelineProvider()) { entry in
-            TiimoTodayWidgetEntryView(entry: entry)
+        StaticConfiguration(kind: Self.kind, provider: YolloaTodayTimelineProvider()) { entry in
+            YolloaTodayWidgetEntryView(entry: entry)
         }
         .configurationDisplayName("Today's Plan")
         .description("See your upcoming tasks and check them off right from your Home or Lock Screen.")

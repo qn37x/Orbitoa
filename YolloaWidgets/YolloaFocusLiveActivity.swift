@@ -7,17 +7,17 @@ import WidgetKit
 #endif
 
 #if canImport(ActivityKit) && canImport(WidgetKit)
-/// Live Activity configuration for Tiimo's Focus Timer on Lock Screen and Dynamic Island.
-struct TiimoFocusLiveActivity: Widget {
+/// Live Activity configuration for Yolloa's Focus Timer on Lock Screen and Dynamic Island.
+struct YolloaFocusLiveActivity: Widget {
     var body: some WidgetConfiguration {
-        ActivityConfiguration(for: TiimoFocusActivityAttributes.self) { context in
-            TiimoFocusLockScreenView(
+        ActivityConfiguration(for: YolloaFocusActivityAttributes.self) { context in
+            YolloaFocusLockScreenView(
                 attributes: context.attributes,
                 state: context.state
             )
-            .activityBackgroundTint(TiimoWidgetPalette.canvasDark)
-            .activitySystemActionForegroundColor(TiimoWidgetPalette.periwinkleSoft)
-            .widgetURL(URL(string: "tiimo://focus"))
+            .activityBackgroundTint(YolloaWidgetPalette.canvasDark)
+            .activitySystemActionForegroundColor(YolloaWidgetPalette.periwinkleSoft)
+            .widgetURL(URL(string: "yolloa://focus"))
         } dynamicIsland: { context in
             DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
@@ -25,15 +25,15 @@ struct TiimoFocusLiveActivity: Widget {
                         .font(.title2)
                         .frame(width: 36, height: 36)
                         .background(
-                            TiimoWidgetPalette.color(hex: context.attributes.badgeColorHex),
+                            YolloaWidgetPalette.color(hex: context.attributes.badgeColorHex),
                             in: RoundedRectangle(cornerRadius: 10, style: .continuous)
                         )
                 }
                 DynamicIslandExpandedRegion(.trailing) {
                     VStack(alignment: .trailing, spacing: 2) {
-                        TiimoFocusCountdownLabel(state: context.state)
+                        YolloaFocusCountdownLabel(state: context.state)
                             .font(.headline.monospacedDigit())
-                            .foregroundStyle(TiimoWidgetPalette.periwinkleSoft)
+                            .foregroundStyle(YolloaWidgetPalette.periwinkleSoft)
                         Text(context.state.isRunning ? "Focusing" : "Paused")
                             .font(.caption2)
                             .foregroundStyle(.secondary)
@@ -54,10 +54,10 @@ struct TiimoFocusLiveActivity: Widget {
                             Spacer()
                             Text("\(Int((context.state.progressFraction * 100).rounded()))%")
                                 .font(.caption2.weight(.semibold))
-                                .foregroundStyle(TiimoWidgetPalette.periwinkleSoft)
+                                .foregroundStyle(YolloaWidgetPalette.periwinkleSoft)
                         }
                         ProgressView(value: context.state.progressFraction)
-                            .tint(TiimoWidgetPalette.periwinkle)
+                            .tint(YolloaWidgetPalette.periwinkle)
                     }
                 }
             } compactLeading: {
@@ -66,21 +66,21 @@ struct TiimoFocusLiveActivity: Widget {
             } compactTrailing: {
                 Text(context.state.formattedRemaining)
                     .font(.caption2.weight(.semibold).monospacedDigit())
-                    .foregroundStyle(TiimoWidgetPalette.periwinkleSoft)
+                    .foregroundStyle(YolloaWidgetPalette.periwinkleSoft)
             } minimal: {
                 Text(context.attributes.taskEmoji)
                     .font(.caption2)
             }
-            .widgetURL(URL(string: "tiimo://focus"))
-            .keylineTint(TiimoWidgetPalette.periwinkle)
+            .widgetURL(URL(string: "yolloa://focus"))
+            .keylineTint(YolloaWidgetPalette.periwinkle)
         }
     }
 }
 
-/// Lock Screen and StandBy banner view for an active Tiimo Focus session.
-struct TiimoFocusLockScreenView: View {
-    let attributes: TiimoFocusActivityAttributes
-    let state: TiimoFocusActivityAttributes.ContentState
+/// Lock Screen and StandBy banner view for an active Yolloa Focus session.
+struct YolloaFocusLockScreenView: View {
+    let attributes: YolloaFocusActivityAttributes
+    let state: YolloaFocusActivityAttributes.ContentState
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -89,7 +89,7 @@ struct TiimoFocusLockScreenView: View {
                     .font(.title3)
                     .frame(width: 38, height: 38)
                     .background(
-                        TiimoWidgetPalette.color(hex: attributes.badgeColorHex),
+                        YolloaWidgetPalette.color(hex: attributes.badgeColorHex),
                         in: RoundedRectangle(cornerRadius: 12, style: .continuous)
                     )
 
@@ -105,21 +105,21 @@ struct TiimoFocusLockScreenView: View {
 
                 Spacer(minLength: 8)
 
-                TiimoFocusCountdownLabel(state: state)
+                YolloaFocusCountdownLabel(state: state)
                     .font(.title2.weight(.bold).monospacedDigit())
-                    .foregroundStyle(TiimoWidgetPalette.periwinkleSoft)
+                    .foregroundStyle(YolloaWidgetPalette.periwinkleSoft)
             }
 
             ProgressView(value: state.progressFraction)
-                .tint(TiimoWidgetPalette.periwinkle)
+                .tint(YolloaWidgetPalette.periwinkle)
         }
         .padding(16)
     }
 }
 
 /// Shared countdown text capturing a single `Date()` instance to guarantee a valid `ClosedRange`.
-private struct TiimoFocusCountdownLabel: View {
-    let state: TiimoFocusActivityAttributes.ContentState
+private struct YolloaFocusCountdownLabel: View {
+    let state: YolloaFocusActivityAttributes.ContentState
 
     var body: some View {
         let now = Date()
