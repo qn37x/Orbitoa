@@ -1,7 +1,7 @@
 import Foundation
 import XCTest
 
-@testable import TiimoApp
+@testable import YolloaApp
 
 final class AICompanionSplittingBoundaryTests: XCTestCase {
     private var utcCalendar: Calendar {
@@ -171,7 +171,7 @@ final class AICompanionSchedulingBoundaryTests: XCTestCase {
     func testBusyIntervalFiltersAndTouchingBoundaries() throws {
         let anchor = try makeDate(hour: 10, minute: 0)
         let dayStart = utcCalendar.startOfDay(for: anchor)
-        let completedTask = TiimoTask(
+        let completedTask = YolloaTask(
             title: "Done task",
             section: .morning,
             scheduledDate: dayStart,
@@ -179,8 +179,8 @@ final class AICompanionSchedulingBoundaryTests: XCTestCase {
             durationMinutes: 60,
             isCompleted: true
         )
-        let unscheduledTask = TiimoTask(title: "Anytime", section: .anytime, durationMinutes: 60)
-        let nextDayTask = TiimoTask(
+        let unscheduledTask = YolloaTask(title: "Anytime", section: .anytime, durationMinutes: 60)
+        let nextDayTask = YolloaTask(
             title: "Tomorrow",
             section: .morning,
             scheduledDate: try makeDate(day: 16, hour: 0, minute: 0),
@@ -196,7 +196,7 @@ final class AICompanionSchedulingBoundaryTests: XCTestCase {
         )
         XCTAssertEqual(clearResult.proposals.first?.suggestedStartTime, anchor)
 
-        let zeroBlocker = TiimoTask(
+        let zeroBlocker = YolloaTask(
             title: "Ping",
             section: .morning,
             scheduledDate: dayStart,
@@ -211,14 +211,14 @@ final class AICompanionSchedulingBoundaryTests: XCTestCase {
         )
         XCTAssertEqual(afterZero.proposals.first?.suggestedStartTime, try makeDate(hour: 10, minute: 6))
 
-        let blockTen = TiimoTask(
+        let blockTen = YolloaTask(
             title: "Standup",
             section: .morning,
             scheduledDate: dayStart,
             startTime: anchor,
             durationMinutes: 30
         )
-        let blockEleven = TiimoTask(
+        let blockEleven = YolloaTask(
             title: "Sync",
             section: .morning,
             scheduledDate: dayStart,
@@ -261,14 +261,14 @@ final class AICompanionSchedulingBoundaryTests: XCTestCase {
     func testReshuffleReplyTextPluralizationAndRolloverCounts() throws {
         let anchor = try makeDate(hour: 15, minute: 0)
         let dayStart = utcCalendar.startOfDay(for: anchor)
-        let shortA = TiimoTask(
+        let shortA = YolloaTask(
             title: "Task A",
             section: .morning,
             scheduledDate: dayStart,
             startTime: try makeDate(hour: 9, minute: 0),
             durationMinutes: 30
         )
-        let shortB = TiimoTask(
+        let shortB = YolloaTask(
             title: "Task B",
             section: .day,
             scheduledDate: dayStart,
@@ -293,14 +293,14 @@ final class AICompanionSchedulingBoundaryTests: XCTestCase {
         XCTAssertTrue(twoToday.replyText.contains("2 remaining tasks"))
         XCTAssertFalse(twoToday.replyText.contains("tomorrow morning"))
 
-        let longA = TiimoTask(
+        let longA = YolloaTask(
             title: "Long A",
             section: .day,
             scheduledDate: dayStart,
             startTime: try makeDate(hour: 13, minute: 0),
             durationMinutes: 450
         )
-        let longB = TiimoTask(
+        let longB = YolloaTask(
             title: "Long B",
             section: .evening,
             scheduledDate: dayStart,

@@ -5,12 +5,12 @@ import XCTest
 #if canImport(LiteRTLM)
 @preconcurrency import LiteRTLM
 #endif
-@testable import TiimoApp
+@testable import YolloaApp
 
 final class GemmaTaskBridgeTests: XCTestCase {
     private struct ColorMappingCase {
         let hex: String
-        let expected: TiimoBadgeColor
+        let expected: YolloaBadgeColor
     }
 
     private var suiteName = ""
@@ -23,7 +23,7 @@ final class GemmaTaskBridgeTests: XCTestCase {
 
     override func setUp() {
         super.setUp()
-        suiteName = "group.com.tiimoclone.gemmatools.\(UUID().uuidString)"
+        suiteName = "group.com.yolloa.gemmatools.\(UUID().uuidString)"
     }
 
     override func tearDown() {
@@ -115,9 +115,9 @@ final class GemmaTaskBridgeTests: XCTestCase {
 
     @MainActor
     func testSwiftDataStoreCreateTaskPersistsSubtasksTrophyAndWidgets() async throws {
-        let container = try TiimoModelContainerFactory.makeContainer(inMemory: true)
+        let container = try YolloaModelContainerFactory.makeContainer(inMemory: true)
         let context = container.mainContext
-        let defaults = TiimoSharedDefaults(suiteName: suiteName)
+        let defaults = YolloaSharedDefaults(suiteName: suiteName)
         let anchor = try XCTUnwrap(utcCalendar.date(from: DateComponents(year: 2026, month: 5, day: 12, hour: 8)))
         let store = SwiftDataGemmaTaskStore(
             modelContext: context, sharedDefaults: defaults, calendar: utcCalendar, nowProvider: { anchor }
@@ -130,7 +130,7 @@ final class GemmaTaskBridgeTests: XCTestCase {
         ))
         XCTAssertEqual(created.title, "Deep sprint")
         XCTAssertEqual(created.emoji, "🧠")
-        XCTAssertEqual(created.badgeColorHex, TiimoBadgeColor.sky.hexValue)
+        XCTAssertEqual(created.badgeColorHex, YolloaBadgeColor.sky.hexValue)
         XCTAssertEqual(created.durationMinutes, 1)
         XCTAssertEqual(created.scheduledStartISO, "2026-05-12T09:30:00Z")
         XCTAssertEqual(created.sectionRaw, TimeOfDaySection.morning.rawValue)
@@ -143,7 +143,7 @@ final class GemmaTaskBridgeTests: XCTestCase {
             title: "Wind down", emoji: "  ", durationMinutes: -5, scheduledStartISO: "2026-05-12T19:00:00Z"
         ))
         XCTAssertEqual(evening.emoji, "✅")
-        XCTAssertEqual(evening.badgeColorHex, TiimoBadgeColor.lavender.hexValue)
+        XCTAssertEqual(evening.badgeColorHex, YolloaBadgeColor.lavender.hexValue)
         XCTAssertEqual(evening.durationMinutes, 1)
         XCTAssertEqual(evening.sectionRaw, TimeOfDaySection.evening.rawValue)
 
@@ -153,7 +153,7 @@ final class GemmaTaskBridgeTests: XCTestCase {
         XCTAssertNil(defaultsOnly.scheduledStartISO)
         XCTAssertNil(defaultsOnly.dictionaryRepresentation["scheduledStartISO"])
 
-        let persistedTasks = try context.fetch(FetchDescriptor<TiimoTask>())
+        let persistedTasks = try context.fetch(FetchDescriptor<YolloaTask>())
         XCTAssertEqual(persistedTasks.count, 3)
         let deepSprint = try XCTUnwrap(persistedTasks.first(where: { $0.id.uuidString == created.taskID }))
         XCTAssertEqual(deepSprint.subtasks.map(\.title).sorted(), ["Draft outline", "Open brief"])
@@ -174,9 +174,9 @@ final class GemmaTaskBridgeTests: XCTestCase {
 
     @MainActor
     func testSwiftDataStoreAddSubtasksAndListTodayTasks() async throws {
-        let container = try TiimoModelContainerFactory.makeContainer(inMemory: true)
+        let container = try YolloaModelContainerFactory.makeContainer(inMemory: true)
         let context = container.mainContext
-        let defaults = TiimoSharedDefaults(suiteName: suiteName)
+        let defaults = YolloaSharedDefaults(suiteName: suiteName)
         let today = try XCTUnwrap(utcCalendar.date(from: DateComponents(year: 2026, month: 5, day: 12, hour: 8)))
         let yesterday = try XCTUnwrap(utcCalendar.date(byAdding: .day, value: -1, to: today))
         let store = SwiftDataGemmaTaskStore(
@@ -193,7 +193,7 @@ final class GemmaTaskBridgeTests: XCTestCase {
         let anytime = try await store.createTask(
             GemmaCreateTaskInput(title: "Inbox cleanup", durationMinutes: 15)
         )
-        let otherDayTask = TiimoTask(
+        let otherDayTask = YolloaTask(
             title: "Yesterday task", section: .day,
             scheduledDate: utcCalendar.startOfDay(for: yesterday), startTime: yesterday, durationMinutes: 20
         )
@@ -208,7 +208,7 @@ final class GemmaTaskBridgeTests: XCTestCase {
         XCTAssertEqual(anytimeAdded.addedCount, 1)
         XCTAssertEqual(anytimeAdded.totalSubtaskCount, 1)
 
-        let allTasks = try context.fetch(FetchDescriptor<TiimoTask>())
+        let allTasks = try context.fetch(FetchDescriptor<YolloaTask>())
         let updatedMorning = try XCTUnwrap(allTasks.first(where: { $0.id.uuidString == morning.taskID }))
         XCTAssertEqual(updatedMorning.subtasks.map(\.sortOrder).sorted(), [0, 1, 2])
         let updatedAnytime = try XCTUnwrap(allTasks.first(where: { $0.id.uuidString == anytime.taskID }))
@@ -273,7 +273,7 @@ final class GemmaTaskToolCatalogTests: XCTestCase {
 
     override func setUp() {
         super.setUp()
-        suiteName = "group.com.tiimoclone.gemmatools.catalog.\(UUID().uuidString)"
+        suiteName = "group.com.yolloa.gemmatools.catalog.\(UUID().uuidString)"
     }
 
     override func tearDown() {
@@ -293,8 +293,8 @@ final class GemmaTaskToolCatalogTests: XCTestCase {
             XCTAssertEqual(error.errorDescription, "No active task store is registered for Gemma tools.")
         }
 
-        let container = try TiimoModelContainerFactory.makeContainer(inMemory: true)
-        let defaults = TiimoSharedDefaults(suiteName: suiteName)
+        let container = try YolloaModelContainerFactory.makeContainer(inMemory: true)
+        let defaults = YolloaSharedDefaults(suiteName: suiteName)
         let storeA = SwiftDataGemmaTaskStore(
             modelContext: container.mainContext, sharedDefaults: defaults, calendar: utcCalendar
         )
@@ -398,11 +398,11 @@ final class GemmaTaskToolCatalogTests: XCTestCase {
 
     @MainActor
     func testToolExecutorEndToEndAgainstSwiftData() async throws {
-        let container = try TiimoModelContainerFactory.makeContainer(inMemory: true)
+        let container = try YolloaModelContainerFactory.makeContainer(inMemory: true)
         let anchor = try XCTUnwrap(utcCalendar.date(from: DateComponents(year: 2026, month: 5, day: 12, hour: 8)))
         let store = SwiftDataGemmaTaskStore(
             modelContext: container.mainContext,
-            sharedDefaults: TiimoSharedDefaults(suiteName: suiteName),
+            sharedDefaults: YolloaSharedDefaults(suiteName: suiteName),
             calendar: utcCalendar,
             nowProvider: { anchor }
         )
@@ -444,10 +444,10 @@ final class GemmaTaskToolCatalogTests: XCTestCase {
     #if canImport(LiteRTLM)
     @MainActor
     func testLiteRTLMToolManagerSchemaAndExecutionEndToEnd() async throws {
-        let container = try TiimoModelContainerFactory.makeContainer(inMemory: true)
+        let container = try YolloaModelContainerFactory.makeContainer(inMemory: true)
         let anchor = try XCTUnwrap(utcCalendar.date(from: DateComponents(year: 2026, month: 5, day: 12, hour: 8)))
         let store = SwiftDataGemmaTaskStore(
-            modelContext: container.mainContext, sharedDefaults: TiimoSharedDefaults(suiteName: suiteName),
+            modelContext: container.mainContext, sharedDefaults: YolloaSharedDefaults(suiteName: suiteName),
             calendar: utcCalendar, nowProvider: { anchor }
         )
 

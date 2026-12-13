@@ -1,7 +1,7 @@
 import Foundation
 import XCTest
 
-@testable import TiimoApp
+@testable import YolloaApp
 
 private final class MockModelDownloadTransport: ModelDownloadTransport, @unchecked Sendable {
     struct StartInvocation: Equatable { let sourceURL: URL; let resumeData: Data?; let destinationURL: URL }

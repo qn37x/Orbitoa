@@ -3,12 +3,12 @@ import SwiftData
 import SwiftUI
 import XCTest
 
-@testable import TiimoApp
+@testable import YolloaApp
 
 final class AICompanionViewsTests: XCTestCase {
     @MainActor
     func testCompanionMainViewAndProposalCardsInstantiate() throws {
-        _ = try TiimoModelContainerFactory.makeContainer(inMemory: true)
+        _ = try YolloaModelContainerFactory.makeContainer(inMemory: true)
 
         let defaultView = AICompanionView()
         _ = defaultView.body

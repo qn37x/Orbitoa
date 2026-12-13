@@ -2,7 +2,7 @@ import Foundation
 import SwiftData
 import XCTest
 
-@testable import TiimoApp
+@testable import YolloaApp
 
 final class AICompanionViewModelBoundaryTests: XCTestCase {
     private var suiteName: String = ""
@@ -15,7 +15,7 @@ final class AICompanionViewModelBoundaryTests: XCTestCase {
 
     override func setUp() {
         super.setUp()
-        suiteName = "group.com.tiimoclone.aicompanionvmboundary.\(UUID().uuidString)"
+        suiteName = "group.com.yolloa.aicompanionvmboundary.\(UUID().uuidString)"
     }
 
     override func tearDown() {
@@ -33,11 +33,11 @@ final class AICompanionViewModelBoundaryTests: XCTestCase {
 
     @MainActor
     func testGuardStatesUnknownIDsAndSingularPluralStatusMessages() throws {
-        let container = try TiimoModelContainerFactory.makeContainer(inMemory: true)
+        let container = try YolloaModelContainerFactory.makeContainer(inMemory: true)
         let context = container.mainContext
         let viewModel = AICompanionViewModel(
             voiceClient: MockTaskVoiceCaptureClient(),
-            sharedDefaults: TiimoSharedDefaults(suiteName: suiteName),
+            sharedDefaults: YolloaSharedDefaults(suiteName: suiteName),
             calendar: utcCalendar
         )
         let anchor = try makeDate(hour: 10, minute: 0)
@@ -78,7 +78,7 @@ final class AICompanionViewModelBoundaryTests: XCTestCase {
         XCTAssertEqual(addedMulti, 2)
         XCTAssertEqual(viewModel.statusMessage, "Added 2 tasks to Today")
 
-        let savedTasks = try context.fetch(FetchDescriptor<TiimoTask>())
+        let savedTasks = try context.fetch(FetchDescriptor<YolloaTask>())
         XCTAssertEqual(savedTasks.count, 3)
         let laundryTask = try XCTUnwrap(savedTasks.first(where: { $0.title == "Do laundry" }))
         let sortedOrders = laundryTask.subtasks.map(\.sortOrder).sorted()
@@ -87,7 +87,7 @@ final class AICompanionViewModelBoundaryTests: XCTestCase {
 
     @MainActor
     func testBrainDumperTrophyUpdatesExistingRecordAndUnlocksAtTen() throws {
-        let container = try TiimoModelContainerFactory.makeContainer(inMemory: true)
+        let container = try YolloaModelContainerFactory.makeContainer(inMemory: true)
         let context = container.mainContext
         let existingTrophy = TrophyRecord(kind: .brainDumper, progressCount: 8, isUnlocked: false)
         context.insert(existingTrophy)
@@ -95,7 +95,7 @@ final class AICompanionViewModelBoundaryTests: XCTestCase {
 
         let viewModel = AICompanionViewModel(
             voiceClient: MockTaskVoiceCaptureClient(),
-            sharedDefaults: TiimoSharedDefaults(suiteName: suiteName),
+            sharedDefaults: YolloaSharedDefaults(suiteName: suiteName),
             calendar: utcCalendar
         )
         let anchor = try makeDate(hour: 10, minute: 0)
@@ -134,11 +134,11 @@ final class AICompanionViewModelBoundaryTests: XCTestCase {
 
     @MainActor
     func testReshufflePluralStatusDuplicateTasksAndUnknownMessageID() throws {
-        let container = try TiimoModelContainerFactory.makeContainer(inMemory: true)
+        let container = try YolloaModelContainerFactory.makeContainer(inMemory: true)
         let context = container.mainContext
         let viewModel = AICompanionViewModel(
             voiceClient: MockTaskVoiceCaptureClient(),
-            sharedDefaults: TiimoSharedDefaults(suiteName: suiteName),
+            sharedDefaults: YolloaSharedDefaults(suiteName: suiteName),
             calendar: utcCalendar
         )
         let anchor = try makeDate(hour: 14, minute: 0)
@@ -148,14 +148,14 @@ final class AICompanionViewModelBoundaryTests: XCTestCase {
         XCTAssertEqual(viewModel.applyReshuffle(tasks: [], anchor: anchor, in: context), 0)
         XCTAssertEqual(viewModel.orbMood, .idle)
 
-        let taskA = TiimoTask(
+        let taskA = YolloaTask(
             title: "Morning email",
             section: .morning,
             scheduledDate: dayStart,
             startTime: try makeDate(hour: 9, minute: 0),
             durationMinutes: 20
         )
-        let taskB = TiimoTask(
+        let taskB = YolloaTask(
             title: "Write memo",
             section: .day,
             scheduledDate: dayStart,
@@ -189,7 +189,7 @@ final class AICompanionViewModelBoundaryTests: XCTestCase {
 
     @MainActor
     func testVoiceCaptureAppendInactiveCancelAndDirectCancellationError() async {
-        let defaults = TiimoSharedDefaults(suiteName: suiteName)
+        let defaults = YolloaSharedDefaults(suiteName: suiteName)
 
         let appendVM = AICompanionViewModel(
             voiceClient: MockTaskVoiceCaptureClient(isAuthorized: true, sampleTranscript: "Call dentist"),

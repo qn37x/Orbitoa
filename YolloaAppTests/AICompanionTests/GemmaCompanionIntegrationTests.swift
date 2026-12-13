@@ -12,7 +12,7 @@ import UniformTypeIdentifiers
 #endif
 import XCTest
 
-@testable import TiimoApp
+@testable import YolloaApp
 
 private final class GemmaMockTransport: ModelDownloadTransport, @unchecked Sendable {
     func startDownload(
@@ -114,7 +114,7 @@ private enum GemmaKit {
     static func viewModel(service: GemmaCompanionService, suite: String) -> AICompanionViewModel {
         AICompanionViewModel(
             voiceClient: MockTaskVoiceCaptureClient(),
-            sharedDefaults: TiimoSharedDefaults(suiteName: "group.tiimo.\(suite).\(UUID().uuidString)"),
+            sharedDefaults: YolloaSharedDefaults(suiteName: "group.yolloa.\(suite).\(UUID().uuidString)"),
             gemmaService: service
         )
     }
@@ -248,8 +248,8 @@ final class GemmaCompanionServiceTests: GemmaTempTestCase {
 
     @MainActor
     func testSendTurnNotReadyReadySuccessAndFailurePreservation() async throws {
-        let container = try TiimoModelContainerFactory.makeContainer(inMemory: true)
-        let defaults = TiimoSharedDefaults(suiteName: "group.tiimo.gemmasvc.\(UUID().uuidString)")
+        let container = try YolloaModelContainerFactory.makeContainer(inMemory: true)
+        let defaults = YolloaSharedDefaults(suiteName: "group.yolloa.gemmasvc.\(UUID().uuidString)")
         let runtime = GemmaMockRuntime()
         let engine = GemmaKit.engine(runtime: runtime)
         let notReady = try GemmaKit.service(dir: try makeDir(), wavSec: 1.0, engine: engine)
@@ -309,7 +309,7 @@ final class GemmaCompanionServiceTests: GemmaTempTestCase {
 final class AICompanionMultimodalViewModelTests: GemmaTempTestCase {
     @MainActor
     func testSubmitMultimodalTurnFallbackWhenModelNotReady() async throws {
-        let container = try TiimoModelContainerFactory.makeContainer(inMemory: true)
+        let container = try YolloaModelContainerFactory.makeContainer(inMemory: true)
         let service = try GemmaKit.service(dir: try makeDir(), wavSec: 1.0)
         let vm = GemmaKit.viewModel(service: service, suite: "vmfallback")
         XCTAssertFalse(vm.canSendCurrentInput)
@@ -342,7 +342,7 @@ final class AICompanionMultimodalViewModelTests: GemmaTempTestCase {
 
     @MainActor
     func testSubmitMultimodalTurnReadySuccessBlankReplyFailureAndClear() async throws {
-        let container = try TiimoModelContainerFactory.makeContainer(inMemory: true)
+        let container = try YolloaModelContainerFactory.makeContainer(inMemory: true)
         let runtime = GemmaMockRuntime()
         let registry = GemmaTaskToolRegistry()
         let engine = GemmaKit.engine(runtime: runtime, registry: registry)
@@ -363,7 +363,7 @@ final class AICompanionMultimodalViewModelTests: GemmaTempTestCase {
         XCTAssertFalse(service.hasPendingMedia)
         XCTAssertEqual(vm.messages[1].text, "Organize my notes")
         XCTAssertEqual(vm.messages[2].text, "Added deep work block.")
-        let savedTasks = try container.mainContext.fetch(FetchDescriptor<TiimoTask>())
+        let savedTasks = try container.mainContext.fetch(FetchDescriptor<YolloaTask>())
         XCTAssertEqual(savedTasks.first?.title, "Deep Work")
         await runtime.configure(reply: "   \n ", onSend: nil)
         vm.draftText = "Check"
@@ -396,7 +396,7 @@ final class AICompanionMultimodalViewModelTests: GemmaTempTestCase {
 
     @MainActor
     func testSubmitMultimodalMediaOnlyUserBubbleLabels() async throws {
-        let container = try TiimoModelContainerFactory.makeContainer(inMemory: true)
+        let container = try YolloaModelContainerFactory.makeContainer(inMemory: true)
         let service = try GemmaKit.service(dir: try makeDir(), ready: true, wavSec: 2.0, engine: GemmaKit.engine())
         let vm = GemmaKit.viewModel(service: service, suite: "vmlabels")
         await GemmaKit.record(service)
@@ -471,7 +471,7 @@ final class GemmaCompanionBannerAndInputBarViewTests: XCTestCase {
         XCTAssertEqual(recordingBar.audioCountdownSeconds, 18)
         XCTAssertEqual(defaultBar.audioCountdownSeconds, GemmaAudioFormatSpec.maxClipDurationSeconds)
         XCTAssertFalse(defaultBar.isRecordingAudioClip)
-        _ = try TiimoModelContainerFactory.makeContainer(inMemory: true)
+        _ = try YolloaModelContainerFactory.makeContainer(inMemory: true)
         let vm = AICompanionViewModel()
         let view = AICompanionView(viewModel: vm, onDismiss: {})
         vm.statusMessage = "Ready"

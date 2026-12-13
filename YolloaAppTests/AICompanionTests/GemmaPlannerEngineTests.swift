@@ -2,7 +2,7 @@ import Foundation
 import SwiftData
 import XCTest
 
-@testable import TiimoApp
+@testable import YolloaApp
 
 private enum MockRuntimeError: Error, LocalizedError {
     case visionGPUUnsupported
@@ -96,9 +96,9 @@ private enum GemmaEngineTestFactory {
 
     @MainActor
     static func makeStore(suiteName: String) throws -> (ModelContext, SwiftDataGemmaTaskStore) {
-        let container = try TiimoModelContainerFactory.makeContainer(inMemory: true)
+        let container = try YolloaModelContainerFactory.makeContainer(inMemory: true)
         let store = SwiftDataGemmaTaskStore(
-            modelContext: container.mainContext, sharedDefaults: TiimoSharedDefaults(suiteName: suiteName)
+            modelContext: container.mainContext, sharedDefaults: YolloaSharedDefaults(suiteName: suiteName)
         )
         return (container.mainContext, store)
     }
@@ -327,7 +327,7 @@ final class GemmaPlannerEngineTests: XCTestCase {
     override func setUpWithError() throws {
         try super.setUpWithError()
         tempDirectory = try GemmaEngineTestFactory.makeTempDirectory()
-        suiteName = "group.com.tiimoclone.gemmaengine.\(UUID().uuidString)"
+        suiteName = "group.com.yolloa.gemmaengine.\(UUID().uuidString)"
     }
 
     override func tearDown() {
@@ -378,7 +378,7 @@ final class GemmaPlannerEngineTests: XCTestCase {
         XCTAssertEqual(sentHistory.first, [.image(image), .audio(clip.wavData), .text("Schedule this")])
         let handlerAfterTurn = await registry.currentHandler()
         XCTAssertNil(handlerAfterTurn)
-        let persistedTasks = try context.fetch(FetchDescriptor<TiimoTask>())
+        let persistedTasks = try context.fetch(FetchDescriptor<YolloaTask>())
         XCTAssertEqual(persistedTasks.map(\.title), ["Tool created task"])
 
         await runtime.configure(sendError: GemmaPlannerEngineError.runtimeUnavailable)

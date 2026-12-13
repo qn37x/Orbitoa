@@ -1,7 +1,7 @@
 import Foundation
 import XCTest
 
-@testable import TiimoApp
+@testable import YolloaApp
 
 final class AICompanionPlannerEngineTests: XCTestCase {
     private var utcCalendar: Calendar {
@@ -73,7 +73,7 @@ final class AICompanionPlannerEngineTests: XCTestCase {
 
     func testBuildSchedulePlanPacksNonOverlappingTasksWithFiveMinuteBuffers() throws {
         let anchor = try makeDate(hour: 10, minute: 0)
-        let existing = TiimoTask(
+        let existing = YolloaTask(
             title: "Morning standup",
             section: .morning,
             scheduledDate: utcCalendar.startOfDay(for: anchor),
@@ -118,7 +118,7 @@ final class AICompanionPlannerEngineTests: XCTestCase {
     func testBuildSchedulePlanShiftsExplicitTimeWhenCollidingWithExistingTask() throws {
         let anchor = try makeDate(hour: 13, minute: 0)
         let existingStart = try makeDate(hour: 14, minute: 0)
-        let existing = TiimoTask(
+        let existing = YolloaTask(
             title: "Client call",
             section: .day,
             scheduledDate: utcCalendar.startOfDay(for: anchor),
@@ -167,14 +167,14 @@ final class AICompanionPlannerEngineTests: XCTestCase {
         XCTAssertEqual(emptyReshuffle.orbMood, .happy)
 
         let dayStart = utcCalendar.startOfDay(for: anchor)
-        let taskA = TiimoTask(
+        let taskA = YolloaTask(
             title: "Draft notes",
             section: .morning,
             scheduledDate: dayStart,
             startTime: try makeDate(hour: 9, minute: 0),
             durationMinutes: 60
         )
-        let taskB = TiimoTask(
+        let taskB = YolloaTask(
             title: "Evening tidy",
             section: .evening,
             scheduledDate: dayStart,
