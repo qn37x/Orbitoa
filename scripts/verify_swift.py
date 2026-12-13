@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Static verifier for Tiimo Swift 6 / SwiftUI / SwiftData workspace."""
+"""Static verifier for Yolloa Swift 6 / SwiftUI / SwiftData workspace."""
 
 from __future__ import annotations
 
@@ -486,8 +486,8 @@ def check_config_and_xml(root: Path) -> list[Issue]:
         ".swiftlint.yml",
         ".github/workflows/ios-ci.yml",
         "Package.swift",
-        "TiimoApp/App/Info.plist",
-        "TiimoApp/App/TiimoApp.entitlements",
+        "YolloaApp/App/Info.plist",
+        "YolloaApp/App/YolloaApp.entitlements",
     ]
     for rel in required_files:
         target = root / rel
@@ -523,13 +523,13 @@ def check_config_and_xml(root: Path) -> list[Issue]:
 
 
 def check_feature_test_parity(root: Path) -> list[Issue]:
-    """Ensure each TiimoApp/Features/<Name> directory has matching XCTest assertions under TiimoAppTests."""
+    """Ensure each YolloaApp/Features/<Name> directory has matching XCTest assertions under YolloaAppTests."""
     issues: list[Issue] = []
-    features_dir = root / "TiimoApp" / "Features"
+    features_dir = root / "YolloaApp" / "Features"
     if not features_dir.is_dir():
         return issues
 
-    tests_dir = root / "TiimoAppTests"
+    tests_dir = root / "YolloaAppTests"
     test_files = list(_iter_files_by_suffix(tests_dir, (".swift",))) if tests_dir.is_dir() else []
 
     for feature_dir in sorted(p for p in features_dir.iterdir() if p.is_dir()):
@@ -547,9 +547,9 @@ def check_feature_test_parity(root: Path) -> list[Issue]:
             issues.append(
                 Issue(
                     "error",
-                    f"TiimoApp/Features/{feature_name}",
+                    f"YolloaApp/Features/{feature_name}",
                     1,
-                    f"Feature '{feature_name}' lacks matching test file with XCTAssert or #expect under TiimoAppTests/",
+                    f"Feature '{feature_name}' lacks matching test file with XCTAssert or #expect under YolloaAppTests/",
                 )
             )
 
@@ -560,14 +560,14 @@ def _target_name_for_path(rel_path: str) -> str | None:
     parts = Path(rel_path).parts
     if not parts:
         return None
-    if parts[0] in ("TiimoApp", "TiimoWidgets", "TiimoAppTests"):
+    if parts[0] in ("YolloaApp", "YolloaWidgets", "YolloaAppTests"):
         return parts[0]
     return None
 
 
 def _is_production_path(rel_path: str) -> bool:
     parts = Path(rel_path).parts
-    return bool(parts and parts[0] in ("TiimoApp", "TiimoWidgets"))
+    return bool(parts and parts[0] in ("YolloaApp", "YolloaWidgets"))
 
 
 def _resolve_swift_files(root: Path, files: list[Path] | None) -> list[Path]:
@@ -601,7 +601,7 @@ def audit_branches(root: Path, files: list[Path] | None = None) -> dict[str, obj
             rel_path = str(swift_file)
         raw = swift_file.read_text(encoding="utf-8")
         stripped = strip_swift_comments_and_strings(raw)
-        is_test = "TiimoAppTests" in Path(rel_path).parts or swift_file.name.endswith("Tests.swift")
+        is_test = "YolloaAppTests" in Path(rel_path).parts or swift_file.name.endswith("Tests.swift")
         if is_test:
             count = len(ASSERTION_PATTERN.findall(stripped))
             assertions += count
@@ -646,7 +646,7 @@ def verify_project(
         issues.extend(lex_issues)
 
         target = _target_name_for_path(rel_path)
-        if target in ("TiimoApp", "TiimoWidgets"):
+        if target in ("YolloaApp", "YolloaWidgets"):
             for _, type_name, line_no in extract_top_level_types(stripped):
                 key = (target, type_name)
                 if key in seen_types:
@@ -675,7 +675,7 @@ def verify_project(
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Static verifier for Tiimo Swift project")
+    parser = argparse.ArgumentParser(description="Static verifier for Yolloa Swift project")
     parser.add_argument("--root", default=".", help="Repository root directory")
     parser.add_argument("--strict", action="store_true", help="Treat warnings as errors")
     parser.add_argument("--files", nargs="*", help="Optional list of Swift files to verify")

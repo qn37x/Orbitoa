@@ -2,14 +2,14 @@
 import PackageDescription
 
 let package = Package(
-    name: "Tiimo",
+    name: "Yolloa",
     platforms: [
         .iOS(.v18)
     ],
     products: [
         .library(
-            name: "TiimoDesignSystem",
-            targets: ["TiimoDesignSystem"]
+            name: "YolloaDesignSystem",
+            targets: ["YolloaDesignSystem"]
         )
     ],
     dependencies: [
@@ -17,8 +17,8 @@ let package = Package(
     ],
     targets: [
         .target(
-            name: "TiimoDesignSystem",
-            path: "TiimoApp/DesignSystem"
+            name: "YolloaDesignSystem",
+            path: "YolloaApp/DesignSystem"
         )
     ]
 )

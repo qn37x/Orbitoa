@@ -1,6 +1,6 @@
 included:
-  - TiimoApp
-  - TiimoAppTests
+  - YolloaApp
+  - YolloaAppTests
 
 excluded:
   - .build

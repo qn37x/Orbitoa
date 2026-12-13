@@ -1,0 +1,268 @@
+import Foundation
+import Observation
+import SwiftData
+
+/// Grouped section container rendered in the Today visual planner.
+public struct TodaySectionGroup: Identifiable {
+    public let section: TimeOfDaySection
+    public let tasks: [YolloaTask]
+
+    public var id: TimeOfDaySection { section }
+
+    public init(section: TimeOfDaySection, tasks: [YolloaTask]) {
+        self.section = section
+        self.tasks = tasks
+    }
+}
+
+/// Observable state and business actions for the Today visual planner.
+@Observable
+@MainActor
+public final class TodayPlannerViewModel {
+    public var selectedDate: Date
+    public var sortOption: TaskSortOption
+    public var collapsedSections: Set<TimeOfDaySection>
+    public var showCompleted: Bool
+    public var calendar: Calendar
+    public var statusMessage: String?
+
+    public init(
+        selectedDate: Date = Date(),
+        sortOption: TaskSortOption = .chronological,
+        collapsedSections: Set<TimeOfDaySection> = [],
+        showCompleted: Bool = true,
+        calendar: Calendar = .current
+    ) {
+        self.selectedDate = calendar.startOfDay(for: selectedDate)
+        self.sortOption = sortOption
+        self.collapsedSections = collapsedSections
+        self.showCompleted = showCompleted
+        self.calendar = calendar
+    }
+
+    public var selectedDayTitle: String {
+        let formatter = DateFormatter()
+        formatter.calendar = calendar
+        formatter.timeZone = calendar.timeZone
+        formatter.locale = calendar.locale ?? Locale(identifier: "en_US_POSIX")
+        formatter.dateFormat = "EEEE"
+        return formatter.string(from: selectedDate)
+    }
+
+    public var selectedMonthYearTitle: String {
+        let formatter = DateFormatter()
+        formatter.calendar = calendar
+        formatter.timeZone = calendar.timeZone
+        formatter.locale = calendar.locale ?? Locale(identifier: "en_US_POSIX")
+        formatter.dateFormat = "MMMM yyyy"
+        return formatter.string(from: selectedDate).uppercased()
+    }
+
+    /// Returns the 7 days of the week containing `selectedDate`.
+    public func weekDays(today: Date = Date()) -> [TodayWeekDay] {
+        TodayReshuffleEngine.weekDays(
+            containing: selectedDate,
+            today: today,
+            calendar: calendar
+        )
+    }
+
+    /// Selects a specific calendar day on the week strip.
+    public func selectDate(_ date: Date) {
+        selectedDate = calendar.startOfDay(for: date)
+    }
+
+    /// Advances the week strip backward by 7 days.
+    public func goToPreviousWeek() {
+        if let updated = calendar.date(byAdding: .day, value: -7, to: selectedDate) {
+            selectedDate = calendar.startOfDay(for: updated)
+        }
+    }
+
+    /// Advances the week strip forward by 7 days.
+    public func goToNextWeek() {
+        if let updated = calendar.date(byAdding: .day, value: 7, to: selectedDate) {
+            selectedDate = calendar.startOfDay(for: updated)
+        }
+    }
+
+    /// Jumps back to `today`.
+    public func goToToday(today: Date = Date()) {
+        selectedDate = calendar.startOfDay(for: today)
+    }
+
+    /// Returns whether a section is currently expanded.
+    public func isSectionExpanded(_ section: TimeOfDaySection) -> Bool {
+        !collapsedSections.contains(section)
+    }
+
+    /// Toggles collapsed state for a time-of-day section.
+    public func toggleSection(_ section: TimeOfDaySection) {
+        if collapsedSections.contains(section) {
+            collapsedSections.remove(section)
+        } else {
+            collapsedSections.insert(section)
+        }
+    }
+
+    /// Filters, sorts, and groups tasks into ordered non-empty `TodaySectionGroup`s.
+    public func groupedTasks(from tasks: [YolloaTask]) -> [TodaySectionGroup] {
+        let dayTasks = TodayReshuffleEngine.filterTasks(
+            tasks,
+            forDay: selectedDate,
+            includeAnytime: true,
+            calendar: calendar
+        )
+        let visibleTasks = showCompleted ? dayTasks : dayTasks.filter { !$0.isCompleted }
+        let orderedSections = TimeOfDaySection.allCases.sorted { $0.sortOrder < $1.sortOrder }
+
+        return orderedSections.compactMap { section in
+            let matching = visibleTasks.filter { $0.section == section }
+            guard !matching.isEmpty else {
+                return nil
+            }
+            let sorted = TodayReshuffleEngine.sortTasks(matching, by: sortOption)
+            return TodaySectionGroup(section: section, tasks: sorted)
+        }
+    }
+
+    /// Toggles task completion and increments milestone trophies when completing a task.
+    public func toggleCompletion(for task: YolloaTask, in context: ModelContext) {
+        task.toggleCompleted()
+        if task.isCompleted {
+            incrementCompletionTrophies(for: task, in: context)
+        }
+        try? context.save()
+    }
+
+    /// Moves a task to another `TimeOfDaySection`, assigning or clearing schedule timestamps as needed.
+    public func moveTask(
+        _ task: YolloaTask,
+        toSection section: TimeOfDaySection,
+        in context: ModelContext
+    ) {
+        if section == .anytime {
+            task.reschedule(to: nil, startTime: nil, section: .anytime)
+            try? context.save()
+            return
+        }
+
+        let dayStart = calendar.startOfDay(for: task.scheduledDate ?? selectedDate)
+        let updatedStartTime = resolvedStartTime(for: task, in: section, on: dayStart)
+        task.reschedule(to: dayStart, startTime: updatedStartTime, section: section)
+        try? context.save()
+    }
+
+    /// Schedules a task onto `date` and optional `startTime`, deriving the matching section.
+    public func scheduleTask(
+        _ task: YolloaTask,
+        on date: Date,
+        startTime: Date?,
+        in context: ModelContext
+    ) {
+        let dayStart = calendar.startOfDay(for: date)
+        if let startTime {
+            let hour = calendar.component(.hour, from: startTime)
+            let minute = calendar.component(.minute, from: startTime)
+            let combinedStart = calendar.date(
+                bySettingHour: hour,
+                minute: minute,
+                second: 0,
+                of: dayStart
+            ) ?? startTime
+            let section = TimeOfDaySection.section(forHour: hour)
+            task.reschedule(to: dayStart, startTime: combinedStart, section: section)
+        } else {
+            let fallbackSection: TimeOfDaySection = task.section == .anytime ? .anytime : task.section
+            task.reschedule(to: dayStart, startTime: nil, section: fallbackSection)
+        }
+        try? context.save()
+    }
+
+    /// Moves a task to the following calendar day while preserving its time of day if set.
+    public func moveToTomorrow(_ task: YolloaTask, in context: ModelContext) {
+        let baseDay = calendar.startOfDay(for: task.scheduledDate ?? selectedDate)
+        let tomorrow = calendar.date(byAdding: .day, value: 1, to: baseDay) ?? baseDay
+        scheduleTask(task, on: tomorrow, startTime: task.startTime, in: context)
+    }
+
+    /// Re-packs incomplete scheduled tasks from `anchor` forward and returns the count updated.
+    @discardableResult
+    public func reshuffleRemaining(
+        tasks: [YolloaTask],
+        from anchor: Date = Date(),
+        in context: ModelContext
+    ) -> Int {
+        let slots = TodayReshuffleEngine.computeReshuffleSlots(
+            for: tasks,
+            startingAt: anchor,
+            calendar: calendar
+        )
+        let taskByID = Dictionary(
+            tasks.map { ($0.id, $0) },
+            uniquingKeysWith: { first, _ in first }
+        )
+
+        for slot in slots {
+            guard let task = taskByID[slot.taskID] else {
+                continue
+            }
+            let dayStart = calendar.startOfDay(for: slot.newStartTime)
+            task.reschedule(to: dayStart, startTime: slot.newStartTime, section: slot.newSection)
+        }
+
+        if !slots.isEmpty {
+            try? context.save()
+            statusMessage = "Reshuffled \(slots.count) task\(slots.count == 1 ? "" : "s")"
+        } else {
+            statusMessage = "No remaining timed tasks to reshuffle"
+        }
+        return slots.count
+    }
+
+    /// Writes the active day's task snapshots to shared App Group defaults for widgets.
+    public func syncWidgetSnapshots(
+        from tasks: [YolloaTask],
+        defaults: YolloaSharedDefaults = YolloaSharedDefaults()
+    ) {
+        let filtered = TodayReshuffleEngine.filterTasks(
+            tasks,
+            forDay: selectedDate,
+            includeAnytime: true,
+            calendar: calendar
+        )
+        let sorted = TodayReshuffleEngine.sortTasks(filtered, by: .chronological)
+        defaults.saveWidgetTasks(sorted.map { WidgetTaskSnapshot(task: $0) })
+    }
+
+    private func resolvedStartTime(
+        for task: YolloaTask,
+        in section: TimeOfDaySection,
+        on dayStart: Date
+    ) -> Date? {
+        if let existing = task.startTime {
+            let existingHour = calendar.component(.hour, from: existing)
+            if TimeOfDaySection.section(forHour: existingHour) == section {
+                let minute = calendar.component(.minute, from: existing)
+                return calendar.date(bySettingHour: existingHour, minute: minute, second: 0, of: dayStart)
+            }
+        }
+        guard let defaultHour = section.defaultStartHour else {
+            return nil
+        }
+        return calendar.date(bySettingHour: defaultHour, minute: 0, second: 0, of: dayStart)
+    }
+
+    private func incrementCompletionTrophies(for task: YolloaTask, in context: ModelContext) {
+        guard let trophies = try? context.fetch(FetchDescriptor<TrophyRecord>()) else {
+            return
+        }
+        if let ignition = trophies.first(where: { $0.kind == .ignition }) {
+            ignition.incrementProgress()
+        }
+        if task.section == .morning,
+           let earlyBird = trophies.first(where: { $0.kind == .earlyBird }) {
+            earlyBird.incrementProgress()
+        }
+    }
+}
