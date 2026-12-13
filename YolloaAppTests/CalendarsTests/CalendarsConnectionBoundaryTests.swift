@@ -2,7 +2,7 @@ import Foundation
 import SwiftData
 import XCTest
 
-@testable import TiimoApp
+@testable import YolloaApp
 
 private enum ConnectionTestError: LocalizedError {
     case boom
@@ -89,7 +89,7 @@ final class CalendarsConnectionBoundaryTests: XCTestCase {
 
     override func setUp() {
         super.setUp()
-        suiteName = "group.com.tiimoclone.connboundary.\(UUID().uuidString)"
+        suiteName = "group.com.yolloa.connboundary.\(UUID().uuidString)"
     }
 
     override func tearDown() {
@@ -102,13 +102,13 @@ final class CalendarsConnectionBoundaryTests: XCTestCase {
 
     @MainActor
     func testRefreshStatusIsBusyLifecycleAndAppleStatusMessages() async throws {
-        let container = try TiimoModelContainerFactory.makeContainer(inMemory: true)
+        let container = try YolloaModelContainerFactory.makeContainer(inMemory: true)
         let context = container.mainContext
         let apple = ProbeAppleClient()
         let viewModel = CalendarsViewModel(
             appleClient: apple,
             googleClient: ProbeGoogleClient(),
-            sharedDefaults: TiimoSharedDefaults(suiteName: suiteName)
+            sharedDefaults: YolloaSharedDefaults(suiteName: suiteName)
         )
 
         XCTAssertEqual(viewModel.appleStatus, .notDetermined)
@@ -155,7 +155,7 @@ final class CalendarsConnectionBoundaryTests: XCTestCase {
 
     @MainActor
     func testAppleRestrictedDenialAndFetchCalendarsFailure() async throws {
-        let container = try TiimoModelContainerFactory.makeContainer(inMemory: true)
+        let container = try YolloaModelContainerFactory.makeContainer(inMemory: true)
         let context = container.mainContext
         let apple = ProbeAppleClient()
         apple.accessResult = .success(false)
@@ -164,7 +164,7 @@ final class CalendarsConnectionBoundaryTests: XCTestCase {
         let viewModel = CalendarsViewModel(
             appleClient: apple,
             googleClient: ProbeGoogleClient(),
-            sharedDefaults: TiimoSharedDefaults(suiteName: suiteName)
+            sharedDefaults: YolloaSharedDefaults(suiteName: suiteName)
         )
 
         await viewModel.connectAppleCalendar(in: context)
@@ -187,7 +187,7 @@ final class CalendarsConnectionBoundaryTests: XCTestCase {
 
     @MainActor
     func testUpsertPreservesFlagsAndTrophyUnlockHandlesExistingAndUnlockedRecords() async throws {
-        let container = try TiimoModelContainerFactory.makeContainer(inMemory: true)
+        let container = try YolloaModelContainerFactory.makeContainer(inMemory: true)
         let context = container.mainContext
         let syncDate = Date(timeIntervalSince1970: 1_700_000_500)
         let earlierDate = Date(timeIntervalSince1970: 1_699_000_000)
@@ -225,7 +225,7 @@ final class CalendarsConnectionBoundaryTests: XCTestCase {
         let viewModel = CalendarsViewModel(
             appleClient: apple,
             googleClient: google,
-            sharedDefaults: TiimoSharedDefaults(suiteName: suiteName),
+            sharedDefaults: YolloaSharedDefaults(suiteName: suiteName),
             now: { syncDate }
         )
 
@@ -253,14 +253,14 @@ final class CalendarsConnectionBoundaryTests: XCTestCase {
 
     @MainActor
     func testGoogleConnectValidationSheetClosureAndGenericError() async throws {
-        let container = try TiimoModelContainerFactory.makeContainer(inMemory: true)
+        let container = try YolloaModelContainerFactory.makeContainer(inMemory: true)
         let context = container.mainContext
         let google = ProbeGoogleClient()
         let busyBox = BusyFlagBox()
         let viewModel = CalendarsViewModel(
             appleClient: ProbeAppleClient(),
             googleClient: google,
-            sharedDefaults: TiimoSharedDefaults(suiteName: suiteName)
+            sharedDefaults: YolloaSharedDefaults(suiteName: suiteName)
         )
         google.onConnect = { busyBox.value = viewModel.isBusy }
 

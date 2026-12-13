@@ -1,7 +1,7 @@
 import SwiftUI
 import XCTest
 
-@testable import TiimoApp
+@testable import YolloaApp
 
 final class AppNavigationTests: XCTestCase {
     func testAppTabMetadataIsComplete() {
@@ -60,52 +60,52 @@ final class AppNavigationTests: XCTestCase {
 
     func testDeepLinkParsingValidURLs() throws {
         let taskID = UUID()
-        let cases: [(String, TiimoDeepLink)] = [
-            ("tiimo://today", .tab(.today)),
-            ("TIIMO://TODAY", .tab(.today)),
-            ("TiImO://ToDo", .tab(.todo)),
-            ("tiimo://focus", .tab(.focus)),
-            ("tiimo://Focus", .tab(.focus)),
-            ("tiimo://progress", .tab(.progress)),
-            ("tiimo://PROGRESS", .tab(.progress)),
-            ("tiimo://ai", .aiCompanion),
-            ("TIIMO://AI", .aiCompanion),
-            ("tiimo://settings", .route(.appSettings)),
-            ("tiimo://SETTINGS", .route(.appSettings)),
-            ("tiimo://paywall", .route(.paywall)),
-            ("tiimo://Paywall", .route(.paywall)),
-            ("tiimo://calendars", .route(.calendarSettings)),
-            ("tiimo://CALENDARS", .route(.calendarSettings)),
-            ("tiimo://task/\(taskID.uuidString)", .task(taskID)),
-            ("TIIMO://TASK/\(taskID.uuidString.lowercased())", .task(taskID)),
-            ("tiimo://task/\(taskID.uuidString)/edit", .task(taskID))
+        let cases: [(String, YolloaDeepLink)] = [
+            ("yolloa://today", .tab(.today)),
+            ("YOLLOA://TODAY", .tab(.today)),
+            ("YoLlOa://ToDo", .tab(.todo)),
+            ("yolloa://focus", .tab(.focus)),
+            ("yolloa://Focus", .tab(.focus)),
+            ("yolloa://progress", .tab(.progress)),
+            ("yolloa://PROGRESS", .tab(.progress)),
+            ("yolloa://ai", .aiCompanion),
+            ("YOLLOA://AI", .aiCompanion),
+            ("yolloa://settings", .route(.appSettings)),
+            ("yolloa://SETTINGS", .route(.appSettings)),
+            ("yolloa://paywall", .route(.paywall)),
+            ("yolloa://Paywall", .route(.paywall)),
+            ("yolloa://calendars", .route(.calendarSettings)),
+            ("yolloa://CALENDARS", .route(.calendarSettings)),
+            ("yolloa://task/\(taskID.uuidString)", .task(taskID)),
+            ("YOLLOA://TASK/\(taskID.uuidString.lowercased())", .task(taskID)),
+            ("yolloa://task/\(taskID.uuidString)/edit", .task(taskID))
         ]
 
         for (urlString, expected) in cases {
             let url = try XCTUnwrap(URL(string: urlString))
-            XCTAssertEqual(TiimoDeepLink.parse(url), expected, "Failed parsing \(urlString)")
+            XCTAssertEqual(YolloaDeepLink.parse(url), expected, "Failed parsing \(urlString)")
         }
     }
 
     func testDeepLinkParsingRejectsInvalidURLs() throws {
         let validID = UUID()
         let invalidURLs = [
-            "https://tiimo.app/today",
+            "https://yolloa.app/today",
             "http://today",
-            "tiimoapp://today",
+            "yolloaapp://today",
             "today",
-            "tiimo://",
-            "tiimo:///today",
-            "tiimo://unknown-route",
-            "tiimo://task",
-            "tiimo://task/",
-            "tiimo://task/not-a-valid-uuid",
-            "tiimo://task/extra/\(validID.uuidString)"
+            "yolloa://",
+            "yolloa:///today",
+            "yolloa://unknown-route",
+            "yolloa://task",
+            "yolloa://task/",
+            "yolloa://task/not-a-valid-uuid",
+            "yolloa://task/extra/\(validID.uuidString)"
         ]
 
         for urlString in invalidURLs {
             let url = try XCTUnwrap(URL(string: urlString))
-            XCTAssertNil(TiimoDeepLink.parse(url), "Expected nil for \(urlString)")
+            XCTAssertNil(YolloaDeepLink.parse(url), "Expected nil for \(urlString)")
         }
     }
 
@@ -163,28 +163,28 @@ final class AppNavigationTests: XCTestCase {
         router.push(.appSettings)
         router.present(.moodCheckIn)
 
-        let focusURL = try XCTUnwrap(URL(string: "tiimo://focus"))
+        let focusURL = try XCTUnwrap(URL(string: "yolloa://focus"))
         XCTAssertTrue(router.handleDeepLink(focusURL))
         XCTAssertEqual(router.selectedTab, .focus)
         XCTAssertTrue(router.navigationPath.isEmpty)
         XCTAssertNil(router.activeSheet)
 
         router.push(.routinesLibrary)
-        let aiURL = try XCTUnwrap(URL(string: "tiimo://ai"))
+        let aiURL = try XCTUnwrap(URL(string: "yolloa://ai"))
         XCTAssertTrue(router.handleDeepLink(aiURL))
         XCTAssertEqual(router.selectedTab, .focus)
         XCTAssertEqual(router.navigationPath, [.routinesLibrary])
         XCTAssertEqual(router.activeSheet, .aiCompanion)
 
         let taskID = UUID()
-        let taskURL = try XCTUnwrap(URL(string: "tiimo://task/\(taskID.uuidString)"))
+        let taskURL = try XCTUnwrap(URL(string: "yolloa://task/\(taskID.uuidString)"))
         XCTAssertTrue(router.handleDeepLink(taskURL))
         XCTAssertEqual(router.selectedTab, .today)
         XCTAssertEqual(router.navigationPath, [.taskDetail(taskID)])
         XCTAssertNil(router.activeSheet)
 
         router.present(.moodCheckIn)
-        let paywallURL = try XCTUnwrap(URL(string: "tiimo://paywall"))
+        let paywallURL = try XCTUnwrap(URL(string: "yolloa://paywall"))
         XCTAssertTrue(router.handleDeepLink(paywallURL))
         XCTAssertEqual(router.selectedTab, .today)
         XCTAssertEqual(router.navigationPath, [.taskDetail(taskID), .paywall])
@@ -202,7 +202,7 @@ final class AppNavigationTests: XCTestCase {
     func testTabShellViewInstantiatesAcrossTabsAndBannerStates() async {
         for tab in AppTab.allCases {
             let router = AppRouter(selectedTab: tab)
-            let shellWithBanner = TiimoTabShellView(
+            let shellWithBanner = YolloaTabShellView(
                 router: router,
                 showProBanner: true,
                 onTapPro: {},
@@ -212,7 +212,7 @@ final class AppNavigationTests: XCTestCase {
                 focus: { Text("Focus") },
                 progress: { Text("Progress") }
             )
-            let shellWithoutBanner = TiimoTabShellView(
+            let shellWithoutBanner = YolloaTabShellView(
                 router: router,
                 showProBanner: false,
                 onTapPro: nil,

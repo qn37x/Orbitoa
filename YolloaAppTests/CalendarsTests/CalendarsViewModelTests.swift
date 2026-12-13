@@ -2,7 +2,7 @@ import Foundation
 import SwiftData
 import XCTest
 
-@testable import TiimoApp
+@testable import YolloaApp
 
 final class MockAppleCalendarClient: AppleCalendarClientProtocol, @unchecked Sendable {
     private let lock = NSLock()
@@ -75,7 +75,7 @@ final class CalendarsViewModelTests: XCTestCase {
 
     override func setUp() {
         super.setUp()
-        suiteName = "group.com.tiimoclone.calendartests.\(UUID().uuidString)"
+        suiteName = "group.com.yolloa.calendartests.\(UUID().uuidString)"
     }
 
     override func tearDown() {
@@ -88,7 +88,7 @@ final class CalendarsViewModelTests: XCTestCase {
 
     @MainActor
     func testConnectAppleCalendarGrantedPersistsFeedsPreventsDuplicatesAndUnlocksTrophy() async throws {
-        let container = try TiimoModelContainerFactory.makeContainer(inMemory: true)
+        let container = try YolloaModelContainerFactory.makeContainer(inMemory: true)
         let context = container.mainContext
         let appleMock = MockAppleCalendarClient()
         appleMock.accessResult = .success(true)
@@ -106,7 +106,7 @@ final class CalendarsViewModelTests: XCTestCase {
         let viewModel = CalendarsViewModel(
             appleClient: appleMock,
             googleClient: MockGoogleCalendarClient(),
-            sharedDefaults: TiimoSharedDefaults(suiteName: suiteName)
+            sharedDefaults: YolloaSharedDefaults(suiteName: suiteName)
         )
 
         await viewModel.connectAppleCalendar(in: context)
@@ -136,7 +136,7 @@ final class CalendarsViewModelTests: XCTestCase {
 
     @MainActor
     func testConnectAppleCalendarDeniedAndFailureHandleGracefully() async throws {
-        let container = try TiimoModelContainerFactory.makeContainer(inMemory: true)
+        let container = try YolloaModelContainerFactory.makeContainer(inMemory: true)
         let context = container.mainContext
         let appleMock = MockAppleCalendarClient()
         appleMock.accessResult = .success(false)
@@ -144,7 +144,7 @@ final class CalendarsViewModelTests: XCTestCase {
         let viewModel = CalendarsViewModel(
             appleClient: appleMock,
             googleClient: MockGoogleCalendarClient(),
-            sharedDefaults: TiimoSharedDefaults(suiteName: suiteName)
+            sharedDefaults: YolloaSharedDefaults(suiteName: suiteName)
         )
 
         await viewModel.connectAppleCalendar(in: context)
@@ -161,13 +161,13 @@ final class CalendarsViewModelTests: XCTestCase {
 
     @MainActor
     func testConnectGoogleCalendarValidInvalidAndErrorPaths() async throws {
-        let container = try TiimoModelContainerFactory.makeContainer(inMemory: true)
+        let container = try YolloaModelContainerFactory.makeContainer(inMemory: true)
         let context = container.mainContext
         let googleClient = LocalGoogleCalendarClient()
         let viewModel = CalendarsViewModel(
             appleClient: MockAppleCalendarClient(),
             googleClient: googleClient,
-            sharedDefaults: TiimoSharedDefaults(suiteName: suiteName)
+            sharedDefaults: YolloaSharedDefaults(suiteName: suiteName)
         )
 
         let invalidResult = await viewModel.connectGoogleCalendar(email: "bad-email", in: context)
@@ -196,7 +196,7 @@ final class CalendarsViewModelTests: XCTestCase {
         let failingVM = CalendarsViewModel(
             appleClient: MockAppleCalendarClient(),
             googleClient: failingMock,
-            sharedDefaults: TiimoSharedDefaults(suiteName: suiteName)
+            sharedDefaults: YolloaSharedDefaults(suiteName: suiteName)
         )
         let errorResult = await failingVM.connectGoogleCalendar(email: "alex@gmail.com", in: context)
         XCTAssertFalse(errorResult)
@@ -205,12 +205,12 @@ final class CalendarsViewModelTests: XCTestCase {
 
     @MainActor
     func testAddCustomCalendarValidationSuccessAndDuplicatePrevention() throws {
-        let container = try TiimoModelContainerFactory.makeContainer(inMemory: true)
+        let container = try YolloaModelContainerFactory.makeContainer(inMemory: true)
         let context = container.mainContext
         let viewModel = CalendarsViewModel(
             appleClient: MockAppleCalendarClient(),
             googleClient: MockGoogleCalendarClient(),
-            sharedDefaults: TiimoSharedDefaults(suiteName: suiteName)
+            sharedDefaults: YolloaSharedDefaults(suiteName: suiteName)
         )
 
         let emptyTitle = viewModel.addCustomCalendar(

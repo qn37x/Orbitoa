@@ -3,14 +3,14 @@ import SwiftData
 import SwiftUI
 import XCTest
 
-@testable import TiimoApp
+@testable import YolloaApp
 
 final class FocusTimerViewsTests: XCTestCase {
     private var suiteName: String = ""
 
     override func setUp() {
         super.setUp()
-        suiteName = "group.com.tiimoclone.focusviewtests.\(UUID().uuidString)"
+        suiteName = "group.com.yolloa.focusviewtests.\(UUID().uuidString)"
     }
 
     override func tearDown() {
@@ -23,10 +23,10 @@ final class FocusTimerViewsTests: XCTestCase {
 
     @MainActor
     func testFocusViewsInstantiateCleanlyAcrossStates() async throws {
-        _ = try TiimoModelContainerFactory.makeContainer(inMemory: true)
-        let defaults = TiimoSharedDefaults(suiteName: suiteName)
+        _ = try YolloaModelContainerFactory.makeContainer(inMemory: true)
+        let defaults = YolloaSharedDefaults(suiteName: suiteName)
         let viewModel = FocusTimerViewModel(sharedDefaults: defaults)
-        let task = TiimoTask(title: "Laundry", emoji: "🧺", badgeColor: .cream, durationMinutes: 30)
+        let task = YolloaTask(title: "Laundry", emoji: "🧺", badgeColor: .cream, durationMinutes: 30)
 
         let timerView = FocusTimerView(viewModel: viewModel, initialTask: task)
         XCTAssertEqual(viewModel.state.taskTitle, "Laundry")
@@ -87,10 +87,10 @@ final class FocusTimerViewsTests: XCTestCase {
 
     @MainActor
     func testInitialTaskInitializerSetsStateImmediatelyWithoutClobberingPresets() {
-        let defaults = TiimoSharedDefaults(suiteName: suiteName)
+        let defaults = YolloaSharedDefaults(suiteName: suiteName)
         let spy = FocusViewSoundscapeSpy()
         let startTime = Date(timeIntervalSince1970: 1_700_000_000)
-        let task = TiimoTask(
+        let task = YolloaTask(
             title: "Deep Study",
             emoji: "📚",
             badgeColor: .lavender,

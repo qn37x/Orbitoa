@@ -2,7 +2,7 @@ import Foundation
 import SwiftData
 import XCTest
 
-@testable import TiimoApp
+@testable import YolloaApp
 
 private final class MultiAccountGoogleStub: GoogleCalendarClientProtocol, @unchecked Sendable {
     private let lock = NSLock()
@@ -39,7 +39,7 @@ final class CalendarsSyncWorkflowBoundaryTests: XCTestCase {
 
     override func setUp() {
         super.setUp()
-        suiteName = "group.com.tiimoclone.syncworkflow.\(UUID().uuidString)"
+        suiteName = "group.com.yolloa.syncworkflow.\(UUID().uuidString)"
     }
 
     override func tearDown() {
@@ -52,7 +52,7 @@ final class CalendarsSyncWorkflowBoundaryTests: XCTestCase {
 
     @MainActor
     func testSyncVisibleCalendarsDisabledOnlyMultiGoogleAndInsertedFields() async throws {
-        let container = try TiimoModelContainerFactory.makeContainer(inMemory: true)
+        let container = try YolloaModelContainerFactory.makeContainer(inMemory: true)
         let context = container.mainContext
         let calendar = utcCalendar
         let syncNow = Date(timeIntervalSince1970: 1_700_000_500)
@@ -64,7 +64,7 @@ final class CalendarsSyncWorkflowBoundaryTests: XCTestCase {
         let viewModel = CalendarsViewModel(
             appleClient: apple,
             googleClient: google,
-            sharedDefaults: TiimoSharedDefaults(suiteName: suiteName),
+            sharedDefaults: YolloaSharedDefaults(suiteName: suiteName),
             calendar: calendar,
             now: { syncNow }
         )
@@ -91,7 +91,7 @@ final class CalendarsSyncWorkflowBoundaryTests: XCTestCase {
         )
         context.insert(googleOne)
         context.insert(googleTwo)
-        context.insert(TiimoTask(title: "Manual", sortOrder: 5, scheduledDate: dayStart, startTime: tenAM))
+        context.insert(YolloaTask(title: "Manual", sortOrder: 5, scheduledDate: dayStart, startTime: tenAM))
         try context.save()
 
         google.eventsByEmail["one@gmail.com"] = .success([
@@ -108,7 +108,7 @@ final class CalendarsSyncWorkflowBoundaryTests: XCTestCase {
         XCTAssertEqual(viewModel.statusMessage, "Synced 1 new, 0 updated.")
         XCTAssertEqual(google.fetchRequests.count, 2)
 
-        let inserted = try context.fetch(FetchDescriptor<TiimoTask>())
+        let inserted = try context.fetch(FetchDescriptor<YolloaTask>())
             .first(where: { $0.calendarEventIdentifier == "google:evt-one" })
         XCTAssertEqual(inserted?.sortOrder, 6)
         XCTAssertEqual(inserted?.emoji, "🗓️")
@@ -125,9 +125,9 @@ final class CalendarsSyncWorkflowBoundaryTests: XCTestCase {
 
     @MainActor
     func testSyncAppliesAllEightUpdateFieldsAndOrdersWidgetSnapshots() async throws {
-        let container = try TiimoModelContainerFactory.makeContainer(inMemory: true)
+        let container = try YolloaModelContainerFactory.makeContainer(inMemory: true)
         let context = container.mainContext
-        let defaults = TiimoSharedDefaults(suiteName: suiteName)
+        let defaults = YolloaSharedDefaults(suiteName: suiteName)
         let calendar = utcCalendar
         let syncNow = Date(timeIntervalSince1970: 1_700_000_500)
         let dayStart = calendar.startOfDay(for: syncNow)
@@ -140,16 +140,16 @@ final class CalendarsSyncWorkflowBoundaryTests: XCTestCase {
             provider: .appleEventKit, accountEmail: "alex@icloud.com",
             calendarIdentifier: "a-main", calendarTitle: "Updated Cat", colorHex: "#47C983"
         )
-        let target = TiimoTask(
+        let target = YolloaTask(
             title: "Old", notes: "Old Note", emoji: "📅", badgeColor: .lavender, section: .morning,
             scheduledDate: nextDay, startTime: nineAM, durationMinutes: 30,
             categoryName: "Old Cat", calendarEventIdentifier: "apple:u-1"
         )
-        let earlyTimed = TiimoTask(title: "Early", section: .morning, scheduledDate: dayStart, startTime: nineAM)
-        let anytimeTwo = TiimoTask(title: "Anytime 2", section: .anytime, scheduledDate: nil, sortOrder: 2)
-        let anytimeOne = TiimoTask(title: "Anytime 1", section: .anytime, scheduledDate: nil, sortOrder: 1)
-        let otherDay = TiimoTask(title: "Tomorrow", section: .morning, scheduledDate: nextDay, startTime: nextNineAM)
-        let unscheduledDay = TiimoTask(title: "Unscheduled", section: .day, scheduledDate: nil, startTime: nil)
+        let earlyTimed = YolloaTask(title: "Early", section: .morning, scheduledDate: dayStart, startTime: nineAM)
+        let anytimeTwo = YolloaTask(title: "Anytime 2", section: .anytime, scheduledDate: nil, sortOrder: 2)
+        let anytimeOne = YolloaTask(title: "Anytime 1", section: .anytime, scheduledDate: nil, sortOrder: 1)
+        let otherDay = YolloaTask(title: "Tomorrow", section: .morning, scheduledDate: nextDay, startTime: nextNineAM)
+        let unscheduledDay = YolloaTask(title: "Unscheduled", section: .day, scheduledDate: nil, startTime: nil)
 
         for item in [target, earlyTimed, anytimeTwo, anytimeOne, otherDay, unscheduledDay] {
             context.insert(item)
@@ -191,7 +191,7 @@ final class CalendarsSyncWorkflowBoundaryTests: XCTestCase {
 
     @MainActor
     func testSyncPartialGoogleAccountFailureOnlyMarksSucceededAccountSynced() async throws {
-        let container = try TiimoModelContainerFactory.makeContainer(inMemory: true)
+        let container = try YolloaModelContainerFactory.makeContainer(inMemory: true)
         let context = container.mainContext
         let calendar = utcCalendar
         let syncNow = Date(timeIntervalSince1970: 1_700_000_500)
@@ -230,7 +230,7 @@ final class CalendarsSyncWorkflowBoundaryTests: XCTestCase {
         let viewModel = CalendarsViewModel(
             appleClient: MockAppleCalendarClient(),
             googleClient: google,
-            sharedDefaults: TiimoSharedDefaults(suiteName: suiteName),
+            sharedDefaults: YolloaSharedDefaults(suiteName: suiteName),
             calendar: calendar,
             now: { syncNow }
         )

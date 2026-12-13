@@ -2,7 +2,7 @@ import Foundation
 import SwiftData
 import XCTest
 
-@testable import TiimoApp
+@testable import YolloaApp
 
 final class CalendarsReconcileBoundaryTests: XCTestCase {
     private var utcCalendar: Calendar {
@@ -98,8 +98,8 @@ final class CalendarsReconcileBoundaryTests: XCTestCase {
         )
 
         let baselineTasks = [
-            TiimoTask(title: "Manual", calendarEventIdentifier: nil),
-            TiimoTask(title: "Empty", calendarEventIdentifier: ""),
+            YolloaTask(title: "Manual", calendarEventIdentifier: nil),
+            YolloaTask(title: "Empty", calendarEventIdentifier: ""),
             makeReconcileTask(key: "apple:same", dayStart: dayStart, startTime: nineAM),
             makeReconcileTask(key: "apple:same", title: "Stale Dup", dayStart: dayStart, startTime: nineAM),
             makeReconcileTask(key: "apple:chg-title", dayStart: dayStart, startTime: nineAM),
@@ -167,13 +167,13 @@ final class CalendarsReconcileBoundaryTests: XCTestCase {
     private func makeReconcileTask(
         key: String,
         title: String = "Sync",
-        badgeColor: TiimoBadgeColor = .lavender,
+        badgeColor: YolloaBadgeColor = .lavender,
         section: TimeOfDaySection = .morning,
         categoryName: String = "Personal",
         dayStart: Date,
         startTime: Date
-    ) -> TiimoTask {
-        TiimoTask(
+    ) -> YolloaTask {
+        YolloaTask(
             title: title, notes: "Notes", emoji: "📅", badgeColor: badgeColor,
             section: section, scheduledDate: dayStart, startTime: startTime,
             durationMinutes: 30, categoryName: categoryName, calendarEventIdentifier: key

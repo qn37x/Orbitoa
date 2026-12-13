@@ -1,7 +1,7 @@
 import Foundation
 import XCTest
 
-@testable import TiimoApp
+@testable import YolloaApp
 
 final class CalendarsClientAndEngineBoundaryTests: XCTestCase {
     func testClientDefaultsErrorDescriptionsAndEventIdentifiers() {
@@ -198,7 +198,7 @@ final class CalendarsClientAndEngineBoundaryTests: XCTestCase {
     }
 
     func testBadgeColorCoversAllPaletteMatchesHueBucketsAndDeltaThreshold() {
-        for badge in TiimoBadgeColor.allCases {
+        for badge in YolloaBadgeColor.allCases {
             XCTAssertEqual(
                 CalendarSyncEngine.badgeColor(for: .appleEventKit, colorHex: badge.hexValue.lowercased()),
                 badge

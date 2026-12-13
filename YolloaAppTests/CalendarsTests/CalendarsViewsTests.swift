@@ -6,12 +6,12 @@ import UIKit
 #endif
 import XCTest
 
-@testable import TiimoApp
+@testable import YolloaApp
 
 final class CalendarsViewsTests: XCTestCase {
     @MainActor
     func testCalendarSettingsAndRowViewsInstantiateCleanly() throws {
-        let container = try TiimoModelContainerFactory.makeContainer(inMemory: true)
+        let container = try YolloaModelContainerFactory.makeContainer(inMemory: true)
 
         let syncedConnection = CalendarConnection(
             provider: .appleEventKit,
