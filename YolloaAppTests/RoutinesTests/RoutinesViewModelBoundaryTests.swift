@@ -2,7 +2,7 @@ import Foundation
 import SwiftData
 import XCTest
 
-@testable import TiimoApp
+@testable import YolloaApp
 
 final class RoutinesViewModelBoundaryTests: XCTestCase {
     private func makeUTCGregorianCalendar() -> Calendar {
@@ -15,7 +15,7 @@ final class RoutinesViewModelBoundaryTests: XCTestCase {
 
     @MainActor
     func testAdoptBlueprintMetadataCaseInsensitiveCollisionAndErrorClearing() throws {
-        let container = try TiimoModelContainerFactory.makeContainer(inMemory: true)
+        let container = try YolloaModelContainerFactory.makeContainer(inMemory: true)
         let context = container.mainContext
         let viewModel = RoutinesViewModel()
         let blueprint = try XCTUnwrap(RoutinesCatalogEngine.builtInBlueprints.first)
@@ -52,7 +52,7 @@ final class RoutinesViewModelBoundaryTests: XCTestCase {
 
     @MainActor
     func testSaveRoutineValidationFailurePreservesEditorAndExistingRoutine() throws {
-        let container = try TiimoModelContainerFactory.makeContainer(inMemory: true)
+        let container = try YolloaModelContainerFactory.makeContainer(inMemory: true)
         let context = container.mainContext
         let viewModel = RoutinesViewModel()
 
@@ -87,7 +87,7 @@ final class RoutinesViewModelBoundaryTests: XCTestCase {
 
     @MainActor
     func testSaveRoutinePureReorderAndStepEmojiNormalization() throws {
-        let container = try TiimoModelContainerFactory.makeContainer(inMemory: true)
+        let container = try YolloaModelContainerFactory.makeContainer(inMemory: true)
         let context = container.mainContext
         let viewModel = RoutinesViewModel()
 
@@ -125,7 +125,7 @@ final class RoutinesViewModelBoundaryTests: XCTestCase {
 
     @MainActor
     func testDeleteCustomRoutineCascadesStepsAndClearsError() throws {
-        let container = try TiimoModelContainerFactory.makeContainer(inMemory: true)
+        let container = try YolloaModelContainerFactory.makeContainer(inMemory: true)
         let context = container.mainContext
         let viewModel = RoutinesViewModel()
 
@@ -166,11 +166,11 @@ final class RoutinesViewModelBoundaryTests: XCTestCase {
 
     @MainActor
     func testScheduleRoutineForDayEmptyStepsAnytimeAndAnchored() throws {
-        let container = try TiimoModelContainerFactory.makeContainer(inMemory: true)
+        let container = try YolloaModelContainerFactory.makeContainer(inMemory: true)
         let context = container.mainContext
         let calendar = makeUTCGregorianCalendar()
         let suiteName = "test.routines.boundary.\(UUID().uuidString)"
-        let sharedDefaults = TiimoSharedDefaults(suiteName: suiteName)
+        let sharedDefaults = YolloaSharedDefaults(suiteName: suiteName)
         defer { sharedDefaults.clearAll() }
 
         let viewModel = RoutinesViewModel(calendar: calendar, sharedDefaults: sharedDefaults)
@@ -213,7 +213,7 @@ final class RoutinesViewModelBoundaryTests: XCTestCase {
         XCTAssertEqual(twoCount, 2)
         XCTAssertEqual(viewModel.statusMessage, "Added Evening Reset (2 steps) to Today")
 
-        let tasks = try context.fetch(FetchDescriptor<TiimoTask>()).sorted { $0.sortOrder < $1.sortOrder }
+        let tasks = try context.fetch(FetchDescriptor<YolloaTask>()).sorted { $0.sortOrder < $1.sortOrder }
         XCTAssertEqual(tasks.count, 2)
 
         XCTAssertEqual(tasks[0].durationMinutes, 15)
@@ -236,7 +236,7 @@ final class RoutinesViewModelBoundaryTests: XCTestCase {
 
     @MainActor
     func testCompleteRoutineRunWithUnrelatedTrophyAndPostUnlockRuns() throws {
-        let container = try TiimoModelContainerFactory.makeContainer(inMemory: true)
+        let container = try YolloaModelContainerFactory.makeContainer(inMemory: true)
         let context = container.mainContext
         let viewModel = RoutinesViewModel()
 

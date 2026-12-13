@@ -1,7 +1,7 @@
 import Foundation
 import XCTest
 
-@testable import TiimoApp
+@testable import YolloaApp
 
 final class ProgressAndLearnTests: XCTestCase {
     func testAnalyticsEngineEmptyInputsGuardDivisionsByZeroAndClamping() {
@@ -65,8 +65,8 @@ final class ProgressAndLearnTests: XCTestCase {
     func testAnalyticsEngineComputeSummaryZeroAndFullWithClampedInputs() {
         let referenceDate = Date(timeIntervalSince1970: 1_700_000_000)
         let zeroDoneTasks = [
-            TiimoTask(title: "Open 1", isCompleted: false),
-            TiimoTask(title: "Open 2", isCompleted: false)
+            YolloaTask(title: "Open 1", isCompleted: false),
+            YolloaTask(title: "Open 2", isCompleted: false)
         ]
         let zeroDoneMetrics = ProgressAnalyticsEngine.computeSummary(
             tasks: zeroDoneTasks,
@@ -94,8 +94,8 @@ final class ProgressAndLearnTests: XCTestCase {
         highEnergy.energyLevel = 9
 
         let fullTasks = [
-            TiimoTask(title: "Done 1", isCompleted: true, completedAt: referenceDate),
-            TiimoTask(title: "Done 2", isCompleted: true, completedAt: referenceDate)
+            YolloaTask(title: "Done 1", isCompleted: true, completedAt: referenceDate),
+            YolloaTask(title: "Done 2", isCompleted: true, completedAt: referenceDate)
         ]
         let fullMetrics = ProgressAnalyticsEngine.computeSummary(
             tasks: fullTasks,
@@ -124,10 +124,10 @@ final class ProgressAndLearnTests: XCTestCase {
     func testAnalyticsEngineComputeSummaryPartialAndMixedCollections() {
         let referenceDate = Date(timeIntervalSince1970: 1_700_000_000)
         let tasks = [
-            TiimoTask(title: "Done 1", isCompleted: true, completedAt: referenceDate),
-            TiimoTask(title: "Done 2", isCompleted: true, completedAt: referenceDate),
-            TiimoTask(title: "Open", isCompleted: false),
-            TiimoTask(title: "Done 3", isCompleted: true)
+            YolloaTask(title: "Done 1", isCompleted: true, completedAt: referenceDate),
+            YolloaTask(title: "Done 2", isCompleted: true, completedAt: referenceDate),
+            YolloaTask(title: "Open", isCompleted: false),
+            YolloaTask(title: "Done 3", isCompleted: true)
         ]
         let sessions = [
             FocusSessionRecord(taskTitle: "A", elapsedSeconds: 1500, didComplete: true),
@@ -169,25 +169,25 @@ final class ProgressAndLearnTests: XCTestCase {
         let tomorrow = calendar.date(byAdding: .day, value: 1, to: referenceDay) ?? referenceDay
 
         let tasks = [
-            TiimoTask(title: "Today 1", isCompleted: true, completedAt: referenceDay.addingTimeInterval(60)),
-            TiimoTask(title: "Today 2", isCompleted: true, completedAt: referenceDay.addingTimeInterval(23 * 3600)),
-            TiimoTask(
+            YolloaTask(title: "Today 1", isCompleted: true, completedAt: referenceDay.addingTimeInterval(60)),
+            YolloaTask(title: "Today 2", isCompleted: true, completedAt: referenceDay.addingTimeInterval(23 * 3600)),
+            YolloaTask(
                 title: "CompletedAt Overrides Scheduled",
                 scheduledDate: twoDaysAgo,
                 isCompleted: true,
                 completedAt: referenceDay.addingTimeInterval(3600)
             ),
-            TiimoTask(
+            YolloaTask(
                 title: "Today Incomplete",
                 scheduledDate: twoDaysAgo,
                 isCompleted: false,
                 completedAt: referenceDay
             ),
-            TiimoTask(title: "Two Days Ago Scheduled", scheduledDate: twoDaysAgo, isCompleted: true),
-            TiimoTask(title: "Six Days Ago", isCompleted: true, completedAt: sixDaysAgo),
-            TiimoTask(title: "Too Old", isCompleted: true, completedAt: sevenDaysAgo),
-            TiimoTask(title: "Future", isCompleted: true, completedAt: tomorrow),
-            TiimoTask(title: "No Date", isCompleted: true)
+            YolloaTask(title: "Two Days Ago Scheduled", scheduledDate: twoDaysAgo, isCompleted: true),
+            YolloaTask(title: "Six Days Ago", isCompleted: true, completedAt: sixDaysAgo),
+            YolloaTask(title: "Too Old", isCompleted: true, completedAt: sevenDaysAgo),
+            YolloaTask(title: "Future", isCompleted: true, completedAt: tomorrow),
+            YolloaTask(title: "No Date", isCompleted: true)
         ]
 
         let stats = ProgressAnalyticsEngine.weeklyCompletionCounts(

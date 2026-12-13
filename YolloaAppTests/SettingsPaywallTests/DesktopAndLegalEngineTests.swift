@@ -2,7 +2,7 @@ import Foundation
 import SwiftUI
 import XCTest
 
-@testable import TiimoApp
+@testable import YolloaApp
 
 final class DesktopAndLegalEngineTests: XCTestCase {
     func testAppAppearancePreferenceMappings() {

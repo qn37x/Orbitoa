@@ -2,7 +2,7 @@ import Foundation
 import SwiftData
 import XCTest
 
-@testable import TiimoApp
+@testable import YolloaApp
 
 final class RoutinesViewModelTests: XCTestCase {
     private func makeUTCGregorianCalendar() -> Calendar {
@@ -15,7 +15,7 @@ final class RoutinesViewModelTests: XCTestCase {
 
     @MainActor
     func testAdoptBlueprintCreatesRoutineAndCopyWithoutCollision() throws {
-        let container = try TiimoModelContainerFactory.makeContainer(inMemory: true)
+        let container = try YolloaModelContainerFactory.makeContainer(inMemory: true)
         let context = container.mainContext
         let viewModel = RoutinesViewModel()
         let blueprint = try XCTUnwrap(RoutinesCatalogEngine.builtInBlueprints.first)
@@ -45,7 +45,7 @@ final class RoutinesViewModelTests: XCTestCase {
 
     @MainActor
     func testSaveRoutineCreateAndInvalidDraft() throws {
-        let container = try TiimoModelContainerFactory.makeContainer(inMemory: true)
+        let container = try YolloaModelContainerFactory.makeContainer(inMemory: true)
         let context = container.mainContext
         let viewModel = RoutinesViewModel()
 
@@ -87,7 +87,7 @@ final class RoutinesViewModelTests: XCTestCase {
 
     @MainActor
     func testSaveRoutineUpdateReordersAndDeletesRemovedSteps() throws {
-        let container = try TiimoModelContainerFactory.makeContainer(inMemory: true)
+        let container = try YolloaModelContainerFactory.makeContainer(inMemory: true)
         let context = container.mainContext
         let viewModel = RoutinesViewModel()
 
@@ -140,7 +140,7 @@ final class RoutinesViewModelTests: XCTestCase {
 
     @MainActor
     func testToggleActiveAndDeleteRoutineProtection() throws {
-        let container = try TiimoModelContainerFactory.makeContainer(inMemory: true)
+        let container = try YolloaModelContainerFactory.makeContainer(inMemory: true)
         let context = container.mainContext
         let viewModel = RoutinesViewModel()
 
@@ -180,11 +180,11 @@ final class RoutinesViewModelTests: XCTestCase {
 
     @MainActor
     func testScheduleRoutineForDayCreatesTaskSubtasksAndSyncsWidgetDefaults() throws {
-        let container = try TiimoModelContainerFactory.makeContainer(inMemory: true)
+        let container = try YolloaModelContainerFactory.makeContainer(inMemory: true)
         let context = container.mainContext
         let calendar = makeUTCGregorianCalendar()
         let suiteName = "test.routines.\(UUID().uuidString)"
-        let sharedDefaults = TiimoSharedDefaults(suiteName: suiteName)
+        let sharedDefaults = YolloaSharedDefaults(suiteName: suiteName)
         defer { sharedDefaults.clearAll() }
 
         let viewModel = RoutinesViewModel(calendar: calendar, sharedDefaults: sharedDefaults)
@@ -211,7 +211,7 @@ final class RoutinesViewModelTests: XCTestCase {
         let scheduledCount = viewModel.scheduleRoutineForDay(routine, on: day, in: context)
         XCTAssertEqual(scheduledCount, 2)
 
-        let tasks = try context.fetch(FetchDescriptor<TiimoTask>())
+        let tasks = try context.fetch(FetchDescriptor<YolloaTask>())
         XCTAssertEqual(tasks.count, 1)
         let task = try XCTUnwrap(tasks.first)
         XCTAssertEqual(task.title, "Morning Focus")
@@ -239,7 +239,7 @@ final class RoutinesViewModelTests: XCTestCase {
 
     @MainActor
     func testCompleteRoutineRunAdvancesAndUnlocksRoutineMasterTrophy() throws {
-        let container = try TiimoModelContainerFactory.makeContainer(inMemory: true)
+        let container = try YolloaModelContainerFactory.makeContainer(inMemory: true)
         let context = container.mainContext
         let viewModel = RoutinesViewModel()
         let routine = RoutineTemplate(title: "Study Sprint", section: .day)

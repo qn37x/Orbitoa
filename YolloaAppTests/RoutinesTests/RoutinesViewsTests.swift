@@ -6,7 +6,7 @@ import UIKit
 #endif
 import XCTest
 
-@testable import TiimoApp
+@testable import YolloaApp
 
 final class RoutinesViewsTests: XCTestCase {
     @MainActor
@@ -159,7 +159,7 @@ final class RoutinesViewsTests: XCTestCase {
         XCTAssertEqual(selectedRoutineID, routine.id)
 
         #if canImport(UIKit)
-        let container = try TiimoModelContainerFactory.makeContainer(inMemory: true)
+        let container = try YolloaModelContainerFactory.makeContainer(inMemory: true)
         container.mainContext.insert(routine)
         let emptyRoutine = RoutineTemplate(title: "Empty", section: .anytime, steps: [])
         container.mainContext.insert(emptyRoutine)
