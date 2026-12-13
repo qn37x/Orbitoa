@@ -38,13 +38,13 @@ public final class AICompanionViewModel {
         sharedDefaults: YolloaSharedDefaults = YolloaSharedDefaults(),
         calendar: Calendar = .current,
         quickPrompts: [AICompanionQuickPrompt] = AICompanionQuickPrompt.defaultPrompts,
-        gemmaService: GemmaCompanionService = GemmaCompanionService()
+        gemmaService: GemmaCompanionService? = nil
     ) {
         self.voiceClient = voiceClient
         self.sharedDefaults = sharedDefaults
         self.calendar = calendar
         self.quickPrompts = quickPrompts
-        self.gemmaService = gemmaService
+        self.gemmaService = gemmaService ?? GemmaCompanionService()
         self.messages = [Self.makeWelcomeMessage()]
         self.draftText = ""
         self.orbMood = .waving
