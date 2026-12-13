@@ -3,23 +3,23 @@ import Observation
 import SwiftData
 import SwiftUI
 
-/// Extended deep-link targets resolved by `TiimoRootDeepLinkResolver`.
-public enum TiimoRootDeepLinkAction: Equatable, Sendable {
-    case core(TiimoDeepLink)
+/// Extended deep-link targets resolved by `YolloaRootDeepLinkResolver`.
+public enum YolloaRootDeepLinkAction: Equatable, Sendable {
+    case core(YolloaDeepLink)
     case widgetGuide
     case learnHub
     case onboarding
 }
 
-/// Parses both core `TiimoDeepLink` URLs and extended root-level `tiimo://` routes.
-public enum TiimoRootDeepLinkResolver: Sendable {
-    /// Resolves a `tiimo://` URL into a root navigation action, or `nil` if unsupported.
-    public static func resolve(_ url: URL) -> TiimoRootDeepLinkAction? {
-        if let coreLink = TiimoDeepLink.parse(url) {
+/// Parses both core `YolloaDeepLink` URLs and extended root-level `yolloa://` routes.
+public enum YolloaRootDeepLinkResolver: Sendable {
+    /// Resolves a `yolloa://` URL into a root navigation action, or `nil` if unsupported.
+    public static func resolve(_ url: URL) -> YolloaRootDeepLinkAction? {
+        if let coreLink = YolloaDeepLink.parse(url) {
             return .core(coreLink)
         }
 
-        guard url.scheme?.lowercased() == "tiimo" else {
+        guard url.scheme?.lowercased() == "yolloa" else {
             return nil
         }
 
@@ -65,23 +65,23 @@ public enum TiimoRootDeepLinkResolver: Sendable {
 /// Application-wide coordinator bridging SwiftData state, `AppRouter`, widgets, and Live Activities.
 @Observable
 @MainActor
-public final class TiimoRootCoordinator {
+public final class YolloaRootCoordinator {
     public var router: AppRouter
-    public var focusedTask: TiimoTask?
+    public var focusedTask: YolloaTask?
     public var isShowingWidgetGuide: Bool
     public var isShowingLearnHub: Bool
     public private(set) var hasBootstrapped: Bool
     public private(set) var bootstrapErrorMessage: String?
-    public let sharedDefaults: TiimoSharedDefaults
-    public let liveActivityManager: TiimoLiveActivityManager
+    public let sharedDefaults: YolloaSharedDefaults
+    public let liveActivityManager: YolloaLiveActivityManager
 
     public init(
         router: AppRouter = AppRouter(),
-        focusedTask: TiimoTask? = nil,
+        focusedTask: YolloaTask? = nil,
         isShowingWidgetGuide: Bool = false,
         isShowingLearnHub: Bool = false,
-        sharedDefaults: TiimoSharedDefaults = TiimoSharedDefaults(),
-        liveActivityManager: TiimoLiveActivityManager? = nil
+        sharedDefaults: YolloaSharedDefaults = YolloaSharedDefaults(),
+        liveActivityManager: YolloaLiveActivityManager? = nil
     ) {
         self.router = router
         self.focusedTask = focusedTask
@@ -91,7 +91,7 @@ public final class TiimoRootCoordinator {
         self.bootstrapErrorMessage = nil
         self.sharedDefaults = sharedDefaults
         self.liveActivityManager = liveActivityManager
-            ?? TiimoLiveActivityManager(sharedDefaults: sharedDefaults)
+            ?? YolloaLiveActivityManager(sharedDefaults: sharedDefaults)
     }
 
     /// Idempotently seeds demo data, guarantees a `UserProfile`, configures onboarding, and syncs widgets.
@@ -101,7 +101,7 @@ public final class TiimoRootCoordinator {
         }
 
         do {
-            try TiimoSeedStore.seedIfNeeded(in: context, referenceDate: referenceDate)
+            try YolloaSeedStore.seedIfNeeded(in: context, referenceDate: referenceDate)
 
             let existingProfiles = try context.fetch(FetchDescriptor<UserProfile>())
             let profile: UserProfile
@@ -117,7 +117,7 @@ public final class TiimoRootCoordinator {
             router.isShowingOnboarding = !profile.hasCompletedOnboarding
 
             let tasks = try context.fetch(
-                FetchDescriptor<TiimoTask>(sortBy: [SortDescriptor(\.sortOrder)])
+                FetchDescriptor<YolloaTask>(sortBy: [SortDescriptor(\.sortOrder)])
             )
             syncWidgetTasks(from: tasks, referenceDate: referenceDate)
 
@@ -129,7 +129,7 @@ public final class TiimoRootCoordinator {
     }
 
     /// Transitions directly into the Focus tab preconfigured for `task`.
-    public func startFocus(for task: TiimoTask) {
+    public func startFocus(for task: YolloaTask) {
         focusedTask = task
         router.selectedTab = .focus
         router.popToRoot()
@@ -140,7 +140,7 @@ public final class TiimoRootCoordinator {
     }
 
     /// Pushes the detail screen for `task`.
-    public func openTaskDetail(for task: TiimoTask) {
+    public func openTaskDetail(for task: YolloaTask) {
         router.push(.taskDetail(task.id))
     }
 
@@ -181,10 +181,10 @@ public final class TiimoRootCoordinator {
         router.isShowingOnboarding = true
     }
 
-    /// Routes both core and extended `tiimo://` deep links, returning `true` when handled.
+    /// Routes both core and extended `yolloa://` deep links, returning `true` when handled.
     @discardableResult
     public func handleIncomingURL(_ url: URL) -> Bool {
-        guard let action = TiimoRootDeepLinkResolver.resolve(url) else {
+        guard let action = YolloaRootDeepLinkResolver.resolve(url) else {
             return false
         }
 
@@ -283,7 +283,7 @@ public final class TiimoRootCoordinator {
     }
 
     /// Filters today's tasks, writes snapshots to App Group defaults, and triggers a WidgetKit reload.
-    public func syncWidgetTasks(from tasks: [TiimoTask], referenceDate: Date = Date()) {
+    public func syncWidgetTasks(from tasks: [YolloaTask], referenceDate: Date = Date()) {
         let filtered = TodayReshuffleEngine.filterTasks(
             tasks,
             forDay: referenceDate,
@@ -296,7 +296,7 @@ public final class TiimoRootCoordinator {
         liveActivityManager.reloadWidgets(at: referenceDate)
     }
 
-    private func applyCoreDeepLink(_ deepLink: TiimoDeepLink) {
+    private func applyCoreDeepLink(_ deepLink: YolloaDeepLink) {
         isShowingWidgetGuide = false
         isShowingLearnHub = false
         router.isShowingOnboarding = false

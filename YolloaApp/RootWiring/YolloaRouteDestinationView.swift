@@ -2,17 +2,17 @@ import SwiftData
 import SwiftUI
 
 /// Resolves every `AppRoute` destination into its production SwiftUI feature view.
-public struct TiimoRouteDestinationView: View {
+public struct YolloaRouteDestinationView: View {
     @Environment(\.modelContext) private var modelContext
-    @Query(sort: \TiimoTask.sortOrder) private var tasks: [TiimoTask]
+    @Query(sort: \YolloaTask.sortOrder) private var tasks: [YolloaTask]
     @Query private var profiles: [UserProfile]
 
     @State private var todoViewModel = TodoInboxViewModel()
 
     public let route: AppRoute
-    public let coordinator: TiimoRootCoordinator
+    public let coordinator: YolloaRootCoordinator
 
-    public init(route: AppRoute, coordinator: TiimoRootCoordinator) {
+    public init(route: AppRoute, coordinator: YolloaRootCoordinator) {
         self.route = route
         self.coordinator = coordinator
     }
@@ -48,7 +48,7 @@ public struct TiimoRouteDestinationView: View {
     }
 }
 
-private extension TiimoRouteDestinationView {
+private extension YolloaRouteDestinationView {
     @ViewBuilder
     func taskDetailDestination(for taskID: UUID) -> some View {
         if let task = tasks.first(where: { $0.id == taskID }) {
@@ -69,28 +69,28 @@ private extension TiimoRouteDestinationView {
 
     var unavailableTaskView: some View {
         ScrollView {
-            VStack(spacing: TiimoSpacing.md) {
-                TiimoOrbMascotView(mood: .thinking, size: 64)
+            VStack(spacing: YolloaSpacing.md) {
+                YolloaOrbMascotView(mood: .thinking, size: 64)
 
                 Text("Task unavailable")
-                    .font(TiimoTypography.editorialHeadline)
-                    .foregroundStyle(TiimoColor.primaryInk)
+                    .font(YolloaTypography.editorialHeadline)
+                    .foregroundStyle(YolloaColor.primaryInk)
 
                 Text("This task may have been deleted or completed elsewhere.")
-                    .font(TiimoTypography.cardSubtitle)
-                    .foregroundStyle(TiimoColor.secondaryInk)
+                    .font(YolloaTypography.cardSubtitle)
+                    .foregroundStyle(YolloaColor.secondaryInk)
                     .multilineTextAlignment(.center)
 
-                TiimoSecondaryButton(title: "Back") {
+                YolloaSecondaryButton(title: "Back") {
                     coordinator.router.pop()
                 }
             }
-            .padding(TiimoSpacing.xl)
+            .padding(YolloaSpacing.xl)
             .frame(maxWidth: .infinity)
-            .tiimoCardStyle()
-            .padding(TiimoSpacing.md)
+            .yolloaCardStyle()
+            .padding(YolloaSpacing.md)
         }
-        .background(TiimoColor.canvas.ignoresSafeArea())
+        .background(YolloaColor.canvas.ignoresSafeArea())
         .navigationTitle("Task Details")
         .navigationBarTitleDisplayMode(.inline)
     }

@@ -1,6 +1,6 @@
 import Foundation
 
-/// Top-level tabs in the Tiimo floating Liquid Glass navigation bar.
+/// Top-level tabs in the Yolloa floating Liquid Glass navigation bar.
 public enum AppTab: String, CaseIterable, Hashable, Sendable, Identifiable {
     case todo
     case today

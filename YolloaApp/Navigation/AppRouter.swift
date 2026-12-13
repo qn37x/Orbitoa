@@ -43,10 +43,10 @@ public final class AppRouter {
         activeSheet = nil
     }
 
-    /// Routes an incoming `tiimo://` deep link URL, returning `true` if handled.
+    /// Routes an incoming `yolloa://` deep link URL, returning `true` if handled.
     @discardableResult
     public func handleDeepLink(_ url: URL) -> Bool {
-        guard let deepLink = TiimoDeepLink.parse(url) else {
+        guard let deepLink = YolloaDeepLink.parse(url) else {
             return false
         }
 

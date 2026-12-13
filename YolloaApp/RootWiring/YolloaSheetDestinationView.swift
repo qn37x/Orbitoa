@@ -2,17 +2,17 @@ import SwiftData
 import SwiftUI
 
 /// Resolves every `AppSheet` presentation into its production SwiftUI modal view.
-public struct TiimoSheetDestinationView: View {
+public struct YolloaSheetDestinationView: View {
     @Environment(\.modelContext) private var modelContext
-    @Query(sort: \TiimoTask.sortOrder) private var tasks: [TiimoTask]
+    @Query(sort: \YolloaTask.sortOrder) private var tasks: [YolloaTask]
     @Query(sort: \FocusSessionRecord.startedAt, order: .reverse) private var sessions: [FocusSessionRecord]
     @Query(sort: \MoodReflection.createdAt, order: .reverse) private var reflections: [MoodReflection]
     @Query private var trophies: [TrophyRecord]
 
     public let sheet: AppSheet
-    public let coordinator: TiimoRootCoordinator
+    public let coordinator: YolloaRootCoordinator
 
-    public init(sheet: AppSheet, coordinator: TiimoRootCoordinator) {
+    public init(sheet: AppSheet, coordinator: YolloaRootCoordinator) {
         self.sheet = sheet
         self.coordinator = coordinator
     }
@@ -56,7 +56,7 @@ public struct TiimoSheetDestinationView: View {
     }
 }
 
-private extension TiimoSheetDestinationView {
+private extension YolloaSheetDestinationView {
     func taskComposerDestination(editingTaskID: UUID?) -> some View {
         let taskToEdit = editingTaskID.flatMap { targetID in
             tasks.first(where: { $0.id == targetID })
@@ -105,25 +105,25 @@ private extension TiimoSheetDestinationView {
 
     var missingTrophyView: some View {
         NavigationStack {
-            VStack(spacing: TiimoSpacing.md) {
-                TiimoOrbMascotView(mood: .thinking, size: 64)
+            VStack(spacing: YolloaSpacing.md) {
+                YolloaOrbMascotView(mood: .thinking, size: 64)
 
                 Text("Trophy unavailable")
-                    .font(TiimoTypography.editorialHeadline)
-                    .foregroundStyle(TiimoColor.primaryInk)
+                    .font(YolloaTypography.editorialHeadline)
+                    .foregroundStyle(YolloaColor.primaryInk)
 
                 Text("This milestone record could not be found.")
-                    .font(TiimoTypography.cardSubtitle)
-                    .foregroundStyle(TiimoColor.secondaryInk)
+                    .font(YolloaTypography.cardSubtitle)
+                    .foregroundStyle(YolloaColor.secondaryInk)
                     .multilineTextAlignment(.center)
 
-                TiimoSecondaryButton(title: "Close") {
+                YolloaSecondaryButton(title: "Close") {
                     coordinator.router.dismissSheet()
                 }
             }
-            .padding(TiimoSpacing.xl)
+            .padding(YolloaSpacing.xl)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(TiimoColor.canvas.ignoresSafeArea())
+            .background(YolloaColor.canvas.ignoresSafeArea())
         }
     }
 }

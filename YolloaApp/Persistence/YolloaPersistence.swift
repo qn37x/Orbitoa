@@ -2,13 +2,13 @@ import Foundation
 import SwiftData
 
 /// Shared App Group identifiers and UserDefaults keys used across app and widget targets.
-public enum TiimoAppGroup {
-    public static let identifier = "group.com.tiimoclone.shared"
-    public static let snapshotKey = "tiimo.widget.tasks.snapshot"
-    public static let focusStateKey = "tiimo.widget.focus.snapshot"
+public enum YolloaAppGroup {
+    public static let identifier = "group.com.yolloa.shared"
+    public static let snapshotKey = "yolloa.widget.tasks.snapshot"
+    public static let focusStateKey = "yolloa.widget.focus.snapshot"
 }
 
-/// Lightweight Codable projection of a `TiimoTask` shared with widgets via App Group defaults.
+/// Lightweight Codable projection of a `YolloaTask` shared with widgets via App Group defaults.
 public struct WidgetTaskSnapshot: Codable, Hashable, Sendable, Identifiable {
     public let id: UUID
     public let title: String
@@ -39,7 +39,7 @@ public struct WidgetTaskSnapshot: Codable, Hashable, Sendable, Identifiable {
         self.isCompleted = isCompleted
     }
 
-    public init(task: TiimoTask) {
+    public init(task: YolloaTask) {
         self.id = task.id
         self.title = task.title
         self.emoji = task.emoji
@@ -84,10 +84,10 @@ public struct FocusActivitySnapshot: Codable, Hashable, Sendable {
 }
 
 /// Thread-safe App Group defaults store that resolves `UserDefaults` lazily per call.
-public final class TiimoSharedDefaults: Sendable {
+public final class YolloaSharedDefaults: Sendable {
     public let suiteName: String?
 
-    public init(suiteName: String? = TiimoAppGroup.identifier) {
+    public init(suiteName: String? = YolloaAppGroup.identifier) {
         self.suiteName = suiteName
     }
 
@@ -106,12 +106,12 @@ public final class TiimoSharedDefaults: Sendable {
         guard let data = try? encoder.encode(tasks) else {
             return
         }
-        resolveDefaults().set(data, forKey: TiimoAppGroup.snapshotKey)
+        resolveDefaults().set(data, forKey: YolloaAppGroup.snapshotKey)
     }
 
     /// Loads previously persisted widget task snapshots, returning an empty array when absent.
     public func loadWidgetTasks() -> [WidgetTaskSnapshot] {
-        guard let data = resolveDefaults().data(forKey: TiimoAppGroup.snapshotKey) else {
+        guard let data = resolveDefaults().data(forKey: YolloaAppGroup.snapshotKey) else {
             return []
         }
         let decoder = JSONDecoder()
@@ -123,7 +123,7 @@ public final class TiimoSharedDefaults: Sendable {
     public func saveFocusSnapshot(_ snapshot: FocusActivitySnapshot?) {
         let defaults = resolveDefaults()
         guard let snapshot else {
-            defaults.removeObject(forKey: TiimoAppGroup.focusStateKey)
+            defaults.removeObject(forKey: YolloaAppGroup.focusStateKey)
             return
         }
         let encoder = JSONEncoder()
@@ -131,12 +131,12 @@ public final class TiimoSharedDefaults: Sendable {
         guard let data = try? encoder.encode(snapshot) else {
             return
         }
-        defaults.set(data, forKey: TiimoAppGroup.focusStateKey)
+        defaults.set(data, forKey: YolloaAppGroup.focusStateKey)
     }
 
     /// Loads the active focus session snapshot, returning `nil` if absent or unreadable.
     public func loadFocusSnapshot() -> FocusActivitySnapshot? {
-        guard let data = resolveDefaults().data(forKey: TiimoAppGroup.focusStateKey) else {
+        guard let data = resolveDefaults().data(forKey: YolloaAppGroup.focusStateKey) else {
             return nil
         }
         let decoder = JSONDecoder()
@@ -144,19 +144,19 @@ public final class TiimoSharedDefaults: Sendable {
         return try? decoder.decode(FocusActivitySnapshot.self, from: data)
     }
 
-    /// Clears all Tiimo snapshot keys from the configured suite.
+    /// Clears all Yolloa snapshot keys from the configured suite.
     public func clearAll() {
         let defaults = resolveDefaults()
-        defaults.removeObject(forKey: TiimoAppGroup.snapshotKey)
-        defaults.removeObject(forKey: TiimoAppGroup.focusStateKey)
+        defaults.removeObject(forKey: YolloaAppGroup.snapshotKey)
+        defaults.removeObject(forKey: YolloaAppGroup.focusStateKey)
     }
 }
 
 /// Factory for configuring the shared SwiftData `ModelContainer`.
-public enum TiimoModelContainerFactory {
+public enum YolloaModelContainerFactory {
     public static var schemaTypes: [any PersistentModel.Type] {
         [
-            TiimoTask.self,
+            YolloaTask.self,
             SubTask.self,
             TaskList.self,
             RoutineTemplate.self,
@@ -179,7 +179,7 @@ public enum TiimoModelContainerFactory {
 
         let groupConfig = ModelConfiguration(
             schema: schema,
-            groupContainer: .identifier(TiimoAppGroup.identifier)
+            groupContainer: .identifier(YolloaAppGroup.identifier)
         )
         do {
             return try ModelContainer(for: schema, configurations: groupConfig)
@@ -194,8 +194,8 @@ public enum TiimoModelContainerFactory {
 }
 
 /// Idempotent initial dataset builder and full-reset utility for the SwiftData store.
-public enum TiimoSeedStore {
-    /// Populates realistic Tiimo demo entities when the store is empty.
+public enum YolloaSeedStore {
+    /// Populates realistic Yolloa demo entities when the store is empty.
     @MainActor
     public static func seedIfNeeded(in context: ModelContext, referenceDate: Date = Date()) throws {
         let lists = try seedListsIfNeeded(in: context, referenceDate: referenceDate)
@@ -211,7 +211,7 @@ public enum TiimoSeedStore {
     @MainActor
     public static func resetAllData(in context: ModelContext) throws {
         try context.delete(model: SubTask.self)
-        try context.delete(model: TiimoTask.self)
+        try context.delete(model: YolloaTask.self)
         try context.delete(model: TaskList.self)
         try context.delete(model: RoutineStep.self)
         try context.delete(model: RoutineTemplate.self)
@@ -224,11 +224,11 @@ public enum TiimoSeedStore {
     }
 }
 
-private extension TiimoSeedStore {
+private extension YolloaSeedStore {
     struct DemoListSpec {
         let name: String
         let emoji: String
-        let badgeColor: TiimoBadgeColor
+        let badgeColor: YolloaBadgeColor
         let category: String
         let sortOrder: Int
         let isPinned: Bool
@@ -244,7 +244,7 @@ private extension TiimoSeedStore {
         let title: String
         let summary: String
         let emoji: String
-        let color: TiimoBadgeColor
+        let color: YolloaBadgeColor
         let section: TimeOfDaySection
         let isActive: Bool
         let weekdays: [Int]
@@ -255,7 +255,7 @@ private extension TiimoSeedStore {
         let title: String
         let notes: String
         let emoji: String
-        let color: TiimoBadgeColor
+        let color: YolloaBadgeColor
         let section: TimeOfDaySection
         let priority: TaskPriority
         let hourMinute: (Int, Int)?
@@ -378,7 +378,7 @@ private extension TiimoSeedStore {
         referenceDate: Date,
         lists: [TaskList]
     ) throws {
-        guard try context.fetchCount(FetchDescriptor<TiimoTask>()) == 0 else {
+        guard try context.fetchCount(FetchDescriptor<YolloaTask>()) == 0 else {
             return
         }
         let calendar = Calendar.current
@@ -389,7 +389,7 @@ private extension TiimoSeedStore {
             let startTime = spec.hourMinute.map {
                 time(hour: $0.0, minute: $0.1, on: dayStart, calendar: calendar)
             }
-            let task = TiimoTask(
+            let task = YolloaTask(
                 title: spec.title, notes: spec.notes, emoji: spec.emoji,
                 badgeColor: spec.color, section: spec.section, priority: spec.priority,
                 scheduledDate: spec.hourMinute == nil ? nil : dayStart, startTime: startTime,
@@ -470,7 +470,7 @@ private extension TiimoSeedStore {
         }
         let profile = UserProfile(
             displayName: "Alex",
-            email: "alex@tiimo.demo",
+            email: "alex@yolloa.demo",
             hasCompletedOnboarding: true,
             planningStyle: .hybridVisual,
             subscriptionTier: .free,

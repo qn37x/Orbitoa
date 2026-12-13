@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Floating Liquid Glass 4-tab capsule shell paired with the detached AI companion orb button.
-public struct TiimoTabShellView<
+public struct YolloaTabShellView<
     TodoContent: View,
     TodayContent: View,
     FocusContent: View,
@@ -42,19 +42,19 @@ public struct TiimoTabShellView<
     public var body: some View {
         activeTabContent
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(TiimoColor.canvas.ignoresSafeArea())
+            .background(YolloaColor.canvas.ignoresSafeArea())
             .safeAreaInset(edge: .bottom, spacing: 0) {
-                VStack(spacing: TiimoSpacing.xs) {
+                VStack(spacing: YolloaSpacing.xs) {
                     if showProBanner, let onTapPro {
-                        TiimoSupportProBanner(onTapPro: onTapPro)
-                            .padding(.horizontal, TiimoSpacing.md)
+                        YolloaSupportProBanner(onTapPro: onTapPro)
+                            .padding(.horizontal, YolloaSpacing.md)
                     }
 
                     floatingDock
-                        .padding(.horizontal, TiimoSpacing.md)
+                        .padding(.horizontal, YolloaSpacing.md)
                 }
-                .padding(.top, TiimoSpacing.xs)
-                .padding(.bottom, TiimoSpacing.xs)
+                .padding(.top, YolloaSpacing.xs)
+                .padding(.bottom, YolloaSpacing.xs)
             }
     }
 
@@ -73,11 +73,11 @@ public struct TiimoTabShellView<
     }
 
     private var floatingDock: some View {
-        HStack(spacing: TiimoSpacing.sm) {
+        HStack(spacing: YolloaSpacing.sm) {
             tabCapsule
 
             Button(action: onTapAICompanion) {
-                TiimoOrbMascotView(mood: .idle, size: 44)
+                YolloaOrbMascotView(mood: .idle, size: 44)
                     .frame(width: 56, height: 56)
                     .background(orbButtonBackground)
             }
@@ -88,12 +88,12 @@ public struct TiimoTabShellView<
     }
 
     private var tabCapsule: some View {
-        HStack(spacing: TiimoSpacing.xxs) {
+        HStack(spacing: YolloaSpacing.xxs) {
             ForEach(AppTab.allCases) { tab in
                 tabButton(for: tab)
             }
         }
-        .padding(.horizontal, TiimoSpacing.xs)
+        .padding(.horizontal, YolloaSpacing.xs)
         .padding(.vertical, 6)
         .frame(maxWidth: .infinity, minHeight: 56)
         .background(capsuleBackground)
@@ -103,10 +103,10 @@ public struct TiimoTabShellView<
     private var capsuleBackground: some View {
         if reduceTransparency {
             Capsule()
-                .fill(TiimoColor.elevatedSurface)
+                .fill(YolloaColor.elevatedSurface)
                 .overlay(
                     Capsule()
-                        .strokeBorder(TiimoColor.divider, lineWidth: 1)
+                        .strokeBorder(YolloaColor.divider, lineWidth: 1)
                 )
                 .shadow(color: Color.black.opacity(0.06), radius: 10, x: 0, y: 4)
         } else {
@@ -114,7 +114,7 @@ public struct TiimoTabShellView<
                 .fill(.ultraThinMaterial)
                 .overlay(
                     Capsule()
-                        .strokeBorder(TiimoColor.divider.opacity(0.75), lineWidth: 0.75)
+                        .strokeBorder(YolloaColor.divider.opacity(0.75), lineWidth: 0.75)
                 )
                 .shadow(color: Color.black.opacity(0.08), radius: 14, x: 0, y: 6)
         }
@@ -124,10 +124,10 @@ public struct TiimoTabShellView<
     private var orbButtonBackground: some View {
         if reduceTransparency {
             Circle()
-                .fill(TiimoColor.elevatedSurface)
+                .fill(YolloaColor.elevatedSurface)
                 .overlay(
                     Circle()
-                        .strokeBorder(TiimoColor.divider, lineWidth: 1)
+                        .strokeBorder(YolloaColor.divider, lineWidth: 1)
                 )
                 .shadow(color: Color.black.opacity(0.08), radius: 8, x: 0, y: 4)
         } else {
@@ -135,7 +135,7 @@ public struct TiimoTabShellView<
                 .fill(.ultraThinMaterial)
                 .overlay(
                     Circle()
-                        .strokeBorder(TiimoColor.divider.opacity(0.75), lineWidth: 0.75)
+                        .strokeBorder(YolloaColor.divider.opacity(0.75), lineWidth: 0.75)
                 )
                 .shadow(color: Color.black.opacity(0.1), radius: 12, x: 0, y: 5)
         }
@@ -155,11 +155,11 @@ public struct TiimoTabShellView<
                     .font(.caption2.weight(isSelected ? .semibold : .medium))
                     .lineLimit(1)
             }
-            .foregroundStyle(isSelected ? TiimoColor.periwinkleAccent : TiimoColor.secondaryInk)
+            .foregroundStyle(isSelected ? YolloaColor.periwinkleAccent : YolloaColor.secondaryInk)
             .frame(maxWidth: .infinity, minHeight: 44)
             .background(
                 Capsule()
-                    .fill(isSelected ? TiimoColor.lavenderSurface : Color.clear)
+                    .fill(isSelected ? YolloaColor.lavenderSurface : Color.clear)
             )
         }
         .buttonStyle(.plain)

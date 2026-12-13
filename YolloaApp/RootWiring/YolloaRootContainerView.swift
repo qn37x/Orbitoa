@@ -18,30 +18,30 @@ private enum RootModalDestination: Identifiable {
     }
 }
 
-/// Root container connecting `TiimoRootCoordinator`, `TiimoTabShellView`, routes, sheets, and onboarding.
-public struct TiimoRootContainerView: View {
+/// Root container connecting `YolloaRootCoordinator`, `YolloaTabShellView`, routes, sheets, and onboarding.
+public struct YolloaRootContainerView: View {
     @Environment(\.modelContext) private var modelContext
     @Query private var profiles: [UserProfile]
-    @Query(sort: \TiimoTask.sortOrder) private var tasks: [TiimoTask]
+    @Query(sort: \YolloaTask.sortOrder) private var tasks: [YolloaTask]
 
-    @State private var fallbackCoordinator: TiimoRootCoordinator?
-    private let injectedCoordinator: TiimoRootCoordinator?
+    @State private var fallbackCoordinator: YolloaRootCoordinator?
+    private let injectedCoordinator: YolloaRootCoordinator?
 
-    public init(coordinator: TiimoRootCoordinator? = nil) {
+    public init(coordinator: YolloaRootCoordinator? = nil) {
         self.injectedCoordinator = coordinator
         _fallbackCoordinator = State(
-            initialValue: coordinator == nil ? TiimoRootCoordinator() : nil
+            initialValue: coordinator == nil ? YolloaRootCoordinator() : nil
         )
     }
 
-    private var activeCoordinator: TiimoRootCoordinator {
+    private var activeCoordinator: YolloaRootCoordinator {
         if let injectedCoordinator {
             return injectedCoordinator
         }
         if let fallbackCoordinator {
             return fallbackCoordinator
         }
-        return TiimoRootCoordinator()
+        return YolloaRootCoordinator()
     }
 
     private var activeProfile: UserProfile? {
@@ -55,7 +55,7 @@ public struct TiimoRootContainerView: View {
         NavigationStack(path: $bindableRouter.navigationPath) {
             tabShell(using: coordinator)
                 .navigationDestination(for: AppRoute.self) { route in
-                    TiimoRouteDestinationView(route: route, coordinator: coordinator)
+                    YolloaRouteDestinationView(route: route, coordinator: coordinator)
                 }
         }
         .sheet(item: unifiedModalBinding(for: coordinator)) { destination in
@@ -74,8 +74,8 @@ public struct TiimoRootContainerView: View {
     }
 }
 
-private extension TiimoRootContainerView {
-    func unifiedModalBinding(for coordinator: TiimoRootCoordinator) -> Binding<RootModalDestination?> {
+private extension YolloaRootContainerView {
+    func unifiedModalBinding(for coordinator: YolloaRootCoordinator) -> Binding<RootModalDestination?> {
         Binding(
             get: {
                 guard !coordinator.router.isShowingOnboarding else {
@@ -112,11 +112,11 @@ private extension TiimoRootContainerView {
     @ViewBuilder
     func modalContent(
         for destination: RootModalDestination,
-        coordinator: TiimoRootCoordinator
+        coordinator: YolloaRootCoordinator
     ) -> some View {
         switch destination {
         case .appSheet(let sheet):
-            TiimoSheetDestinationView(sheet: sheet, coordinator: coordinator)
+            YolloaSheetDestinationView(sheet: sheet, coordinator: coordinator)
         case .widgetGuide:
             widgetGuideSheet(for: coordinator)
         case .learnHub:
@@ -124,8 +124,8 @@ private extension TiimoRootContainerView {
         }
     }
 
-    func tabShell(using coordinator: TiimoRootCoordinator) -> some View {
-        TiimoTabShellView(
+    func tabShell(using coordinator: YolloaRootCoordinator) -> some View {
+        YolloaTabShellView(
             router: coordinator.router,
             showProBanner: coordinator.shouldShowProBanner(for: activeProfile),
             onTapPro: {
@@ -185,7 +185,7 @@ private extension TiimoRootContainerView {
         )
     }
 
-    func widgetGuideSheet(for coordinator: TiimoRootCoordinator) -> some View {
+    func widgetGuideSheet(for coordinator: YolloaRootCoordinator) -> some View {
         NavigationStack {
             WidgetGalleryGuideView(
                 sharedDefaults: coordinator.sharedDefaults,
@@ -196,7 +196,7 @@ private extension TiimoRootContainerView {
         }
     }
 
-    func learnHubSheet(for coordinator: TiimoRootCoordinator) -> some View {
+    func learnHubSheet(for coordinator: YolloaRootCoordinator) -> some View {
         NavigationStack {
             LearnHubView()
                 .toolbar {
@@ -211,7 +211,7 @@ private extension TiimoRootContainerView {
         }
     }
 
-    func onboardingCover(for coordinator: TiimoRootCoordinator) -> some View {
+    func onboardingCover(for coordinator: YolloaRootCoordinator) -> some View {
         OnboardingFlowView(
             profile: activeProfile ?? UserProfile(hasCompletedOnboarding: false)
         ) {

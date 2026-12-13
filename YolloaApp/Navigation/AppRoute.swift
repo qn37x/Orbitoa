@@ -38,16 +38,16 @@ public enum AppSheet: Identifiable, Hashable, Sendable {
     }
 }
 
-/// Supported `tiimo://` universal and custom scheme deep links.
-public enum TiimoDeepLink: Equatable, Sendable {
+/// Supported `yolloa://` universal and custom scheme deep links.
+public enum YolloaDeepLink: Equatable, Sendable {
     case tab(AppTab)
     case aiCompanion
     case task(UUID)
     case route(AppRoute)
 
-    /// Parses a `tiimo://` URL into a strongly-typed `TiimoDeepLink`.
-    public static func parse(_ url: URL) -> TiimoDeepLink? {
-        guard url.scheme?.lowercased() == "tiimo" else {
+    /// Parses a `yolloa://` URL into a strongly-typed `YolloaDeepLink`.
+    public static func parse(_ url: URL) -> YolloaDeepLink? {
+        guard url.scheme?.lowercased() == "yolloa" else {
             return nil
         }
 
