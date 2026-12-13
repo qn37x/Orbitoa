@@ -1,7 +1,7 @@
 import SwiftData
 import SwiftUI
 
-/// Editorial StoreKit 2 paywall sheet and destination for unlocking Tiimo Pro (UILand Flow #16).
+/// Editorial StoreKit 2 paywall sheet and destination for unlocking Yolloa Pro (UILand Flow #16).
 public struct PaywallView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
@@ -38,7 +38,7 @@ public struct PaywallView: View {
 
     public var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: TiimoSpacing.lg) {
+            VStack(alignment: .leading, spacing: YolloaSpacing.lg) {
                 heroCard
                 PaywallBenefitsCard()
                 plansSection
@@ -46,10 +46,10 @@ public struct PaywallView: View {
                 actionsSection
                 legalFooter
             }
-            .padding(TiimoSpacing.md)
+            .padding(YolloaSpacing.md)
         }
-        .background(TiimoColor.canvas.ignoresSafeArea())
-        .navigationTitle("Tiimo Pro")
+        .background(YolloaColor.canvas.ignoresSafeArea())
+        .navigationTitle("Yolloa Pro")
         .navigationBarTitleDisplayMode(.inline)
         .task {
             await activeViewModel.loadPlans(profile: profiles.first, context: modelContext)
@@ -71,9 +71,9 @@ public struct PaywallView: View {
 
 private extension PaywallView {
     var heroCard: some View {
-        VStack(alignment: .leading, spacing: TiimoSpacing.md) {
+        VStack(alignment: .leading, spacing: YolloaSpacing.md) {
             HStack(alignment: .top) {
-                TiimoOrbMascotView(
+                YolloaOrbMascotView(
                     mood: activeViewModel.activeTier.isPro ? .happy : .waving,
                     size: 64
                 )
@@ -87,9 +87,9 @@ private extension PaywallView {
                     } label: {
                         Image(systemName: "xmark")
                             .font(.system(size: 16, weight: .semibold))
-                            .foregroundStyle(TiimoColor.primaryInk)
+                            .foregroundStyle(YolloaColor.primaryInk)
                             .frame(width: 44, height: 44)
-                            .background(TiimoColor.elevatedSurface, in: Circle())
+                            .background(YolloaColor.elevatedSurface, in: Circle())
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel("Close paywall")
@@ -101,46 +101,46 @@ private extension PaywallView {
                     "Active: \(activeViewModel.activeTier.displayName)",
                     systemImage: "checkmark.seal.fill"
                 )
-                .font(TiimoTypography.caption)
+                .font(YolloaTypography.caption)
                 .fontWeight(.bold)
-                .foregroundStyle(TiimoColor.success)
-                .padding(.horizontal, TiimoSpacing.sm)
+                .foregroundStyle(YolloaColor.success)
+                .padding(.horizontal, YolloaSpacing.sm)
                 .padding(.vertical, 6)
-                .background(TiimoColor.elevatedSurface, in: Capsule())
+                .background(YolloaColor.elevatedSurface, in: Capsule())
             }
 
-            Text("Unlock Tiimo Pro 💜")
-                .font(TiimoTypography.displayTitle)
-                .foregroundStyle(TiimoColor.primaryInk)
+            Text("Unlock Yolloa Pro 💜")
+                .font(YolloaTypography.displayTitle)
+                .foregroundStyle(YolloaColor.primaryInk)
                 .fixedSize(horizontal: false, vertical: true)
 
             Text(
                 "Support neurodivergent-friendly visual planning with unlimited AI support, "
                     + "calendar sync, and custom focus rituals."
             )
-            .font(TiimoTypography.cardSubtitle)
-            .foregroundStyle(TiimoColor.secondaryInk)
+            .font(YolloaTypography.cardSubtitle)
+            .foregroundStyle(YolloaColor.secondaryInk)
             .fixedSize(horizontal: false, vertical: true)
         }
-        .padding(TiimoSpacing.lg)
+        .padding(YolloaSpacing.lg)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(
-            reduceTransparency ? TiimoColor.elevatedSurface : TiimoColor.lavenderSurface,
-            in: RoundedRectangle(cornerRadius: TiimoRadius.card, style: .continuous)
+            reduceTransparency ? YolloaColor.elevatedSurface : YolloaColor.lavenderSurface,
+            in: RoundedRectangle(cornerRadius: YolloaRadius.card, style: .continuous)
         )
         .overlay(
-            RoundedRectangle(cornerRadius: TiimoRadius.card, style: .continuous)
-                .strokeBorder(TiimoColor.divider, lineWidth: reduceTransparency ? 1 : 0)
+            RoundedRectangle(cornerRadius: YolloaRadius.card, style: .continuous)
+                .strokeBorder(YolloaColor.divider, lineWidth: reduceTransparency ? 1 : 0)
         )
     }
 
     var plansSection: some View {
-        VStack(alignment: .leading, spacing: TiimoSpacing.sm) {
+        VStack(alignment: .leading, spacing: YolloaSpacing.sm) {
             HStack {
                 Text("CHOOSE YOUR PLAN")
-                    .font(TiimoTypography.sectionPill)
+                    .font(YolloaTypography.sectionPill)
                     .tracking(0.8)
-                    .foregroundStyle(TiimoColor.secondaryInk)
+                    .foregroundStyle(YolloaColor.secondaryInk)
 
                 Spacer()
 
@@ -175,8 +175,8 @@ private extension PaywallView {
     var actionsSection: some View {
         let isAlreadyActive = activeViewModel.activeTier == activeViewModel.selectedTier
             && activeViewModel.activeTier.isPro
-        return VStack(spacing: TiimoSpacing.sm) {
-            TiimoPrimaryButton(
+        return VStack(spacing: YolloaSpacing.sm) {
+            YolloaPrimaryButton(
                 title: activeViewModel.primaryButtonTitle,
                 trailingSystemImage: isAlreadyActive ? "checkmark.circle.fill" : "sparkles",
                 isEnabled: !activeViewModel.isProcessing && !isAlreadyActive
@@ -188,9 +188,9 @@ private extension PaywallView {
                     )
                 }
             }
-            .accessibilityHint("Starts purchase for selected Tiimo Pro plan")
+            .accessibilityHint("Starts purchase for selected Yolloa Pro plan")
 
-            TiimoSecondaryButton(
+            YolloaSecondaryButton(
                 title: "Restore Purchases",
                 leadingSystemImage: "arrow.clockwise"
             ) {
@@ -203,15 +203,15 @@ private extension PaywallView {
             }
             .disabled(activeViewModel.isProcessing)
             .frame(maxWidth: .infinity)
-            .accessibilityHint("Checks App Store for previous Tiimo Pro purchases")
+            .accessibilityHint("Checks App Store for previous Yolloa Pro purchases")
         }
     }
 
     var legalFooter: some View {
-        VStack(spacing: TiimoSpacing.xs) {
+        VStack(spacing: YolloaSpacing.xs) {
             Text("Subscriptions renew automatically unless canceled at least 24 hours before renewal.")
-                .font(TiimoTypography.caption)
-                .foregroundStyle(TiimoColor.tertiaryInk)
+                .font(YolloaTypography.caption)
+                .foregroundStyle(YolloaColor.tertiaryInk)
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: .infinity)
 
@@ -223,11 +223,11 @@ private extension PaywallView {
                 }
             } label: {
                 Text("Terms of Service & Privacy Policy")
-                    .font(TiimoTypography.caption)
+                    .font(YolloaTypography.caption)
                     .fontWeight(.semibold)
-                    .foregroundStyle(TiimoColor.periwinkleAccent)
+                    .foregroundStyle(YolloaColor.periwinkleAccent)
                     .frame(minHeight: 44)
-                    .padding(.horizontal, TiimoSpacing.md)
+                    .padding(.horizontal, YolloaSpacing.md)
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Terms of Service and Privacy Policy")

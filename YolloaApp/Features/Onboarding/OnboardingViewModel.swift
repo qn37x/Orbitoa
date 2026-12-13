@@ -177,7 +177,7 @@ public final class OnboardingViewModel {
             return
         }
 
-        let existingTasks = try context.fetch(FetchDescriptor<TiimoTask>())
+        let existingTasks = try context.fetch(FetchDescriptor<YolloaTask>())
         let existingTitles = Set(existingTasks.map { $0.title.lowercased() })
         let calendar = Calendar.current
         let dayStart = calendar.startOfDay(for: referenceDate)
@@ -192,7 +192,7 @@ public final class OnboardingViewModel {
                 dayStart: dayStart,
                 calendar: calendar
             )
-            let task = TiimoTask(
+            let task = YolloaTask(
                 title: chip.title,
                 notes: "Added during onboarding personalization.",
                 emoji: chip.emoji,

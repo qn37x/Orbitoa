@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Neuroinclusive micro-guides directory with category filtering and read progress tracking.
 public struct LearnHubView: View {
-    @AppStorage("tiimo.learn.readLessonIDs") private var readLessonIDsRaw = ""
+    @AppStorage("yolloa.learn.readLessonIDs") private var readLessonIDsRaw = ""
     @State private var selectedCategory: LearnTopicCategory?
 
     public let onSelectLesson: ((UUID) -> Void)?
@@ -28,14 +28,14 @@ public struct LearnHubView: View {
 
     public var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: TiimoSpacing.lg) {
+            VStack(alignment: .leading, spacing: YolloaSpacing.lg) {
                 headerCard
                 categoryFilterRow
                 lessonListSection
             }
-            .padding(TiimoSpacing.md)
+            .padding(YolloaSpacing.md)
         }
-        .background(TiimoColor.canvas.ignoresSafeArea())
+        .background(YolloaColor.canvas.ignoresSafeArea())
         .navigationTitle("Learn Hub")
     }
 
@@ -43,41 +43,41 @@ public struct LearnHubView: View {
         let readCount = LearnCatalog.allLessons.filter { readLessonIDs.contains($0.id) }.count
         let totalCount = LearnCatalog.allLessons.count
 
-        return VStack(alignment: .leading, spacing: TiimoSpacing.sm) {
+        return VStack(alignment: .leading, spacing: YolloaSpacing.sm) {
             Text("NEUROINCLUSIVE GUIDES")
-                .font(TiimoTypography.sectionPill)
+                .font(YolloaTypography.sectionPill)
                 .tracking(0.8)
-                .foregroundStyle(TiimoColor.periwinkleAccent)
+                .foregroundStyle(YolloaColor.periwinkleAccent)
 
             Text("Gentle tools for your brain")
-                .font(TiimoTypography.editorialHeadline)
-                .foregroundStyle(TiimoColor.primaryInk)
+                .font(YolloaTypography.editorialHeadline)
+                .foregroundStyle(YolloaColor.primaryInk)
 
             Text("Bite-sized, research-informed guides you can read in three minutes.")
-                .font(TiimoTypography.cardSubtitle)
-                .foregroundStyle(TiimoColor.secondaryInk)
+                .font(YolloaTypography.cardSubtitle)
+                .foregroundStyle(YolloaColor.secondaryInk)
 
             HStack {
                 Text("Reading progress")
-                    .font(TiimoTypography.caption)
-                    .foregroundStyle(TiimoColor.secondaryInk)
+                    .font(YolloaTypography.caption)
+                    .foregroundStyle(YolloaColor.secondaryInk)
                 Spacer()
                 Text("\(readCount) of \(totalCount) read")
-                    .font(TiimoTypography.caption)
+                    .font(YolloaTypography.caption)
                     .fontWeight(.bold)
-                    .foregroundStyle(TiimoColor.primaryInk)
+                    .foregroundStyle(YolloaColor.primaryInk)
             }
-            .padding(.top, TiimoSpacing.xxs)
+            .padding(.top, YolloaSpacing.xxs)
 
-            TiimoProgressTrack(progress: readFraction)
+            YolloaProgressTrack(progress: readFraction)
         }
-        .padding(TiimoSpacing.md)
-        .tiimoCardStyle()
+        .padding(YolloaSpacing.md)
+        .yolloaCardStyle()
     }
 
     private var categoryFilterRow: some View {
         ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: TiimoSpacing.xs) {
+            HStack(spacing: YolloaSpacing.xs) {
                 categoryChip(title: "All", isSelected: selectedCategory == nil) {
                     selectedCategory = nil
                 }
@@ -91,7 +91,7 @@ public struct LearnHubView: View {
                     }
                 }
             }
-            .padding(.vertical, TiimoSpacing.xxs)
+            .padding(.vertical, YolloaSpacing.xxs)
         }
     }
 
@@ -102,19 +102,19 @@ public struct LearnHubView: View {
     ) -> some View {
         Button(action: action) {
             Text(title)
-                .font(TiimoTypography.caption)
+                .font(YolloaTypography.caption)
                 .fontWeight(isSelected ? .bold : .medium)
-                .foregroundStyle(isSelected ? TiimoColor.invertedInk : TiimoColor.primaryInk)
-                .padding(.horizontal, TiimoSpacing.md)
+                .foregroundStyle(isSelected ? YolloaColor.invertedInk : YolloaColor.primaryInk)
+                .padding(.horizontal, YolloaSpacing.md)
                 .frame(minHeight: 44)
                 .background(
-                    isSelected ? TiimoColor.periwinkleAccent : TiimoColor.elevatedSurface,
+                    isSelected ? YolloaColor.periwinkleAccent : YolloaColor.elevatedSurface,
                     in: Capsule()
                 )
                 .overlay(
                     Capsule()
                         .strokeBorder(
-                            isSelected ? TiimoColor.periwinkleAccent : TiimoColor.divider,
+                            isSelected ? YolloaColor.periwinkleAccent : YolloaColor.divider,
                             lineWidth: 1
                         )
                 )
@@ -125,7 +125,7 @@ public struct LearnHubView: View {
     }
 
     private var lessonListSection: some View {
-        VStack(spacing: TiimoSpacing.sm) {
+        VStack(spacing: YolloaSpacing.sm) {
             ForEach(filteredLessons) { lesson in
                 if let onSelectLesson {
                     Button {
@@ -148,43 +148,43 @@ public struct LearnHubView: View {
 
     private func lessonRowContent(_ lesson: LearnLesson) -> some View {
         let isRead = readLessonIDs.contains(lesson.id)
-        return HStack(alignment: .top, spacing: TiimoSpacing.md) {
-            TiimoIconBadge(icon: lesson.emoji, color: lesson.badgeColor, size: 48)
+        return HStack(alignment: .top, spacing: YolloaSpacing.md) {
+            YolloaIconBadge(icon: lesson.emoji, color: lesson.badgeColor, size: 48)
 
-            VStack(alignment: .leading, spacing: TiimoSpacing.xxs) {
-                HStack(spacing: TiimoSpacing.xs) {
+            VStack(alignment: .leading, spacing: YolloaSpacing.xxs) {
+                HStack(spacing: YolloaSpacing.xs) {
                     Text(lesson.category.displayTitle.uppercased())
-                        .font(TiimoTypography.sectionPill)
-                        .foregroundStyle(TiimoColor.periwinkleAccent)
+                        .font(YolloaTypography.sectionPill)
+                        .foregroundStyle(YolloaColor.periwinkleAccent)
 
                     Text("• \(lesson.readMinutes) min")
-                        .font(TiimoTypography.caption)
-                        .foregroundStyle(TiimoColor.tertiaryInk)
+                        .font(YolloaTypography.caption)
+                        .foregroundStyle(YolloaColor.tertiaryInk)
 
                     Spacer()
 
                     if isRead {
                         Label("Read", systemImage: "checkmark.circle.fill")
-                            .font(TiimoTypography.caption)
-                            .foregroundStyle(TiimoColor.success)
+                            .font(YolloaTypography.caption)
+                            .foregroundStyle(YolloaColor.success)
                     }
                 }
 
                 Text(lesson.title)
-                    .font(TiimoTypography.cardTitle)
-                    .foregroundStyle(TiimoColor.primaryInk)
+                    .font(YolloaTypography.cardTitle)
+                    .foregroundStyle(YolloaColor.primaryInk)
                     .multilineTextAlignment(.leading)
 
                 Text(lesson.subtitle)
-                    .font(TiimoTypography.cardSubtitle)
-                    .foregroundStyle(TiimoColor.secondaryInk)
+                    .font(YolloaTypography.cardSubtitle)
+                    .foregroundStyle(YolloaColor.secondaryInk)
                     .lineLimit(2)
                     .multilineTextAlignment(.leading)
             }
         }
-        .padding(TiimoSpacing.md)
+        .padding(YolloaSpacing.md)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .tiimoCardStyle()
+        .yolloaCardStyle()
         .accessibilityElement(children: .combine)
         .accessibilityHint("Opens \(lesson.title) guide")
     }
@@ -192,7 +192,7 @@ public struct LearnHubView: View {
 
 /// Editorial micro-guide reader with takeaways and persistent read-completion state.
 public struct LearnArticleDetailView: View {
-    @AppStorage("tiimo.learn.readLessonIDs") private var readLessonIDsRaw = ""
+    @AppStorage("yolloa.learn.readLessonIDs") private var readLessonIDsRaw = ""
 
     private let lesson: LearnLesson?
 
@@ -216,96 +216,96 @@ public struct LearnArticleDetailView: View {
                 missingLessonView
             }
         }
-        .background(TiimoColor.canvas.ignoresSafeArea())
+        .background(YolloaColor.canvas.ignoresSafeArea())
         .navigationTitle(lesson?.category.displayTitle ?? "Guide")
     }
 
     private func articleContent(for lesson: LearnLesson) -> some View {
         let isRead = readLessonIDs.contains(lesson.id)
 
-        return VStack(alignment: .leading, spacing: TiimoSpacing.lg) {
-            HStack(spacing: TiimoSpacing.sm) {
-                TiimoIconBadge(icon: lesson.emoji, color: lesson.badgeColor, size: 52)
+        return VStack(alignment: .leading, spacing: YolloaSpacing.lg) {
+            HStack(spacing: YolloaSpacing.sm) {
+                YolloaIconBadge(icon: lesson.emoji, color: lesson.badgeColor, size: 52)
 
-                VStack(alignment: .leading, spacing: TiimoSpacing.xxs) {
+                VStack(alignment: .leading, spacing: YolloaSpacing.xxs) {
                     Text(lesson.category.displayTitle.uppercased())
-                        .font(TiimoTypography.sectionPill)
+                        .font(YolloaTypography.sectionPill)
                         .tracking(0.8)
-                        .foregroundStyle(TiimoColor.periwinkleAccent)
+                        .foregroundStyle(YolloaColor.periwinkleAccent)
 
                     Text("\(lesson.readMinutes) min gentle read")
-                        .font(TiimoTypography.caption)
-                        .foregroundStyle(TiimoColor.secondaryInk)
+                        .font(YolloaTypography.caption)
+                        .foregroundStyle(YolloaColor.secondaryInk)
                 }
 
                 Spacer()
             }
 
             Text(lesson.title)
-                .font(TiimoTypography.displayTitle)
-                .foregroundStyle(TiimoColor.primaryInk)
+                .font(YolloaTypography.displayTitle)
+                .foregroundStyle(YolloaColor.primaryInk)
 
             Text(lesson.subtitle)
-                .font(TiimoTypography.cardSubtitle)
-                .foregroundStyle(TiimoColor.secondaryInk)
+                .font(YolloaTypography.cardSubtitle)
+                .foregroundStyle(YolloaColor.secondaryInk)
 
             takeawaysCard(lesson.takeaways)
 
-            VStack(alignment: .leading, spacing: TiimoSpacing.md) {
+            VStack(alignment: .leading, spacing: YolloaSpacing.md) {
                 ForEach(Array(lesson.bodyParagraphs.enumerated()), id: \.offset) { _, paragraph in
                     Text(paragraph)
                         .font(.body)
                         .lineSpacing(5)
-                        .foregroundStyle(TiimoColor.primaryInk)
+                        .foregroundStyle(YolloaColor.primaryInk)
                 }
             }
-            .padding(TiimoSpacing.md)
-            .tiimoCardStyle()
+            .padding(YolloaSpacing.md)
+            .yolloaCardStyle()
 
             readToggleButton(for: lesson, isRead: isRead)
         }
-        .padding(TiimoSpacing.md)
+        .padding(YolloaSpacing.md)
     }
 
     private func takeawaysCard(_ takeaways: [String]) -> some View {
-        VStack(alignment: .leading, spacing: TiimoSpacing.sm) {
+        VStack(alignment: .leading, spacing: YolloaSpacing.sm) {
             Text("Key takeaways")
-                .font(TiimoTypography.cardTitle)
-                .foregroundStyle(TiimoColor.primaryInk)
+                .font(YolloaTypography.cardTitle)
+                .foregroundStyle(YolloaColor.primaryInk)
 
             ForEach(Array(takeaways.enumerated()), id: \.offset) { _, item in
-                HStack(alignment: .top, spacing: TiimoSpacing.xs) {
+                HStack(alignment: .top, spacing: YolloaSpacing.xs) {
                     Image(systemName: "sparkle")
                         .font(.system(.caption, weight: .bold))
-                        .foregroundStyle(TiimoColor.periwinkleAccent)
+                        .foregroundStyle(YolloaColor.periwinkleAccent)
                         .padding(.top, 3)
                         .accessibilityHidden(true)
 
                     Text(item)
-                        .font(TiimoTypography.cardSubtitle)
-                        .foregroundStyle(TiimoColor.primaryInk)
+                        .font(YolloaTypography.cardSubtitle)
+                        .foregroundStyle(YolloaColor.primaryInk)
                 }
             }
         }
-        .padding(TiimoSpacing.md)
+        .padding(YolloaSpacing.md)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(
-            TiimoColor.lavenderSurface,
-            in: RoundedRectangle(cornerRadius: TiimoRadius.card, style: .continuous)
+            YolloaColor.lavenderSurface,
+            in: RoundedRectangle(cornerRadius: YolloaRadius.card, style: .continuous)
         )
     }
 
     @ViewBuilder
     private func readToggleButton(for lesson: LearnLesson, isRead: Bool) -> some View {
         if isRead {
-            TiimoSecondaryButton(
+            YolloaSecondaryButton(
                 title: "Marked as read",
                 leadingSystemImage: "checkmark.circle.fill"
             ) {
                 toggleReadStatus(for: lesson.id)
             }
         } else {
-            TiimoPrimaryButton(
+            YolloaPrimaryButton(
                 title: "Mark guide as read",
                 trailingSystemImage: "checkmark"
             ) {
@@ -315,17 +315,17 @@ public struct LearnArticleDetailView: View {
     }
 
     private var missingLessonView: some View {
-        VStack(spacing: TiimoSpacing.md) {
-            TiimoOrbMascotView(mood: .thinking, size: 64)
+        VStack(spacing: YolloaSpacing.md) {
+            YolloaOrbMascotView(mood: .thinking, size: 64)
             Text("Guide not found")
-                .font(TiimoTypography.editorialHeadline)
-                .foregroundStyle(TiimoColor.primaryInk)
+                .font(YolloaTypography.editorialHeadline)
+                .foregroundStyle(YolloaColor.primaryInk)
             Text("This micro-guide may have been moved. Try browsing the Learn Hub.")
-                .font(TiimoTypography.cardSubtitle)
-                .foregroundStyle(TiimoColor.secondaryInk)
+                .font(YolloaTypography.cardSubtitle)
+                .foregroundStyle(YolloaColor.secondaryInk)
                 .multilineTextAlignment(.center)
         }
-        .padding(TiimoSpacing.xl)
+        .padding(YolloaSpacing.xl)
         .frame(maxWidth: .infinity)
     }
 

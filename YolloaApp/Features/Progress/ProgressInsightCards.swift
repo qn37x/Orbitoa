@@ -7,12 +7,12 @@ struct ProgressStreakHeroCard: View {
     let onOpenPaywall: () -> Void
 
     var body: some View {
-        HStack(spacing: TiimoSpacing.md) {
+        HStack(spacing: YolloaSpacing.md) {
             ZStack {
                 Circle()
                     .fill(
                         LinearGradient(
-                            colors: [TiimoColor.hex("#FF9E7D"), TiimoColor.hex("#FFE6D4")],
+                            colors: [YolloaColor.hex("#FF9E7D"), YolloaColor.hex("#FFE6D4")],
                             startPoint: .topLeading,
                             endPoint: .bottomTrailing
                         )
@@ -23,32 +23,32 @@ struct ProgressStreakHeroCard: View {
             .frame(width: 56, height: 56)
             .accessibilityHidden(true)
 
-            VStack(alignment: .leading, spacing: TiimoSpacing.xxs) {
+            VStack(alignment: .leading, spacing: YolloaSpacing.xxs) {
                 Text("\(currentStreakDays)-day gentle streak")
-                    .font(TiimoTypography.editorialHeadline)
-                    .foregroundStyle(TiimoColor.primaryInk)
+                    .font(YolloaTypography.editorialHeadline)
+                    .foregroundStyle(YolloaColor.primaryInk)
 
                 Text("Best run: \(max(currentStreakDays, longestStreakDays)) days • Show up at your pace")
-                    .font(TiimoTypography.caption)
-                    .foregroundStyle(TiimoColor.secondaryInk)
+                    .font(YolloaTypography.caption)
+                    .foregroundStyle(YolloaColor.secondaryInk)
             }
 
-            Spacer(minLength: TiimoSpacing.xs)
+            Spacer(minLength: YolloaSpacing.xs)
 
             Button(action: onOpenPaywall) {
                 Text("Pro")
-                    .font(TiimoTypography.sectionPill)
-                    .foregroundStyle(TiimoColor.periwinkleAccent)
-                    .padding(.horizontal, TiimoSpacing.sm)
+                    .font(YolloaTypography.sectionPill)
+                    .foregroundStyle(YolloaColor.periwinkleAccent)
+                    .padding(.horizontal, YolloaSpacing.sm)
                     .frame(minWidth: 44, minHeight: 44)
-                    .background(TiimoColor.lavenderSurface, in: Capsule())
+                    .background(YolloaColor.lavenderSurface, in: Capsule())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("Tiimo Pro")
-            .accessibilityHint("Opens Tiimo Pro options")
+            .accessibilityLabel("Yolloa Pro")
+            .accessibilityHint("Opens Yolloa Pro options")
         }
-        .padding(TiimoSpacing.md)
-        .tiimoCardStyle()
+        .padding(YolloaSpacing.md)
+        .yolloaCardStyle()
     }
 }
 
@@ -66,52 +66,52 @@ struct ProgressWeeklyBarsCard: View {
     var body: some View {
         let percent = Int((completionRate * 100).rounded())
 
-        VStack(alignment: .leading, spacing: TiimoSpacing.md) {
+        VStack(alignment: .leading, spacing: YolloaSpacing.md) {
             HStack {
-                VStack(alignment: .leading, spacing: TiimoSpacing.xxs) {
+                VStack(alignment: .leading, spacing: YolloaSpacing.xxs) {
                     Text("Weekly completions")
-                        .font(TiimoTypography.cardTitle)
-                        .foregroundStyle(TiimoColor.primaryInk)
+                        .font(YolloaTypography.cardTitle)
+                        .foregroundStyle(YolloaColor.primaryInk)
                     Text("\(completedCount) of \(totalCount) tasks (\(percent)%)")
-                        .font(TiimoTypography.caption)
-                        .foregroundStyle(TiimoColor.secondaryInk)
+                        .font(YolloaTypography.caption)
+                        .foregroundStyle(YolloaColor.secondaryInk)
                 }
                 Spacer()
             }
 
-            HStack(alignment: .bottom, spacing: TiimoSpacing.xs) {
+            HStack(alignment: .bottom, spacing: YolloaSpacing.xs) {
                 ForEach(stats) { stat in
                     dayColumn(stat)
                 }
             }
             .frame(minHeight: 112)
         }
-        .padding(TiimoSpacing.md)
-        .tiimoCardStyle()
+        .padding(YolloaSpacing.md)
+        .yolloaCardStyle()
     }
 
     private func dayColumn(_ stat: ProgressDayStat) -> some View {
         let ratio = CGFloat(stat.completedCount) / CGFloat(peakCount)
         let barHeight = max(10, ratio * 68)
 
-        return VStack(spacing: TiimoSpacing.xxs) {
+        return VStack(spacing: YolloaSpacing.xxs) {
             Text("\(stat.completedCount)")
-                .font(TiimoTypography.caption)
+                .font(YolloaTypography.caption)
                 .foregroundStyle(
-                    stat.completedCount > 0 ? TiimoColor.primaryInk : TiimoColor.tertiaryInk
+                    stat.completedCount > 0 ? YolloaColor.primaryInk : YolloaColor.tertiaryInk
                 )
 
             RoundedRectangle(cornerRadius: 6, style: .continuous)
                 .fill(
                     stat.completedCount > 0
-                        ? TiimoColor.periwinkleAccent
-                        : TiimoColor.lavenderSurface
+                        ? YolloaColor.periwinkleAccent
+                        : YolloaColor.lavenderSurface
                 )
                 .frame(height: barHeight)
 
             Text(stat.label)
-                .font(TiimoTypography.caption)
-                .foregroundStyle(TiimoColor.secondaryInk)
+                .font(YolloaTypography.caption)
+                .foregroundStyle(YolloaColor.secondaryInk)
                 .lineLimit(1)
         }
         .frame(maxWidth: .infinity)
@@ -123,34 +123,34 @@ struct ProgressWeeklyBarsCard: View {
 /// Compact summary tile used for focus minutes and mood energy metrics.
 struct ProgressSummaryTileCard: View {
     let icon: String
-    let badgeColor: TiimoBadgeColor
+    let badgeColor: YolloaBadgeColor
     let title: String
     let valueText: String
     let detailText: String
 
     var body: some View {
-        VStack(alignment: .leading, spacing: TiimoSpacing.sm) {
-            TiimoIconBadge(icon: icon, color: badgeColor, size: 40)
+        VStack(alignment: .leading, spacing: YolloaSpacing.sm) {
+            YolloaIconBadge(icon: icon, color: badgeColor, size: 40)
 
             Text(valueText)
-                .font(TiimoTypography.editorialHeadline)
-                .foregroundStyle(TiimoColor.primaryInk)
+                .font(YolloaTypography.editorialHeadline)
+                .foregroundStyle(YolloaColor.primaryInk)
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
-                    .font(TiimoTypography.caption)
+                    .font(YolloaTypography.caption)
                     .fontWeight(.semibold)
-                    .foregroundStyle(TiimoColor.primaryInk)
+                    .foregroundStyle(YolloaColor.primaryInk)
 
                 Text(detailText)
-                    .font(TiimoTypography.caption)
-                    .foregroundStyle(TiimoColor.secondaryInk)
+                    .font(YolloaTypography.caption)
+                    .foregroundStyle(YolloaColor.secondaryInk)
                     .lineLimit(1)
             }
         }
-        .padding(TiimoSpacing.md)
+        .padding(YolloaSpacing.md)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .tiimoCardStyle()
+        .yolloaCardStyle()
         .accessibilityElement(children: .combine)
     }
 }
@@ -160,40 +160,40 @@ struct ProgressMoodRowCard: View {
     let reflection: MoodReflection
 
     var body: some View {
-        HStack(spacing: TiimoSpacing.sm) {
-            TiimoIconBadge(
+        HStack(spacing: YolloaSpacing.sm) {
+            YolloaIconBadge(
                 icon: reflection.mood.emoji,
                 color: reflection.mood.badgeColor,
                 size: 40
             )
 
             VStack(alignment: .leading, spacing: 2) {
-                HStack(spacing: TiimoSpacing.xs) {
+                HStack(spacing: YolloaSpacing.xs) {
                     Text(reflection.mood.displayName)
-                        .font(TiimoTypography.cardTitle)
-                        .foregroundStyle(TiimoColor.primaryInk)
+                        .font(YolloaTypography.cardTitle)
+                        .foregroundStyle(YolloaColor.primaryInk)
 
                     Text("• Energy \(reflection.energyLevel)/5")
-                        .font(TiimoTypography.caption)
-                        .foregroundStyle(TiimoColor.secondaryInk)
+                        .font(YolloaTypography.caption)
+                        .foregroundStyle(YolloaColor.secondaryInk)
                 }
 
                 if !reflection.note.isEmpty {
                     Text(reflection.note)
-                        .font(TiimoTypography.cardSubtitle)
-                        .foregroundStyle(TiimoColor.secondaryInk)
+                        .font(YolloaTypography.cardSubtitle)
+                        .foregroundStyle(YolloaColor.secondaryInk)
                         .lineLimit(2)
                 } else {
                     Text(reflection.createdAt.formatted(date: .abbreviated, time: .shortened))
-                        .font(TiimoTypography.caption)
-                        .foregroundStyle(TiimoColor.tertiaryInk)
+                        .font(YolloaTypography.caption)
+                        .foregroundStyle(YolloaColor.tertiaryInk)
                 }
             }
 
-            Spacer(minLength: TiimoSpacing.xs)
+            Spacer(minLength: YolloaSpacing.xs)
         }
-        .padding(TiimoSpacing.sm)
-        .tiimoCardStyle()
+        .padding(YolloaSpacing.sm)
+        .yolloaCardStyle()
         .accessibilityElement(children: .combine)
     }
 }

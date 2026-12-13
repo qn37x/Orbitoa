@@ -11,9 +11,9 @@ public struct ProgressMoodSheetView: View {
     public let onCancel: () -> Void
 
     private let gridColumns = [
-        GridItem(.flexible(), spacing: TiimoSpacing.sm),
-        GridItem(.flexible(), spacing: TiimoSpacing.sm),
-        GridItem(.flexible(), spacing: TiimoSpacing.sm)
+        GridItem(.flexible(), spacing: YolloaSpacing.sm),
+        GridItem(.flexible(), spacing: YolloaSpacing.sm),
+        GridItem(.flexible(), spacing: YolloaSpacing.sm)
     ]
 
     public init(
@@ -31,16 +31,16 @@ public struct ProgressMoodSheetView: View {
     public var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: TiimoSpacing.lg) {
+                VStack(alignment: .leading, spacing: YolloaSpacing.lg) {
                     headerSection
                     moodGridSection
                     energySection
                     noteSection
                     saveButtonSection
                 }
-                .padding(TiimoSpacing.md)
+                .padding(YolloaSpacing.md)
             }
-            .background(TiimoColor.canvas.ignoresSafeArea())
+            .background(YolloaColor.canvas.ignoresSafeArea())
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {
@@ -49,9 +49,9 @@ public struct ProgressMoodSheetView: View {
                     } label: {
                         Image(systemName: "xmark")
                             .font(.system(.subheadline, weight: .semibold))
-                            .foregroundStyle(TiimoColor.primaryInk)
+                            .foregroundStyle(YolloaColor.primaryInk)
                             .frame(width: 44, height: 44)
-                            .background(TiimoColor.elevatedSurface, in: Circle())
+                            .background(YolloaColor.elevatedSurface, in: Circle())
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel("Close mood check-in")
@@ -61,24 +61,24 @@ public struct ProgressMoodSheetView: View {
     }
 
     private var headerSection: some View {
-        VStack(alignment: .leading, spacing: TiimoSpacing.xxs) {
+        VStack(alignment: .leading, spacing: YolloaSpacing.xxs) {
             Text("MOOD CHECK-IN")
-                .font(TiimoTypography.sectionPill)
+                .font(YolloaTypography.sectionPill)
                 .tracking(0.8)
-                .foregroundStyle(TiimoColor.periwinkleAccent)
+                .foregroundStyle(YolloaColor.periwinkleAccent)
 
             Text("How are you feeling?")
-                .font(TiimoTypography.displayTitle)
-                .foregroundStyle(TiimoColor.primaryInk)
+                .font(YolloaTypography.displayTitle)
+                .foregroundStyle(YolloaColor.primaryInk)
 
             Text("Every feeling is welcome here. Logging check-ins gently grows Mindful Week.")
-                .font(TiimoTypography.cardSubtitle)
-                .foregroundStyle(TiimoColor.secondaryInk)
+                .font(YolloaTypography.cardSubtitle)
+                .foregroundStyle(YolloaColor.secondaryInk)
         }
     }
 
     private var moodGridSection: some View {
-        LazyVGrid(columns: gridColumns, spacing: TiimoSpacing.sm) {
+        LazyVGrid(columns: gridColumns, spacing: YolloaSpacing.sm) {
             ForEach(MoodKind.allCases) { mood in
                 moodCard(for: mood)
             }
@@ -87,33 +87,33 @@ public struct ProgressMoodSheetView: View {
 
     private func moodCard(for mood: MoodKind) -> some View {
         let isSelected = selectedMood == mood
-        let shape = RoundedRectangle(cornerRadius: TiimoRadius.card, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: YolloaRadius.card, style: .continuous)
 
         return Button {
             selectedMood = mood
             energyValue = Double(mood.energyScore)
         } label: {
-            VStack(spacing: TiimoSpacing.xs) {
+            VStack(spacing: YolloaSpacing.xs) {
                 Text(mood.emoji)
                     .font(.system(size: 30))
                     .accessibilityHidden(true)
 
                 Text(mood.displayName)
-                    .font(TiimoTypography.caption)
+                    .font(YolloaTypography.caption)
                     .fontWeight(isSelected ? .bold : .medium)
-                    .foregroundStyle(isSelected ? mood.badgeColor.foregroundColor : TiimoColor.primaryInk)
+                    .foregroundStyle(isSelected ? mood.badgeColor.foregroundColor : YolloaColor.primaryInk)
                     .lineLimit(1)
                     .minimumScaleFactor(0.85)
             }
             .frame(maxWidth: .infinity, minHeight: 88)
-            .padding(.horizontal, TiimoSpacing.xs)
+            .padding(.horizontal, YolloaSpacing.xs)
             .background(
-                isSelected ? mood.badgeColor.fillColor : TiimoColor.elevatedSurface,
+                isSelected ? mood.badgeColor.fillColor : YolloaColor.elevatedSurface,
                 in: shape
             )
             .overlay(
                 shape.strokeBorder(
-                    isSelected ? TiimoColor.periwinkleAccent : TiimoColor.divider,
+                    isSelected ? YolloaColor.periwinkleAccent : YolloaColor.divider,
                     lineWidth: isSelected ? 2 : 1
                 )
             )
@@ -126,65 +126,65 @@ public struct ProgressMoodSheetView: View {
 
     private var energySection: some View {
         let level = Int(energyValue.rounded())
-        return VStack(alignment: .leading, spacing: TiimoSpacing.sm) {
+        return VStack(alignment: .leading, spacing: YolloaSpacing.sm) {
             HStack {
                 Text("Energy level")
-                    .font(TiimoTypography.cardTitle)
-                    .foregroundStyle(TiimoColor.primaryInk)
+                    .font(YolloaTypography.cardTitle)
+                    .foregroundStyle(YolloaColor.primaryInk)
 
                 Spacer()
 
                 Text("\(level) / 5")
-                    .font(TiimoTypography.sectionPill)
-                    .foregroundStyle(TiimoColor.periwinkleAccent)
-                    .padding(.horizontal, TiimoSpacing.sm)
-                    .padding(.vertical, TiimoSpacing.xxs)
-                    .background(TiimoColor.lavenderSurface, in: Capsule())
+                    .font(YolloaTypography.sectionPill)
+                    .foregroundStyle(YolloaColor.periwinkleAccent)
+                    .padding(.horizontal, YolloaSpacing.sm)
+                    .padding(.vertical, YolloaSpacing.xxs)
+                    .background(YolloaColor.lavenderSurface, in: Capsule())
             }
 
             Slider(value: $energyValue, in: 1...5, step: 1)
-                .tint(TiimoColor.periwinkleAccent)
+                .tint(YolloaColor.periwinkleAccent)
                 .accessibilityLabel("Energy level")
                 .accessibilityValue("\(level) out of 5")
 
             HStack {
                 Text("Low battery")
-                    .font(TiimoTypography.caption)
-                    .foregroundStyle(TiimoColor.secondaryInk)
+                    .font(YolloaTypography.caption)
+                    .foregroundStyle(YolloaColor.secondaryInk)
                 Spacer()
                 Text("Fully charged")
-                    .font(TiimoTypography.caption)
-                    .foregroundStyle(TiimoColor.secondaryInk)
+                    .font(YolloaTypography.caption)
+                    .foregroundStyle(YolloaColor.secondaryInk)
             }
         }
-        .padding(TiimoSpacing.md)
-        .tiimoCardStyle()
+        .padding(YolloaSpacing.md)
+        .yolloaCardStyle()
     }
 
     private var noteSection: some View {
-        VStack(alignment: .leading, spacing: TiimoSpacing.xs) {
+        VStack(alignment: .leading, spacing: YolloaSpacing.xs) {
             Text("Gentle note (optional)")
-                .font(TiimoTypography.cardTitle)
-                .foregroundStyle(TiimoColor.primaryInk)
+                .font(YolloaTypography.cardTitle)
+                .foregroundStyle(YolloaColor.primaryInk)
 
             TextField("What helped or felt heavy today?", text: $note, axis: .vertical)
-                .font(TiimoTypography.cardSubtitle)
-                .foregroundStyle(TiimoColor.primaryInk)
+                .font(YolloaTypography.cardSubtitle)
+                .foregroundStyle(YolloaColor.primaryInk)
                 .lineLimit(3...5)
-                .padding(TiimoSpacing.sm)
+                .padding(YolloaSpacing.sm)
                 .background(
-                    TiimoColor.canvas,
-                    in: RoundedRectangle(cornerRadius: TiimoRadius.sm, style: .continuous)
+                    YolloaColor.canvas,
+                    in: RoundedRectangle(cornerRadius: YolloaRadius.sm, style: .continuous)
                 )
                 .accessibilityLabel("Reflection note")
         }
-        .padding(TiimoSpacing.md)
-        .tiimoCardStyle()
+        .padding(YolloaSpacing.md)
+        .yolloaCardStyle()
     }
 
     private var saveButtonSection: some View {
         let clampedEnergy = min(max(Int(energyValue.rounded()), 1), 5)
-        return TiimoPrimaryButton(
+        return YolloaPrimaryButton(
             title: "Save reflection",
             trailingSystemImage: "checkmark"
         ) {

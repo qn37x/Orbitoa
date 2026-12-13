@@ -30,7 +30,7 @@ public final class ProgressViewModel {
 
     /// Recomputes summary metrics, 7-day completion buckets, and dominant mood from persisted records.
     public func refresh(
-        tasks: [TiimoTask],
+        tasks: [YolloaTask],
         sessions: [FocusSessionRecord],
         reflections: [MoodReflection],
         trophies: [TrophyRecord],
@@ -125,7 +125,7 @@ public final class ProgressViewModel {
     /// Returns the higher of stored trophy progress or live activity counts for display and readiness.
     public func effectiveProgressCount(
         for trophy: TrophyRecord,
-        tasks: [TiimoTask],
+        tasks: [YolloaTask],
         sessions: [FocusSessionRecord],
         reflections: [MoodReflection]
     ) -> Int {
@@ -150,7 +150,7 @@ public final class ProgressViewModel {
     /// Indicates whether a locked trophy has met its unlock threshold and is ready for Slide-to-Unlock.
     public func isTrophyUnlockReady(
         _ trophy: TrophyRecord,
-        tasks: [TiimoTask],
+        tasks: [YolloaTask],
         sessions: [FocusSessionRecord],
         reflections: [MoodReflection]
     ) -> Bool {

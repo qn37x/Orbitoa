@@ -4,7 +4,7 @@ import SwiftUI
 /// Primary Progress tab dashboard uniting streaks, weekly analytics, moods, trophies, and Learn Hub.
 public struct ProgressHubView: View {
     @Environment(\.modelContext) private var modelContext
-    @Query(sort: \TiimoTask.createdAt, order: .reverse) private var tasks: [TiimoTask]
+    @Query(sort: \YolloaTask.createdAt, order: .reverse) private var tasks: [YolloaTask]
     @Query(sort: \FocusSessionRecord.startedAt, order: .reverse) private var sessions: [FocusSessionRecord]
     @Query(sort: \MoodReflection.createdAt, order: .reverse) private var reflections: [MoodReflection]
     @Query private var trophies: [TrophyRecord]
@@ -61,7 +61,7 @@ public struct ProgressHubView: View {
         @Bindable var bindableViewModel = activeViewModel
 
         scrollContent
-            .background(TiimoColor.canvas.ignoresSafeArea())
+            .background(YolloaColor.canvas.ignoresSafeArea())
             .onAppear {
                 syncAnalytics()
             }
@@ -78,7 +78,7 @@ public struct ProgressHubView: View {
 
     private var scrollContent: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: TiimoSpacing.lg) {
+            VStack(alignment: .leading, spacing: YolloaSpacing.lg) {
                 headerSection
 
                 ProgressStreakHeroCard(
@@ -109,7 +109,7 @@ public struct ProgressHubView: View {
 
                 ProgressLearnPreviewSection(onOpenLesson: onOpenLesson)
             }
-            .padding(TiimoSpacing.md)
+            .padding(YolloaSpacing.md)
         }
     }
 
@@ -159,27 +159,27 @@ public struct ProgressHubView: View {
 
     private var headerSection: some View {
         HStack(alignment: .center) {
-            VStack(alignment: .leading, spacing: TiimoSpacing.xxs) {
+            VStack(alignment: .leading, spacing: YolloaSpacing.xxs) {
                 Text("Progress")
-                    .font(TiimoTypography.displayTitle)
-                    .foregroundStyle(TiimoColor.primaryInk)
+                    .font(YolloaTypography.displayTitle)
+                    .foregroundStyle(YolloaColor.primaryInk)
 
                 Text("Celebrate gentle consistency & mood patterns")
-                    .font(TiimoTypography.cardSubtitle)
-                    .foregroundStyle(TiimoColor.secondaryInk)
+                    .font(YolloaTypography.cardSubtitle)
+                    .foregroundStyle(YolloaColor.secondaryInk)
             }
 
-            Spacer(minLength: TiimoSpacing.xs)
+            Spacer(minLength: YolloaSpacing.xs)
 
             Button(action: onOpenSettings) {
                 Image(systemName: "gearshape")
                     .font(.system(size: 18, weight: .semibold))
-                    .foregroundStyle(TiimoColor.primaryInk)
+                    .foregroundStyle(YolloaColor.primaryInk)
                     .frame(width: 44, height: 44)
-                    .background(TiimoColor.elevatedSurface, in: Circle())
+                    .background(YolloaColor.elevatedSurface, in: Circle())
                     .overlay(
                         Circle()
-                            .strokeBorder(TiimoColor.divider, lineWidth: 1)
+                            .strokeBorder(YolloaColor.divider, lineWidth: 1)
                     )
             }
             .buttonStyle(.plain)
@@ -195,7 +195,7 @@ public struct ProgressHubView: View {
         let moodDetail = activeViewModel.dominantMood.map { "\($0.emoji) Most common: \($0.displayName)" }
             ?? "Log a mood check-in"
 
-        return HStack(spacing: TiimoSpacing.sm) {
+        return HStack(spacing: YolloaSpacing.sm) {
             ProgressSummaryTileCard(
                 icon: "⏱️",
                 badgeColor: .sky,
@@ -215,11 +215,11 @@ public struct ProgressHubView: View {
     }
 
     private var moodReflectionsSection: some View {
-        VStack(alignment: .leading, spacing: TiimoSpacing.sm) {
+        VStack(alignment: .leading, spacing: YolloaSpacing.sm) {
             HStack {
                 Text("Mood Reflections")
-                    .font(TiimoTypography.editorialHeadline)
-                    .foregroundStyle(TiimoColor.primaryInk)
+                    .font(YolloaTypography.editorialHeadline)
+                    .foregroundStyle(YolloaColor.primaryInk)
 
                 Spacer()
 
@@ -227,12 +227,12 @@ public struct ProgressHubView: View {
                     activeViewModel.isShowingMoodSheet = true
                 } label: {
                     Label("Log Mood", systemImage: "plus")
-                        .font(TiimoTypography.caption)
+                        .font(YolloaTypography.caption)
                         .fontWeight(.bold)
-                        .foregroundStyle(TiimoColor.invertedInk)
-                        .padding(.horizontal, TiimoSpacing.md)
+                        .foregroundStyle(YolloaColor.invertedInk)
+                        .padding(.horizontal, YolloaSpacing.md)
                         .frame(minHeight: 44)
-                        .background(TiimoColor.periwinkleAccent, in: Capsule())
+                        .background(YolloaColor.periwinkleAccent, in: Capsule())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Log Mood")
@@ -240,17 +240,17 @@ public struct ProgressHubView: View {
             }
 
             if reflections.isEmpty {
-                VStack(alignment: .leading, spacing: TiimoSpacing.xs) {
+                VStack(alignment: .leading, spacing: YolloaSpacing.xs) {
                     Text("No reflections yet")
-                        .font(TiimoTypography.cardTitle)
-                        .foregroundStyle(TiimoColor.primaryInk)
+                        .font(YolloaTypography.cardTitle)
+                        .foregroundStyle(YolloaColor.primaryInk)
                     Text("Capture how your energy feels to spot gentle patterns and grow Mindful Week.")
-                        .font(TiimoTypography.cardSubtitle)
-                        .foregroundStyle(TiimoColor.secondaryInk)
+                        .font(YolloaTypography.cardSubtitle)
+                        .foregroundStyle(YolloaColor.secondaryInk)
                 }
-                .padding(TiimoSpacing.md)
+                .padding(YolloaSpacing.md)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .tiimoCardStyle()
+                .yolloaCardStyle()
             } else {
                 ForEach(Array(reflections.prefix(3))) { reflection in
                     ProgressMoodRowCard(reflection: reflection)

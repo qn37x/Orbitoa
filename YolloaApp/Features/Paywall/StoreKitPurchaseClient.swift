@@ -3,11 +3,11 @@ import Foundation
 import StoreKit
 #endif
 
-/// StoreKit 2 product identifiers mapped to Tiimo Pro subscription tiers.
+/// StoreKit 2 product identifiers mapped to Yolloa Pro subscription tiers.
 public enum PaywallProductID: String, CaseIterable, Codable, Sendable, Identifiable {
-    case monthly = "com.tiimoclone.pro.monthly"
-    case annual = "com.tiimoclone.pro.annual"
-    case lifetime = "com.tiimoclone.pro.lifetime"
+    case monthly = "com.yolloa.pro.monthly"
+    case annual = "com.yolloa.pro.annual"
+    case lifetime = "com.yolloa.pro.lifetime"
 
     public var id: String { rawValue }
 
@@ -41,7 +41,7 @@ public enum PaywallProductID: String, CaseIterable, Codable, Sendable, Identifia
     }
 }
 
-/// Displayable plan option shown on the Tiimo Pro paywall.
+/// Displayable plan option shown on the Yolloa Pro paywall.
 public struct PaywallPlanOption: Identifiable, Equatable, Sendable {
     public let id: String
     public let tier: SubscriptionTier
@@ -107,7 +107,7 @@ public struct PaywallPlanOption: Identifiable, Equatable, Sendable {
                 displayPrice: "$129.99",
                 periodLabel: "one-time",
                 badgeText: "Forever Access",
-                trialDescription: "Pay once, keep Tiimo Pro forever",
+                trialDescription: "Pay once, keep Yolloa Pro forever",
                 savingsPercent: nil
             )
         ]
@@ -161,7 +161,7 @@ public enum PaywallClientError: LocalizedError, Equatable, Sendable {
         case .purchaseFailed(let reason):
             return reason.isEmpty ? "Purchase could not be completed." : reason
         case .restoreFoundNoEntitlements:
-            return "No active Tiimo Pro subscription was found to restore."
+            return "No active Yolloa Pro subscription was found to restore."
         }
     }
 }

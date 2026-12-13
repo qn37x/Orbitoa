@@ -1,7 +1,7 @@
 import Foundation
 import UserNotifications
 
-/// Ordered steps in Tiimo's guided editorial onboarding experience.
+/// Ordered steps in Yolloa's guided editorial onboarding experience.
 public enum OnboardingStep: Int, CaseIterable, Codable, Sendable, Identifiable {
     case welcome = 0
     case planningStyle = 1
@@ -94,7 +94,7 @@ public struct OnboardingRoutineChip: Identifiable, Hashable, Codable, Sendable {
     public let emoji: String
     public let section: TimeOfDaySection
     public let durationMinutes: Int
-    public let badgeColor: TiimoBadgeColor
+    public let badgeColor: YolloaBadgeColor
     public let isRecommended: Bool
 
     public init(
@@ -103,7 +103,7 @@ public struct OnboardingRoutineChip: Identifiable, Hashable, Codable, Sendable {
         emoji: String,
         section: TimeOfDaySection,
         durationMinutes: Int,
-        badgeColor: TiimoBadgeColor = .lavender,
+        badgeColor: YolloaBadgeColor = .lavender,
         isRecommended: Bool = false
     ) {
         self.id = id
@@ -115,7 +115,7 @@ public struct OnboardingRoutineChip: Identifiable, Hashable, Codable, Sendable {
         self.isRecommended = isRecommended
     }
 
-    /// Curated daytime routine chips inspired by Tiimo's onboarding personalization.
+    /// Curated daytime routine chips inspired by Yolloa's onboarding personalization.
     public static let defaultCatalog: [OnboardingRoutineChip] = [
         OnboardingRoutineChip(
             id: "morning-hydrate",

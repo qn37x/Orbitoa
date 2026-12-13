@@ -60,7 +60,7 @@ public struct ProgressTrophyUnlockSheet: View {
             ScrollView {
                 sheetContent
             }
-            .background(TiimoColor.canvas.ignoresSafeArea())
+            .background(YolloaColor.canvas.ignoresSafeArea())
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     closeButton
@@ -70,20 +70,20 @@ public struct ProgressTrophyUnlockSheet: View {
     }
 
     private var sheetContent: some View {
-        VStack(spacing: TiimoSpacing.xl) {
-            Spacer(minLength: TiimoSpacing.sm)
+        VStack(spacing: YolloaSpacing.xl) {
+            Spacer(minLength: YolloaSpacing.sm)
 
             Text(eyebrowTitle)
-                .font(TiimoTypography.sectionPill)
+                .font(YolloaTypography.sectionPill)
                 .tracking(1.1)
                 .foregroundStyle(
                     isUnlockedVisual || isUnlockReady
-                        ? TiimoColor.periwinkleAccent
-                        : TiimoColor.secondaryInk
+                        ? YolloaColor.periwinkleAccent
+                        : YolloaColor.secondaryInk
                 )
-                .padding(.horizontal, TiimoSpacing.md)
-                .padding(.vertical, TiimoSpacing.xs)
-                .background(TiimoColor.lavenderSurface, in: Capsule())
+                .padding(.horizontal, YolloaSpacing.md)
+                .padding(.vertical, YolloaSpacing.xs)
+                .background(YolloaColor.lavenderSurface, in: Capsule())
 
             ProgressTrophyOrbView(
                 kind: trophy.kind,
@@ -97,34 +97,34 @@ public struct ProgressTrophyUnlockSheet: View {
             titleSection
             progressCard
 
-            Spacer(minLength: TiimoSpacing.sm)
+            Spacer(minLength: YolloaSpacing.sm)
 
             bottomActionArea
         }
-        .padding(TiimoSpacing.lg)
+        .padding(YolloaSpacing.lg)
         .frame(maxWidth: .infinity)
     }
 
     private var titleSection: some View {
-        VStack(spacing: TiimoSpacing.xs) {
+        VStack(spacing: YolloaSpacing.xs) {
             Text(editorialTitle)
-                .font(TiimoTypography.displayTitle)
-                .foregroundStyle(TiimoColor.primaryInk)
+                .font(YolloaTypography.displayTitle)
+                .foregroundStyle(YolloaColor.primaryInk)
                 .multilineTextAlignment(.center)
 
             if trophy.kind == .ignition {
                 Text("\(trophy.kind.title) • \(trophy.kind.subtitle)")
-                    .font(TiimoTypography.cardSubtitle)
-                    .foregroundStyle(TiimoColor.secondaryInk)
+                    .font(YolloaTypography.cardSubtitle)
+                    .foregroundStyle(YolloaColor.secondaryInk)
                     .multilineTextAlignment(.center)
             } else {
                 Text(trophy.kind.subtitle)
-                    .font(TiimoTypography.cardSubtitle)
-                    .foregroundStyle(TiimoColor.secondaryInk)
+                    .font(YolloaTypography.cardSubtitle)
+                    .foregroundStyle(YolloaColor.secondaryInk)
                     .multilineTextAlignment(.center)
             }
         }
-        .padding(.horizontal, TiimoSpacing.lg)
+        .padding(.horizontal, YolloaSpacing.lg)
     }
 
     private var closeButton: some View {
@@ -134,9 +134,9 @@ public struct ProgressTrophyUnlockSheet: View {
         } label: {
             Image(systemName: "xmark")
                 .font(.system(.subheadline, weight: .semibold))
-                .foregroundStyle(TiimoColor.primaryInk)
+                .foregroundStyle(YolloaColor.primaryInk)
                 .frame(width: 44, height: 44)
-                .background(TiimoColor.elevatedSurface, in: Circle())
+                .background(YolloaColor.elevatedSurface, in: Circle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Close trophy details")
@@ -144,39 +144,39 @@ public struct ProgressTrophyUnlockSheet: View {
 
     private var progressCard: some View {
         let clampedCount = isUnlockedVisual ? requirement : min(effectiveProgressCount, requirement)
-        return VStack(alignment: .leading, spacing: TiimoSpacing.xs) {
+        return VStack(alignment: .leading, spacing: YolloaSpacing.xs) {
             HStack {
                 Text("Milestone progress")
-                    .font(TiimoTypography.caption)
-                    .foregroundStyle(TiimoColor.secondaryInk)
+                    .font(YolloaTypography.caption)
+                    .foregroundStyle(YolloaColor.secondaryInk)
                 Spacer()
                 Text("\(clampedCount) of \(requirement)")
-                    .font(TiimoTypography.caption)
+                    .font(YolloaTypography.caption)
                     .fontWeight(.bold)
-                    .foregroundStyle(TiimoColor.primaryInk)
+                    .foregroundStyle(YolloaColor.primaryInk)
             }
 
-            TiimoProgressTrack(progress: progressFraction)
+            YolloaProgressTrack(progress: progressFraction)
         }
-        .padding(TiimoSpacing.md)
-        .tiimoCardStyle()
+        .padding(YolloaSpacing.md)
+        .yolloaCardStyle()
     }
 
     @ViewBuilder
     private var bottomActionArea: some View {
         if isUnlockedVisual {
-            VStack(spacing: TiimoSpacing.md) {
+            VStack(spacing: YolloaSpacing.md) {
                 if let unlockedAt = trophy.unlockedAt {
                     Text("Unlocked \(unlockedAt.formatted(date: .abbreviated, time: .omitted))")
-                        .font(TiimoTypography.caption)
-                        .foregroundStyle(TiimoColor.success)
+                        .font(YolloaTypography.caption)
+                        .foregroundStyle(YolloaColor.success)
                 } else {
                     Text("Unlocked and added to your collection")
-                        .font(TiimoTypography.caption)
-                        .foregroundStyle(TiimoColor.success)
+                        .font(YolloaTypography.caption)
+                        .foregroundStyle(YolloaColor.success)
                 }
 
-                TiimoSecondaryButton(title: "Done") {
+                YolloaSecondaryButton(title: "Done") {
                     onDismiss()
                     dismiss()
                 }
@@ -194,13 +194,13 @@ public struct ProgressTrophyUnlockSheet: View {
             }
         } else {
             let remaining = max(1, requirement - effectiveProgressCount)
-            VStack(spacing: TiimoSpacing.md) {
+            VStack(spacing: YolloaSpacing.md) {
                 Text("Complete \(remaining) more step\(remaining == 1 ? "" : "s") to unlock this orb.")
-                    .font(TiimoTypography.cardSubtitle)
-                    .foregroundStyle(TiimoColor.secondaryInk)
+                    .font(YolloaTypography.cardSubtitle)
+                    .foregroundStyle(YolloaColor.secondaryInk)
                     .multilineTextAlignment(.center)
 
-                TiimoSecondaryButton(title: "Keep going") {
+                YolloaSecondaryButton(title: "Keep going") {
                     onDismiss()
                     dismiss()
                 }

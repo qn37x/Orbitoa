@@ -54,19 +54,19 @@ public struct ProgressTrophyOrbView: View {
     }
 
     private var gradientColors: [Color] {
-        let parsed = kind.gradientHexStops.map { TiimoColor.hex($0) }
+        let parsed = kind.gradientHexStops.map { YolloaColor.hex($0) }
         if parsed.count >= 2 {
             return parsed
         }
-        return [TiimoColor.periwinkleAccent, TiimoColor.periwinkleSoft]
+        return [YolloaColor.periwinkleAccent, YolloaColor.periwinkleSoft]
     }
 
     private var primaryColor: Color {
-        gradientColors.first ?? TiimoColor.periwinkleAccent
+        gradientColors.first ?? YolloaColor.periwinkleAccent
     }
 
     private var secondaryColor: Color {
-        gradientColors.last ?? TiimoColor.periwinkleSoft
+        gradientColors.last ?? YolloaColor.periwinkleSoft
     }
 
     private var unlockedOrb: some View {
@@ -119,7 +119,7 @@ public struct ProgressTrophyOrbView: View {
         ZStack {
             if isUnlockReady {
                 Circle()
-                    .stroke(TiimoColor.periwinkleAccent.opacity(isPulsing ? 0.55 : 0.25), lineWidth: 3)
+                    .stroke(YolloaColor.periwinkleAccent.opacity(isPulsing ? 0.55 : 0.25), lineWidth: 3)
                     .frame(width: size * 1.08, height: size * 1.08)
                     .scaleEffect(!reduceMotion && isPulsing ? 1.06 : 1.0)
             }
@@ -141,7 +141,7 @@ public struct ProgressTrophyOrbView: View {
             Circle()
                 .trim(from: 0, to: progressFraction)
                 .stroke(
-                    isUnlockReady ? TiimoColor.periwinkleAccent : TiimoColor.periwinkleAccent.opacity(0.45),
+                    isUnlockReady ? YolloaColor.periwinkleAccent : YolloaColor.periwinkleAccent.opacity(0.45),
                     style: StrokeStyle(lineWidth: 3, lineCap: .round)
                 )
                 .rotationEffect(.degrees(-90))
@@ -149,7 +149,7 @@ public struct ProgressTrophyOrbView: View {
 
             Image(systemName: isUnlockReady ? "sparkle" : "lock.fill")
                 .font(.system(size: size * 0.24, weight: .semibold))
-                .foregroundStyle(isUnlockReady ? TiimoColor.periwinkleAccent : TiimoColor.tertiaryInk)
+                .foregroundStyle(isUnlockReady ? YolloaColor.periwinkleAccent : YolloaColor.tertiaryInk)
         }
     }
 
@@ -157,10 +157,10 @@ public struct ProgressTrophyOrbView: View {
     private var mistyOverlay: some View {
         if reduceTransparency {
             Circle()
-                .fill(TiimoColor.lavenderSurface.opacity(isUnlockReady ? 0.48 : 0.78))
+                .fill(YolloaColor.lavenderSurface.opacity(isUnlockReady ? 0.48 : 0.78))
                 .overlay(
                     Circle()
-                        .strokeBorder(TiimoColor.divider, lineWidth: 1)
+                        .strokeBorder(YolloaColor.divider, lineWidth: 1)
                 )
         } else {
             Circle()

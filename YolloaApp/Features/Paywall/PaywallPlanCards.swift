@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Card listing core features included with Tiimo Pro.
+/// Card listing core features included with Yolloa Pro.
 public struct PaywallBenefitsCard: View {
     public let benefits: [PaywallBenefit]
 
@@ -9,14 +9,14 @@ public struct PaywallBenefitsCard: View {
     }
 
     public var body: some View {
-        VStack(alignment: .leading, spacing: TiimoSpacing.md) {
-            Text("Everything inside Tiimo Pro")
-                .font(TiimoTypography.cardTitle)
-                .foregroundStyle(TiimoColor.primaryInk)
+        VStack(alignment: .leading, spacing: YolloaSpacing.md) {
+            Text("Everything inside Yolloa Pro")
+                .font(YolloaTypography.cardTitle)
+                .foregroundStyle(YolloaColor.primaryInk)
 
             ForEach(benefits) { benefit in
-                HStack(alignment: .top, spacing: TiimoSpacing.sm) {
-                    TiimoIconBadge(
+                HStack(alignment: .top, spacing: YolloaSpacing.sm) {
+                    YolloaIconBadge(
                         icon: benefit.emoji,
                         color: benefit.badgeColor,
                         size: 38
@@ -24,21 +24,21 @@ public struct PaywallBenefitsCard: View {
 
                     VStack(alignment: .leading, spacing: 2) {
                         Text(benefit.title)
-                            .font(TiimoTypography.cardTitle)
-                            .foregroundStyle(TiimoColor.primaryInk)
+                            .font(YolloaTypography.cardTitle)
+                            .foregroundStyle(YolloaColor.primaryInk)
 
                         Text(benefit.subtitle)
-                            .font(TiimoTypography.cardSubtitle)
-                            .foregroundStyle(TiimoColor.secondaryInk)
+                            .font(YolloaTypography.cardSubtitle)
+                            .foregroundStyle(YolloaColor.secondaryInk)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }
                 .accessibilityElement(children: .combine)
             }
         }
-        .padding(TiimoSpacing.md)
+        .padding(YolloaSpacing.md)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .tiimoCardStyle()
+        .yolloaCardStyle()
     }
 }
 
@@ -73,64 +73,64 @@ public struct PaywallPlanCardView: View {
                 }
             }
         } label: {
-            HStack(alignment: .center, spacing: TiimoSpacing.md) {
+            HStack(alignment: .center, spacing: YolloaSpacing.md) {
                 selectionIndicator
 
-                VStack(alignment: .leading, spacing: TiimoSpacing.xxs) {
-                    HStack(spacing: TiimoSpacing.xs) {
+                VStack(alignment: .leading, spacing: YolloaSpacing.xxs) {
+                    HStack(spacing: YolloaSpacing.xs) {
                         Text(plan.title)
-                            .font(TiimoTypography.cardTitle)
-                            .foregroundStyle(TiimoColor.primaryInk)
+                            .font(YolloaTypography.cardTitle)
+                            .foregroundStyle(YolloaColor.primaryInk)
 
                         if let badgeText = plan.badgeText, !badgeText.isEmpty {
                             Text(badgeText)
-                                .font(TiimoTypography.caption)
+                                .font(YolloaTypography.caption)
                                 .fontWeight(.bold)
-                                .foregroundStyle(TiimoColor.invertedInk)
-                                .padding(.horizontal, TiimoSpacing.xs)
+                                .foregroundStyle(YolloaColor.invertedInk)
+                                .padding(.horizontal, YolloaSpacing.xs)
                                 .padding(.vertical, 3)
-                                .background(TiimoColor.periwinkleAccent, in: Capsule())
+                                .background(YolloaColor.periwinkleAccent, in: Capsule())
                         }
 
                         if isActivePlan {
                             Text("Active")
-                                .font(TiimoTypography.caption)
+                                .font(YolloaTypography.caption)
                                 .fontWeight(.bold)
-                                .foregroundStyle(TiimoColor.success)
-                                .padding(.horizontal, TiimoSpacing.xs)
+                                .foregroundStyle(YolloaColor.success)
+                                .padding(.horizontal, YolloaSpacing.xs)
                                 .padding(.vertical, 3)
-                                .background(TiimoColor.success.opacity(0.14), in: Capsule())
+                                .background(YolloaColor.success.opacity(0.14), in: Capsule())
                         }
                     }
 
                     Text(plan.trialDescription ?? plan.subtitle)
-                        .font(TiimoTypography.caption)
-                        .foregroundStyle(TiimoColor.secondaryInk)
+                        .font(YolloaTypography.caption)
+                        .foregroundStyle(YolloaColor.secondaryInk)
                         .fixedSize(horizontal: false, vertical: true)
                 }
 
-                Spacer(minLength: TiimoSpacing.xs)
+                Spacer(minLength: YolloaSpacing.xs)
 
                 VStack(alignment: .trailing, spacing: 2) {
                     Text(plan.displayPrice)
-                        .font(TiimoTypography.editorialHeadline)
-                        .foregroundStyle(TiimoColor.primaryInk)
+                        .font(YolloaTypography.editorialHeadline)
+                        .foregroundStyle(YolloaColor.primaryInk)
 
                     Text(plan.periodLabel)
-                        .font(TiimoTypography.caption)
-                        .foregroundStyle(TiimoColor.secondaryInk)
+                        .font(YolloaTypography.caption)
+                        .foregroundStyle(YolloaColor.secondaryInk)
                 }
             }
-            .padding(TiimoSpacing.md)
+            .padding(YolloaSpacing.md)
             .frame(maxWidth: .infinity, minHeight: 72, alignment: .leading)
             .background(
-                RoundedRectangle(cornerRadius: TiimoRadius.card, style: .continuous)
-                    .fill(isSelected ? TiimoColor.lavenderSurface : TiimoColor.elevatedSurface)
+                RoundedRectangle(cornerRadius: YolloaRadius.card, style: .continuous)
+                    .fill(isSelected ? YolloaColor.lavenderSurface : YolloaColor.elevatedSurface)
             )
             .overlay(
-                RoundedRectangle(cornerRadius: TiimoRadius.card, style: .continuous)
+                RoundedRectangle(cornerRadius: YolloaRadius.card, style: .continuous)
                     .strokeBorder(
-                        isSelected ? TiimoColor.periwinkleAccent : TiimoColor.divider,
+                        isSelected ? YolloaColor.periwinkleAccent : YolloaColor.divider,
                         lineWidth: isSelected ? 2 : 1
                     )
             )
@@ -147,14 +147,14 @@ public struct PaywallPlanCardView: View {
         ZStack {
             Circle()
                 .strokeBorder(
-                    isSelected ? TiimoColor.periwinkleAccent : TiimoColor.tertiaryInk,
+                    isSelected ? YolloaColor.periwinkleAccent : YolloaColor.tertiaryInk,
                     lineWidth: 2
                 )
                 .frame(width: 22, height: 22)
 
             if isSelected {
                 Circle()
-                    .fill(TiimoColor.periwinkleAccent)
+                    .fill(YolloaColor.periwinkleAccent)
                     .frame(width: 12, height: 12)
             }
         }
@@ -173,23 +173,23 @@ public struct PaywallFeedbackBanner: View {
     }
 
     public var body: some View {
-        let accent = isError ? TiimoColor.destructive : TiimoColor.success
+        let accent = isError ? YolloaColor.destructive : YolloaColor.success
         let icon = isError ? "exclamationmark.triangle.fill" : "checkmark.circle.fill"
-        HStack(spacing: TiimoSpacing.xs) {
+        HStack(spacing: YolloaSpacing.xs) {
             Image(systemName: icon)
                 .foregroundStyle(accent)
                 .accessibilityHidden(true)
 
             Text(text)
-                .font(TiimoTypography.caption)
-                .foregroundStyle(TiimoColor.primaryInk)
+                .font(YolloaTypography.caption)
+                .foregroundStyle(YolloaColor.primaryInk)
                 .fixedSize(horizontal: false, vertical: true)
         }
-        .padding(TiimoSpacing.sm)
+        .padding(YolloaSpacing.sm)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(
             accent.opacity(0.12),
-            in: RoundedRectangle(cornerRadius: TiimoRadius.sm, style: .continuous)
+            in: RoundedRectangle(cornerRadius: YolloaRadius.sm, style: .continuous)
         )
         .accessibilityElement(children: .combine)
     }

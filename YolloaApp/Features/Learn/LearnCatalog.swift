@@ -35,7 +35,7 @@ public enum LearnTopicCategory: String, CaseIterable, Codable, Sendable, Identif
         }
     }
 
-    public var badgeColor: TiimoBadgeColor {
+    public var badgeColor: YolloaBadgeColor {
         switch self {
         case .timeBlocking:
             return .lavender
@@ -55,7 +55,7 @@ public struct LearnLesson: Identifiable, Hashable, Sendable {
     public let title: String
     public let subtitle: String
     public let emoji: String
-    public let badgeColor: TiimoBadgeColor
+    public let badgeColor: YolloaBadgeColor
     public let category: LearnTopicCategory
     public let readMinutes: Int
     public let takeaways: [String]
@@ -66,7 +66,7 @@ public struct LearnLesson: Identifiable, Hashable, Sendable {
         title: String,
         subtitle: String,
         emoji: String,
-        badgeColor: TiimoBadgeColor,
+        badgeColor: YolloaBadgeColor,
         category: LearnTopicCategory,
         readMinutes: Int,
         takeaways: [String],
@@ -204,7 +204,7 @@ public enum LearnCatalog {
                     + "or 'Clean kitchen'. Your brain stalls because it cannot picture the first movement.",
                 "Split big tasks into concrete verbs: 'Find two folders', 'Clear sink counter', or 'Write three "
                     + "bullet points'. Specific physical actions bypass decision fatigue.",
-                "Add subtasks directly inside your Tiimo task card so every small win lights up your progress bar."
+                "Add subtasks directly inside your Yolloa task card so every small win lights up your progress bar."
             ]
         ),
         LearnLesson(

@@ -3,50 +3,50 @@ import SwiftUI
 /// Collectible trophies grid section displaying misty locked, unlock-ready, and luminous unlocked orbs.
 struct ProgressTrophiesSection: View {
     let trophies: [TrophyRecord]
-    let tasks: [TiimoTask]
+    let tasks: [YolloaTask]
     let sessions: [FocusSessionRecord]
     let reflections: [MoodReflection]
     let viewModel: ProgressViewModel
     let onSelectTrophy: (TrophyRecord) -> Void
 
     private let trophyColumns = [
-        GridItem(.flexible(), spacing: TiimoSpacing.sm),
-        GridItem(.flexible(), spacing: TiimoSpacing.sm),
-        GridItem(.flexible(), spacing: TiimoSpacing.sm)
+        GridItem(.flexible(), spacing: YolloaSpacing.sm),
+        GridItem(.flexible(), spacing: YolloaSpacing.sm),
+        GridItem(.flexible(), spacing: YolloaSpacing.sm)
     ]
 
     var body: some View {
-        VStack(alignment: .leading, spacing: TiimoSpacing.sm) {
+        VStack(alignment: .leading, spacing: YolloaSpacing.sm) {
             HStack {
                 Text("Collectible Trophies")
-                    .font(TiimoTypography.editorialHeadline)
-                    .foregroundStyle(TiimoColor.primaryInk)
+                    .font(YolloaTypography.editorialHeadline)
+                    .foregroundStyle(YolloaColor.primaryInk)
 
                 Spacer()
 
                 Text("\(viewModel.summary.unlockedTrophyCount) / \(viewModel.summary.totalTrophyCount)")
-                    .font(TiimoTypography.sectionPill)
-                    .foregroundStyle(TiimoColor.periwinkleAccent)
-                    .padding(.horizontal, TiimoSpacing.sm)
-                    .padding(.vertical, TiimoSpacing.xxs)
-                    .background(TiimoColor.lavenderSurface, in: Capsule())
+                    .font(YolloaTypography.sectionPill)
+                    .foregroundStyle(YolloaColor.periwinkleAccent)
+                    .padding(.horizontal, YolloaSpacing.sm)
+                    .padding(.vertical, YolloaSpacing.xxs)
+                    .background(YolloaColor.lavenderSurface, in: Capsule())
             }
 
             if trophies.isEmpty {
                 Text("Complete tasks or log mood reflections to start illuminating your trophy orbs.")
-                    .font(TiimoTypography.cardSubtitle)
-                    .foregroundStyle(TiimoColor.secondaryInk)
-                    .padding(TiimoSpacing.md)
+                    .font(YolloaTypography.cardSubtitle)
+                    .foregroundStyle(YolloaColor.secondaryInk)
+                    .padding(YolloaSpacing.md)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .tiimoCardStyle()
+                    .yolloaCardStyle()
             } else {
-                LazyVGrid(columns: trophyColumns, spacing: TiimoSpacing.md) {
+                LazyVGrid(columns: trophyColumns, spacing: YolloaSpacing.md) {
                     ForEach(trophies) { trophy in
                         trophyTile(for: trophy)
                     }
                 }
-                .padding(TiimoSpacing.md)
-                .tiimoCardStyle()
+                .padding(YolloaSpacing.md)
+                .yolloaCardStyle()
             }
         }
     }
@@ -71,7 +71,7 @@ struct ProgressTrophiesSection: View {
         return Button {
             onSelectTrophy(trophy)
         } label: {
-            VStack(spacing: TiimoSpacing.xs) {
+            VStack(spacing: YolloaSpacing.xs) {
                 ProgressTrophyOrbView(
                     kind: trophy.kind,
                     isUnlocked: trophy.isUnlocked,
@@ -81,20 +81,20 @@ struct ProgressTrophiesSection: View {
                 )
 
                 Text(title)
-                    .font(TiimoTypography.caption)
+                    .font(YolloaTypography.caption)
                     .fontWeight(.semibold)
-                    .foregroundStyle(TiimoColor.primaryInk)
+                    .foregroundStyle(YolloaColor.primaryInk)
                     .lineLimit(1)
 
                 Text(statusLabel(trophy: trophy, isReady: ready, progress: progress, requirement: requirement))
-                    .font(TiimoTypography.caption)
+                    .font(YolloaTypography.caption)
                     .foregroundStyle(
-                        ready ? TiimoColor.periwinkleAccent : TiimoColor.secondaryInk
+                        ready ? YolloaColor.periwinkleAccent : YolloaColor.secondaryInk
                     )
                     .lineLimit(1)
             }
             .frame(maxWidth: .infinity, minHeight: 44)
-            .padding(.vertical, TiimoSpacing.xs)
+            .padding(.vertical, YolloaSpacing.xs)
         }
         .buttonStyle(.plain)
         .accessibilityLabel("\(title) trophy")
@@ -131,11 +131,11 @@ struct ProgressLearnPreviewSection: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: TiimoSpacing.sm) {
+        VStack(alignment: .leading, spacing: YolloaSpacing.sm) {
             HStack {
                 Text("Learn Hub")
-                    .font(TiimoTypography.editorialHeadline)
-                    .foregroundStyle(TiimoColor.primaryInk)
+                    .font(YolloaTypography.editorialHeadline)
+                    .foregroundStyle(YolloaColor.primaryInk)
 
                 Spacer()
 
@@ -143,9 +143,9 @@ struct ProgressLearnPreviewSection: View {
                     LearnHubView(onSelectLesson: onOpenLesson)
                 } label: {
                     Text("See all")
-                        .font(TiimoTypography.caption)
+                        .font(YolloaTypography.caption)
                         .fontWeight(.bold)
-                        .foregroundStyle(TiimoColor.periwinkleAccent)
+                        .foregroundStyle(YolloaColor.periwinkleAccent)
                         .frame(minWidth: 44, minHeight: 44)
                 }
                 .accessibilityLabel("See all Learn Hub guides")
@@ -174,28 +174,28 @@ struct ProgressLearnPreviewSection: View {
     }
 
     private func lessonPreviewCard(_ lesson: LearnLesson) -> some View {
-        HStack(spacing: TiimoSpacing.md) {
-            TiimoIconBadge(icon: lesson.emoji, color: lesson.badgeColor, size: 44)
+        HStack(spacing: YolloaSpacing.md) {
+            YolloaIconBadge(icon: lesson.emoji, color: lesson.badgeColor, size: 44)
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(lesson.title)
-                    .font(TiimoTypography.cardTitle)
-                    .foregroundStyle(TiimoColor.primaryInk)
+                    .font(YolloaTypography.cardTitle)
+                    .foregroundStyle(YolloaColor.primaryInk)
                     .lineLimit(1)
 
                 Text("\(lesson.category.displayTitle) • \(lesson.readMinutes) min read")
-                    .font(TiimoTypography.caption)
-                    .foregroundStyle(TiimoColor.secondaryInk)
+                    .font(YolloaTypography.caption)
+                    .foregroundStyle(YolloaColor.secondaryInk)
             }
 
             Spacer()
 
             Image(systemName: "chevron.right")
                 .font(.system(.caption, weight: .bold))
-                .foregroundStyle(TiimoColor.tertiaryInk)
+                .foregroundStyle(YolloaColor.tertiaryInk)
                 .accessibilityHidden(true)
         }
-        .padding(TiimoSpacing.md)
-        .tiimoCardStyle()
+        .padding(YolloaSpacing.md)
+        .yolloaCardStyle()
     }
 }
