@@ -277,4 +277,40 @@ final class YolloaPersistenceTests: XCTestCase {
         XCTAssertEqual(try context.fetchCount(FetchDescriptor<CalendarConnection>()), 0)
         XCTAssertEqual(try context.fetchCount(FetchDescriptor<UserProfile>()), 0)
     }
+
+    func testSharedDefaultsFallsBackToStandardWhenAppGroupContainerIsUnavailable() {
+        addTeardownBlock {
+            UserDefaults.standard.removeObject(forKey: YolloaAppGroup.snapshotKey)
+            UserDefaults.standard.removeObject(forKey: YolloaAppGroup.focusStateKey)
+        }
+        UserDefaults.standard.removeObject(forKey: YolloaAppGroup.snapshotKey)
+        UserDefaults.standard.removeObject(forKey: YolloaAppGroup.focusStateKey)
+
+        let store = YolloaSharedDefaults(
+            suiteName: YolloaAppGroup.identifier,
+            appGroupContainerURLProvider: { _ in nil }
+        )
+        let snapshot = WidgetTaskSnapshot(
+            id: UUID(), title: "Standard Fallback", emoji: "🛡️", badgeColorHex: "#8B78FF",
+            section: .morning, startTime: nil, durationMinutes: 25, isCompleted: false
+        )
+        let focus = FocusActivitySnapshot(
+            taskID: snapshot.id, taskTitle: "Standard Fallback", taskEmoji: "🛡️",
+            totalSeconds: 1500, remainingSeconds: 1500, isRunning: false, soundscape: .silence
+        )
+
+        store.saveWidgetTasks([snapshot])
+        store.saveFocusSnapshot(focus)
+
+        XCTAssertNotNil(UserDefaults.standard.data(forKey: YolloaAppGroup.snapshotKey))
+        XCTAssertNotNil(UserDefaults.standard.data(forKey: YolloaAppGroup.focusStateKey))
+        XCTAssertEqual(store.loadWidgetTasks(), [snapshot])
+        XCTAssertEqual(store.loadFocusSnapshot(), focus)
+
+        store.clearAll()
+        XCTAssertNil(UserDefaults.standard.data(forKey: YolloaAppGroup.snapshotKey))
+        XCTAssertNil(UserDefaults.standard.data(forKey: YolloaAppGroup.focusStateKey))
+        XCTAssertTrue(store.loadWidgetTasks().isEmpty)
+        XCTAssertNil(store.loadFocusSnapshot())
+    }
 }

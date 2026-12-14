@@ -86,17 +86,27 @@ public struct FocusActivitySnapshot: Codable, Hashable, Sendable {
 /// Thread-safe App Group defaults store that resolves `UserDefaults` lazily per call.
 public final class YolloaSharedDefaults: Sendable {
     public let suiteName: String?
+    private let appGroupContainerURLProvider: @Sendable (String) -> URL?
 
-    public init(suiteName: String? = YolloaAppGroup.identifier) {
+    public init(
+        suiteName: String? = YolloaAppGroup.identifier,
+        appGroupContainerURLProvider: @escaping @Sendable (String) -> URL? = {
+            FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: $0)
+        }
+    ) {
         self.suiteName = suiteName
+        self.appGroupContainerURLProvider = appGroupContainerURLProvider
     }
 
     private func resolveDefaults() -> UserDefaults {
-        guard let suiteName, !suiteName.isEmpty,
-              let suiteDefaults = UserDefaults(suiteName: suiteName) else {
+        guard let suiteName, !suiteName.isEmpty else {
             return .standard
         }
-        return suiteDefaults
+        if suiteName == YolloaAppGroup.identifier,
+           appGroupContainerURLProvider(suiteName) == nil {
+            return .standard
+        }
+        return UserDefaults(suiteName: suiteName) ?? .standard
     }
 
     /// Persists an ordered list of widget task snapshots.
@@ -149,47 +159,6 @@ public final class YolloaSharedDefaults: Sendable {
         let defaults = resolveDefaults()
         defaults.removeObject(forKey: YolloaAppGroup.snapshotKey)
         defaults.removeObject(forKey: YolloaAppGroup.focusStateKey)
-    }
-}
-
-/// Factory for configuring the shared SwiftData `ModelContainer`.
-public enum YolloaModelContainerFactory {
-    public static var schemaTypes: [any PersistentModel.Type] {
-        [
-            YolloaTask.self,
-            SubTask.self,
-            TaskList.self,
-            RoutineTemplate.self,
-            RoutineStep.self,
-            FocusSessionRecord.self,
-            MoodReflection.self,
-            TrophyRecord.self,
-            CalendarConnection.self,
-            UserProfile.self
-        ]
-    }
-
-    /// Creates a `ModelContainer` backed by either in-memory storage or the shared App Group store.
-    public static func makeContainer(inMemory: Bool = false) throws -> ModelContainer {
-        let schema = Schema(schemaTypes)
-        if inMemory {
-            let memoryConfig = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)
-            return try ModelContainer(for: schema, configurations: memoryConfig)
-        }
-
-        let groupConfig = ModelConfiguration(
-            schema: schema,
-            groupContainer: .identifier(YolloaAppGroup.identifier)
-        )
-        do {
-            return try ModelContainer(for: schema, configurations: groupConfig)
-        } catch {
-            let fallbackConfig = ModelConfiguration(
-                schema: schema,
-                groupContainer: .none
-            )
-            return try ModelContainer(for: schema, configurations: fallbackConfig)
-        }
     }
 }
 

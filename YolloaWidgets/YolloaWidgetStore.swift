@@ -63,17 +63,27 @@ struct YolloaWidgetFocusItem: Codable, Hashable, Sendable {
 /// App Group defaults reader/writer used inside the `YolloaWidgets` extension.
 struct YolloaWidgetStore: Sendable {
     let suiteName: String?
+    private let appGroupContainerURLProvider: @Sendable (String) -> URL?
 
-    init(suiteName: String? = YolloaWidgetAppGroup.identifier) {
+    init(
+        suiteName: String? = YolloaWidgetAppGroup.identifier,
+        appGroupContainerURLProvider: @escaping @Sendable (String) -> URL? = {
+            FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: $0)
+        }
+    ) {
         self.suiteName = suiteName
+        self.appGroupContainerURLProvider = appGroupContainerURLProvider
     }
 
     private func resolveDefaults() -> UserDefaults {
-        guard let suiteName, !suiteName.isEmpty,
-              let suiteDefaults = UserDefaults(suiteName: suiteName) else {
+        guard let suiteName, !suiteName.isEmpty else {
             return .standard
         }
-        return suiteDefaults
+        if suiteName == YolloaWidgetAppGroup.identifier,
+           appGroupContainerURLProvider(suiteName) == nil {
+            return .standard
+        }
+        return UserDefaults(suiteName: suiteName) ?? .standard
     }
 
     func loadTasks() -> [YolloaWidgetTaskItem] {
