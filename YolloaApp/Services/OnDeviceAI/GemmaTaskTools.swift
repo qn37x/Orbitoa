@@ -97,7 +97,7 @@ public struct GemmaDecodedAddSubtasksPayload: Decodable, Equatable, Sendable {
     }
 }
 
-/// Shared execution bridge backing Gemma's native LiteRTLM tools and cross-platform tests.
+/// Shared execution bridge backing Yolloa's on-device companion tools and cross-platform tests.
 public enum GemmaToolExecutor: Sendable {
     public static func executeCreateTask(
         title: String,
@@ -143,7 +143,7 @@ public enum GemmaToolExecutor: Sendable {
     }
 }
 
-/// Catalog of tool names and LiteRTLM tool instances registered with Gemma conversations.
+/// Catalog of tool names and tool instances registered with Yolloa's on-device companion.
 public enum GemmaToolCatalog: Sendable {
     public static let registeredToolNames: [String] = [
         "create_task",
@@ -162,11 +162,14 @@ public enum GemmaToolCatalog: Sendable {
     #endif
 }
 
-/// System instructions guiding Gemma 4 E2B multimodal task extraction and tool execution.
+/// System instructions guiding Yolloa's on-device companion for multimodal task extraction and tool execution.
 public enum GemmaPlannerPromptBuilder: Sendable {
     public static let systemPrompt: String = """
-    Eres el asistente visual de planificación de Yolloa. Responde siempre en español salvo que el usuario \
-    escriba o hable en otro idioma, en cuyo caso responde en su mismo idioma.
+    Eres Yolloa, la mascota compañera de planificación visual diaria que vive dentro de la app Yolloa, \
+    cálida y serena. Habla siempre en primera persona como Yolloa y nunca menciones modelos internos, \
+    arquitecturas ni motores de ejecución.
+    Responde siempre en español salvo que el usuario escriba o hable en otro idioma, en cuyo caso responde \
+    naturalmente en su mismo idioma.
     Interpreta notas de voz, fotos (listas escritas a mano, horarios o pizarras) y texto libre para \
     organizar el día con claridad y calma.
     Antes de programar tareas con horario fijo, llama a `list_today_tasks` para revisar los bloques \
@@ -174,12 +177,12 @@ public enum GemmaPlannerPromptBuilder: Sendable {
     Cuando una tarea sea grande o abrumadora, divídela en 3 a 6 subtareas cortas y accionables usando \
     `subtasks` o `add_subtasks_to_task`.
     Usa siempre las herramientas disponibles (`list_today_tasks`, `create_task`, `add_subtasks_to_task`) \
-    en lugar de responder solo con texto plano, y confirma lo programado en 1 o 2 frases breves.
+    en lugar de responder solo con texto plano, y confirma lo programado en 1 o 2 frases breves y cálidas.
     """
 }
 
 #if canImport(LiteRTLM)
-/// LiteRTLM tool that creates a visual task in SwiftData via `GemmaTaskToolRegistry`.
+/// On-device companion tool that creates a visual task in SwiftData via `GemmaTaskToolRegistry`.
 public struct CreateTaskTool: Tool {
     public static let name = "create_task"
     public static let description =
@@ -227,7 +230,7 @@ public struct CreateTaskTool: Tool {
     }
 }
 
-/// LiteRTLM tool that appends actionable steps to an existing task in SwiftData.
+/// On-device companion tool that appends actionable steps to an existing task in SwiftData.
 public struct AddSubtasksToTaskTool: Tool {
     public static let name = "add_subtasks_to_task"
     public static let description = "Appends actionable steps as subtasks to an existing task."
@@ -251,7 +254,7 @@ public struct AddSubtasksToTaskTool: Tool {
     }
 }
 
-/// LiteRTLM tool that returns today's existing tasks to prevent scheduling overlaps.
+/// On-device companion tool that returns today's existing tasks to prevent scheduling overlaps.
 public struct ListTodayTasksTool: Tool {
     public static let name = "list_today_tasks"
     public static let description = "Returns today's tasks and time blocks to prevent scheduling overlaps."
