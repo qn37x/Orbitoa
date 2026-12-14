@@ -665,5 +665,276 @@ class IsolatedDefaultArgInitTests(unittest.TestCase):
         self.assertEqual([i.line for i in issues], [6, 7, 8, 9, 10])
 
 
+class SwiftDataEntitlementSafetyTests(unittest.TestCase):
+    def test_safe_url_backed_config_passes(self) -> None:
+        src = (
+            "let config = ModelConfiguration(\n"
+            "    schema: schema,\n"
+            "    url: storeURL,\n"
+            "    cloudKitDatabase: .none\n"
+            ")\n"
+        )
+        stripped = verify_swift.strip_swift_comments_and_strings(src)
+        issues = verify_swift.check_swiftdata_entitlement_safety(stripped, "YolloaApp/Store.swift")
+        self.assertEqual(issues, [])
+
+    def test_safe_in_memory_config_with_explicit_none_passes(self) -> None:
+        src = (
+            "let config = ModelConfiguration(\n"
+            "    schema: schema,\n"
+            "    isStoredInMemoryOnly: true,\n"
+            "    groupContainer: .none,\n"
+            "    cloudKitDatabase: .none\n"
+            ")\n"
+        )
+        stripped = verify_swift.strip_swift_comments_and_strings(src)
+        issues = verify_swift.check_swiftdata_entitlement_safety(stripped, "YolloaApp/Store.swift")
+        self.assertEqual(issues, [])
+
+    def test_group_container_identifier_flagged_with_exact_line_and_message(self) -> None:
+        src = (
+            "func makeConfig(schema: Schema) -> ModelConfiguration {\n"
+            "    return ModelConfiguration(\n"
+            "        schema: schema,\n"
+            '        groupContainer: .identifier("group.com.yolloa.shared"),\n'
+            "        cloudKitDatabase: .none\n"
+            "    )\n"
+            "}\n"
+        )
+        stripped = verify_swift.strip_swift_comments_and_strings(src)
+        issues = verify_swift.check_swiftdata_entitlement_safety(stripped, "YolloaApp/Store.swift")
+        self.assertEqual(len(issues), 1)
+        self.assertEqual(issues[0].severity, "error")
+        self.assertEqual(issues[0].file_path, "YolloaApp/Store.swift")
+        self.assertEqual(issues[0].line, 2)
+        self.assertEqual(
+            issues[0].message,
+            "ModelConfiguration must not use groupContainer .identifier or .automatic; "
+            "resolve containerURL and pass url: or groupContainer: .none",
+        )
+
+    def test_group_container_automatic_flagged(self) -> None:
+        src = (
+            "let a = 1\n"
+            "let config = ModelConfiguration(schema: schema, groupContainer: .automatic, cloudKitDatabase: .none)\n"
+        )
+        stripped = verify_swift.strip_swift_comments_and_strings(src)
+        issues = verify_swift.check_swiftdata_entitlement_safety(stripped, "YolloaApp/Store.swift")
+        self.assertEqual(len(issues), 1)
+        self.assertEqual(issues[0].severity, "error")
+        self.assertEqual(issues[0].line, 2)
+        self.assertEqual(
+            issues[0].message,
+            "ModelConfiguration must not use groupContainer .identifier or .automatic; "
+            "resolve containerURL and pass url: or groupContainer: .none",
+        )
+
+    def test_missing_or_non_none_cloudkit_database_flagged(self) -> None:
+        missing_src = (
+            "let config = ModelConfiguration(\n"
+            "    schema: schema,\n"
+            "    url: storeURL\n"
+            ")\n"
+        )
+        missing_issues = verify_swift.check_swiftdata_entitlement_safety(
+            verify_swift.strip_swift_comments_and_strings(missing_src),
+            "YolloaApp/Store.swift",
+        )
+        self.assertEqual(len(missing_issues), 1)
+        self.assertEqual(missing_issues[0].severity, "error")
+        self.assertEqual(missing_issues[0].line, 1)
+        self.assertEqual(
+            missing_issues[0].message,
+            "ModelConfiguration must explicitly set cloudKitDatabase: .none to avoid entitlement crashes",
+        )
+
+        auto_src = (
+            "let c = ModelConfiguration(schema: schema, url: storeURL, cloudKitDatabase: .automatic)\n"
+        )
+        auto_issues = verify_swift.check_swiftdata_entitlement_safety(
+            verify_swift.strip_swift_comments_and_strings(auto_src),
+            "YolloaApp/Store.swift",
+        )
+        self.assertEqual(len(auto_issues), 1)
+        self.assertEqual(auto_issues[0].line, 1)
+        self.assertEqual(
+            auto_issues[0].message,
+            "ModelConfiguration must explicitly set cloudKitDatabase: .none to avoid entitlement crashes",
+        )
+
+    def test_non_url_config_omitting_group_container_flagged(self) -> None:
+        src = (
+            "let config = ModelConfiguration(\n"
+            "    schema: schema,\n"
+            "    isStoredInMemoryOnly: true,\n"
+            "    cloudKitDatabase: .none\n"
+            ")\n"
+        )
+        stripped = verify_swift.strip_swift_comments_and_strings(src)
+        issues = verify_swift.check_swiftdata_entitlement_safety(stripped, "YolloaApp/Store.swift")
+        self.assertEqual(len(issues), 1)
+        self.assertEqual(issues[0].severity, "error")
+        self.assertEqual(issues[0].line, 1)
+        self.assertEqual(
+            issues[0].message,
+            "Non-URL ModelConfiguration must explicitly set groupContainer: .none",
+        )
+
+    def test_word_boundaries_empty_args_and_multiple_calls(self) -> None:
+        src = (
+            "let x = MyModelConfiguration(foo: 1)\n"
+            "let empty = ModelConfiguration()\n"
+            "let suffix = ModelConfiguration(myurl: storeURL, mycloudKitDatabase: .none)\n"
+            'let bothBad = ModelConfiguration(groupContainer: .identifier("g"))\n'
+        )
+        stripped = verify_swift.strip_swift_comments_and_strings(src)
+        issues = verify_swift.check_swiftdata_entitlement_safety(stripped, "YolloaApp/Store.swift")
+        self.assertEqual(
+            [(i.line, i.message) for i in issues],
+            [
+                (2, "ModelConfiguration must explicitly set cloudKitDatabase: .none to avoid entitlement crashes"),
+                (2, "Non-URL ModelConfiguration must explicitly set groupContainer: .none"),
+                (3, "ModelConfiguration must explicitly set cloudKitDatabase: .none to avoid entitlement crashes"),
+                (3, "Non-URL ModelConfiguration must explicitly set groupContainer: .none"),
+                (
+                    4,
+                    "ModelConfiguration must not use groupContainer .identifier or .automatic; "
+                    "resolve containerURL and pass url: or groupContainer: .none",
+                ),
+                (4, "ModelConfiguration must explicitly set cloudKitDatabase: .none to avoid entitlement crashes"),
+            ],
+        )
+
+    def test_comments_and_strings_containing_model_configuration_ignored(self) -> None:
+        src = (
+            "// ModelConfiguration(schema: schema)\n"
+            "/* ModelConfiguration(groupContainer: .automatic) */\n"
+            'let note = "ModelConfiguration(isStoredInMemoryOnly: true)"\n'
+            'let escaped = "prefix \\"ModelConfiguration()\\" suffix"\n'
+        )
+        stripped = verify_swift.strip_swift_comments_and_strings(src)
+        issues = verify_swift.check_swiftdata_entitlement_safety(stripped, "YolloaApp/Store.swift")
+        self.assertEqual(issues, [])
+
+    def test_boundary_variants_start_at_zero_multiline_paren_and_prior_tokens(self) -> None:
+        # Starts at index 0 (kills pos = 1 mutation)
+        at_zero = verify_swift.check_swiftdata_entitlement_safety(
+            "ModelConfiguration()",
+            "YolloaApp/Store.swift",
+        )
+        self.assertEqual(len(at_zero), 2)
+        self.assertEqual([i.line for i in at_zero], [1, 1])
+
+        # Word-boundary suffixes/prefixes that must not match safe or unsafe patterns
+        boundary_src = (
+            "let safePrefixSuffix = ModelConfiguration(\n"
+            "    url: storeURL,\n"
+            "    mygroupContainer: .automatic,\n"
+            "    groupContainer: .automaticMode,\n"
+            "    cloudKitDatabase: .none\n"
+            ")\n"
+            "let safeIdentSuffix = ModelConfiguration(\n"
+            "    url: storeURL,\n"
+            '    groupContainer: .identifierCustom("g"),\n'
+            "    cloudKitDatabase: .none\n"
+            ")\n"
+            "let nestedParen = ModelConfiguration(\n"
+            "    url: makeURL(ModelConfiguration()),\n"
+            "    cloudKitDatabase: .none\n"
+            ")\n"
+        )
+        self.assertEqual(
+            verify_swift.check_swiftdata_entitlement_safety(
+                verify_swift.strip_swift_comments_and_strings(boundary_src),
+                "YolloaApp/Store.swift",
+            ),
+            [],
+        )
+
+        # Suffixes on .none must not satisfy cloudKitDatabase: .none or groupContainer: .none
+        bad_suffixes_src = (
+            "let a = ModelConfiguration(url: storeURL, cloudKitDatabase: .noneYet)\n"
+            "let b = ModelConfiguration(mygroupContainer: .none, cloudKitDatabase: .none)\n"
+            "let c = ModelConfiguration(groupContainer: .noneYet, cloudKitDatabase: .none)\n"
+        )
+        bad_suffix_issues = verify_swift.check_swiftdata_entitlement_safety(
+            verify_swift.strip_swift_comments_and_strings(bad_suffixes_src),
+            "YolloaApp/Store.swift",
+        )
+        self.assertEqual(
+            [(i.line, i.message) for i in bad_suffix_issues],
+            [
+                (1, "ModelConfiguration must explicitly set cloudKitDatabase: .none to avoid entitlement crashes"),
+                (2, "Non-URL ModelConfiguration must explicitly set groupContainer: .none"),
+                (3, "Non-URL ModelConfiguration must explicitly set groupContainer: .none"),
+            ],
+        )
+
+        # Prior safe tokens must not leak into subsequent ModelConfiguration(), and '(' on next line reports match.start() line
+        prior_and_multiline = (
+            "let prior = helper(url: storeURL, groupContainer: .none, cloudKitDatabase: .none)\n"
+            "let bad = ModelConfiguration\n"
+            "(\n"
+            "    isStoredInMemoryOnly: true\n"
+            ")\n"
+        )
+        prior_issues = verify_swift.check_swiftdata_entitlement_safety(
+            verify_swift.strip_swift_comments_and_strings(prior_and_multiline),
+            "YolloaApp/Store.swift",
+        )
+        self.assertEqual(
+            [(i.line, i.message) for i in prior_issues],
+            [
+                (2, "ModelConfiguration must explicitly set cloudKitDatabase: .none to avoid entitlement crashes"),
+                (2, "Non-URL ModelConfiguration must explicitly set groupContainer: .none"),
+            ],
+        )
+
+    def test_verify_project_checks_production_files_only_not_tests(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            create_minimal_valid_repo(root)
+            (root / "YolloaApp" / "CommentsOnly.swift").write_text(
+                "import SwiftData\n"
+                "// ModelConfiguration(isStoredInMemoryOnly: true)\n"
+                'let sample = "ModelConfiguration(groupContainer: .automatic)"\n',
+                encoding="utf-8",
+            )
+            (root / "YolloaAppTests" / "StoreTests.swift").write_text(
+                "import XCTest\n"
+                "import SwiftData\n"
+                "final class StoreTests: XCTestCase {\n"
+                "    func testInMemory() throws {\n"
+                "        _ = ModelConfiguration(isStoredInMemoryOnly: true)\n"
+                "        XCTAssertTrue(true)\n"
+                "    }\n"
+                "}\n",
+                encoding="utf-8",
+            )
+            ok_tests_only, issues_tests_only = verify_swift.verify_project(root, strict=True)
+            self.assertTrue(ok_tests_only, f"Unexpected issues: {issues_tests_only}")
+
+            (root / "YolloaApp" / "Store.swift").write_text(
+                "import SwiftData\nlet c = ModelConfiguration(isStoredInMemoryOnly: true)\n",
+                encoding="utf-8",
+            )
+            ok_app, issues_app = verify_swift.verify_project(root, strict=True)
+            self.assertFalse(ok_app)
+            self.assertEqual(len(issues_app), 2)
+            self.assertTrue(all(i.file_path == "YolloaApp/Store.swift" for i in issues_app))
+
+            (root / "YolloaApp" / "Store.swift").unlink()
+            widgets_dir = root / "YolloaWidgets"
+            widgets_dir.mkdir(parents=True, exist_ok=True)
+            (widgets_dir / "WidgetStore.swift").write_text(
+                "import SwiftData\nlet w = ModelConfiguration(schema: schema, groupContainer: .automatic, cloudKitDatabase: .none)\n",
+                encoding="utf-8",
+            )
+            ok_widget, issues_widget = verify_swift.verify_project(root, strict=True)
+            self.assertFalse(ok_widget)
+            self.assertEqual(len(issues_widget), 1)
+            self.assertEqual(issues_widget[0].file_path, "YolloaWidgets/WidgetStore.swift")
+
+
 if __name__ == "__main__":
     unittest.main()
