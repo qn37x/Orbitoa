@@ -303,6 +303,7 @@ private extension AICompanionView {
             },
             isRecordingAudioClip: service.audioRecorder.isRecording,
             audioCountdownSeconds: service.audioRecorder.remainingSeconds,
+            audioElapsedSeconds: service.audioRecorder.elapsedSeconds,
             attachedImageData: service.attachedImage?.data,
             attachedAudioDurationSeconds: service.attachedAudioClips.isEmpty
                 ? nil : service.attachedAudioDurationSeconds,
