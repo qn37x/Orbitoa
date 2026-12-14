@@ -1,8 +1,30 @@
 import SwiftData
 import SwiftUI
+#if canImport(UIKit)
+import UIKit
+#endif
+
+#if canImport(UIKit)
+@MainActor
+final class YolloaAppDelegate: NSObject, UIApplicationDelegate {
+    func application(
+        _ application: UIApplication,
+        handleEventsForBackgroundURLSession identifier: String,
+        completionHandler: @escaping () -> Void
+    ) {
+        ModelDownloadManager.handleBackgroundSessionEvents(
+            identifier: identifier,
+            completionHandler: completionHandler
+        )
+    }
+}
+#endif
 
 @main
 struct YolloaApp: App {
+    #if canImport(UIKit)
+    @UIApplicationDelegateAdaptor(YolloaAppDelegate.self) private var appDelegate
+    #endif
     private let containerResult: Result<ModelContainer, Error>
 
     init() {
