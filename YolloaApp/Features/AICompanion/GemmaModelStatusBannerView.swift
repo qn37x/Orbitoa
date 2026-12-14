@@ -3,7 +3,7 @@ import SwiftUI
 import UIKit
 #endif
 
-/// Compact cosmic banner showing Gemma 4 E2B download controls, readiness, and device RAM guidance.
+/// Compact cosmic banner showing Yolloa on-device setup controls, readiness, and device RAM guidance.
 @MainActor
 public struct GemmaModelStatusBannerView: View {
     public let downloadState: ModelDownloadState
@@ -70,16 +70,26 @@ private extension GemmaModelStatusBannerView {
         .overlay(cardShape.strokeBorder(amberTint.opacity(0.35), lineWidth: 1))
     }
 
+    struct ActionRowContent {
+        let icon: String
+        let tint: Color
+        let title: String
+        let buttonTitle: String
+        let accessibilityHint: String
+    }
+
     @ViewBuilder
     var downloadStateCard: some View {
         switch downloadState {
         case .notDownloaded:
             actionRow(
-                icon: "arrow.down.circle.fill",
-                tint: YolloaColor.periwinkleAccent,
-                title: "Gemma 4 E2B (2.6 GB)",
-                buttonTitle: "Download",
-                accessibilityHint: "Downloads the on-device Gemma 4 E2B model",
+                ActionRowContent(
+                    icon: "arrow.down.circle.fill",
+                    tint: YolloaColor.periwinkleAccent,
+                    title: "Get Yolloa ready (2.6 GB)",
+                    buttonTitle: "Download",
+                    accessibilityHint: "Prepares Yolloa for private on-device planning"
+                ),
                 action: onDownload
             )
         case .downloading(let progress, let bytesWritten, let totalBytes):
@@ -87,20 +97,24 @@ private extension GemmaModelStatusBannerView {
         case .paused(let progress):
             let pct = Int((progress * 100).rounded())
             actionRow(
-                icon: "pause.circle.fill",
-                tint: amberTint,
-                title: "Download paused • \(pct)%",
-                buttonTitle: "Resume",
-                accessibilityHint: "Resumes downloading the on-device Gemma 4 E2B model",
+                ActionRowContent(
+                    icon: "pause.circle.fill",
+                    tint: amberTint,
+                    title: "Yolloa setup paused • \(pct)%",
+                    buttonTitle: "Resume",
+                    accessibilityHint: "Resumes getting Yolloa ready"
+                ),
                 action: onResume
             )
         case .failed(let message):
             actionRow(
-                icon: "exclamationmark.circle.fill",
-                tint: YolloaColor.destructive,
-                title: message,
-                buttonTitle: "Retry",
-                accessibilityHint: "Retries downloading the on-device Gemma 4 E2B model",
+                ActionRowContent(
+                    icon: "exclamationmark.circle.fill",
+                    tint: YolloaColor.destructive,
+                    title: message,
+                    buttonTitle: "Retry",
+                    accessibilityHint: "Retries getting Yolloa ready"
+                ),
                 action: onRetry
             )
         case .ready:
@@ -108,28 +122,26 @@ private extension GemmaModelStatusBannerView {
         }
     }
 
-    func actionRow(
-        icon: String,
-        tint: Color,
-        title: String,
-        buttonTitle: String,
-        accessibilityHint: String,
-        action: @escaping () -> Void
-    ) -> some View {
+    func actionRow(_ content: ActionRowContent, action: @escaping () -> Void) -> some View {
         HStack(spacing: YolloaSpacing.xs) {
-            Image(systemName: icon)
+            Image(systemName: content.icon)
                 .font(.system(.subheadline, weight: .semibold))
-                .foregroundStyle(tint)
+                .foregroundStyle(content.tint)
                 .accessibilityHidden(true)
 
-            Text(title)
+            Text(content.title)
                 .font(YolloaTypography.caption)
                 .foregroundStyle(Color.white)
                 .lineLimit(2)
 
             Spacer(minLength: YolloaSpacing.xs)
 
-            capsuleButton(title: buttonTitle, tint: tint, hint: accessibilityHint, action: action)
+            capsuleButton(
+                title: content.buttonTitle,
+                tint: content.tint,
+                hint: content.accessibilityHint,
+                action: action
+            )
         }
         .padding(.horizontal, YolloaSpacing.sm)
         .padding(.vertical, 6)
@@ -148,7 +160,7 @@ private extension GemmaModelStatusBannerView {
         return HStack(spacing: YolloaSpacing.xs) {
             VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: YolloaSpacing.xs) {
-                    Text("Downloading Gemma 4 E2B • \(pct)%")
+                    Text("Getting Yolloa ready • \(pct)%")
                         .font(YolloaTypography.caption)
                         .foregroundStyle(Color.white)
                     Spacer(minLength: 0)
@@ -164,7 +176,7 @@ private extension GemmaModelStatusBannerView {
             capsuleButton(
                 title: "Pause",
                 tint: YolloaColor.periwinkleAccent,
-                hint: "Pauses the model download",
+                hint: "Pauses getting Yolloa ready",
                 action: onPause
             )
         }
@@ -181,7 +193,7 @@ private extension GemmaModelStatusBannerView {
                 .foregroundStyle(YolloaColor.success)
                 .accessibilityHidden(true)
 
-            Text("Gemma 4 E2B ready on device")
+            Text("Yolloa is awake and ready")
                 .font(YolloaTypography.caption)
                 .foregroundStyle(Color.white.opacity(0.9))
 
