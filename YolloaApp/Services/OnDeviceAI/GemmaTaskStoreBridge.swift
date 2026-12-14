@@ -1,4 +1,7 @@
 import Foundation
+#if canImport(os)
+import os
+#endif
 import SwiftData
 
 /// Input payload decoded from Gemma's `create_task` tool invocation.
@@ -128,17 +131,17 @@ public enum GemmaTaskToolError: Error, LocalizedError, Equatable, Sendable {
     public var errorDescription: String? {
         switch self {
         case .noActiveTaskStore:
-            return "No active task store is registered for Gemma tools."
+            return "Yolloa couldn't connect to your task list right now."
         case .emptyTitle:
-            return "Task title cannot be empty."
-        case .invalidTaskID(let rawID):
-            return "Invalid task UUID '\(rawID)'."
-        case .taskNotFound(let rawID):
-            return "Task with UUID '\(rawID)' was not found."
+            return "Please give your task a title so Yolloa can add it."
+        case .invalidTaskID:
+            return "Yolloa couldn't recognize that task."
+        case .taskNotFound:
+            return "Yolloa couldn't find that task in your plan."
         case .emptySteps:
-            return "At least one non-empty subtask step is required."
-        case .persistenceFailed(let message):
-            return "Failed to persist task changes: \(message)"
+            return "Add at least one step so Yolloa can break this task down."
+        case .persistenceFailed:
+            return "Yolloa couldn't save your task changes right now. Please try again."
         }
     }
 }
@@ -277,6 +280,13 @@ public enum GemmaBadgeColorMapper: Sendable {
 /// Main-actor SwiftData implementation of `GemmaTaskStoreServing` keeping widget snapshots and trophies synced.
 @MainActor
 public final class SwiftDataGemmaTaskStore: GemmaTaskStoreServing {
+    #if canImport(os)
+    private static let logger = Logger(
+        subsystem: Bundle.main.bundleIdentifier ?? "com.yolloa.app",
+        category: "YolloaTaskStore"
+    )
+    #endif
+
     private let modelContext: ModelContext
     private let sharedDefaults: YolloaSharedDefaults
     private let calendar: Calendar
@@ -387,12 +397,18 @@ public final class SwiftDataGemmaTaskStore: GemmaTaskStoreServing {
 
     private func fetchAllTasks() throws -> [YolloaTask] {
         do { return try modelContext.fetch(FetchDescriptor<YolloaTask>()) } catch {
+            #if canImport(os)
+            Self.logger.error("Failed to fetch tasks: \(error.localizedDescription)")
+            #endif
             throw GemmaTaskToolError.persistenceFailed(error.localizedDescription)
         }
     }
 
     private func saveContext() throws {
         do { try modelContext.save() } catch {
+            #if canImport(os)
+            Self.logger.error("Failed to save task context: \(error.localizedDescription)")
+            #endif
             throw GemmaTaskToolError.persistenceFailed(error.localizedDescription)
         }
     }

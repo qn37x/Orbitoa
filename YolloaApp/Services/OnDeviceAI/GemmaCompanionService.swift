@@ -39,7 +39,7 @@ public final class GemmaCompanionService {
         engine: GemmaPlannerEngine? = nil,
         deviceCapabilities: GemmaDeviceCapabilities = .current
     ) {
-        self.downloadManager = downloadManager ?? ModelDownloadManager()
+        self.downloadManager = downloadManager ?? .shared
         self.audioRecorder = audioRecorder ?? GemmaAudioRecorder()
         self.deviceCapabilities = deviceCapabilities
         self.engine = engine ?? GemmaPlannerEngine(capabilities: deviceCapabilities)
@@ -72,7 +72,7 @@ public final class GemmaCompanionService {
         attachedImage = nil
     }
 
-    /// Starts or stops the bounded 30-second audio clip recorder and stores captured WAV chunks.
+    /// Starts or stops the chunked audio recorder for short or long voice notes and stores captured WAV chunks.
     public func toggleAudioRecording() async {
         if audioRecorder.isRecording {
             let clips = audioRecorder.stopRecording()
@@ -138,9 +138,19 @@ public final class GemmaCompanionService {
             nowProvider: { referenceDate }
         )
 
-        let response = try await engine.send(request, modelURL: modelURL, taskStore: store)
-        clearPendingMedia()
-        return response
+        do {
+            let response = try await engine.send(request, modelURL: modelURL, taskStore: store)
+            clearPendingMedia()
+            return response
+        } catch let engineError as GemmaPlannerEngineError {
+            switch engineError {
+            case .modelFileCorrupted, .modelFileMissing:
+                downloadManager.invalidateCorruptedModel()
+            case .emptyRequest, .runtimeUnavailable, .initializationFailed, .inferenceFailed:
+                break
+            }
+            throw engineError
+        }
     }
 
     /// Resets the on-device conversation history and clears pending media attachments.

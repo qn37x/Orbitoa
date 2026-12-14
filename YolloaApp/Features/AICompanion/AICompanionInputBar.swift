@@ -14,6 +14,7 @@ public struct AICompanionInputBar: View {
     public let onSend: () -> Void
     public let isRecordingAudioClip: Bool
     public let audioCountdownSeconds: Int
+    public let audioElapsedSeconds: Int?
     public let attachedImageData: Data?
     public let attachedAudioDurationSeconds: Int?
     public let onPickPhoto: (() -> Void)?
@@ -30,6 +31,7 @@ public struct AICompanionInputBar: View {
         onSend: @escaping () -> Void,
         isRecordingAudioClip: Bool = false,
         audioCountdownSeconds: Int = GemmaAudioFormatSpec.maxClipDurationSeconds,
+        audioElapsedSeconds: Int? = nil,
         attachedImageData: Data? = nil,
         attachedAudioDurationSeconds: Int? = nil,
         onPickPhoto: (() -> Void)? = nil,
@@ -45,6 +47,7 @@ public struct AICompanionInputBar: View {
         self.onSend = onSend
         self.isRecordingAudioClip = isRecordingAudioClip
         self.audioCountdownSeconds = audioCountdownSeconds
+        self.audioElapsedSeconds = audioElapsedSeconds
         self.attachedImageData = attachedImageData
         self.attachedAudioDurationSeconds = attachedAudioDurationSeconds
         self.onPickPhoto = onPickPhoto
@@ -175,7 +178,7 @@ private extension AICompanionInputBar {
                 Image(systemName: isVoiceActive ? "stop.circle.fill" : "mic.fill")
                     .font(.system(size: 18, weight: .semibold))
                 if isRecordingAudioClip {
-                    Text("\(audioCountdownSeconds)s")
+                    Text(audioElapsedSeconds.map(GemmaAudioRecorder.formattedDuration) ?? "\(audioCountdownSeconds)s")
                         .font(YolloaTypography.caption.monospacedDigit())
                 }
             }
@@ -193,11 +196,14 @@ private extension AICompanionInputBar {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(voiceAccessibilityLabel)
-        .accessibilityHint("Dictate tasks or record up to a 30 second voice note")
+        .accessibilityHint("Dictate tasks or record a voice note for Yolloa")
     }
 
     var voiceAccessibilityLabel: String {
         if isRecordingAudioClip {
+            if let elapsed = audioElapsedSeconds {
+                return "Stop voice note recording, \(GemmaAudioRecorder.formattedDuration(elapsed)) elapsed"
+            }
             return "Stop voice note recording, \(audioCountdownSeconds) seconds remaining"
         }
         return isListeningVoice ? "Stop voice capture" : "Start voice brain dump"

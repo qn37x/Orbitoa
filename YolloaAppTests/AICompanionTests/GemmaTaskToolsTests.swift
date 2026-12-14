@@ -168,7 +168,7 @@ final class GemmaTaskBridgeTests: XCTestCase {
             XCTFail("Expected emptyTitle error")
         } catch let error as GemmaTaskToolError {
             XCTAssertEqual(error, .emptyTitle)
-            XCTAssertEqual(error.errorDescription, "Task title cannot be empty.")
+            XCTAssertEqual(error.errorDescription, "Please give your task a title so Yolloa can add it.")
         }
     }
 
@@ -236,7 +236,7 @@ final class GemmaTaskBridgeTests: XCTestCase {
             XCTFail("Expected invalidTaskID")
         } catch let error as GemmaTaskToolError {
             XCTAssertEqual(error, .invalidTaskID("not-a-uuid"))
-            XCTAssertTrue(error.errorDescription?.contains("not-a-uuid") == true)
+            XCTAssertEqual(error.errorDescription, "Yolloa couldn't recognize that task.")
         }
 
         let missingID = UUID().uuidString
@@ -245,7 +245,7 @@ final class GemmaTaskBridgeTests: XCTestCase {
             XCTFail("Expected taskNotFound")
         } catch let error as GemmaTaskToolError {
             XCTAssertEqual(error, .taskNotFound(missingID))
-            XCTAssertTrue(error.errorDescription?.contains(missingID) == true)
+            XCTAssertEqual(error.errorDescription, "Yolloa couldn't find that task in your plan.")
         }
 
         do {
@@ -253,11 +253,11 @@ final class GemmaTaskBridgeTests: XCTestCase {
             XCTFail("Expected emptySteps")
         } catch let error as GemmaTaskToolError {
             XCTAssertEqual(error, .emptySteps)
-            XCTAssertEqual(error.errorDescription, "At least one non-empty subtask step is required.")
+            XCTAssertEqual(error.errorDescription, "Add at least one step so Yolloa can break this task down.")
         }
         XCTAssertEqual(
             GemmaTaskToolError.persistenceFailed("disk full").errorDescription,
-            "Failed to persist task changes: disk full"
+            "Yolloa couldn't save your task changes right now. Please try again."
         )
     }
 }
@@ -290,7 +290,7 @@ final class GemmaTaskToolCatalogTests: XCTestCase {
             XCTFail("Expected noActiveTaskStore")
         } catch let error as GemmaTaskToolError {
             XCTAssertEqual(error, .noActiveTaskStore)
-            XCTAssertEqual(error.errorDescription, "No active task store is registered for Gemma tools.")
+            XCTAssertEqual(error.errorDescription, "Yolloa couldn't connect to your task list right now.")
         }
 
         let container = try YolloaModelContainerFactory.makeContainer(inMemory: true)
@@ -332,6 +332,11 @@ final class GemmaTaskToolCatalogTests: XCTestCase {
         let prompt = GemmaPlannerPromptBuilder.systemPrompt
         XCTAssertFalse(prompt.isEmpty)
         XCTAssertFalse(prompt.contains("<|think|>"))
+        XCTAssertTrue(prompt.contains("Yolloa"))
+        XCTAssertFalse(prompt.localizedCaseInsensitiveContains("gemma"))
+        XCTAssertFalse(prompt.localizedCaseInsensitiveContains("litert"))
+        XCTAssertFalse(prompt.localizedCaseInsensitiveContains("2b"))
+        XCTAssertFalse(prompt.localizedCaseInsensitiveContains("runtime"))
         for toolName in GemmaToolCatalog.registeredToolNames {
             XCTAssertTrue(prompt.contains(toolName), "Prompt missing \(toolName)")
         }

@@ -211,7 +211,7 @@ public final class AICompanionViewModel {
 }
 
 public extension AICompanionViewModel {
-    /// Submits text and any attached image/audio to Gemma 4 E2B when ready, or falls back deterministically.
+    /// Submits text and any attached image/audio to Yolloa on-device AI when ready, or falls back deterministically.
     func submitMultimodalTurn(
         existingTasks: [YolloaTask],
         in context: ModelContext,
@@ -226,7 +226,7 @@ public extension AICompanionViewModel {
             if !hasMedia {
                 sendDraft(existingTasks: existingTasks, referenceDate: referenceDate)
             } else {
-                statusMessage = "Download Gemma 4 E2B above to analyze voice notes and images on device."
+                statusMessage = "Get Yolloa ready above so I can listen to voice notes and view your photos."
             }
             return
         }
@@ -248,15 +248,19 @@ public extension AICompanionViewModel {
                 referenceDate: referenceDate
             )
             let cleanedReply = response.replyText.trimmingCharacters(in: .whitespacesAndNewlines)
-            let replyText = cleanedReply.isEmpty ? "Updated your tasks on device." : response.replyText
+            let replyText = cleanedReply.isEmpty ? "Yolloa updated your tasks." : response.replyText
             messages.append(AICompanionMessage(role: .assistant, text: replyText, timestamp: referenceDate))
             isThinking = false
             orbMood = .happy
-            statusMessage = "Updated tasks with Gemma 4 E2B"
+            statusMessage = "Yolloa updated your plan"
         } catch {
             isThinking = false
             orbMood = .idle
-            voiceErrorMessage = error.localizedDescription
+            if error is GemmaPlannerEngineError || error is ModelDownloadError || error is GemmaTaskToolError {
+                voiceErrorMessage = error.localizedDescription
+            } else {
+                voiceErrorMessage = "Yolloa couldn't wake up. Please try again."
+            }
         }
     }
     /// Launches voice capture in a tracked task so view dismissal can cancel cleanly.
