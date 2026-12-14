@@ -85,7 +85,8 @@ private enum GemmaKit {
         let caps = GemmaDeviceCapabilities(physicalMemoryBytes: 8 * 1024 * 1024 * 1024, isSimulator: false)
         return GemmaPlannerEngine(
             runtime: runtime ?? GemmaMockRuntime(), capabilities: caps,
-            taskToolRegistry: registry ?? GemmaTaskToolRegistry(), observeMemoryWarnings: false
+            taskToolRegistry: registry ?? GemmaTaskToolRegistry(), observeMemoryWarnings: false,
+            minimumModelBytes: 1
         )
     }
     @MainActor
@@ -104,7 +105,9 @@ private enum GemmaKit {
             GemmaAudioRecorder(session: s, maxDurationSeconds: $0, tickIntervalNanoseconds: 10_000_000)
         } ?? GemmaAudioRecorder(session: s)
         return GemmaCompanionService(
-            downloadManager: ModelDownloadManager(baseDirectory: dir, transport: GemmaMockTransport()),
+            downloadManager: ModelDownloadManager(
+                baseDirectory: dir, transport: GemmaMockTransport(), minimumValidModelBytes: 1
+            ),
             audioRecorder: rec, engine: engine,
             deviceCapabilities: GemmaDeviceCapabilities(
                 physicalMemoryBytes: ramGB * 1024 * 1024 * 1024, isSimulator: false
@@ -334,7 +337,7 @@ final class AICompanionMultimodalViewModelTests: GemmaTempTestCase {
         vm.draftText = "Wait for model"
         XCTAssertTrue(vm.canSendCurrentInput)
         await vm.submitMultimodalTurn(existingTasks: [], in: container.mainContext)
-        XCTAssertEqual(vm.statusMessage, "Download Gemma 4 E2B above to analyze voice notes and images on device.")
+        XCTAssertEqual(vm.statusMessage, "Get Yolloa ready above so I can listen to voice notes and view your photos.")
         XCTAssertEqual(vm.messages.count, 3)
         XCTAssertEqual(vm.draftText, "Wait for model")
         XCTAssertFalse(vm.isThinking)
@@ -359,7 +362,7 @@ final class AICompanionMultimodalViewModelTests: GemmaTempTestCase {
         XCTAssertFalse(vm.isThinking)
         XCTAssertEqual(vm.draftText, "")
         XCTAssertEqual(vm.orbMood, .happy)
-        XCTAssertEqual(vm.statusMessage, "Updated tasks with Gemma 4 E2B")
+        XCTAssertEqual(vm.statusMessage, "Yolloa updated your plan")
         XCTAssertNil(vm.voiceErrorMessage)
         XCTAssertFalse(service.hasPendingMedia)
         XCTAssertEqual(vm.messages[1].text, "Organize my notes")
@@ -369,7 +372,7 @@ final class AICompanionMultimodalViewModelTests: GemmaTempTestCase {
         await runtime.configure(reply: "   \n ", onSend: nil)
         vm.draftText = "Check"
         await vm.submitMultimodalTurn(existingTasks: savedTasks, in: container.mainContext)
-        XCTAssertEqual(vm.messages.last?.text, "Updated your tasks on device.")
+        XCTAssertEqual(vm.messages.last?.text, "Yolloa updated your tasks.")
         let err = GemmaPlannerEngineError.inferenceFailed("Thermal limit")
         await runtime.configure(sendError: err)
         await GemmaKit.record(service)
