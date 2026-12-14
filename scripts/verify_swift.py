@@ -511,6 +511,69 @@ def check_isolated_default_arg_inits(
     return issues
 
 
+MODEL_CONFIG_CALL_RE = re.compile(r"\bModelConfiguration\s*\(")
+UNSAFE_GROUP_CONTAINER_RE = re.compile(
+    r"\bgroupContainer\s*:\s*\.(?:identifier\b|automatic\b)"
+)
+CLOUDKIT_NONE_RE = re.compile(r"\bcloudKitDatabase\s*:\s*\.none\b")
+URL_ARG_RE = re.compile(r"\burl\s*:")
+GROUP_CONTAINER_NONE_RE = re.compile(r"\bgroupContainer\s*:\s*\.none\b")
+
+
+def check_swiftdata_entitlement_safety(stripped_source: str, file_path: str) -> list[Issue]:
+    """Verify ModelConfiguration calls do not rely on implicit App Group or CloudKit entitlements."""
+    issues: list[Issue] = []
+    pos = 0
+    n = len(stripped_source)
+    while pos < n:
+        match = MODEL_CONFIG_CALL_RE.search(stripped_source, pos)
+        if not match:
+            break
+        open_idx = match.end() - 1
+        end_idx = _find_matching_paren(stripped_source, open_idx)
+        args_text = stripped_source[open_idx:end_idx]
+        line_no = stripped_source[: match.start()].count("\n") + 1
+
+        flagged_group = bool(UNSAFE_GROUP_CONTAINER_RE.search(args_text))
+        if flagged_group:
+            issues.append(
+                Issue(
+                    "error",
+                    file_path,
+                    line_no,
+                    "ModelConfiguration must not use groupContainer .identifier or .automatic; "
+                    "resolve containerURL and pass url: or groupContainer: .none",
+                )
+            )
+
+        if not CLOUDKIT_NONE_RE.search(args_text):
+            issues.append(
+                Issue(
+                    "error",
+                    file_path,
+                    line_no,
+                    "ModelConfiguration must explicitly set cloudKitDatabase: .none to avoid entitlement crashes",
+                )
+            )
+
+        if (
+            not flagged_group
+            and not URL_ARG_RE.search(args_text)
+            and not GROUP_CONTAINER_NONE_RE.search(args_text)
+        ):
+            issues.append(
+                Issue(
+                    "error",
+                    file_path,
+                    line_no,
+                    "Non-URL ModelConfiguration must explicitly set groupContainer: .none",
+                )
+            )
+
+        pos = end_idx
+    return issues
+
+
 def _extract_project_yml_sources(project_yml_text: str) -> list[str]:
     """Parse `sources:` `- path: ...` entries from project.yml."""
     paths: list[str] = []
@@ -749,6 +812,7 @@ def verify_project(
         if _is_production_path(rel_path):
             issues.extend(check_forbidden_patterns(raw, stripped, rel_path))
             issues.extend(check_swiftui_swiftdata(stripped, rel_path))
+            issues.extend(check_swiftdata_entitlement_safety(stripped, rel_path))
 
         issues.extend(check_isolated_default_arg_inits(stripped, isolated_types, rel_path))
 
