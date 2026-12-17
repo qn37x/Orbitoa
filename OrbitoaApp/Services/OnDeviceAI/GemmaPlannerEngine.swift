@@ -150,6 +150,7 @@ public actor GemmaPlannerEngine {
 
     /// Initializes the inference engine for `modelURL`, falling back to CPU vision and full CPU on failure.
     public func prepare(modelURL: URL) async throws {
+        try Task.checkCancellation()
         let canonicalPath = try GemmaModelFileValidator.validatedCanonicalPath(for: modelURL, minimumBytes: minimumModelBytes)
         guard let runtime else { throw GemmaPlannerEngineError.runtimeUnavailable }
         if isSessionLoaded && loadedModelPath == canonicalPath { return }
@@ -157,10 +158,14 @@ public actor GemmaPlannerEngine {
 
         var lastError: Error?
         for configuration in candidateConfigurations(for: canonicalPath) {
+            try Task.checkCancellation()
             do {
                 try await runtime.initialize(configuration: configuration, systemPrompt: systemPrompt)
                 markLoaded(path: canonicalPath, configuration: configuration)
                 return
+            } catch is CancellationError {
+                clearLoadedState()
+                throw CancellationError()
             } catch {
                 OrbitoaEngineDiagnostics.logEngineFailure(stage: "prepare", configuration: configuration, error: error)
                 lastError = error
@@ -174,6 +179,7 @@ public actor GemmaPlannerEngine {
     public func send(
         _ request: GemmaMultimodalRequest, modelURL: URL, taskStore: any GemmaTaskStoreServing
     ) async throws -> GemmaInferenceResponse {
+        try Task.checkCancellation()
         let parts = request.orderedParts()
         guard !parts.isEmpty else { throw GemmaPlannerEngineError.emptyRequest }
         let canonicalPath = try GemmaModelFileValidator.validatedCanonicalPath(for: modelURL, minimumBytes: minimumModelBytes)
@@ -186,11 +192,14 @@ public actor GemmaPlannerEngine {
         let replyText: String
         do {
             replyText = try await taskToolRegistry.withHandler(taskStore) {
+                try Task.checkCancellation()
                 if validAudioClips.count <= 1 { return try await runtime.send(parts: parts) }
                 return try await Self.sendChunkedAudioRequest(
                     request, validAudioClips: validAudioClips, runtime: runtime, systemPrompt: activePrompt
                 )
             }
+        } catch is CancellationError {
+            throw CancellationError()
         } catch let engineError as GemmaPlannerEngineError {
             OrbitoaEngineDiagnostics.logEngineFailure(stage: "send", configuration: activeConfiguration, error: engineError)
             throw engineError
@@ -258,14 +267,21 @@ public actor GemmaPlannerEngine {
     ) async throws -> String {
         let total = validAudioClips.count
         var accumulatedContext: [String] = []
+        accumulatedContext.reserveCapacity(max(0, total - 1))
         for index in 0 ..< (total - 1) {
+            try Task.checkCancellation()
             let prompt = "Audio part \(index + 1) of \(total): summarize the key tasks and timing details concisely."
             let chunkReply = try await runtime.send(parts: [.audio(validAudioClips[index].wavData), .text(prompt)])
             let trimmed = chunkReply.trimmingCharacters(in: .whitespacesAndNewlines)
             if !trimmed.isEmpty { accumulatedContext.append(trimmed) }
-            try? await runtime.resetConversation(systemPrompt: systemPrompt)
+            do {
+                try await runtime.resetConversation(systemPrompt: systemPrompt)
+            } catch {
+                OrbitoaEngineDiagnostics.logEngineFailure(stage: "chunkReset", configuration: nil, error: error)
+            }
         }
 
+        try Task.checkCancellation()
         let lastClip = validAudioClips[total - 1]
         let imageParts = request.images.filter { !$0.isEmpty }.map { GemmaMessagePart.image($0) }
         let trimmedUserText = request.text.trimmingCharacters(in: .whitespacesAndNewlines)

@@ -1,6 +1,20 @@
 import Foundation
 import Observation
+#if canImport(os)
+import os
+#endif
 import SwiftData
+
+private enum GemmaCompanionLog {
+    #if canImport(os)
+    private static let logger = Logger(subsystem: "com.orbitoa.app", category: "GemmaCompanionService")
+    #endif
+    static func error(_ message: String) {
+        #if canImport(os)
+        logger.error("\(message)")
+        #endif
+    }
+}
 
 /// Main-actor service coordinating Gemma 4 model downloads, multimodal capture, and tool-enabled inference.
 @Observable
@@ -15,6 +29,8 @@ public final class GemmaCompanionService {
     public private(set) var attachedAudioClips: [GemmaAudioClip] = []
     public private(set) var mediaErrorMessage: String?
     public private(set) var isProcessingImage = false
+
+    private var imageProcessingTask: Task<GemmaProcessedImage, Error>?
 
     public var isModelReady: Bool {
         downloadManager.state.isReady
@@ -48,27 +64,47 @@ public final class GemmaCompanionService {
         }
     }
 
-    /// Downscales and JPEG-encodes raw image bytes off the main actor, storing the processed image.
+    deinit {
+        imageProcessingTask?.cancel()
+    }
+
+    /// Downscales and JPEG-encodes raw image bytes off the main actor, cancelling any prior in-flight decode.
     public func attachImage(
         rawData: Data,
         config: GemmaImagePreprocessingConfig = .defaultConfig
     ) async {
+        imageProcessingTask?.cancel()
         isProcessingImage = true
         mediaErrorMessage = nil
-        defer { isProcessingImage = false }
+
+        let task = Task.detached(priority: .userInitiated) {
+            try Task.checkCancellation()
+            return try GemmaImagePreprocessor.prepareImageData(rawData, config: config)
+        }
+        imageProcessingTask = task
 
         do {
-            let processed = try await Task.detached(priority: .userInitiated) {
-                try GemmaImagePreprocessor.prepareImageData(rawData, config: config)
-            }.value
+            let processed = try await task.value
+            guard !Task.isCancelled else { return }
             attachedImage = processed
+            isProcessingImage = false
+            imageProcessingTask = nil
+        } catch is CancellationError {
+            if imageProcessingTask == nil {
+                isProcessingImage = false
+            }
         } catch {
             mediaErrorMessage = error.localizedDescription
+            isProcessingImage = false
+            imageProcessingTask = nil
         }
     }
 
-    /// Removes any pending image attachment from the composer.
+    /// Removes any pending image attachment from the composer and cancels any in-flight decode.
     public func clearAttachedImage() {
+        imageProcessingTask?.cancel()
+        imageProcessingTask = nil
+        isProcessingImage = false
         attachedImage = nil
     }
 
@@ -106,6 +142,9 @@ public final class GemmaCompanionService {
 
     /// Clears all pending media attachments and transient media errors.
     public func clearPendingMedia() {
+        imageProcessingTask?.cancel()
+        imageProcessingTask = nil
+        isProcessingImage = false
         attachedImage = nil
         attachedAudioClips = []
         mediaErrorMessage = nil
@@ -124,13 +163,17 @@ public final class GemmaCompanionService {
             throw GemmaPlannerEngineError.modelFileMissing(expectedPath)
         }
 
-        let images = attachedImage.map { [$0.data] } ?? []
-        let audioClips = attachedAudioClips
+        let stagedImage = attachedImage
+        let stagedAudio = attachedAudioClips
         let request = GemmaMultimodalRequest(
             text: text,
-            images: images,
-            audioClips: audioClips
+            images: stagedImage.map { [$0.data] } ?? [],
+            audioClips: stagedAudio
         )
+        // Release UI-bound references immediately on handoff; restore only if inference fails.
+        attachedImage = nil
+        attachedAudioClips = []
+
         let store = SwiftDataGemmaTaskStore(
             modelContext: modelContext,
             sharedDefaults: sharedDefaults,
@@ -143,6 +186,8 @@ public final class GemmaCompanionService {
             clearPendingMedia()
             return response
         } catch let engineError as GemmaPlannerEngineError {
+            attachedImage = stagedImage
+            attachedAudioClips = stagedAudio
             switch engineError {
             case .modelFileCorrupted, .modelFileMissing:
                 downloadManager.invalidateCorruptedModel()
@@ -150,13 +195,24 @@ public final class GemmaCompanionService {
                 break
             }
             throw engineError
+        } catch {
+            attachedImage = stagedImage
+            attachedAudioClips = stagedAudio
+            throw error
         }
     }
 
     /// Resets the on-device conversation history and clears pending media attachments.
     public func resetConversation() async {
-        try? await engine.resetConversation()
         clearPendingMedia()
+        do {
+            try await engine.resetConversation()
+        } catch GemmaPlannerEngineError.runtimeUnavailable {
+            // No active model session loaded yet; clearing pending media is sufficient.
+        } catch {
+            GemmaCompanionLog.error("Failed resetting on-device conversation: \(error.localizedDescription)")
+            mediaErrorMessage = error.localizedDescription
+        }
     }
 
     /// Releases native runtime session handles to reclaim memory.
