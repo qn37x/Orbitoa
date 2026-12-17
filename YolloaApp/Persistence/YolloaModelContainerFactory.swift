@@ -23,7 +23,9 @@ public enum YolloaModelContainerFactory {
             MoodReflection.self,
             TrophyRecord.self,
             CalendarConnection.self,
-            UserProfile.self
+            UserProfile.self,
+            YolloaChatSession.self,
+            YolloaChatMessage.self
         ]
     }
 

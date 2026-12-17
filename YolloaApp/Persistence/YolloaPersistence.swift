@@ -189,6 +189,8 @@ public enum YolloaSeedStore {
         try context.delete(model: TrophyRecord.self)
         try context.delete(model: CalendarConnection.self)
         try context.delete(model: UserProfile.self)
+        try context.delete(model: YolloaChatMessage.self)
+        try context.delete(model: YolloaChatSession.self)
         try context.save()
     }
 }
