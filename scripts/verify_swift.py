@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Static verifier for Yolloa Swift 6 / SwiftUI / SwiftData workspace."""
+"""Static verifier for Orbitoa Swift 6 / SwiftUI / SwiftData workspace."""
 
 from __future__ import annotations
 
@@ -623,8 +623,8 @@ def check_config_and_xml(root: Path) -> list[Issue]:
         ".swiftlint.yml",
         ".github/workflows/ios-ci.yml",
         "Package.swift",
-        "YolloaApp/App/Info.plist",
-        "YolloaApp/App/YolloaApp.entitlements",
+        "OrbitoaApp/App/Info.plist",
+        "OrbitoaApp/App/OrbitoaApp.entitlements",
     ]
     for rel in required_files:
         target = root / rel
@@ -660,13 +660,13 @@ def check_config_and_xml(root: Path) -> list[Issue]:
 
 
 def check_feature_test_parity(root: Path) -> list[Issue]:
-    """Ensure each YolloaApp/Features/<Name> directory has matching XCTest assertions under YolloaAppTests."""
+    """Ensure each OrbitoaApp/Features/<Name> directory has matching XCTest assertions under OrbitoaAppTests."""
     issues: list[Issue] = []
-    features_dir = root / "YolloaApp" / "Features"
+    features_dir = root / "OrbitoaApp" / "Features"
     if not features_dir.is_dir():
         return issues
 
-    tests_dir = root / "YolloaAppTests"
+    tests_dir = root / "OrbitoaAppTests"
     test_files = list(_iter_files_by_suffix(tests_dir, (".swift",))) if tests_dir.is_dir() else []
 
     for feature_dir in sorted(p for p in features_dir.iterdir() if p.is_dir()):
@@ -684,12 +684,55 @@ def check_feature_test_parity(root: Path) -> list[Issue]:
             issues.append(
                 Issue(
                     "error",
-                    f"YolloaApp/Features/{feature_name}",
+                    f"OrbitoaApp/Features/{feature_name}",
                     1,
-                    f"Feature '{feature_name}' lacks matching test file with XCTAssert or #expect under YolloaAppTests/",
+                    f"Feature '{feature_name}' lacks matching test file with XCTAssert or #expect under OrbitoaAppTests/",
                 )
             )
 
+    return issues
+
+
+
+LEGACY_BRAND_RE = re.compile(r"yolloa", re.IGNORECASE)
+
+
+def check_legacy_brand_names(root: Path) -> list[Issue]:
+    """Reject legacy Yolloa brand references in canonical Orbitoa sources and configs."""
+    issues: list[Issue] = []
+    config_files = [
+        "project.yml",
+        "Package.swift",
+        ".swiftlint.yml",
+        ".github/workflows/ios-ci.yml",
+        ".github/workflows/build-unsigned-ipa.yml",
+    ]
+    candidates: list[Path] = [root / rel for rel in config_files if (root / rel).is_file()]
+    for folder in ("OrbitoaApp", "OrbitoaWidgets", "OrbitoaAppTests"):
+        target_dir = root / folder
+        if target_dir.is_dir():
+            candidates.extend(
+                _iter_files_by_suffix(target_dir, (".swift", ".plist", ".entitlements"))
+            )
+
+    for candidate in candidates:
+        rel = str(candidate.relative_to(root))
+        if LEGACY_BRAND_RE.search(rel):
+            issues.append(
+                Issue("error", rel, 1, f"Legacy brand name found in path '{rel}'; use 'Orbitoa'")
+            )
+        content = candidate.read_text(encoding="utf-8")
+        for line_no, line in enumerate(content.splitlines(), start=1):
+            if LEGACY_BRAND_RE.search(line):
+                issues.append(
+                    Issue(
+                        "error",
+                        rel,
+                        line_no,
+                        "Legacy brand reference 'Yolloa' found; canonical name is 'Orbitoa'",
+                    )
+                )
+                break
     return issues
 
 
@@ -697,14 +740,14 @@ def _target_name_for_path(rel_path: str) -> str | None:
     parts = Path(rel_path).parts
     if not parts:
         return None
-    if parts[0] in ("YolloaApp", "YolloaWidgets", "YolloaAppTests"):
+    if parts[0] in ("OrbitoaApp", "OrbitoaWidgets", "OrbitoaAppTests"):
         return parts[0]
     return None
 
 
 def _is_production_path(rel_path: str) -> bool:
     parts = Path(rel_path).parts
-    return bool(parts and parts[0] in ("YolloaApp", "YolloaWidgets"))
+    return bool(parts and parts[0] in ("OrbitoaApp", "OrbitoaWidgets"))
 
 
 def _resolve_swift_files(root: Path, files: list[Path] | None) -> list[Path]:
@@ -738,7 +781,7 @@ def audit_branches(root: Path, files: list[Path] | None = None) -> dict[str, obj
             rel_path = str(swift_file)
         raw = swift_file.read_text(encoding="utf-8")
         stripped = strip_swift_comments_and_strings(raw)
-        is_test = "YolloaAppTests" in Path(rel_path).parts or swift_file.name.endswith("Tests.swift")
+        is_test = "OrbitoaAppTests" in Path(rel_path).parts or swift_file.name.endswith("Tests.swift")
         if is_test:
             count = len(ASSERTION_PATTERN.findall(stripped))
             assertions += count
@@ -769,6 +812,7 @@ def verify_project(
     if files is None:
         issues.extend(check_config_and_xml(root))
         issues.extend(check_feature_test_parity(root))
+        issues.extend(check_legacy_brand_names(root))
 
     swift_files = _resolve_swift_files(root, files)
     context_files = list(dict.fromkeys([*_iter_files_by_suffix(root, (".swift",)), *swift_files]))
@@ -792,7 +836,7 @@ def verify_project(
         issues.extend(lex_issues)
 
         target = _target_name_for_path(rel_path)
-        if target in ("YolloaApp", "YolloaWidgets"):
+        if target in ("OrbitoaApp", "OrbitoaWidgets"):
             for _, type_name, line_no in extract_top_level_types(stripped):
                 key = (target, type_name)
                 if key in seen_types:
@@ -824,7 +868,7 @@ def verify_project(
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Static verifier for Yolloa Swift project")
+    parser = argparse.ArgumentParser(description="Static verifier for Orbitoa Swift project")
     parser.add_argument("--root", default=".", help="Repository root directory")
     parser.add_argument("--strict", action="store_true", help="Treat warnings as errors")
     parser.add_argument("--files", nargs="*", help="Optional list of Swift files to verify")

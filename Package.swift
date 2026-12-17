@@ -2,14 +2,14 @@
 import PackageDescription
 
 let package = Package(
-    name: "Yolloa",
+    name: "Orbitoa",
     platforms: [
         .iOS(.v18)
     ],
     products: [
         .library(
-            name: "YolloaDesignSystem",
-            targets: ["YolloaDesignSystem"]
+            name: "OrbitoaDesignSystem",
+            targets: ["OrbitoaDesignSystem"]
         )
     ],
     dependencies: [
@@ -17,8 +17,8 @@ let package = Package(
     ],
     targets: [
         .target(
-            name: "YolloaDesignSystem",
-            path: "YolloaApp/DesignSystem"
+            name: "OrbitoaDesignSystem",
+            path: "OrbitoaApp/DesignSystem"
         )
     ]
 )
