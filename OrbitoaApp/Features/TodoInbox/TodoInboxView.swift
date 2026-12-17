@@ -5,26 +5,26 @@ import SwiftUI
 public struct TodoInboxView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Query(sort: \YolloaTask.sortOrder) private var tasks: [YolloaTask]
+    @Query(sort: \OrbitoaTask.sortOrder) private var tasks: [OrbitoaTask]
     @Query(sort: \TaskList.sortOrder) private var lists: [TaskList]
 
     @State private var viewModel: TodoInboxViewModel
     @State private var isShowingNewListSheet = false
     @State private var editingList: TaskList?
-    @State private var editingTask: YolloaTask?
+    @State private var editingTask: OrbitoaTask?
     @State private var listPendingDeletion: TaskList?
-    @State private var categoryTargetTask: YolloaTask?
+    @State private var categoryTargetTask: OrbitoaTask?
     @State private var customCategoryDraft = ""
 
     private let onAddTask: () -> Void
-    private let onSelectTask: (YolloaTask) -> Void
-    private let onStartFocus: (YolloaTask) -> Void
+    private let onSelectTask: (OrbitoaTask) -> Void
+    private let onStartFocus: (OrbitoaTask) -> Void
 
     public init(
         viewModel: TodoInboxViewModel? = nil,
         onAddTask: @escaping () -> Void = {},
-        onSelectTask: @escaping (YolloaTask) -> Void = { _ in },
-        onStartFocus: @escaping (YolloaTask) -> Void = { _ in }
+        onSelectTask: @escaping (OrbitoaTask) -> Void = { _ in },
+        onStartFocus: @escaping (OrbitoaTask) -> Void = { _ in }
     ) {
         _viewModel = State(initialValue: viewModel ?? TodoInboxViewModel())
         self.onAddTask = onAddTask
@@ -42,7 +42,7 @@ public struct TodoInboxView: View {
             categories: categories,
             visibleTasks: visibleTasks
         )
-        .background(YolloaColor.canvas.ignoresSafeArea())
+        .background(OrbitoaColor.canvas.ignoresSafeArea())
         .overlay(alignment: .bottom) {
             undoOverlay
         }
@@ -81,11 +81,11 @@ private extension TodoInboxView {
     func mainScrollContent(
         sortedLists: [TaskList],
         categories: [String],
-        visibleTasks: [YolloaTask]
+        visibleTasks: [OrbitoaTask]
     ) -> some View {
         let listNamesByID = Dictionary(uniqueKeysWithValues: sortedLists.map { ($0.id, $0.name) })
         return ScrollView {
-            VStack(alignment: .leading, spacing: YolloaSpacing.md) {
+            VStack(alignment: .leading, spacing: OrbitoaSpacing.md) {
                 headerRow
                 searchBar
                 TodoListsShelfView(
@@ -116,7 +116,7 @@ private extension TodoInboxView {
                     listNamesByID: listNamesByID
                 )
             }
-            .padding(YolloaSpacing.md)
+            .padding(OrbitoaSpacing.md)
         }
     }
 
@@ -138,7 +138,7 @@ private extension TodoInboxView {
     }
 
     func detailSheet(
-        for task: YolloaTask,
+        for task: OrbitoaTask,
         sortedLists: [TaskList],
         categories: [String]
     ) -> some View {
@@ -227,27 +227,27 @@ private extension TodoInboxView {
     }
 
     var headerRow: some View {
-        HStack(alignment: .center, spacing: YolloaSpacing.sm) {
+        HStack(alignment: .center, spacing: OrbitoaSpacing.sm) {
             VStack(alignment: .leading, spacing: 2) {
                 Text("To-Do")
-                    .font(YolloaTypography.displayTitle)
-                    .foregroundStyle(YolloaColor.primaryInk)
+                    .font(OrbitoaTypography.displayTitle)
+                    .foregroundStyle(OrbitoaColor.primaryInk)
 
                 Text("Organize anytime ideas, lists, and priorities")
-                    .font(YolloaTypography.cardSubtitle)
-                    .foregroundStyle(YolloaColor.secondaryInk)
+                    .font(OrbitoaTypography.cardSubtitle)
+                    .foregroundStyle(OrbitoaColor.secondaryInk)
             }
 
-            Spacer(minLength: YolloaSpacing.xs)
+            Spacer(minLength: OrbitoaSpacing.xs)
 
             sortAndFilterMenu
 
             Button(action: onAddTask) {
                 Image(systemName: "plus")
                     .font(.system(size: 18, weight: .bold))
-                    .foregroundStyle(YolloaColor.invertedInk)
+                    .foregroundStyle(OrbitoaColor.invertedInk)
                     .frame(width: 44, height: 44)
-                    .background(YolloaColor.periwinkleAccent, in: Circle())
+                    .background(OrbitoaColor.periwinkleAccent, in: Circle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Add to-do")
@@ -269,25 +269,25 @@ private extension TodoInboxView {
         } label: {
             Image(systemName: "arrow.up.arrow.down")
                 .font(.system(size: 16, weight: .semibold))
-                .foregroundStyle(YolloaColor.primaryInk)
+                .foregroundStyle(OrbitoaColor.primaryInk)
                 .frame(width: 44, height: 44)
-                .background(YolloaColor.elevatedSurface, in: Circle())
+                .background(OrbitoaColor.elevatedSurface, in: Circle())
                 .overlay(
-                    Circle().strokeBorder(YolloaColor.divider, lineWidth: 1)
+                    Circle().strokeBorder(OrbitoaColor.divider, lineWidth: 1)
                 )
         }
         .accessibilityLabel("Sort and filter options")
     }
 
     var searchBar: some View {
-        HStack(spacing: YolloaSpacing.xs) {
+        HStack(spacing: OrbitoaSpacing.xs) {
             Image(systemName: "magnifyingglass")
-                .foregroundStyle(YolloaColor.tertiaryInk)
+                .foregroundStyle(OrbitoaColor.tertiaryInk)
                 .accessibilityHidden(true)
 
             TextField("Search to-dos, notes, or steps", text: $viewModel.criteria.searchQuery)
-                .font(YolloaTypography.cardSubtitle)
-                .foregroundStyle(YolloaColor.primaryInk)
+                .font(OrbitoaTypography.cardSubtitle)
+                .foregroundStyle(OrbitoaColor.primaryInk)
                 .accessibilityLabel("Search to-dos")
 
             if !viewModel.criteria.searchQuery.isEmpty {
@@ -295,22 +295,22 @@ private extension TodoInboxView {
                     viewModel.criteria.searchQuery = ""
                 } label: {
                     Image(systemName: "xmark.circle.fill")
-                        .foregroundStyle(YolloaColor.tertiaryInk)
+                        .foregroundStyle(OrbitoaColor.tertiaryInk)
                         .frame(width: 44, height: 44)
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Clear search")
             }
         }
-        .padding(.leading, YolloaSpacing.md)
-        .padding(.trailing, viewModel.criteria.searchQuery.isEmpty ? YolloaSpacing.md : YolloaSpacing.xxs)
+        .padding(.leading, OrbitoaSpacing.md)
+        .padding(.trailing, viewModel.criteria.searchQuery.isEmpty ? OrbitoaSpacing.md : OrbitoaSpacing.xxs)
         .frame(minHeight: 46)
-        .yolloaCardStyle(cornerRadius: YolloaRadius.pill)
+        .orbitoaCardStyle(cornerRadius: OrbitoaRadius.pill)
     }
 
     @ViewBuilder
     func tasksSection(
-        visibleTasks: [YolloaTask],
+        visibleTasks: [OrbitoaTask],
         sortedLists: [TaskList],
         categories: [String],
         listNamesByID: [UUID: String]
@@ -322,7 +322,7 @@ private extension TodoInboxView {
                 onAddTask: onAddTask
             )
         } else {
-            LazyVStack(spacing: YolloaSpacing.sm) {
+            LazyVStack(spacing: OrbitoaSpacing.sm) {
                 ForEach(visibleTasks) { task in
                     TodoTaskRowCard(
                         task: task,

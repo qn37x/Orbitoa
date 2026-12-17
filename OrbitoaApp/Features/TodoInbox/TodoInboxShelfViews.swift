@@ -2,7 +2,7 @@ import SwiftUI
 
 struct TodoListsShelfView: View {
     let lists: [TaskList]
-    let tasks: [YolloaTask]
+    let tasks: [OrbitoaTask]
     let selectedListID: UUID?
     let includeCompleted: Bool
     let onSelectAll: () -> Void
@@ -14,7 +14,7 @@ struct TodoListsShelfView: View {
 
     var body: some View {
         ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: YolloaSpacing.sm) {
+            HStack(spacing: OrbitoaSpacing.sm) {
                 allTasksCard
                 ForEach(lists) { list in
                     taskListCard(list)
@@ -29,29 +29,29 @@ struct TodoListsShelfView: View {
         let isSelected = selectedListID == nil
         let activeCount = tasks.filter { includeCompleted || !$0.isCompleted }.count
         return Button(action: onSelectAll) {
-            VStack(alignment: .leading, spacing: YolloaSpacing.xs) {
+            VStack(alignment: .leading, spacing: OrbitoaSpacing.xs) {
                 HStack {
-                    YolloaIconBadge(icon: "checklist", isSystemImage: true, color: .lavender, size: 36)
+                    OrbitoaIconBadge(icon: "checklist", isSystemImage: true, color: .lavender, size: 36)
                     Spacer()
                     Text("\(activeCount)")
-                        .font(YolloaTypography.cardTitle)
-                        .foregroundStyle(YolloaColor.primaryInk)
+                        .font(OrbitoaTypography.cardTitle)
+                        .foregroundStyle(OrbitoaColor.primaryInk)
                 }
                 Text("All To-Dos")
-                    .font(YolloaTypography.cardTitle)
-                    .foregroundStyle(YolloaColor.primaryInk)
+                    .font(OrbitoaTypography.cardTitle)
+                    .foregroundStyle(OrbitoaColor.primaryInk)
                     .lineLimit(1)
             }
-            .padding(YolloaSpacing.sm)
+            .padding(OrbitoaSpacing.sm)
             .frame(width: 132, alignment: .leading)
             .background(
-                isSelected ? YolloaColor.lavenderSurface : YolloaColor.elevatedSurface,
-                in: RoundedRectangle(cornerRadius: YolloaRadius.card, style: .continuous)
+                isSelected ? OrbitoaColor.lavenderSurface : OrbitoaColor.elevatedSurface,
+                in: RoundedRectangle(cornerRadius: OrbitoaRadius.card, style: .continuous)
             )
             .overlay(
-                RoundedRectangle(cornerRadius: YolloaRadius.card, style: .continuous)
+                RoundedRectangle(cornerRadius: OrbitoaRadius.card, style: .continuous)
                     .strokeBorder(
-                        isSelected ? YolloaColor.periwinkleAccent : YolloaColor.divider,
+                        isSelected ? OrbitoaColor.periwinkleAccent : OrbitoaColor.divider,
                         lineWidth: isSelected ? 2 : 1
                     )
             )
@@ -71,35 +71,35 @@ struct TodoListsShelfView: View {
         return Button {
             onSelectList(list)
         } label: {
-            VStack(alignment: .leading, spacing: YolloaSpacing.xs) {
-                HStack(spacing: YolloaSpacing.xs) {
-                    YolloaIconBadge(icon: list.emoji, color: list.badgeColor, size: 36)
+            VStack(alignment: .leading, spacing: OrbitoaSpacing.xs) {
+                HStack(spacing: OrbitoaSpacing.xs) {
+                    OrbitoaIconBadge(icon: list.emoji, color: list.badgeColor, size: 36)
                     Spacer()
                     if list.isPinned {
                         Image(systemName: "pin.fill")
                             .font(.caption2)
-                            .foregroundStyle(YolloaColor.periwinkleAccent)
+                            .foregroundStyle(OrbitoaColor.periwinkleAccent)
                             .accessibilityHidden(true)
                     }
                     Text("\(count)")
-                        .font(YolloaTypography.cardTitle)
-                        .foregroundStyle(YolloaColor.primaryInk)
+                        .font(OrbitoaTypography.cardTitle)
+                        .foregroundStyle(OrbitoaColor.primaryInk)
                 }
                 Text(list.name)
-                    .font(YolloaTypography.cardTitle)
-                    .foregroundStyle(YolloaColor.primaryInk)
+                    .font(OrbitoaTypography.cardTitle)
+                    .foregroundStyle(OrbitoaColor.primaryInk)
                     .lineLimit(1)
             }
-            .padding(YolloaSpacing.sm)
+            .padding(OrbitoaSpacing.sm)
             .frame(width: 144, alignment: .leading)
             .background(
-                isSelected ? YolloaColor.lavenderSurface : YolloaColor.elevatedSurface,
-                in: RoundedRectangle(cornerRadius: YolloaRadius.card, style: .continuous)
+                isSelected ? OrbitoaColor.lavenderSurface : OrbitoaColor.elevatedSurface,
+                in: RoundedRectangle(cornerRadius: OrbitoaRadius.card, style: .continuous)
             )
             .overlay(
-                RoundedRectangle(cornerRadius: YolloaRadius.card, style: .continuous)
+                RoundedRectangle(cornerRadius: OrbitoaRadius.card, style: .continuous)
                     .strokeBorder(
-                        isSelected ? YolloaColor.periwinkleAccent : YolloaColor.divider,
+                        isSelected ? OrbitoaColor.periwinkleAccent : OrbitoaColor.divider,
                         lineWidth: isSelected ? 2 : 1
                     )
             )
@@ -129,24 +129,24 @@ struct TodoListsShelfView: View {
 
     private var newListPill: some View {
         Button(action: onNewList) {
-            VStack(spacing: YolloaSpacing.xs) {
+            VStack(spacing: OrbitoaSpacing.xs) {
                 Image(systemName: "plus.circle.fill")
                     .font(.title3)
-                    .foregroundStyle(YolloaColor.periwinkleAccent)
+                    .foregroundStyle(OrbitoaColor.periwinkleAccent)
                 Text("+ New List")
-                    .font(YolloaTypography.caption)
-                    .foregroundStyle(YolloaColor.primaryInk)
+                    .font(OrbitoaTypography.caption)
+                    .foregroundStyle(OrbitoaColor.primaryInk)
             }
-            .padding(.horizontal, YolloaSpacing.md)
+            .padding(.horizontal, OrbitoaSpacing.md)
             .frame(minWidth: 108, minHeight: 82)
             .background(
-                YolloaColor.lavenderSurface.opacity(0.6),
-                in: RoundedRectangle(cornerRadius: YolloaRadius.card, style: .continuous)
+                OrbitoaColor.lavenderSurface.opacity(0.6),
+                in: RoundedRectangle(cornerRadius: OrbitoaRadius.card, style: .continuous)
             )
             .overlay(
-                RoundedRectangle(cornerRadius: YolloaRadius.card, style: .continuous)
+                RoundedRectangle(cornerRadius: OrbitoaRadius.card, style: .continuous)
                     .strokeBorder(
-                        YolloaColor.periwinkleSoft,
+                        OrbitoaColor.periwinkleSoft,
                         style: StrokeStyle(lineWidth: 1.5, dash: [5])
                     )
             )
@@ -165,7 +165,7 @@ struct TodoCategoryChipsBar: View {
     var body: some View {
         if !categories.isEmpty {
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: YolloaSpacing.xs) {
+                HStack(spacing: OrbitoaSpacing.xs) {
                     chipButton(title: "All Categories", isSelected: selectedCategory == nil) {
                         onSelectCategory(nil)
                     }
@@ -189,17 +189,17 @@ struct TodoCategoryChipsBar: View {
     ) -> some View {
         Button(action: action) {
             Text(title)
-                .font(isSelected ? YolloaTypography.caption.weight(.bold) : YolloaTypography.caption)
-                .foregroundStyle(isSelected ? YolloaColor.invertedInk : YolloaColor.primaryInk)
-                .padding(.horizontal, YolloaSpacing.sm)
+                .font(isSelected ? OrbitoaTypography.caption.weight(.bold) : OrbitoaTypography.caption)
+                .foregroundStyle(isSelected ? OrbitoaColor.invertedInk : OrbitoaColor.primaryInk)
+                .padding(.horizontal, OrbitoaSpacing.sm)
                 .frame(minHeight: 44)
                 .background(
-                    isSelected ? YolloaColor.periwinkleAccent : YolloaColor.elevatedSurface,
+                    isSelected ? OrbitoaColor.periwinkleAccent : OrbitoaColor.elevatedSurface,
                     in: Capsule()
                 )
                 .overlay(
                     Capsule()
-                        .strokeBorder(isSelected ? Color.clear : YolloaColor.divider, lineWidth: 1)
+                        .strokeBorder(isSelected ? Color.clear : OrbitoaColor.divider, lineWidth: 1)
                 )
         }
         .buttonStyle(.plain)
@@ -214,12 +214,12 @@ struct TodoEmptyInboxCard: View {
     let onAddTask: () -> Void
 
     var body: some View {
-        VStack(spacing: YolloaSpacing.md) {
-            YolloaOrbMascotView(mood: .idle, size: 56)
+        VStack(spacing: OrbitoaSpacing.md) {
+            OrbitoaOrbMascotView(mood: .idle, size: 56)
 
             Text(hasActiveFilters ? "No matching to-dos" : "Your To-Do inbox is clear")
-                .font(YolloaTypography.editorialHeadline)
-                .foregroundStyle(YolloaColor.primaryInk)
+                .font(OrbitoaTypography.editorialHeadline)
+                .foregroundStyle(OrbitoaColor.primaryInk)
                 .multilineTextAlignment(.center)
 
             Text(
@@ -227,27 +227,27 @@ struct TodoEmptyInboxCard: View {
                     ? "Try clearing your search or category filter to see more tasks."
                     : "Capture tasks here anytime and organize them into lists when ready."
             )
-            .font(YolloaTypography.cardSubtitle)
-            .foregroundStyle(YolloaColor.secondaryInk)
+            .font(OrbitoaTypography.cardSubtitle)
+            .foregroundStyle(OrbitoaColor.secondaryInk)
             .multilineTextAlignment(.center)
 
             if hasActiveFilters {
-                YolloaSecondaryButton(
+                OrbitoaSecondaryButton(
                     title: "Clear Filters",
                     leadingSystemImage: "xmark",
                     action: onClearFilters
                 )
             } else {
-                YolloaPrimaryButton(
+                OrbitoaPrimaryButton(
                     title: "Add a To-Do",
                     trailingSystemImage: "plus",
                     action: onAddTask
                 )
             }
         }
-        .padding(YolloaSpacing.xl)
+        .padding(OrbitoaSpacing.xl)
         .frame(maxWidth: .infinity)
-        .yolloaCardStyle()
+        .orbitoaCardStyle()
     }
 }
 
@@ -257,19 +257,19 @@ struct TodoUndoDeletionBanner: View {
     let onDismiss: () -> Void
 
     var body: some View {
-        HStack(spacing: YolloaSpacing.sm) {
+        HStack(spacing: OrbitoaSpacing.sm) {
             Text("Deleted \"\(deletedTitle)\"")
-                .font(YolloaTypography.caption)
-                .foregroundStyle(YolloaColor.primaryInk)
+                .font(OrbitoaTypography.caption)
+                .foregroundStyle(OrbitoaColor.primaryInk)
                 .lineLimit(1)
 
-            Spacer(minLength: YolloaSpacing.xs)
+            Spacer(minLength: OrbitoaSpacing.xs)
 
             Button(action: onUndo) {
                 Text("Undo")
-                    .font(YolloaTypography.caption.weight(.bold))
-                    .foregroundStyle(YolloaColor.periwinkleAccent)
-                    .padding(.horizontal, YolloaSpacing.sm)
+                    .font(OrbitoaTypography.caption.weight(.bold))
+                    .foregroundStyle(OrbitoaColor.periwinkleAccent)
+                    .padding(.horizontal, OrbitoaSpacing.sm)
                     .frame(minHeight: 44)
             }
             .buttonStyle(.plain)
@@ -278,16 +278,16 @@ struct TodoUndoDeletionBanner: View {
             Button(action: onDismiss) {
                 Image(systemName: "xmark")
                     .font(.caption.weight(.bold))
-                    .foregroundStyle(YolloaColor.tertiaryInk)
+                    .foregroundStyle(OrbitoaColor.tertiaryInk)
                     .frame(width: 44, height: 44)
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Dismiss undo banner")
         }
-        .padding(.leading, YolloaSpacing.md)
-        .padding(.trailing, YolloaSpacing.xs)
-        .yolloaGlassSurface(cornerRadius: YolloaRadius.pill)
-        .padding(.horizontal, YolloaSpacing.md)
-        .padding(.bottom, YolloaSpacing.sm)
+        .padding(.leading, OrbitoaSpacing.md)
+        .padding(.trailing, OrbitoaSpacing.xs)
+        .orbitoaGlassSurface(cornerRadius: OrbitoaRadius.pill)
+        .padding(.horizontal, OrbitoaSpacing.md)
+        .padding(.bottom, OrbitoaSpacing.sm)
     }
 }

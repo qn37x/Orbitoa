@@ -34,7 +34,7 @@ public struct AddCalendarSheet: View {
     public var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: YolloaSpacing.lg) {
+                VStack(alignment: .leading, spacing: OrbitoaSpacing.lg) {
                     detailsCard
                     colorSwatchCard
                     visibilityCard
@@ -43,7 +43,7 @@ public struct AddCalendarSheet: View {
                         errorBanner(errorMessage)
                     }
 
-                    YolloaPrimaryButton(
+                    OrbitoaPrimaryButton(
                         title: "Add Calendar",
                         trailingSystemImage: "plus",
                         isEnabled: canSubmit
@@ -53,9 +53,9 @@ public struct AddCalendarSheet: View {
                         }
                     }
                 }
-                .padding(YolloaSpacing.md)
+                .padding(OrbitoaSpacing.md)
             }
-            .background(YolloaColor.canvas)
+            .background(OrbitoaColor.canvas)
             .navigationTitle("Add Calendar")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -70,32 +70,32 @@ public struct AddCalendarSheet: View {
     }
 
     private var detailsCard: some View {
-        VStack(alignment: .leading, spacing: YolloaSpacing.md) {
-            VStack(alignment: .leading, spacing: YolloaSpacing.xs) {
+        VStack(alignment: .leading, spacing: OrbitoaSpacing.md) {
+            VStack(alignment: .leading, spacing: OrbitoaSpacing.xs) {
                 Text("Calendar title")
-                    .font(YolloaTypography.caption)
-                    .foregroundStyle(YolloaColor.secondaryInk)
+                    .font(OrbitoaTypography.caption)
+                    .foregroundStyle(OrbitoaColor.secondaryInk)
 
                 TextField("e.g. Studio Schedule", text: $draft.title)
-                    .font(YolloaTypography.cardSubtitle)
-                    .foregroundStyle(YolloaColor.primaryInk)
-                    .padding(.horizontal, YolloaSpacing.md)
+                    .font(OrbitoaTypography.cardSubtitle)
+                    .foregroundStyle(OrbitoaColor.primaryInk)
+                    .padding(.horizontal, OrbitoaSpacing.md)
                     .frame(minHeight: 48)
                     .background(
-                        YolloaColor.canvas,
-                        in: RoundedRectangle(cornerRadius: YolloaRadius.sm, style: .continuous)
+                        OrbitoaColor.canvas,
+                        in: RoundedRectangle(cornerRadius: OrbitoaRadius.sm, style: .continuous)
                     )
                     .overlay(
-                        RoundedRectangle(cornerRadius: YolloaRadius.sm, style: .continuous)
-                            .strokeBorder(YolloaColor.divider, lineWidth: 1)
+                        RoundedRectangle(cornerRadius: OrbitoaRadius.sm, style: .continuous)
+                            .strokeBorder(OrbitoaColor.divider, lineWidth: 1)
                     )
                     .accessibilityLabel("Calendar title")
             }
 
-            VStack(alignment: .leading, spacing: YolloaSpacing.xs) {
+            VStack(alignment: .leading, spacing: OrbitoaSpacing.xs) {
                 Text("Provider")
-                    .font(YolloaTypography.caption)
-                    .foregroundStyle(YolloaColor.secondaryInk)
+                    .font(OrbitoaTypography.caption)
+                    .foregroundStyle(OrbitoaColor.secondaryInk)
 
                 Picker("Provider", selection: $draft.provider) {
                     ForEach(CalendarProvider.allCases) { provider in
@@ -106,43 +106,43 @@ public struct AddCalendarSheet: View {
                 .accessibilityLabel("Calendar provider")
             }
 
-            VStack(alignment: .leading, spacing: YolloaSpacing.xs) {
+            VStack(alignment: .leading, spacing: OrbitoaSpacing.xs) {
                 Text("Account email (optional)")
-                    .font(YolloaTypography.caption)
-                    .foregroundStyle(YolloaColor.secondaryInk)
+                    .font(OrbitoaTypography.caption)
+                    .foregroundStyle(OrbitoaColor.secondaryInk)
 
                 TextField("alex@domain.com", text: $draft.accountEmail)
                     .keyboardType(.emailAddress)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled(true)
                     .textContentType(.emailAddress)
-                    .font(YolloaTypography.cardSubtitle)
-                    .foregroundStyle(YolloaColor.primaryInk)
-                    .padding(.horizontal, YolloaSpacing.md)
+                    .font(OrbitoaTypography.cardSubtitle)
+                    .foregroundStyle(OrbitoaColor.primaryInk)
+                    .padding(.horizontal, OrbitoaSpacing.md)
                     .frame(minHeight: 48)
                     .background(
-                        YolloaColor.canvas,
-                        in: RoundedRectangle(cornerRadius: YolloaRadius.sm, style: .continuous)
+                        OrbitoaColor.canvas,
+                        in: RoundedRectangle(cornerRadius: OrbitoaRadius.sm, style: .continuous)
                     )
                     .overlay(
-                        RoundedRectangle(cornerRadius: YolloaRadius.sm, style: .continuous)
-                            .strokeBorder(YolloaColor.divider, lineWidth: 1)
+                        RoundedRectangle(cornerRadius: OrbitoaRadius.sm, style: .continuous)
+                            .strokeBorder(OrbitoaColor.divider, lineWidth: 1)
                     )
                     .accessibilityLabel("Account email")
             }
         }
-        .padding(YolloaSpacing.md)
-        .yolloaCardStyle()
+        .padding(OrbitoaSpacing.md)
+        .orbitoaCardStyle()
     }
 
     private var colorSwatchCard: some View {
-        VStack(alignment: .leading, spacing: YolloaSpacing.sm) {
+        VStack(alignment: .leading, spacing: OrbitoaSpacing.sm) {
             Text("FEED COLOR")
-                .font(YolloaTypography.sectionPill)
+                .font(OrbitoaTypography.sectionPill)
                 .tracking(0.8)
-                .foregroundStyle(YolloaColor.secondaryInk)
+                .foregroundStyle(OrbitoaColor.secondaryInk)
 
-            HStack(spacing: YolloaSpacing.sm) {
+            HStack(spacing: OrbitoaSpacing.sm) {
                 ForEach(colorSwatches, id: \.hex) { swatch in
                     let isSelected = CalendarSyncEngine.normalizeColorHex(draft.colorHex) == swatch.hex
                     Button {
@@ -150,12 +150,12 @@ public struct AddCalendarSheet: View {
                     } label: {
                         ZStack {
                             Circle()
-                                .fill(YolloaColor.hex(swatch.hex))
+                                .fill(OrbitoaColor.hex(swatch.hex))
                                 .frame(width: 34, height: 34)
 
                             if isSelected {
                                 Circle()
-                                    .strokeBorder(YolloaColor.primaryInk, lineWidth: 2.5)
+                                    .strokeBorder(OrbitoaColor.primaryInk, lineWidth: 2.5)
                                     .frame(width: 42, height: 42)
                             }
                         }
@@ -167,43 +167,43 @@ public struct AddCalendarSheet: View {
                 }
             }
         }
-        .padding(YolloaSpacing.md)
+        .padding(OrbitoaSpacing.md)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .yolloaCardStyle()
+        .orbitoaCardStyle()
     }
 
     private var visibilityCard: some View {
         Toggle(isOn: $draft.isVisibleInTimeline) {
             VStack(alignment: .leading, spacing: 2) {
                 Text("Show on Today timeline")
-                    .font(YolloaTypography.cardTitle)
-                    .foregroundStyle(YolloaColor.primaryInk)
+                    .font(OrbitoaTypography.cardTitle)
+                    .foregroundStyle(OrbitoaColor.primaryInk)
 
                 Text("Overlay events alongside your planned tasks")
-                    .font(YolloaTypography.caption)
-                    .foregroundStyle(YolloaColor.secondaryInk)
+                    .font(OrbitoaTypography.caption)
+                    .foregroundStyle(OrbitoaColor.secondaryInk)
             }
         }
-        .tint(YolloaColor.periwinkleAccent)
-        .padding(YolloaSpacing.md)
-        .yolloaCardStyle()
+        .tint(OrbitoaColor.periwinkleAccent)
+        .padding(OrbitoaSpacing.md)
+        .orbitoaCardStyle()
     }
 
     private func errorBanner(_ text: String) -> some View {
-        HStack(spacing: YolloaSpacing.xs) {
+        HStack(spacing: OrbitoaSpacing.xs) {
             Image(systemName: "exclamationmark.triangle.fill")
-                .foregroundStyle(YolloaColor.destructive)
+                .foregroundStyle(OrbitoaColor.destructive)
                 .accessibilityHidden(true)
 
             Text(text)
-                .font(YolloaTypography.caption)
-                .foregroundStyle(YolloaColor.destructive)
+                .font(OrbitoaTypography.caption)
+                .foregroundStyle(OrbitoaColor.destructive)
         }
-        .padding(YolloaSpacing.sm)
+        .padding(OrbitoaSpacing.sm)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(
-            YolloaColor.destructive.opacity(0.12),
-            in: RoundedRectangle(cornerRadius: YolloaRadius.sm, style: .continuous)
+            OrbitoaColor.destructive.opacity(0.12),
+            in: RoundedRectangle(cornerRadius: OrbitoaRadius.sm, style: .continuous)
         )
         .accessibilityElement(children: .combine)
     }

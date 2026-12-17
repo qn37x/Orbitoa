@@ -54,19 +54,19 @@ public struct ProgressTrophyOrbView: View {
     }
 
     private var gradientColors: [Color] {
-        let parsed = kind.gradientHexStops.map { YolloaColor.hex($0) }
+        let parsed = kind.gradientHexStops.map { OrbitoaColor.hex($0) }
         if parsed.count >= 2 {
             return parsed
         }
-        return [YolloaColor.periwinkleAccent, YolloaColor.periwinkleSoft]
+        return [OrbitoaColor.periwinkleAccent, OrbitoaColor.periwinkleSoft]
     }
 
     private var primaryColor: Color {
-        gradientColors.first ?? YolloaColor.periwinkleAccent
+        gradientColors.first ?? OrbitoaColor.periwinkleAccent
     }
 
     private var secondaryColor: Color {
-        gradientColors.last ?? YolloaColor.periwinkleSoft
+        gradientColors.last ?? OrbitoaColor.periwinkleSoft
     }
 
     private var unlockedOrb: some View {
@@ -119,7 +119,7 @@ public struct ProgressTrophyOrbView: View {
         ZStack {
             if isUnlockReady {
                 Circle()
-                    .stroke(YolloaColor.periwinkleAccent.opacity(isPulsing ? 0.55 : 0.25), lineWidth: 3)
+                    .stroke(OrbitoaColor.periwinkleAccent.opacity(isPulsing ? 0.55 : 0.25), lineWidth: 3)
                     .frame(width: size * 1.08, height: size * 1.08)
                     .scaleEffect(!reduceMotion && isPulsing ? 1.06 : 1.0)
             }
@@ -141,7 +141,7 @@ public struct ProgressTrophyOrbView: View {
             Circle()
                 .trim(from: 0, to: progressFraction)
                 .stroke(
-                    isUnlockReady ? YolloaColor.periwinkleAccent : YolloaColor.periwinkleAccent.opacity(0.45),
+                    isUnlockReady ? OrbitoaColor.periwinkleAccent : OrbitoaColor.periwinkleAccent.opacity(0.45),
                     style: StrokeStyle(lineWidth: 3, lineCap: .round)
                 )
                 .rotationEffect(.degrees(-90))
@@ -149,7 +149,7 @@ public struct ProgressTrophyOrbView: View {
 
             Image(systemName: isUnlockReady ? "sparkle" : "lock.fill")
                 .font(.system(size: size * 0.24, weight: .semibold))
-                .foregroundStyle(isUnlockReady ? YolloaColor.periwinkleAccent : YolloaColor.tertiaryInk)
+                .foregroundStyle(isUnlockReady ? OrbitoaColor.periwinkleAccent : OrbitoaColor.tertiaryInk)
         }
     }
 
@@ -157,10 +157,10 @@ public struct ProgressTrophyOrbView: View {
     private var mistyOverlay: some View {
         if reduceTransparency {
             Circle()
-                .fill(YolloaColor.lavenderSurface.opacity(isUnlockReady ? 0.48 : 0.78))
+                .fill(OrbitoaColor.lavenderSurface.opacity(isUnlockReady ? 0.48 : 0.78))
                 .overlay(
                     Circle()
-                        .strokeBorder(YolloaColor.divider, lineWidth: 1)
+                        .strokeBorder(OrbitoaColor.divider, lineWidth: 1)
                 )
         } else {
             Circle()

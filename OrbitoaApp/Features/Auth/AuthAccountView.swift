@@ -32,7 +32,7 @@ public struct AuthAccountView: View {
 
     public var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: YolloaSpacing.lg) {
+            VStack(alignment: .leading, spacing: OrbitoaSpacing.lg) {
                 if profile.isAuthenticated {
                     AuthSignedInProfileCard(profile: profile) {
                         viewModel.isShowingSignOutConfirmation = true
@@ -51,9 +51,9 @@ public struct AuthAccountView: View {
                     destructiveAccountSection
                 }
             }
-            .padding(YolloaSpacing.md)
+            .padding(OrbitoaSpacing.md)
         }
-        .background(YolloaColor.canvas)
+        .background(OrbitoaColor.canvas)
         .alert("Sign out?", isPresented: $viewModel.isShowingSignOutConfirmation) {
             Button("Sign out", role: .destructive) {
                 viewModel.signOut(profile: profile, context: modelContext)
@@ -73,7 +73,7 @@ public struct AuthAccountView: View {
     }
 
     private var signInMethodsSection: some View {
-        VStack(alignment: .leading, spacing: YolloaSpacing.md) {
+        VStack(alignment: .leading, spacing: OrbitoaSpacing.md) {
             SignInWithAppleButton(.signIn) { request in
                 request.requestedScopes = [.fullName, .email]
             } onCompletion: { result in
@@ -105,7 +105,7 @@ public struct AuthAccountView: View {
             }
 
             if showGuestOption {
-                YolloaSecondaryButton(
+                OrbitoaSecondaryButton(
                     title: "Continue as guest",
                     leadingSystemImage: "person.crop.circle"
                 ) {
@@ -118,46 +118,46 @@ public struct AuthAccountView: View {
     }
 
     private var dividerLabel: some View {
-        HStack(spacing: YolloaSpacing.sm) {
+        HStack(spacing: OrbitoaSpacing.sm) {
             Rectangle()
-                .fill(YolloaColor.divider)
+                .fill(OrbitoaColor.divider)
                 .frame(height: 1)
 
             Text("or use email")
-                .font(YolloaTypography.caption)
-                .foregroundStyle(YolloaColor.tertiaryInk)
+                .font(OrbitoaTypography.caption)
+                .foregroundStyle(OrbitoaColor.tertiaryInk)
 
             Rectangle()
-                .fill(YolloaColor.divider)
+                .fill(OrbitoaColor.divider)
                 .frame(height: 1)
         }
         .accessibilityHidden(true)
     }
 
     private var destructiveAccountSection: some View {
-        VStack(alignment: .leading, spacing: YolloaSpacing.xs) {
+        VStack(alignment: .leading, spacing: OrbitoaSpacing.xs) {
             Text("Danger zone")
-                .font(YolloaTypography.caption)
-                .foregroundStyle(YolloaColor.tertiaryInk)
+                .font(OrbitoaTypography.caption)
+                .foregroundStyle(OrbitoaColor.tertiaryInk)
 
             Button(role: .destructive) {
                 viewModel.isShowingDeleteConfirmation = true
             } label: {
-                HStack(spacing: YolloaSpacing.xs) {
+                HStack(spacing: OrbitoaSpacing.xs) {
                     Image(systemName: "trash")
                         .accessibilityHidden(true)
                     Text("Delete account & local data")
-                        .font(YolloaTypography.ctaLabel)
+                        .font(OrbitoaTypography.ctaLabel)
                 }
-                .foregroundStyle(YolloaColor.destructive)
+                .foregroundStyle(OrbitoaColor.destructive)
                 .frame(maxWidth: .infinity, minHeight: 48)
                 .background(
-                    YolloaColor.elevatedSurface,
-                    in: RoundedRectangle(cornerRadius: YolloaRadius.md, style: .continuous)
+                    OrbitoaColor.elevatedSurface,
+                    in: RoundedRectangle(cornerRadius: OrbitoaRadius.md, style: .continuous)
                 )
                 .overlay(
-                    RoundedRectangle(cornerRadius: YolloaRadius.md, style: .continuous)
-                        .strokeBorder(YolloaColor.destructive.opacity(0.35), lineWidth: 1)
+                    RoundedRectangle(cornerRadius: OrbitoaRadius.md, style: .continuous)
+                        .strokeBorder(OrbitoaColor.destructive.opacity(0.35), lineWidth: 1)
                 )
             }
             .buttonStyle(.plain)
@@ -181,51 +181,51 @@ private struct AuthSignedInProfileCard: View {
     let onTapSignOut: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: YolloaSpacing.md) {
-            HStack(spacing: YolloaSpacing.md) {
-                YolloaOrbMascotView(mood: .happy, size: 52)
+        VStack(alignment: .leading, spacing: OrbitoaSpacing.md) {
+            HStack(spacing: OrbitoaSpacing.md) {
+                OrbitoaOrbMascotView(mood: .happy, size: 52)
 
-                VStack(alignment: .leading, spacing: YolloaSpacing.xxs) {
+                VStack(alignment: .leading, spacing: OrbitoaSpacing.xxs) {
                     Text(profile.displayName)
-                        .font(YolloaTypography.editorialHeadline)
-                        .foregroundStyle(YolloaColor.primaryInk)
+                        .font(OrbitoaTypography.editorialHeadline)
+                        .foregroundStyle(OrbitoaColor.primaryInk)
 
                     Text(profile.email.isEmpty ? "Private Apple relay" : profile.email)
-                        .font(YolloaTypography.cardSubtitle)
-                        .foregroundStyle(YolloaColor.secondaryInk)
+                        .font(OrbitoaTypography.cardSubtitle)
+                        .foregroundStyle(OrbitoaColor.secondaryInk)
                 }
 
-                Spacer(minLength: YolloaSpacing.xs)
+                Spacer(minLength: OrbitoaSpacing.xs)
             }
 
-            HStack(spacing: YolloaSpacing.xs) {
+            HStack(spacing: OrbitoaSpacing.xs) {
                 Label(
                     profile.authProvider == "apple" ? "Apple ID" : "Email",
                     systemImage: "checkmark.shield.fill"
                 )
-                .font(YolloaTypography.caption)
-                .foregroundStyle(YolloaColor.primaryInk)
-                .padding(.horizontal, YolloaSpacing.sm)
-                .padding(.vertical, YolloaSpacing.xxs)
-                .background(YolloaColor.lavenderSurface, in: Capsule())
+                .font(OrbitoaTypography.caption)
+                .foregroundStyle(OrbitoaColor.primaryInk)
+                .padding(.horizontal, OrbitoaSpacing.sm)
+                .padding(.vertical, OrbitoaSpacing.xxs)
+                .background(OrbitoaColor.lavenderSurface, in: Capsule())
 
                 Label("\(profile.currentStreakDays)d streak", systemImage: "flame.fill")
-                    .font(YolloaTypography.caption)
-                    .foregroundStyle(YolloaColor.primaryInk)
-                    .padding(.horizontal, YolloaSpacing.sm)
-                    .padding(.vertical, YolloaSpacing.xxs)
-                    .background(YolloaColor.lavenderSurface, in: Capsule())
+                    .font(OrbitoaTypography.caption)
+                    .foregroundStyle(OrbitoaColor.primaryInk)
+                    .padding(.horizontal, OrbitoaSpacing.sm)
+                    .padding(.vertical, OrbitoaSpacing.xxs)
+                    .background(OrbitoaColor.lavenderSurface, in: Capsule())
             }
 
-            YolloaSecondaryButton(
+            OrbitoaSecondaryButton(
                 title: "Sign out",
                 leadingSystemImage: "rectangle.portrait.and.arrow.right",
                 action: onTapSignOut
             )
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .padding(YolloaSpacing.lg)
-        .yolloaCardStyle()
+        .padding(OrbitoaSpacing.lg)
+        .orbitoaCardStyle()
     }
 }
 
@@ -235,46 +235,46 @@ private struct AuthEmailSignInCard: View {
     let onSubmit: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: YolloaSpacing.sm) {
+        VStack(alignment: .leading, spacing: OrbitoaSpacing.sm) {
             Text("Email sign-in")
-                .font(YolloaTypography.cardTitle)
-                .foregroundStyle(YolloaColor.primaryInk)
+                .font(OrbitoaTypography.cardTitle)
+                .foregroundStyle(OrbitoaColor.primaryInk)
 
             TextField("name@domain.com", text: $emailInput)
                 .keyboardType(.emailAddress)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
                 .textContentType(.emailAddress)
-                .padding(YolloaSpacing.sm)
+                .padding(OrbitoaSpacing.sm)
                 .frame(minHeight: 44)
                 .background(
-                    YolloaColor.canvas,
-                    in: RoundedRectangle(cornerRadius: YolloaRadius.sm, style: .continuous)
+                    OrbitoaColor.canvas,
+                    in: RoundedRectangle(cornerRadius: OrbitoaRadius.sm, style: .continuous)
                 )
                 .overlay(
-                    RoundedRectangle(cornerRadius: YolloaRadius.sm, style: .continuous)
-                        .strokeBorder(YolloaColor.divider, lineWidth: 1)
+                    RoundedRectangle(cornerRadius: OrbitoaRadius.sm, style: .continuous)
+                        .strokeBorder(OrbitoaColor.divider, lineWidth: 1)
                 )
                 .accessibilityLabel("Email address")
 
             SecureField("Password (8+ characters)", text: $passwordInput)
                 .textContentType(.password)
-                .padding(YolloaSpacing.sm)
+                .padding(OrbitoaSpacing.sm)
                 .frame(minHeight: 44)
                 .background(
-                    YolloaColor.canvas,
-                    in: RoundedRectangle(cornerRadius: YolloaRadius.sm, style: .continuous)
+                    OrbitoaColor.canvas,
+                    in: RoundedRectangle(cornerRadius: OrbitoaRadius.sm, style: .continuous)
                 )
                 .overlay(
-                    RoundedRectangle(cornerRadius: YolloaRadius.sm, style: .continuous)
-                        .strokeBorder(YolloaColor.divider, lineWidth: 1)
+                    RoundedRectangle(cornerRadius: OrbitoaRadius.sm, style: .continuous)
+                        .strokeBorder(OrbitoaColor.divider, lineWidth: 1)
                 )
                 .accessibilityLabel("Password")
 
-            YolloaPrimaryButton(title: "Sign in with email", action: onSubmit)
+            OrbitoaPrimaryButton(title: "Sign in with email", action: onSubmit)
         }
-        .padding(YolloaSpacing.md)
-        .yolloaCardStyle()
+        .padding(OrbitoaSpacing.md)
+        .orbitoaCardStyle()
     }
 }
 
@@ -283,21 +283,21 @@ private struct AuthFeedbackBanner: View {
     let isError: Bool
 
     var body: some View {
-        let accent = isError ? YolloaColor.destructive : YolloaColor.success
+        let accent = isError ? OrbitoaColor.destructive : OrbitoaColor.success
         let icon = isError ? "exclamationmark.circle.fill" : "checkmark.circle.fill"
-        HStack(spacing: YolloaSpacing.xs) {
+        HStack(spacing: OrbitoaSpacing.xs) {
             Image(systemName: icon)
                 .foregroundStyle(accent)
                 .accessibilityHidden(true)
             Text(text)
-                .font(YolloaTypography.caption)
-                .foregroundStyle(YolloaColor.primaryInk)
+                .font(OrbitoaTypography.caption)
+                .foregroundStyle(OrbitoaColor.primaryInk)
         }
-        .padding(YolloaSpacing.sm)
+        .padding(OrbitoaSpacing.sm)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(
             accent.opacity(0.12),
-            in: RoundedRectangle(cornerRadius: YolloaRadius.sm, style: .continuous)
+            in: RoundedRectangle(cornerRadius: OrbitoaRadius.sm, style: .continuous)
         )
         .accessibilityElement(children: .combine)
     }

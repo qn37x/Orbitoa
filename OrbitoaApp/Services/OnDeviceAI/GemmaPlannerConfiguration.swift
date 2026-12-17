@@ -32,7 +32,7 @@ public struct GemmaBackendSelectionOptions: Equatable, Sendable {
 /// Hardware backend and conversation configuration resolved for `LiteRTLM`.
 public struct GemmaRuntimeConfiguration: Equatable, Sendable {
     public static let defaultMaxNumTokens: Int = 2048
-    public static let engineCacheDirectoryName = "YolloaEngineCache"
+    public static let engineCacheDirectoryName = "OrbitoaEngineCache"
 
     public let modelPath: String
     public let backend: GemmaBackendKind
@@ -115,7 +115,7 @@ public struct GemmaDeviceCapabilities: Equatable, Sendable {
     public var ramWarningMessage: String? {
         guard isBelowRecommendedRAM else { return nil }
         let formattedGB = String(format: "%.1f", locale: Locale(identifier: "en_US_POSIX"), physicalMemoryGB)
-        return "This device has \(formattedGB) GB of memory. Yolloa works best with at least 6.0 GB."
+        return "This device has \(formattedGB) GB of memory. Orbitoa works best with at least 6.0 GB."
     }
 
     public static var current: GemmaDeviceCapabilities {
@@ -227,26 +227,26 @@ public enum GemmaPlannerEngineError: Error, LocalizedError, Equatable, Sendable 
     public var errorDescription: String? {
         switch self {
         case .modelFileMissing:
-            return "Yolloa needs to finish setup before waking up. Tap Download above to get started."
+            return "Orbitoa needs to finish setup before waking up. Tap Download above to get started."
         case .modelFileCorrupted:
-            return "Yolloa's local files were incomplete and have been cleared. Please download again."
+            return "Orbitoa's local files were incomplete and have been cleared. Please download again."
         case .emptyRequest:
-            return "Share a note, photo, or voice memo so Yolloa can help organize your day."
+            return "Share a note, photo, or voice memo so Orbitoa can help organize your day."
         case .runtimeUnavailable:
-            return "Yolloa isn't available on this device right now."
+            return "Orbitoa isn't available on this device right now."
         case .initializationFailed:
-            return "Yolloa couldn't wake up. Please try again."
+            return "Orbitoa couldn't wake up. Please try again."
         case .inferenceFailed:
-            return "Yolloa couldn't finish that thought. Please try again."
+            return "Orbitoa couldn't finish that thought. Please try again."
         }
     }
 }
 
 /// Structured diagnostic logger extracting status codes and backend context for engine failures.
-public enum YolloaEngineDiagnostics: Sendable {
+public enum OrbitoaEngineDiagnostics: Sendable {
     #if canImport(os)
     private static let logger = Logger(
-        subsystem: Bundle.main.bundleIdentifier ?? "com.yolloa.app", category: "YolloaEngine"
+        subsystem: Bundle.main.bundleIdentifier ?? "com.orbitoa.app", category: "OrbitoaEngine"
     )
     #endif
 
@@ -274,7 +274,7 @@ public enum YolloaEngineDiagnostics: Sendable {
             + "audio=\(audio) maxNumTokens=\(maxTokens) cacheDir=\(cacheDir) "
             + "localized=\(error.localizedDescription) raw=\(String(describing: error))"
         #if canImport(os)
-        logger.error("YolloaEngine failure: \(details, privacy: .public)")
+        logger.error("OrbitoaEngine failure: \(details, privacy: .public)")
         #else
         _ = details
         #endif

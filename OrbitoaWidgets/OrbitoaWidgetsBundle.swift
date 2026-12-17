@@ -4,13 +4,13 @@ import WidgetKit
 #endif
 
 #if canImport(WidgetKit)
-/// WidgetKit extension entry point exposing Yolloa's Today widgets and Focus Live Activity.
+/// WidgetKit extension entry point exposing Orbitoa's Today widgets and Focus Live Activity.
 @main
-struct YolloaWidgetsBundle: WidgetBundle {
+struct OrbitoaWidgetsBundle: WidgetBundle {
     var body: some Widget {
-        YolloaTodayWidget()
+        OrbitoaTodayWidget()
         #if canImport(ActivityKit)
-        YolloaFocusLiveActivity()
+        OrbitoaFocusLiveActivity()
         #endif
     }
 }

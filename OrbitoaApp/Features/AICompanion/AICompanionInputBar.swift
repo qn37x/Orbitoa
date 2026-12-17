@@ -57,12 +57,12 @@ public struct AICompanionInputBar: View {
     }
 
     public var body: some View {
-        VStack(alignment: .leading, spacing: YolloaSpacing.xs) {
+        VStack(alignment: .leading, spacing: OrbitoaSpacing.xs) {
             if hasAttachments {
                 attachmentChipsRow
             }
 
-            HStack(alignment: .bottom, spacing: YolloaSpacing.xs) {
+            HStack(alignment: .bottom, spacing: OrbitoaSpacing.xs) {
                 voiceButton
 
                 if onPickPhoto != nil {
@@ -73,7 +73,7 @@ public struct AICompanionInputBar: View {
 
                 sendButton
             }
-            .padding(.horizontal, YolloaSpacing.xs)
+            .padding(.horizontal, OrbitoaSpacing.xs)
             .padding(.vertical, 6)
             .background(inputBackground)
             .overlay(
@@ -93,7 +93,7 @@ private extension AICompanionInputBar {
     }
 
     var barShape: RoundedRectangle {
-        RoundedRectangle(cornerRadius: YolloaRadius.sheet, style: .continuous)
+        RoundedRectangle(cornerRadius: OrbitoaRadius.sheet, style: .continuous)
     }
 
     var draftTextField: some View {
@@ -102,9 +102,9 @@ private extension AICompanionInputBar {
             text: $draftText,
             axis: .vertical
         )
-        .font(YolloaTypography.cardSubtitle)
+        .font(OrbitoaTypography.cardSubtitle)
         .foregroundStyle(Color.white)
-        .tint(YolloaColor.hex("#D5C8F8"))
+        .tint(OrbitoaColor.hex("#D5C8F8"))
         .lineLimit(1...4)
         .padding(.vertical, 10)
         .submitLabel(.send)
@@ -114,12 +114,12 @@ private extension AICompanionInputBar {
             }
         }
         .accessibilityLabel("Brain dump message")
-        .accessibilityHint("Type tasks, times, or ask Yolloa AI to reshuffle your day")
+        .accessibilityHint("Type tasks, times, or ask Orbitoa AI to reshuffle your day")
     }
 
     var attachmentChipsRow: some View {
         ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: YolloaSpacing.xs) {
+            HStack(spacing: OrbitoaSpacing.xs) {
                 if attachedImageData != nil {
                     attachmentChip(
                         icon: "photo.fill",
@@ -149,11 +149,11 @@ private extension AICompanionInputBar {
         HStack(spacing: 6) {
             Image(systemName: icon)
                 .font(.system(.caption, weight: .semibold))
-                .foregroundStyle(YolloaColor.hex("#D5C8F8"))
+                .foregroundStyle(OrbitoaColor.hex("#D5C8F8"))
                 .accessibilityHidden(true)
 
             Text(label)
-                .font(YolloaTypography.caption)
+                .font(OrbitoaTypography.caption)
                 .foregroundStyle(Color.white)
 
             if let onClear {
@@ -166,9 +166,9 @@ private extension AICompanionInputBar {
                 .accessibilityLabel(removeLabel)
             }
         }
-        .padding(.horizontal, YolloaSpacing.sm)
+        .padding(.horizontal, OrbitoaSpacing.sm)
         .frame(minHeight: 36)
-        .background(YolloaColor.aiBubble, in: Capsule())
+        .background(OrbitoaColor.aiBubble, in: Capsule())
         .overlay(Capsule().strokeBorder(Color.white.opacity(0.14), lineWidth: 1))
     }
 
@@ -179,16 +179,16 @@ private extension AICompanionInputBar {
                     .font(.system(size: 18, weight: .semibold))
                 if isRecordingAudioClip {
                     Text(audioElapsedSeconds.map(GemmaAudioRecorder.formattedDuration) ?? "\(audioCountdownSeconds)s")
-                        .font(YolloaTypography.caption.monospacedDigit())
+                        .font(OrbitoaTypography.caption.monospacedDigit())
                 }
             }
-            .foregroundStyle(isVoiceActive ? YolloaColor.destructive : YolloaColor.hex("#D5C8F8"))
-            .padding(.horizontal, isRecordingAudioClip ? YolloaSpacing.sm : 0)
+            .foregroundStyle(isVoiceActive ? OrbitoaColor.destructive : OrbitoaColor.hex("#D5C8F8"))
+            .padding(.horizontal, isRecordingAudioClip ? OrbitoaSpacing.sm : 0)
             .frame(minWidth: 44, minHeight: 44)
             .background(
                 Capsule().fill(
                     isVoiceActive
-                        ? YolloaColor.destructive.opacity(0.22)
+                        ? OrbitoaColor.destructive.opacity(0.22)
                         : Color.white.opacity(0.08)
                 )
             )
@@ -196,7 +196,7 @@ private extension AICompanionInputBar {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(voiceAccessibilityLabel)
-        .accessibilityHint("Dictate tasks or record a voice note for Yolloa")
+        .accessibilityHint("Dictate tasks or record a voice note for Orbitoa")
     }
 
     var voiceAccessibilityLabel: String {
@@ -237,7 +237,7 @@ private extension AICompanionInputBar {
     var mediaPickerIcon: some View {
         Image(systemName: "photo.badge.plus")
             .font(.system(size: 17, weight: .semibold))
-            .foregroundStyle(YolloaColor.hex("#D5C8F8"))
+            .foregroundStyle(OrbitoaColor.hex("#D5C8F8"))
             .frame(width: 44, height: 44)
             .background(Circle().fill(Color.white.opacity(0.08)))
     }
@@ -250,23 +250,23 @@ private extension AICompanionInputBar {
                 .frame(width: 44, height: 44)
                 .background(
                     Circle().fill(
-                        canSend ? YolloaColor.periwinkleAccent : Color.white.opacity(0.14)
+                        canSend ? OrbitoaColor.periwinkleAccent : Color.white.opacity(0.14)
                     )
                 )
         }
         .buttonStyle(.plain)
         .disabled(!canSend)
-        .accessibilityLabel("Send to Yolloa AI")
+        .accessibilityLabel("Send to Orbitoa AI")
         .accessibilityHint("Generates calm scheduled task proposals from your message")
     }
 
     @ViewBuilder
     var inputBackground: some View {
         if reduceTransparency {
-            barShape.fill(YolloaColor.hex("#241E38"))
+            barShape.fill(OrbitoaColor.hex("#241E38"))
         } else {
             barShape.fill(.ultraThinMaterial)
-                .overlay(barShape.fill(YolloaColor.aiBubble.opacity(0.55)))
+                .overlay(barShape.fill(OrbitoaColor.aiBubble.opacity(0.55)))
         }
     }
 }

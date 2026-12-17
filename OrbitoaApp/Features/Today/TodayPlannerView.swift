@@ -1,27 +1,27 @@
 import SwiftData
 import SwiftUI
 
-/// Primary visual day planner matching Yolloa's editorial Today timeline and week strip.
+/// Primary visual day planner matching Orbitoa's editorial Today timeline and week strip.
 @MainActor
 public struct TodayPlannerView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.modelContext) private var modelContext
-    @Query(sort: \YolloaTask.sortOrder) private var allTasks: [YolloaTask]
+    @Query(sort: \OrbitoaTask.sortOrder) private var allTasks: [OrbitoaTask]
     @Query private var profiles: [UserProfile]
 
     @State private var viewModel: TodayPlannerViewModel
-    @State private var taskToSchedule: YolloaTask?
+    @State private var taskToSchedule: OrbitoaTask?
 
     private let onAddTask: () -> Void
-    private let onSelectTask: (YolloaTask) -> Void
-    private let onStartFocus: (YolloaTask) -> Void
+    private let onSelectTask: (OrbitoaTask) -> Void
+    private let onStartFocus: (OrbitoaTask) -> Void
     private let onOpenSettings: () -> Void
 
     public init(
         viewModel: TodayPlannerViewModel? = nil,
         onAddTask: @escaping () -> Void = {},
-        onSelectTask: @escaping (YolloaTask) -> Void = { _ in },
-        onStartFocus: @escaping (YolloaTask) -> Void = { _ in },
+        onSelectTask: @escaping (OrbitoaTask) -> Void = { _ in },
+        onStartFocus: @escaping (OrbitoaTask) -> Void = { _ in },
         onOpenSettings: @escaping () -> Void = {}
     ) {
         _viewModel = State(initialValue: viewModel ?? TodayPlannerViewModel())
@@ -44,7 +44,7 @@ public struct TodayPlannerView: View {
     }
 
     public var body: some View {
-        VStack(spacing: YolloaSpacing.sm) {
+        VStack(spacing: OrbitoaSpacing.sm) {
             TodayPlannerHeaderView(
                 streakDays: streakDays,
                 dayTitle: viewModel.selectedDayTitle,
@@ -62,17 +62,17 @@ public struct TodayPlannerView: View {
                 onToggleShowCompleted: { viewModel.showCompleted.toggle() },
                 onOpenSettings: onOpenSettings
             )
-            .padding(.horizontal, YolloaSpacing.md)
-            .padding(.top, YolloaSpacing.xs)
+            .padding(.horizontal, OrbitoaSpacing.md)
+            .padding(.top, OrbitoaSpacing.xs)
 
             if let message = viewModel.statusMessage {
                 statusBanner(message: message)
-                    .padding(.horizontal, YolloaSpacing.md)
+                    .padding(.horizontal, OrbitoaSpacing.md)
             }
 
             plannerContent
         }
-        .background(YolloaColor.canvas.ignoresSafeArea())
+        .background(OrbitoaColor.canvas.ignoresSafeArea())
         .onAppear {
             viewModel.syncWidgetSnapshots(from: allTasks)
         }
@@ -116,7 +116,7 @@ public struct TodayPlannerView: View {
 
     @ViewBuilder
     private func sectionBlock(for group: TodaySectionGroup) -> some View {
-        YolloaSectionPillHeader(
+        OrbitoaSectionPillHeader(
             title: group.section.displayTitle,
             count: group.tasks.count,
             systemImage: group.section.systemImage,
@@ -138,7 +138,7 @@ public struct TodayPlannerView: View {
         }
     }
 
-    private func taskRow(for task: YolloaTask) -> some View {
+    private func taskRow(for task: OrbitoaTask) -> some View {
         TodayTaskRowView(
             task: task,
             use24Hour: use24Hour,
@@ -168,14 +168,14 @@ public struct TodayPlannerView: View {
                     systemImage: task.isCompleted ? "arrow.uturn.backward" : "checkmark"
                 )
             }
-            .tint(YolloaColor.success)
+            .tint(OrbitoaColor.success)
 
             Button {
                 onStartFocus(task)
             } label: {
                 Label("Focus", systemImage: "timer")
             }
-            .tint(YolloaColor.periwinkleAccent)
+            .tint(OrbitoaColor.periwinkleAccent)
         }
         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
             Button {
@@ -183,7 +183,7 @@ public struct TodayPlannerView: View {
             } label: {
                 Label("Schedule", systemImage: "calendar.badge.clock")
             }
-            .tint(YolloaColor.periwinkleAccent)
+            .tint(OrbitoaColor.periwinkleAccent)
 
             Button {
                 viewModel.moveToTomorrow(task, in: modelContext)
@@ -191,47 +191,47 @@ public struct TodayPlannerView: View {
             } label: {
                 Label("Tomorrow", systemImage: "arrow.right.to.line")
             }
-            .tint(YolloaColor.secondaryInk)
+            .tint(OrbitoaColor.secondaryInk)
         }
     }
 
     private var emptyDayState: some View {
         ScrollView {
-            VStack(spacing: YolloaSpacing.md) {
-                YolloaOrbMascotView(mood: .happy, size: 64)
+            VStack(spacing: OrbitoaSpacing.md) {
+                OrbitoaOrbMascotView(mood: .happy, size: 64)
 
                 Text("A calm open day")
-                    .font(YolloaTypography.editorialHeadline)
-                    .foregroundStyle(YolloaColor.primaryInk)
+                    .font(OrbitoaTypography.editorialHeadline)
+                    .foregroundStyle(OrbitoaColor.primaryInk)
 
                 Text("Nothing scheduled for \(viewModel.selectedDayTitle). Add a gentle task or reshuffle later.")
-                    .font(YolloaTypography.cardSubtitle)
-                    .foregroundStyle(YolloaColor.secondaryInk)
+                    .font(OrbitoaTypography.cardSubtitle)
+                    .foregroundStyle(OrbitoaColor.secondaryInk)
                     .multilineTextAlignment(.center)
 
-                YolloaPrimaryButton(
+                OrbitoaPrimaryButton(
                     title: "Plan a task",
                     trailingSystemImage: "plus",
                     action: onAddTask
                 )
             }
-            .padding(YolloaSpacing.xl)
+            .padding(OrbitoaSpacing.xl)
             .frame(maxWidth: .infinity)
-            .yolloaCardStyle()
-            .padding(YolloaSpacing.md)
+            .orbitoaCardStyle()
+            .padding(OrbitoaSpacing.md)
         }
     }
 
     private func statusBanner(message: String) -> some View {
-        HStack(spacing: YolloaSpacing.xs) {
+        HStack(spacing: OrbitoaSpacing.xs) {
             Image(systemName: "sparkles")
                 .font(.caption.weight(.bold))
-                .foregroundStyle(YolloaColor.periwinkleAccent)
+                .foregroundStyle(OrbitoaColor.periwinkleAccent)
                 .accessibilityHidden(true)
 
             Text(message)
-                .font(YolloaTypography.caption)
-                .foregroundStyle(YolloaColor.primaryInk)
+                .font(OrbitoaTypography.caption)
+                .foregroundStyle(OrbitoaColor.primaryInk)
 
             Spacer()
 
@@ -240,15 +240,15 @@ public struct TodayPlannerView: View {
             } label: {
                 Image(systemName: "xmark")
                     .font(.caption2.weight(.bold))
-                    .foregroundStyle(YolloaColor.secondaryInk)
+                    .foregroundStyle(OrbitoaColor.secondaryInk)
                     .frame(width: 44, height: 44)
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Dismiss message")
         }
-        .padding(.leading, YolloaSpacing.md)
-        .padding(.trailing, YolloaSpacing.xxs)
-        .background(YolloaColor.lavenderSurface, in: Capsule())
+        .padding(.leading, OrbitoaSpacing.md)
+        .padding(.trailing, OrbitoaSpacing.xxs)
+        .background(OrbitoaColor.lavenderSurface, in: Capsule())
     }
 
     private func jumpToToday() {

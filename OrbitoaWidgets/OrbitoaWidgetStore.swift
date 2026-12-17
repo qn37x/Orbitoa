@@ -10,15 +10,15 @@ import UIKit
 import WidgetKit
 #endif
 
-/// App Group constants matching `YolloaPersistence` in the main app target.
-enum YolloaWidgetAppGroup {
-    static let identifier = "group.com.yolloa.shared"
-    static let snapshotKey = "yolloa.widget.tasks.snapshot"
-    static let focusStateKey = "yolloa.widget.focus.snapshot"
+/// App Group constants matching `OrbitoaPersistence` in the main app target.
+enum OrbitoaWidgetAppGroup {
+    static let identifier = "group.com.orbitoa.shared"
+    static let snapshotKey = "orbitoa.widget.tasks.snapshot"
+    static let focusStateKey = "orbitoa.widget.focus.snapshot"
 }
 
 /// Self-contained task projection matching `WidgetTaskSnapshot` JSON schema.
-struct YolloaWidgetTaskItem: Codable, Hashable, Sendable, Identifiable {
+struct OrbitoaWidgetTaskItem: Codable, Hashable, Sendable, Identifiable {
     let id: UUID
     let title: String
     let emoji: String
@@ -30,7 +30,7 @@ struct YolloaWidgetTaskItem: Codable, Hashable, Sendable, Identifiable {
 }
 
 /// Self-contained focus projection matching `FocusActivitySnapshot` JSON schema.
-struct YolloaWidgetFocusItem: Codable, Hashable, Sendable {
+struct OrbitoaWidgetFocusItem: Codable, Hashable, Sendable {
     let taskID: UUID?
     let taskTitle: String
     let taskEmoji: String
@@ -60,13 +60,13 @@ struct YolloaWidgetFocusItem: Codable, Hashable, Sendable {
     }
 }
 
-/// App Group defaults reader/writer used inside the `YolloaWidgets` extension.
-struct YolloaWidgetStore: Sendable {
+/// App Group defaults reader/writer used inside the `OrbitoaWidgets` extension.
+struct OrbitoaWidgetStore: Sendable {
     let suiteName: String?
     private let appGroupContainerURLProvider: @Sendable (String) -> URL?
 
     init(
-        suiteName: String? = YolloaWidgetAppGroup.identifier,
+        suiteName: String? = OrbitoaWidgetAppGroup.identifier,
         appGroupContainerURLProvider: @escaping @Sendable (String) -> URL? = {
             FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: $0)
         }
@@ -79,38 +79,38 @@ struct YolloaWidgetStore: Sendable {
         guard let suiteName, !suiteName.isEmpty else {
             return .standard
         }
-        if suiteName == YolloaWidgetAppGroup.identifier,
+        if suiteName == OrbitoaWidgetAppGroup.identifier,
            appGroupContainerURLProvider(suiteName) == nil {
             return .standard
         }
         return UserDefaults(suiteName: suiteName) ?? .standard
     }
 
-    func loadTasks() -> [YolloaWidgetTaskItem] {
-        guard let data = resolveDefaults().data(forKey: YolloaWidgetAppGroup.snapshotKey) else {
+    func loadTasks() -> [OrbitoaWidgetTaskItem] {
+        guard let data = resolveDefaults().data(forKey: OrbitoaWidgetAppGroup.snapshotKey) else {
             return []
         }
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601
-        return (try? decoder.decode([YolloaWidgetTaskItem].self, from: data)) ?? []
+        return (try? decoder.decode([OrbitoaWidgetTaskItem].self, from: data)) ?? []
     }
 
-    func saveTasks(_ tasks: [YolloaWidgetTaskItem]) {
+    func saveTasks(_ tasks: [OrbitoaWidgetTaskItem]) {
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .iso8601
         guard let data = try? encoder.encode(tasks) else {
             return
         }
-        resolveDefaults().set(data, forKey: YolloaWidgetAppGroup.snapshotKey)
+        resolveDefaults().set(data, forKey: OrbitoaWidgetAppGroup.snapshotKey)
     }
 
-    func loadFocus() -> YolloaWidgetFocusItem? {
-        guard let data = resolveDefaults().data(forKey: YolloaWidgetAppGroup.focusStateKey) else {
+    func loadFocus() -> OrbitoaWidgetFocusItem? {
+        guard let data = resolveDefaults().data(forKey: OrbitoaWidgetAppGroup.focusStateKey) else {
             return nil
         }
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601
-        return try? decoder.decode(YolloaWidgetFocusItem.self, from: data)
+        return try? decoder.decode(OrbitoaWidgetFocusItem.self, from: data)
     }
 
     func toggleTask(idString: String) {
@@ -125,9 +125,9 @@ struct YolloaWidgetStore: Sendable {
         saveTasks(tasks)
     }
 
-    static var sampleTasks: [YolloaWidgetTaskItem] {
+    static var sampleTasks: [OrbitoaWidgetTaskItem] {
         [
-            YolloaWidgetTaskItem(
+            OrbitoaWidgetTaskItem(
                 id: UUID(),
                 title: "Morning routine",
                 emoji: "☀️",
@@ -137,7 +137,7 @@ struct YolloaWidgetStore: Sendable {
                 durationMinutes: 30,
                 isCompleted: true
             ),
-            YolloaWidgetTaskItem(
+            OrbitoaWidgetTaskItem(
                 id: UUID(),
                 title: "Deep work",
                 emoji: "🧠",
@@ -147,7 +147,7 @@ struct YolloaWidgetStore: Sendable {
                 durationMinutes: 90,
                 isCompleted: false
             ),
-            YolloaWidgetTaskItem(
+            OrbitoaWidgetTaskItem(
                 id: UUID(),
                 title: "Lunch break",
                 emoji: "🥗",
@@ -161,8 +161,8 @@ struct YolloaWidgetStore: Sendable {
     }
 }
 
-/// Self-contained color helpers for widgets without importing `YolloaApp/DesignSystem`.
-enum YolloaWidgetPalette {
+/// Self-contained color helpers for widgets without importing `OrbitoaApp/DesignSystem`.
+enum OrbitoaWidgetPalette {
     static let periwinkle = Color(red: 0.545, green: 0.471, blue: 1.0)
     static let periwinkleSoft = Color(red: 0.835, green: 0.784, blue: 0.973)
     static let lavenderSurface = Color(red: 0.933, green: 0.925, blue: 0.984)
@@ -214,7 +214,7 @@ struct ToggleWidgetTaskIntent: AppIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult {
-        YolloaWidgetStore().toggleTask(idString: taskIDString)
+        OrbitoaWidgetStore().toggleTask(idString: taskIDString)
         #if canImport(WidgetKit)
         WidgetCenter.shared.reloadAllTimelines()
         #endif

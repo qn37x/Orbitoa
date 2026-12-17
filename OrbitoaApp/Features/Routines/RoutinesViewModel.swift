@@ -15,14 +15,14 @@ public final class RoutinesViewModel {
     public var errorMessage: String?
 
     public let calendar: Calendar
-    private let sharedDefaults: YolloaSharedDefaults
+    private let sharedDefaults: OrbitoaSharedDefaults
 
     public init(
         selectedSectionFilter: TimeOfDaySection? = nil,
         searchQuery: String = "",
         showActiveOnly: Bool = false,
         calendar: Calendar = .current,
-        sharedDefaults: YolloaSharedDefaults = YolloaSharedDefaults()
+        sharedDefaults: OrbitoaSharedDefaults = OrbitoaSharedDefaults()
     ) {
         self.selectedSectionFilter = selectedSectionFilter
         self.searchQuery = searchQuery
@@ -191,7 +191,7 @@ public final class RoutinesViewModel {
         statusMessage = "Deleted \(deletedTitle)"
     }
 
-    /// Materializes a routine onto `date` as a `YolloaTask` with `SubTask`s and syncs widget defaults.
+    /// Materializes a routine onto `date` as a `OrbitoaTask` with `SubTask`s and syncs widget defaults.
     @discardableResult
     public func scheduleRoutineForDay(
         _ routine: RoutineTemplate,
@@ -214,9 +214,9 @@ public final class RoutinesViewModel {
             routine.section
         }
 
-        let existingCount = (try? context.fetchCount(FetchDescriptor<YolloaTask>())) ?? 0
+        let existingCount = (try? context.fetchCount(FetchDescriptor<OrbitoaTask>())) ?? 0
         let totalDuration = max(1, orderedSteps.isEmpty ? 15 : routine.totalDurationMinutes)
-        let task = YolloaTask(
+        let task = OrbitoaTask(
             title: routine.title,
             notes: routine.summary,
             emoji: routine.emoji,
@@ -357,7 +357,7 @@ private extension RoutinesViewModel {
     }
 
     func syncWidgetSnapshots(for dayStart: Date, in context: ModelContext) {
-        let allTasks = (try? context.fetch(FetchDescriptor<YolloaTask>())) ?? []
+        let allTasks = (try? context.fetch(FetchDescriptor<OrbitoaTask>())) ?? []
         let dayTasks = TodayReshuffleEngine.filterTasks(
             allTasks,
             forDay: dayStart,

@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Card listing core features included with Yolloa Pro.
+/// Card listing core features included with Orbitoa Pro.
 public struct PaywallBenefitsCard: View {
     public let benefits: [PaywallBenefit]
 
@@ -9,14 +9,14 @@ public struct PaywallBenefitsCard: View {
     }
 
     public var body: some View {
-        VStack(alignment: .leading, spacing: YolloaSpacing.md) {
-            Text("Everything inside Yolloa Pro")
-                .font(YolloaTypography.cardTitle)
-                .foregroundStyle(YolloaColor.primaryInk)
+        VStack(alignment: .leading, spacing: OrbitoaSpacing.md) {
+            Text("Everything inside Orbitoa Pro")
+                .font(OrbitoaTypography.cardTitle)
+                .foregroundStyle(OrbitoaColor.primaryInk)
 
             ForEach(benefits) { benefit in
-                HStack(alignment: .top, spacing: YolloaSpacing.sm) {
-                    YolloaIconBadge(
+                HStack(alignment: .top, spacing: OrbitoaSpacing.sm) {
+                    OrbitoaIconBadge(
                         icon: benefit.emoji,
                         color: benefit.badgeColor,
                         size: 38
@@ -24,21 +24,21 @@ public struct PaywallBenefitsCard: View {
 
                     VStack(alignment: .leading, spacing: 2) {
                         Text(benefit.title)
-                            .font(YolloaTypography.cardTitle)
-                            .foregroundStyle(YolloaColor.primaryInk)
+                            .font(OrbitoaTypography.cardTitle)
+                            .foregroundStyle(OrbitoaColor.primaryInk)
 
                         Text(benefit.subtitle)
-                            .font(YolloaTypography.cardSubtitle)
-                            .foregroundStyle(YolloaColor.secondaryInk)
+                            .font(OrbitoaTypography.cardSubtitle)
+                            .foregroundStyle(OrbitoaColor.secondaryInk)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }
                 .accessibilityElement(children: .combine)
             }
         }
-        .padding(YolloaSpacing.md)
+        .padding(OrbitoaSpacing.md)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .yolloaCardStyle()
+        .orbitoaCardStyle()
     }
 }
 
@@ -73,64 +73,64 @@ public struct PaywallPlanCardView: View {
                 }
             }
         } label: {
-            HStack(alignment: .center, spacing: YolloaSpacing.md) {
+            HStack(alignment: .center, spacing: OrbitoaSpacing.md) {
                 selectionIndicator
 
-                VStack(alignment: .leading, spacing: YolloaSpacing.xxs) {
-                    HStack(spacing: YolloaSpacing.xs) {
+                VStack(alignment: .leading, spacing: OrbitoaSpacing.xxs) {
+                    HStack(spacing: OrbitoaSpacing.xs) {
                         Text(plan.title)
-                            .font(YolloaTypography.cardTitle)
-                            .foregroundStyle(YolloaColor.primaryInk)
+                            .font(OrbitoaTypography.cardTitle)
+                            .foregroundStyle(OrbitoaColor.primaryInk)
 
                         if let badgeText = plan.badgeText, !badgeText.isEmpty {
                             Text(badgeText)
-                                .font(YolloaTypography.caption)
+                                .font(OrbitoaTypography.caption)
                                 .fontWeight(.bold)
-                                .foregroundStyle(YolloaColor.invertedInk)
-                                .padding(.horizontal, YolloaSpacing.xs)
+                                .foregroundStyle(OrbitoaColor.invertedInk)
+                                .padding(.horizontal, OrbitoaSpacing.xs)
                                 .padding(.vertical, 3)
-                                .background(YolloaColor.periwinkleAccent, in: Capsule())
+                                .background(OrbitoaColor.periwinkleAccent, in: Capsule())
                         }
 
                         if isActivePlan {
                             Text("Active")
-                                .font(YolloaTypography.caption)
+                                .font(OrbitoaTypography.caption)
                                 .fontWeight(.bold)
-                                .foregroundStyle(YolloaColor.success)
-                                .padding(.horizontal, YolloaSpacing.xs)
+                                .foregroundStyle(OrbitoaColor.success)
+                                .padding(.horizontal, OrbitoaSpacing.xs)
                                 .padding(.vertical, 3)
-                                .background(YolloaColor.success.opacity(0.14), in: Capsule())
+                                .background(OrbitoaColor.success.opacity(0.14), in: Capsule())
                         }
                     }
 
                     Text(plan.trialDescription ?? plan.subtitle)
-                        .font(YolloaTypography.caption)
-                        .foregroundStyle(YolloaColor.secondaryInk)
+                        .font(OrbitoaTypography.caption)
+                        .foregroundStyle(OrbitoaColor.secondaryInk)
                         .fixedSize(horizontal: false, vertical: true)
                 }
 
-                Spacer(minLength: YolloaSpacing.xs)
+                Spacer(minLength: OrbitoaSpacing.xs)
 
                 VStack(alignment: .trailing, spacing: 2) {
                     Text(plan.displayPrice)
-                        .font(YolloaTypography.editorialHeadline)
-                        .foregroundStyle(YolloaColor.primaryInk)
+                        .font(OrbitoaTypography.editorialHeadline)
+                        .foregroundStyle(OrbitoaColor.primaryInk)
 
                     Text(plan.periodLabel)
-                        .font(YolloaTypography.caption)
-                        .foregroundStyle(YolloaColor.secondaryInk)
+                        .font(OrbitoaTypography.caption)
+                        .foregroundStyle(OrbitoaColor.secondaryInk)
                 }
             }
-            .padding(YolloaSpacing.md)
+            .padding(OrbitoaSpacing.md)
             .frame(maxWidth: .infinity, minHeight: 72, alignment: .leading)
             .background(
-                RoundedRectangle(cornerRadius: YolloaRadius.card, style: .continuous)
-                    .fill(isSelected ? YolloaColor.lavenderSurface : YolloaColor.elevatedSurface)
+                RoundedRectangle(cornerRadius: OrbitoaRadius.card, style: .continuous)
+                    .fill(isSelected ? OrbitoaColor.lavenderSurface : OrbitoaColor.elevatedSurface)
             )
             .overlay(
-                RoundedRectangle(cornerRadius: YolloaRadius.card, style: .continuous)
+                RoundedRectangle(cornerRadius: OrbitoaRadius.card, style: .continuous)
                     .strokeBorder(
-                        isSelected ? YolloaColor.periwinkleAccent : YolloaColor.divider,
+                        isSelected ? OrbitoaColor.periwinkleAccent : OrbitoaColor.divider,
                         lineWidth: isSelected ? 2 : 1
                     )
             )
@@ -147,14 +147,14 @@ public struct PaywallPlanCardView: View {
         ZStack {
             Circle()
                 .strokeBorder(
-                    isSelected ? YolloaColor.periwinkleAccent : YolloaColor.tertiaryInk,
+                    isSelected ? OrbitoaColor.periwinkleAccent : OrbitoaColor.tertiaryInk,
                     lineWidth: 2
                 )
                 .frame(width: 22, height: 22)
 
             if isSelected {
                 Circle()
-                    .fill(YolloaColor.periwinkleAccent)
+                    .fill(OrbitoaColor.periwinkleAccent)
                     .frame(width: 12, height: 12)
             }
         }
@@ -173,23 +173,23 @@ public struct PaywallFeedbackBanner: View {
     }
 
     public var body: some View {
-        let accent = isError ? YolloaColor.destructive : YolloaColor.success
+        let accent = isError ? OrbitoaColor.destructive : OrbitoaColor.success
         let icon = isError ? "exclamationmark.triangle.fill" : "checkmark.circle.fill"
-        HStack(spacing: YolloaSpacing.xs) {
+        HStack(spacing: OrbitoaSpacing.xs) {
             Image(systemName: icon)
                 .foregroundStyle(accent)
                 .accessibilityHidden(true)
 
             Text(text)
-                .font(YolloaTypography.caption)
-                .foregroundStyle(YolloaColor.primaryInk)
+                .font(OrbitoaTypography.caption)
+                .foregroundStyle(OrbitoaColor.primaryInk)
                 .fixedSize(horizontal: false, vertical: true)
         }
-        .padding(YolloaSpacing.sm)
+        .padding(OrbitoaSpacing.sm)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(
             accent.opacity(0.12),
-            in: RoundedRectangle(cornerRadius: YolloaRadius.sm, style: .continuous)
+            in: RoundedRectangle(cornerRadius: OrbitoaRadius.sm, style: .continuous)
         )
         .accessibilityElement(children: .combine)
     }

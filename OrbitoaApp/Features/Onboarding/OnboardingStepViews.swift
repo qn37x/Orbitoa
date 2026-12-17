@@ -1,17 +1,17 @@
 import SwiftUI
 
-/// Step 1: Editorial welcome surface introducing Yolloa's calm planning philosophy.
+/// Step 1: Editorial welcome surface introducing Orbitoa's calm planning philosophy.
 struct OnboardingWelcomeStepView: View {
     var body: some View {
-        VStack(alignment: .leading, spacing: YolloaSpacing.lg) {
+        VStack(alignment: .leading, spacing: OrbitoaSpacing.lg) {
             HStack {
                 Spacer()
-                YolloaOrbMascotView(mood: .waving, size: 96)
+                OrbitoaOrbMascotView(mood: .waving, size: 96)
                 Spacer()
             }
-            .padding(.vertical, YolloaSpacing.sm)
+            .padding(.vertical, OrbitoaSpacing.sm)
 
-            VStack(spacing: YolloaSpacing.sm) {
+            VStack(spacing: OrbitoaSpacing.sm) {
                 highlightRow(
                     emoji: "🗓️",
                     color: .lavender,
@@ -36,26 +36,26 @@ struct OnboardingWelcomeStepView: View {
 
     private func highlightRow(
         emoji: String,
-        color: YolloaBadgeColor,
+        color: OrbitoaBadgeColor,
         title: String,
         detail: String
     ) -> some View {
-        HStack(spacing: YolloaSpacing.md) {
-            YolloaIconBadge(icon: emoji, color: color, size: 44)
+        HStack(spacing: OrbitoaSpacing.md) {
+            OrbitoaIconBadge(icon: emoji, color: color, size: 44)
 
-            VStack(alignment: .leading, spacing: YolloaSpacing.xxs) {
+            VStack(alignment: .leading, spacing: OrbitoaSpacing.xxs) {
                 Text(title)
-                    .font(YolloaTypography.cardTitle)
-                    .foregroundStyle(YolloaColor.primaryInk)
+                    .font(OrbitoaTypography.cardTitle)
+                    .foregroundStyle(OrbitoaColor.primaryInk)
                 Text(detail)
-                    .font(YolloaTypography.cardSubtitle)
-                    .foregroundStyle(YolloaColor.secondaryInk)
+                    .font(OrbitoaTypography.cardSubtitle)
+                    .foregroundStyle(OrbitoaColor.secondaryInk)
             }
 
             Spacer(minLength: 0)
         }
-        .padding(YolloaSpacing.md)
-        .yolloaCardStyle()
+        .padding(OrbitoaSpacing.md)
+        .orbitoaCardStyle()
         .accessibilityElement(children: .combine)
     }
 }
@@ -65,48 +65,48 @@ struct OnboardingPlanningStyleStepView: View {
     @Binding var selectedStyle: PlanningStyle
 
     var body: some View {
-        VStack(spacing: YolloaSpacing.sm) {
+        VStack(spacing: OrbitoaSpacing.sm) {
             ForEach(PlanningStyle.allCases) { style in
                 let isSelected = selectedStyle == style
                 Button {
                     selectedStyle = style
                 } label: {
-                    HStack(spacing: YolloaSpacing.md) {
-                        YolloaIconBadge(
+                    HStack(spacing: OrbitoaSpacing.md) {
+                        OrbitoaIconBadge(
                             icon: style.emoji,
                             color: isSelected ? .lavender : .cream,
                             size: 46
                         )
 
-                        VStack(alignment: .leading, spacing: YolloaSpacing.xxs) {
+                        VStack(alignment: .leading, spacing: OrbitoaSpacing.xxs) {
                             Text(style.title)
-                                .font(YolloaTypography.cardTitle)
-                                .foregroundStyle(YolloaColor.primaryInk)
+                                .font(OrbitoaTypography.cardTitle)
+                                .foregroundStyle(OrbitoaColor.primaryInk)
                             Text(style.subtitle)
-                                .font(YolloaTypography.cardSubtitle)
-                                .foregroundStyle(YolloaColor.secondaryInk)
+                                .font(OrbitoaTypography.cardSubtitle)
+                                .foregroundStyle(OrbitoaColor.secondaryInk)
                                 .multilineTextAlignment(.leading)
                         }
 
-                        Spacer(minLength: YolloaSpacing.xs)
+                        Spacer(minLength: OrbitoaSpacing.xs)
 
                         Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
                             .font(.system(size: 22, weight: .semibold))
                             .foregroundStyle(
-                                isSelected ? YolloaColor.periwinkleAccent : YolloaColor.tertiaryInk
+                                isSelected ? OrbitoaColor.periwinkleAccent : OrbitoaColor.tertiaryInk
                             )
                             .accessibilityHidden(true)
                     }
-                    .padding(YolloaSpacing.md)
+                    .padding(OrbitoaSpacing.md)
                     .frame(minHeight: 68)
                     .background(
-                        isSelected ? YolloaColor.lavenderSurface : YolloaColor.elevatedSurface,
-                        in: RoundedRectangle(cornerRadius: YolloaRadius.card, style: .continuous)
+                        isSelected ? OrbitoaColor.lavenderSurface : OrbitoaColor.elevatedSurface,
+                        in: RoundedRectangle(cornerRadius: OrbitoaRadius.card, style: .continuous)
                     )
                     .overlay(
-                        RoundedRectangle(cornerRadius: YolloaRadius.card, style: .continuous)
+                        RoundedRectangle(cornerRadius: OrbitoaRadius.card, style: .continuous)
                             .strokeBorder(
-                                isSelected ? YolloaColor.periwinkleAccent : YolloaColor.divider,
+                                isSelected ? OrbitoaColor.periwinkleAccent : OrbitoaColor.divider,
                                 lineWidth: isSelected ? 2 : 1
                             )
                     )
@@ -127,13 +127,13 @@ struct OnboardingRoutinePickerStepView: View {
     let onToggle: (OnboardingRoutineChip) -> Void
 
     private let columns = [
-        GridItem(.adaptive(minimum: 150), spacing: YolloaSpacing.sm)
+        GridItem(.adaptive(minimum: 150), spacing: OrbitoaSpacing.sm)
     ]
 
     var body: some View {
-        VStack(alignment: .leading, spacing: YolloaSpacing.md) {
+        VStack(alignment: .leading, spacing: OrbitoaSpacing.md) {
             HStack {
-                YolloaSecondaryButton(
+                OrbitoaSecondaryButton(
                     title: "✨ Suggest for me",
                     action: onSuggest
                 )
@@ -142,12 +142,12 @@ struct OnboardingRoutinePickerStepView: View {
                 Spacer()
 
                 Text("\(selectedIDs.count) chosen")
-                    .font(YolloaTypography.caption)
-                    .foregroundStyle(YolloaColor.secondaryInk)
+                    .font(OrbitoaTypography.caption)
+                    .foregroundStyle(OrbitoaColor.secondaryInk)
                     .accessibilityLabel("\(selectedIDs.count) routines selected")
             }
 
-            LazyVGrid(columns: columns, spacing: YolloaSpacing.sm) {
+            LazyVGrid(columns: columns, spacing: OrbitoaSpacing.sm) {
                 ForEach(chips) { chip in
                     chipButton(for: chip)
                 }
@@ -160,38 +160,38 @@ struct OnboardingRoutinePickerStepView: View {
         return Button {
             onToggle(chip)
         } label: {
-            VStack(alignment: .leading, spacing: YolloaSpacing.xs) {
-                HStack(spacing: YolloaSpacing.xs) {
-                    YolloaIconBadge(icon: chip.emoji, color: chip.badgeColor, size: 34)
+            VStack(alignment: .leading, spacing: OrbitoaSpacing.xs) {
+                HStack(spacing: OrbitoaSpacing.xs) {
+                    OrbitoaIconBadge(icon: chip.emoji, color: chip.badgeColor, size: 34)
                     Spacer(minLength: 0)
                     Image(systemName: isSelected ? "checkmark.circle.fill" : "plus.circle")
                         .font(.system(size: 18, weight: .semibold))
                         .foregroundStyle(
-                            isSelected ? YolloaColor.periwinkleAccent : YolloaColor.tertiaryInk
+                            isSelected ? OrbitoaColor.periwinkleAccent : OrbitoaColor.tertiaryInk
                         )
                         .accessibilityHidden(true)
                 }
 
                 Text(chip.title)
-                    .font(YolloaTypography.cardTitle)
-                    .foregroundStyle(YolloaColor.primaryInk)
+                    .font(OrbitoaTypography.cardTitle)
+                    .foregroundStyle(OrbitoaColor.primaryInk)
                     .lineLimit(2)
                     .multilineTextAlignment(.leading)
 
                 Text("\(chip.section.displayTitle) • \(chip.durationMinutes)m")
-                    .font(YolloaTypography.caption)
-                    .foregroundStyle(YolloaColor.secondaryInk)
+                    .font(OrbitoaTypography.caption)
+                    .foregroundStyle(OrbitoaColor.secondaryInk)
             }
-            .padding(YolloaSpacing.sm)
+            .padding(OrbitoaSpacing.sm)
             .frame(maxWidth: .infinity, minHeight: 108, alignment: .topLeading)
             .background(
-                isSelected ? YolloaColor.lavenderSurface : YolloaColor.elevatedSurface,
-                in: RoundedRectangle(cornerRadius: YolloaRadius.card, style: .continuous)
+                isSelected ? OrbitoaColor.lavenderSurface : OrbitoaColor.elevatedSurface,
+                in: RoundedRectangle(cornerRadius: OrbitoaRadius.card, style: .continuous)
             )
             .overlay(
-                RoundedRectangle(cornerRadius: YolloaRadius.card, style: .continuous)
+                RoundedRectangle(cornerRadius: OrbitoaRadius.card, style: .continuous)
                     .strokeBorder(
-                        isSelected ? YolloaColor.periwinkleAccent : YolloaColor.divider,
+                        isSelected ? OrbitoaColor.periwinkleAccent : OrbitoaColor.divider,
                         lineWidth: isSelected ? 2 : 1
                     )
             )
@@ -208,45 +208,45 @@ struct OnboardingNotificationStepView: View {
     let errorMessage: String?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: YolloaSpacing.lg) {
-            VStack(alignment: .leading, spacing: YolloaSpacing.sm) {
-                HStack(spacing: YolloaSpacing.sm) {
-                    YolloaIconBadge(icon: "🥗", color: .sage, size: 40)
+        VStack(alignment: .leading, spacing: OrbitoaSpacing.lg) {
+            VStack(alignment: .leading, spacing: OrbitoaSpacing.sm) {
+                HStack(spacing: OrbitoaSpacing.sm) {
+                    OrbitoaIconBadge(icon: "🥗", color: .sage, size: 40)
 
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("Yolloa")
-                            .font(YolloaTypography.caption)
+                        Text("Orbitoa")
+                            .font(OrbitoaTypography.caption)
                             .fontWeight(.bold)
-                            .foregroundStyle(YolloaColor.secondaryInk)
+                            .foregroundStyle(OrbitoaColor.secondaryInk)
                         Text("Lunch starts in 10 min.")
-                            .font(YolloaTypography.cardTitle)
-                            .foregroundStyle(YolloaColor.primaryInk)
+                            .font(OrbitoaTypography.cardTitle)
+                            .foregroundStyle(OrbitoaColor.primaryInk)
                     }
 
                     Spacer()
 
                     Text("now")
-                        .font(YolloaTypography.caption)
-                        .foregroundStyle(YolloaColor.tertiaryInk)
+                        .font(OrbitoaTypography.caption)
+                        .foregroundStyle(OrbitoaColor.tertiaryInk)
                 }
 
                 Text("Time to save your notes and ease into a nourishing midday break.")
-                    .font(YolloaTypography.cardSubtitle)
-                    .foregroundStyle(YolloaColor.secondaryInk)
+                    .font(OrbitoaTypography.cardSubtitle)
+                    .foregroundStyle(OrbitoaColor.secondaryInk)
             }
-            .padding(YolloaSpacing.md)
-            .yolloaGlassSurface()
+            .padding(OrbitoaSpacing.md)
+            .orbitoaGlassSurface()
             .accessibilityElement(children: .combine)
             .accessibilityLabel("Notification preview: Lunch starts in 10 minutes")
 
             if status == .authorized {
                 Label("Notifications enabled", systemImage: "checkmark.circle.fill")
-                    .font(YolloaTypography.cardSubtitle)
-                    .foregroundStyle(YolloaColor.success)
+                    .font(OrbitoaTypography.cardSubtitle)
+                    .foregroundStyle(OrbitoaColor.success)
             } else if let errorMessage {
                 Text(errorMessage)
-                    .font(YolloaTypography.caption)
-                    .foregroundStyle(YolloaColor.secondaryInk)
+                    .font(OrbitoaTypography.caption)
+                    .foregroundStyle(OrbitoaColor.secondaryInk)
             }
         }
     }
@@ -258,53 +258,53 @@ struct OnboardingStreakUnlockStepView: View {
     let onUnlock: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: YolloaSpacing.lg) {
-            HStack(spacing: YolloaSpacing.md) {
-                YolloaOrbMascotView(mood: hasUnlocked ? .happy : .waving, size: 76)
+        VStack(alignment: .leading, spacing: OrbitoaSpacing.lg) {
+            HStack(spacing: OrbitoaSpacing.md) {
+                OrbitoaOrbMascotView(mood: hasUnlocked ? .happy : .waving, size: 76)
 
-                VStack(alignment: .leading, spacing: YolloaSpacing.xxs) {
+                VStack(alignment: .leading, spacing: OrbitoaSpacing.xxs) {
                     Text(hasUnlocked ? "First Spark unlocked!" : "Ready when you are")
-                        .font(YolloaTypography.cardTitle)
-                        .foregroundStyle(YolloaColor.primaryInk)
+                        .font(OrbitoaTypography.cardTitle)
+                        .foregroundStyle(OrbitoaColor.primaryInk)
                     Text(
                         hasUnlocked
                             ? "Your streak has started—day 1 is lit."
                             : "Slide the purple pill below to earn your Ignition trophy."
                     )
-                    .font(YolloaTypography.cardSubtitle)
-                    .foregroundStyle(YolloaColor.secondaryInk)
+                    .font(OrbitoaTypography.cardSubtitle)
+                    .foregroundStyle(OrbitoaColor.secondaryInk)
                 }
             }
-            .padding(YolloaSpacing.md)
+            .padding(OrbitoaSpacing.md)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .yolloaCardStyle()
+            .orbitoaCardStyle()
 
-            HStack(spacing: YolloaSpacing.md) {
-                YolloaIconBadge(
+            HStack(spacing: OrbitoaSpacing.md) {
+                OrbitoaIconBadge(
                     icon: hasUnlocked ? "flame.fill" : "sparkles",
                     isSystemImage: true,
                     color: hasUnlocked ? .peach : .lavender,
                     size: 48
                 )
 
-                VStack(alignment: .leading, spacing: YolloaSpacing.xxs) {
+                VStack(alignment: .leading, spacing: OrbitoaSpacing.xxs) {
                     Text(TrophyKind.ignition.title)
-                        .font(YolloaTypography.cardTitle)
-                        .foregroundStyle(YolloaColor.primaryInk)
+                        .font(OrbitoaTypography.cardTitle)
+                        .foregroundStyle(OrbitoaColor.primaryInk)
                     Text(TrophyKind.ignition.subtitle)
-                        .font(YolloaTypography.caption)
-                        .foregroundStyle(YolloaColor.secondaryInk)
+                        .font(OrbitoaTypography.caption)
+                        .foregroundStyle(OrbitoaColor.secondaryInk)
                 }
 
                 Spacer()
 
                 Text(hasUnlocked ? "Unlocked" : "Locked")
-                    .font(YolloaTypography.caption)
+                    .font(OrbitoaTypography.caption)
                     .fontWeight(.bold)
-                    .foregroundStyle(hasUnlocked ? YolloaColor.success : YolloaColor.tertiaryInk)
+                    .foregroundStyle(hasUnlocked ? OrbitoaColor.success : OrbitoaColor.tertiaryInk)
             }
-            .padding(YolloaSpacing.md)
-            .yolloaCardStyle()
+            .padding(OrbitoaSpacing.md)
+            .orbitoaCardStyle()
 
             SlideToUnlockBar(
                 title: hasUnlocked ? "Streak started!" : "Start my streak",

@@ -8,7 +8,7 @@ import os
 public enum GemmaModelSpec: Sendable {
     public static let modelFileName = "gemma-4-E2B-it.litertlm"
     public static let resumeFileName = "gemma-4-E2B-it.litertlm.resume"
-    public static let modelsDirectoryName = "YolloaModels"
+    public static let modelsDirectoryName = "OrbitoaModels"
     public static let huggingFaceRepo = "litert-community/gemma-4-E2B-it-litert-lm"
     public static let expectedApproximateBytes: Int64 = 2_600_000_000
     public static let minimumValidModelBytes: Int64 = 100_000_000
@@ -52,12 +52,12 @@ public enum ModelDownloadError: Error, LocalizedError, Equatable, Sendable {
 
     public var errorDescription: String? {
         switch self {
-        case .insecureURL: "Yolloa needs a secure connection to get ready."
-        case .invalidHTTPStatus: "Yolloa couldn't be reached right now. Please try again in a moment."
-        case .emptyDownloadedFile: "Yolloa's setup file came through empty. Please try again."
-        case .corruptedDownloadedFile: "Yolloa's setup file looked incomplete and was cleared. Please download again."
-        case .storageUnavailable: "Yolloa couldn't access storage on your device."
-        case .transferFailed: "Yolloa paused while getting ready. Check your connection and try again."
+        case .insecureURL: "Orbitoa needs a secure connection to get ready."
+        case .invalidHTTPStatus: "Orbitoa couldn't be reached right now. Please try again in a moment."
+        case .emptyDownloadedFile: "Orbitoa's setup file came through empty. Please try again."
+        case .corruptedDownloadedFile: "Orbitoa's setup file looked incomplete and was cleared. Please download again."
+        case .storageUnavailable: "Orbitoa couldn't access storage on your device."
+        case .transferFailed: "Orbitoa paused while getting ready. Check your connection and try again."
         }
     }
 }
@@ -108,7 +108,7 @@ public final class ModelDownloadManager {
 
     #if canImport(os)
     private static let logger = Logger(
-        subsystem: Bundle.main.bundleIdentifier ?? "com.yolloa.app", category: "ModelDownloadManager"
+        subsystem: Bundle.main.bundleIdentifier ?? "com.orbitoa.app", category: "ModelDownloadManager"
     )
     #endif
 

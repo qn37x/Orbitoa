@@ -2,17 +2,17 @@ import SwiftData
 import SwiftUI
 
 /// Resolves every `AppRoute` destination into its production SwiftUI feature view.
-public struct YolloaRouteDestinationView: View {
+public struct OrbitoaRouteDestinationView: View {
     @Environment(\.modelContext) private var modelContext
-    @Query(sort: \YolloaTask.sortOrder) private var tasks: [YolloaTask]
+    @Query(sort: \OrbitoaTask.sortOrder) private var tasks: [OrbitoaTask]
     @Query private var profiles: [UserProfile]
 
     @State private var todoViewModel = TodoInboxViewModel()
 
     public let route: AppRoute
-    public let coordinator: YolloaRootCoordinator
+    public let coordinator: OrbitoaRootCoordinator
 
-    public init(route: AppRoute, coordinator: YolloaRootCoordinator) {
+    public init(route: AppRoute, coordinator: OrbitoaRootCoordinator) {
         self.route = route
         self.coordinator = coordinator
     }
@@ -48,7 +48,7 @@ public struct YolloaRouteDestinationView: View {
     }
 }
 
-private extension YolloaRouteDestinationView {
+private extension OrbitoaRouteDestinationView {
     @ViewBuilder
     func taskDetailDestination(for taskID: UUID) -> some View {
         if let task = tasks.first(where: { $0.id == taskID }) {
@@ -69,28 +69,28 @@ private extension YolloaRouteDestinationView {
 
     var unavailableTaskView: some View {
         ScrollView {
-            VStack(spacing: YolloaSpacing.md) {
-                YolloaOrbMascotView(mood: .thinking, size: 64)
+            VStack(spacing: OrbitoaSpacing.md) {
+                OrbitoaOrbMascotView(mood: .thinking, size: 64)
 
                 Text("Task unavailable")
-                    .font(YolloaTypography.editorialHeadline)
-                    .foregroundStyle(YolloaColor.primaryInk)
+                    .font(OrbitoaTypography.editorialHeadline)
+                    .foregroundStyle(OrbitoaColor.primaryInk)
 
                 Text("This task may have been deleted or completed elsewhere.")
-                    .font(YolloaTypography.cardSubtitle)
-                    .foregroundStyle(YolloaColor.secondaryInk)
+                    .font(OrbitoaTypography.cardSubtitle)
+                    .foregroundStyle(OrbitoaColor.secondaryInk)
                     .multilineTextAlignment(.center)
 
-                YolloaSecondaryButton(title: "Back") {
+                OrbitoaSecondaryButton(title: "Back") {
                     coordinator.router.pop()
                 }
             }
-            .padding(YolloaSpacing.xl)
+            .padding(OrbitoaSpacing.xl)
             .frame(maxWidth: .infinity)
-            .yolloaCardStyle()
-            .padding(YolloaSpacing.md)
+            .orbitoaCardStyle()
+            .padding(OrbitoaSpacing.md)
         }
-        .background(YolloaColor.canvas.ignoresSafeArea())
+        .background(OrbitoaColor.canvas.ignoresSafeArea())
         .navigationTitle("Task Details")
         .navigationBarTitleDisplayMode(.inline)
     }

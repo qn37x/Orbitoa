@@ -5,18 +5,18 @@ import SwiftUI
 public struct FocusPresetSheet: View {
     @Environment(\.dismiss) private var dismiss
 
-    public let activeTasks: [YolloaTask]
+    public let activeTasks: [OrbitoaTask]
     public let selectedTaskID: UUID?
     public let selectedMinutes: Int
     public let onSelectPreset: (Int) -> Void
-    public let onSelectTask: (YolloaTask) -> Void
+    public let onSelectTask: (OrbitoaTask) -> Void
 
     public init(
-        activeTasks: [YolloaTask],
+        activeTasks: [OrbitoaTask],
         selectedTaskID: UUID?,
         selectedMinutes: Int,
         onSelectPreset: @escaping (Int) -> Void,
-        onSelectTask: @escaping (YolloaTask) -> Void
+        onSelectTask: @escaping (OrbitoaTask) -> Void
     ) {
         self.activeTasks = activeTasks
         self.selectedTaskID = selectedTaskID
@@ -28,13 +28,13 @@ public struct FocusPresetSheet: View {
     public var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: YolloaSpacing.lg) {
+                VStack(alignment: .leading, spacing: OrbitoaSpacing.lg) {
                     quickPresetsSection
                     activeTasksSection
                 }
-                .padding(YolloaSpacing.md)
+                .padding(OrbitoaSpacing.md)
             }
-            .background(YolloaColor.canvas)
+            .background(OrbitoaColor.canvas)
             .navigationTitle("Focus Session")
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
@@ -44,20 +44,20 @@ public struct FocusPresetSheet: View {
                     Button("Done") {
                         dismiss()
                     }
-                    .font(YolloaTypography.ctaLabel)
+                    .font(OrbitoaTypography.ctaLabel)
                 }
             }
         }
     }
 
     private var quickPresetsSection: some View {
-        VStack(alignment: .leading, spacing: YolloaSpacing.sm) {
+        VStack(alignment: .leading, spacing: OrbitoaSpacing.sm) {
             Text("QUICK PRESETS")
-                .font(YolloaTypography.sectionPill)
+                .font(OrbitoaTypography.sectionPill)
                 .tracking(0.8)
-                .foregroundStyle(YolloaColor.secondaryInk)
+                .foregroundStyle(OrbitoaColor.secondaryInk)
 
-            HStack(spacing: YolloaSpacing.sm) {
+            HStack(spacing: OrbitoaSpacing.sm) {
                 ForEach(FocusTimerEngine.quickPresetMinutes, id: \.self) { minutes in
                     presetChip(minutes: minutes)
                 }
@@ -72,12 +72,12 @@ public struct FocusPresetSheet: View {
             dismiss()
         } label: {
             Text("\(minutes)m")
-                .font(YolloaTypography.ctaLabel)
-                .foregroundStyle(isSelected ? YolloaColor.invertedInk : YolloaColor.primaryInk)
+                .font(OrbitoaTypography.ctaLabel)
+                .foregroundStyle(isSelected ? OrbitoaColor.invertedInk : OrbitoaColor.primaryInk)
                 .frame(maxWidth: .infinity, minHeight: 48)
                 .background(
                     Capsule()
-                        .fill(isSelected ? YolloaColor.periwinkleAccent : YolloaColor.lavenderSurface)
+                        .fill(isSelected ? OrbitoaColor.periwinkleAccent : OrbitoaColor.lavenderSurface)
                 )
         }
         .buttonStyle(.plain)
@@ -86,19 +86,19 @@ public struct FocusPresetSheet: View {
     }
 
     private var activeTasksSection: some View {
-        VStack(alignment: .leading, spacing: YolloaSpacing.sm) {
+        VStack(alignment: .leading, spacing: OrbitoaSpacing.sm) {
             Text("ACTIVE TASKS")
-                .font(YolloaTypography.sectionPill)
+                .font(OrbitoaTypography.sectionPill)
                 .tracking(0.8)
-                .foregroundStyle(YolloaColor.secondaryInk)
+                .foregroundStyle(OrbitoaColor.secondaryInk)
 
             if activeTasks.isEmpty {
                 Text("All planned tasks are complete. Choose a quick preset above to begin.")
-                    .font(YolloaTypography.cardSubtitle)
-                    .foregroundStyle(YolloaColor.secondaryInk)
-                    .padding(YolloaSpacing.md)
+                    .font(OrbitoaTypography.cardSubtitle)
+                    .foregroundStyle(OrbitoaColor.secondaryInk)
+                    .padding(OrbitoaSpacing.md)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .yolloaCardStyle()
+                    .orbitoaCardStyle()
             } else {
                 ForEach(activeTasks) { task in
                     taskRow(for: task)
@@ -107,44 +107,44 @@ public struct FocusPresetSheet: View {
         }
     }
 
-    private func taskRow(for task: YolloaTask) -> some View {
+    private func taskRow(for task: OrbitoaTask) -> some View {
         let isSelected = selectedTaskID == task.id
         return Button {
             onSelectTask(task)
             dismiss()
         } label: {
-            HStack(spacing: YolloaSpacing.md) {
-                YolloaIconBadge(icon: task.emoji, color: task.badgeColor, size: 44)
+            HStack(spacing: OrbitoaSpacing.md) {
+                OrbitoaIconBadge(icon: task.emoji, color: task.badgeColor, size: 44)
 
-                VStack(alignment: .leading, spacing: YolloaSpacing.xxs) {
+                VStack(alignment: .leading, spacing: OrbitoaSpacing.xxs) {
                     Text(task.title)
-                        .font(YolloaTypography.cardTitle)
-                        .foregroundStyle(YolloaColor.primaryInk)
+                        .font(OrbitoaTypography.cardTitle)
+                        .foregroundStyle(OrbitoaColor.primaryInk)
 
                     Text(task.formattedDuration)
-                        .font(YolloaTypography.caption)
-                        .foregroundStyle(YolloaColor.secondaryInk)
+                        .font(OrbitoaTypography.caption)
+                        .foregroundStyle(OrbitoaColor.secondaryInk)
                 }
 
-                Spacer(minLength: YolloaSpacing.xs)
+                Spacer(minLength: OrbitoaSpacing.xs)
 
                 if isSelected {
                     Image(systemName: "checkmark.circle.fill")
                         .font(.system(size: 20))
-                        .foregroundStyle(YolloaColor.periwinkleAccent)
+                        .foregroundStyle(OrbitoaColor.periwinkleAccent)
                         .accessibilityHidden(true)
                 }
             }
-            .padding(YolloaSpacing.sm)
+            .padding(OrbitoaSpacing.sm)
             .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
             .background(
-                RoundedRectangle(cornerRadius: YolloaRadius.card, style: .continuous)
-                    .fill(isSelected ? YolloaColor.lavenderSurface : YolloaColor.elevatedSurface)
+                RoundedRectangle(cornerRadius: OrbitoaRadius.card, style: .continuous)
+                    .fill(isSelected ? OrbitoaColor.lavenderSurface : OrbitoaColor.elevatedSurface)
             )
             .overlay(
-                RoundedRectangle(cornerRadius: YolloaRadius.card, style: .continuous)
+                RoundedRectangle(cornerRadius: OrbitoaRadius.card, style: .continuous)
                     .strokeBorder(
-                        isSelected ? YolloaColor.periwinkleAccent : YolloaColor.divider,
+                        isSelected ? OrbitoaColor.periwinkleAccent : OrbitoaColor.divider,
                         lineWidth: isSelected ? 1.5 : 1
                     )
             )

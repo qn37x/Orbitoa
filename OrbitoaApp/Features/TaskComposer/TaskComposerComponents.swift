@@ -9,47 +9,47 @@ struct TaskComposerVoiceCaptureCard: View {
     let onTapCapture: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: YolloaSpacing.sm) {
-            HStack(spacing: YolloaSpacing.sm) {
+        VStack(alignment: .leading, spacing: OrbitoaSpacing.sm) {
+            HStack(spacing: OrbitoaSpacing.sm) {
                 Button(action: onTapCapture) {
-                    HStack(spacing: YolloaSpacing.sm) {
+                    HStack(spacing: OrbitoaSpacing.sm) {
                         Image(systemName: isListening ? "waveform.circle.fill" : "mic.fill")
                             .font(.system(.title3, weight: .semibold))
-                            .foregroundStyle(isListening ? YolloaColor.invertedInk : YolloaColor.periwinkleAccent)
+                            .foregroundStyle(isListening ? OrbitoaColor.invertedInk : OrbitoaColor.periwinkleAccent)
                             .accessibilityHidden(true)
 
                         VStack(alignment: .leading, spacing: 2) {
                             Text(isListening ? "Listening for your task…" : "Speak your task")
-                                .font(YolloaTypography.cardTitle)
-                                .foregroundStyle(isListening ? YolloaColor.invertedInk : YolloaColor.primaryInk)
+                                .font(OrbitoaTypography.cardTitle)
+                                .foregroundStyle(isListening ? OrbitoaColor.invertedInk : OrbitoaColor.primaryInk)
 
                             Text("Try \"Do laundry for 45m in the evening\"")
-                                .font(YolloaTypography.caption)
+                                .font(OrbitoaTypography.caption)
                                 .foregroundStyle(
                                     isListening
-                                        ? YolloaColor.invertedInk.opacity(0.85)
-                                        : YolloaColor.secondaryInk
+                                        ? OrbitoaColor.invertedInk.opacity(0.85)
+                                        : OrbitoaColor.secondaryInk
                                 )
                                 .lineLimit(2)
                         }
 
-                        Spacer(minLength: YolloaSpacing.xs)
+                        Spacer(minLength: OrbitoaSpacing.xs)
 
                         if isListening {
                             TaskComposerWaveformBars(isAnimating: !reduceMotion && isAnimatingWave)
                         } else {
                             Image(systemName: "sparkles")
                                 .font(.system(.subheadline, weight: .semibold))
-                                .foregroundStyle(YolloaColor.periwinkleAccent)
+                                .foregroundStyle(OrbitoaColor.periwinkleAccent)
                                 .accessibilityHidden(true)
                         }
                     }
-                    .padding(.horizontal, YolloaSpacing.md)
-                    .padding(.vertical, YolloaSpacing.sm)
+                    .padding(.horizontal, OrbitoaSpacing.md)
+                    .padding(.vertical, OrbitoaSpacing.sm)
                     .frame(minHeight: 54)
                     .background(
-                        RoundedRectangle(cornerRadius: YolloaRadius.md, style: .continuous)
-                            .fill(isListening ? YolloaColor.periwinkleAccent : YolloaColor.lavenderSurface)
+                        RoundedRectangle(cornerRadius: OrbitoaRadius.md, style: .continuous)
+                            .fill(isListening ? OrbitoaColor.periwinkleAccent : OrbitoaColor.lavenderSurface)
                     )
                 }
                 .buttonStyle(.plain)
@@ -96,21 +96,21 @@ struct TaskComposerVoiceCaptureCard: View {
             EmptyView()
         case .finished(let transcript):
             Label("Heard: \"\(transcript)\"", systemImage: "checkmark.circle.fill")
-                .font(YolloaTypography.caption)
-                .foregroundStyle(YolloaColor.success)
+                .font(OrbitoaTypography.caption)
+                .foregroundStyle(OrbitoaColor.success)
                 .fixedSize(horizontal: false, vertical: true)
         case .denied:
             Label(
                 "Microphone or Speech access is off. Enable permissions in Settings to dictate tasks.",
                 systemImage: "exclamationmark.triangle.fill"
             )
-            .font(YolloaTypography.caption)
-            .foregroundStyle(YolloaColor.destructive)
+            .font(OrbitoaTypography.caption)
+            .foregroundStyle(OrbitoaColor.destructive)
             .fixedSize(horizontal: false, vertical: true)
         case .failed(let message):
             Label(message, systemImage: "exclamationmark.circle.fill")
-                .font(YolloaTypography.caption)
-                .foregroundStyle(YolloaColor.destructive)
+                .font(OrbitoaTypography.caption)
+                .foregroundStyle(OrbitoaColor.destructive)
                 .fixedSize(horizontal: false, vertical: true)
         }
     }
@@ -125,7 +125,7 @@ private struct TaskComposerWaveformBars: View {
             ForEach(Array(baseHeights.enumerated()), id: \.offset) { index, baseHeight in
                 let activeHeight = index.isMultiple(of: 2) ? baseHeight * 0.55 : baseHeight * 1.15
                 Capsule()
-                    .fill(YolloaColor.invertedInk)
+                    .fill(OrbitoaColor.invertedInk)
                     .frame(width: 4, height: isAnimating ? activeHeight : baseHeight)
             }
         }
@@ -137,7 +137,7 @@ private struct TaskComposerWaveformBars: View {
 /// Emoji and pastel badge color picker card.
 struct TaskComposerStylePickerCard: View {
     @Binding var selectedEmoji: String
-    @Binding var selectedColor: YolloaBadgeColor
+    @Binding var selectedColor: OrbitoaBadgeColor
     let onAutoMatchStyle: () -> Void
 
     private let curatedEmojis: [String] = [
@@ -146,24 +146,24 @@ struct TaskComposerStylePickerCard: View {
     ]
 
     var body: some View {
-        VStack(alignment: .leading, spacing: YolloaSpacing.sm) {
+        VStack(alignment: .leading, spacing: OrbitoaSpacing.sm) {
             HStack {
                 Text("ICON & COLOR")
-                    .font(YolloaTypography.sectionPill)
+                    .font(OrbitoaTypography.sectionPill)
                     .tracking(0.8)
-                    .foregroundStyle(YolloaColor.secondaryInk)
+                    .foregroundStyle(OrbitoaColor.secondaryInk)
 
                 Spacer()
 
                 Button("Match title", action: onAutoMatchStyle)
-                    .font(YolloaTypography.caption)
-                    .foregroundStyle(YolloaColor.periwinkleAccent)
+                    .font(OrbitoaTypography.caption)
+                    .foregroundStyle(OrbitoaColor.periwinkleAccent)
                     .frame(minWidth: 44, minHeight: 44)
                     .accessibilityLabel("Match icon and color to title")
             }
 
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: YolloaSpacing.xs) {
+                HStack(spacing: OrbitoaSpacing.xs) {
                     ForEach(curatedEmojis, id: \.self) { emoji in
                         let isSelected = selectedEmoji == emoji
                         Button {
@@ -174,13 +174,13 @@ struct TaskComposerStylePickerCard: View {
                                 .frame(width: 44, height: 44)
                                 .contentShape(Rectangle())
                                 .background(
-                                    RoundedRectangle(cornerRadius: YolloaRadius.sm, style: .continuous)
-                                        .fill(isSelected ? YolloaColor.lavenderSurface : YolloaColor.canvas)
+                                    RoundedRectangle(cornerRadius: OrbitoaRadius.sm, style: .continuous)
+                                        .fill(isSelected ? OrbitoaColor.lavenderSurface : OrbitoaColor.canvas)
                                 )
                                 .overlay(
-                                    RoundedRectangle(cornerRadius: YolloaRadius.sm, style: .continuous)
+                                    RoundedRectangle(cornerRadius: OrbitoaRadius.sm, style: .continuous)
                                         .strokeBorder(
-                                            isSelected ? YolloaColor.periwinkleAccent : YolloaColor.divider,
+                                            isSelected ? OrbitoaColor.periwinkleAccent : OrbitoaColor.divider,
                                             lineWidth: isSelected ? 2 : 1
                                         )
                                 )
@@ -193,8 +193,8 @@ struct TaskComposerStylePickerCard: View {
             }
 
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: YolloaSpacing.xs) {
-                    ForEach(YolloaBadgeColor.allCases) { color in
+                HStack(spacing: OrbitoaSpacing.xs) {
+                    ForEach(OrbitoaBadgeColor.allCases) { color in
                         let isSelected = selectedColor == color
                         Button {
                             selectedColor = color
@@ -206,7 +206,7 @@ struct TaskComposerStylePickerCard: View {
                                     .overlay(
                                         Circle()
                                             .strokeBorder(
-                                                isSelected ? YolloaColor.primaryInk : YolloaColor.divider,
+                                                isSelected ? OrbitoaColor.primaryInk : OrbitoaColor.divider,
                                                 lineWidth: isSelected ? 2.5 : 1
                                             )
                                     )
@@ -227,8 +227,8 @@ struct TaskComposerStylePickerCard: View {
                 }
             }
         }
-        .padding(YolloaSpacing.md)
-        .yolloaCardStyle()
+        .padding(OrbitoaSpacing.md)
+        .orbitoaCardStyle()
     }
 }
 
@@ -241,24 +241,24 @@ struct TaskComposerScheduleCard: View {
     @Binding var startTime: Date
 
     var body: some View {
-        VStack(alignment: .leading, spacing: YolloaSpacing.md) {
+        VStack(alignment: .leading, spacing: OrbitoaSpacing.md) {
             durationSection
             sectionSelector
             startTimeSection
         }
-        .padding(YolloaSpacing.md)
-        .yolloaCardStyle()
+        .padding(OrbitoaSpacing.md)
+        .orbitoaCardStyle()
     }
 
     private var durationSection: some View {
-        VStack(alignment: .leading, spacing: YolloaSpacing.xs) {
+        VStack(alignment: .leading, spacing: OrbitoaSpacing.xs) {
             Text("DURATION")
-                .font(YolloaTypography.sectionPill)
+                .font(OrbitoaTypography.sectionPill)
                 .tracking(0.8)
-                .foregroundStyle(YolloaColor.secondaryInk)
+                .foregroundStyle(OrbitoaColor.secondaryInk)
 
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: YolloaSpacing.xs) {
+                HStack(spacing: OrbitoaSpacing.xs) {
                     ForEach(TaskComposerViewModel.durationPresets, id: \.self) { minutes in
                         let isSelected = durationMinutes == minutes
                         let label = TaskComposerViewModel.presetLabel(for: minutes)
@@ -266,14 +266,14 @@ struct TaskComposerScheduleCard: View {
                             durationMinutes = minutes
                         } label: {
                             Text(label)
-                                .font(YolloaTypography.caption)
+                                .font(OrbitoaTypography.caption)
                                 .fontWeight(.semibold)
-                                .foregroundStyle(isSelected ? YolloaColor.invertedInk : YolloaColor.primaryInk)
-                                .padding(.horizontal, YolloaSpacing.md)
+                                .foregroundStyle(isSelected ? OrbitoaColor.invertedInk : OrbitoaColor.primaryInk)
+                                .padding(.horizontal, OrbitoaSpacing.md)
                                 .frame(minWidth: 52, minHeight: 44)
                                 .background(
                                     Capsule()
-                                        .fill(isSelected ? YolloaColor.primaryInk : YolloaColor.lavenderSurface)
+                                        .fill(isSelected ? OrbitoaColor.primaryInk : OrbitoaColor.lavenderSurface)
                                 )
                         }
                         .buttonStyle(.plain)
@@ -286,33 +286,33 @@ struct TaskComposerScheduleCard: View {
     }
 
     private var sectionSelector: some View {
-        VStack(alignment: .leading, spacing: YolloaSpacing.xs) {
+        VStack(alignment: .leading, spacing: OrbitoaSpacing.xs) {
             Text("TIME OF DAY")
-                .font(YolloaTypography.sectionPill)
+                .font(OrbitoaTypography.sectionPill)
                 .tracking(0.8)
-                .foregroundStyle(YolloaColor.secondaryInk)
+                .foregroundStyle(OrbitoaColor.secondaryInk)
 
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: YolloaSpacing.xs) {
+                HStack(spacing: OrbitoaSpacing.xs) {
                     ForEach(TimeOfDaySection.allCases) { item in
                         let isSelected = section == item
                         Button {
                             section = item
                         } label: {
-                            HStack(spacing: YolloaSpacing.xxs) {
+                            HStack(spacing: OrbitoaSpacing.xxs) {
                                 Image(systemName: item.systemImage)
                                     .font(.system(.caption, weight: .semibold))
                                     .accessibilityHidden(true)
 
                                 Text(item.displayTitle)
-                                    .font(YolloaTypography.sectionPill)
+                                    .font(OrbitoaTypography.sectionPill)
                             }
-                            .foregroundStyle(isSelected ? YolloaColor.invertedInk : YolloaColor.primaryInk)
-                            .padding(.horizontal, YolloaSpacing.sm)
+                            .foregroundStyle(isSelected ? OrbitoaColor.invertedInk : OrbitoaColor.primaryInk)
+                            .padding(.horizontal, OrbitoaSpacing.sm)
                             .frame(minHeight: 44)
                             .background(
                                 Capsule()
-                                    .fill(isSelected ? YolloaColor.periwinkleAccent : YolloaColor.lavenderSurface)
+                                    .fill(isSelected ? OrbitoaColor.periwinkleAccent : OrbitoaColor.lavenderSurface)
                             )
                         }
                         .buttonStyle(.plain)
@@ -325,17 +325,17 @@ struct TaskComposerScheduleCard: View {
     }
 
     private var startTimeSection: some View {
-        VStack(alignment: .leading, spacing: YolloaSpacing.xs) {
+        VStack(alignment: .leading, spacing: OrbitoaSpacing.xs) {
             Toggle(isOn: $includeStartTime) {
                 Label("Set specific start time", systemImage: "clock")
-                    .font(YolloaTypography.cardSubtitle)
-                    .foregroundStyle(YolloaColor.primaryInk)
+                    .font(OrbitoaTypography.cardSubtitle)
+                    .foregroundStyle(OrbitoaColor.primaryInk)
             }
-            .tint(YolloaColor.periwinkleAccent)
+            .tint(OrbitoaColor.periwinkleAccent)
             .frame(minHeight: 44)
 
             if includeStartTime {
-                HStack(spacing: YolloaSpacing.sm) {
+                HStack(spacing: OrbitoaSpacing.sm) {
                     DatePicker(
                         "Date",
                         selection: $scheduledDate,

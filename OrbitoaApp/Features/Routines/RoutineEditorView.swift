@@ -37,7 +37,7 @@ public struct RoutineEditorView: View {
     public var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: YolloaSpacing.lg) {
+                VStack(alignment: .leading, spacing: OrbitoaSpacing.lg) {
                     identityCard
                     appearanceCard
                     scheduleCard
@@ -45,9 +45,9 @@ public struct RoutineEditorView: View {
                     validationBanner
                     saveButton
                 }
-                .padding(YolloaSpacing.md)
+                .padding(OrbitoaSpacing.md)
             }
-            .background(YolloaColor.canvas.ignoresSafeArea())
+            .background(OrbitoaColor.canvas.ignoresSafeArea())
             .navigationTitle(existingRoutine == nil ? "New Routine" : "Customize Routine")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -62,42 +62,42 @@ public struct RoutineEditorView: View {
     }
 
     private var identityCard: some View {
-        VStack(alignment: .leading, spacing: YolloaSpacing.sm) {
+        VStack(alignment: .leading, spacing: OrbitoaSpacing.sm) {
             sectionHeader("DETAILS")
 
             TextField("Routine name", text: $draft.title)
-                .font(YolloaTypography.cardTitle)
-                .foregroundStyle(YolloaColor.primaryInk)
-                .padding(YolloaSpacing.sm)
+                .font(OrbitoaTypography.cardTitle)
+                .foregroundStyle(OrbitoaColor.primaryInk)
+                .padding(OrbitoaSpacing.sm)
                 .frame(minHeight: 44)
                 .background(
-                    YolloaColor.canvas,
-                    in: RoundedRectangle(cornerRadius: YolloaRadius.sm, style: .continuous)
+                    OrbitoaColor.canvas,
+                    in: RoundedRectangle(cornerRadius: OrbitoaRadius.sm, style: .continuous)
                 )
                 .accessibilityLabel("Routine name")
 
             TextField("Gentle summary (optional)", text: $draft.summary, axis: .vertical)
-                .font(YolloaTypography.cardSubtitle)
-                .foregroundStyle(YolloaColor.primaryInk)
+                .font(OrbitoaTypography.cardSubtitle)
+                .foregroundStyle(OrbitoaColor.primaryInk)
                 .lineLimit(2...4)
-                .padding(YolloaSpacing.sm)
+                .padding(OrbitoaSpacing.sm)
                 .frame(minHeight: 44)
                 .background(
-                    YolloaColor.canvas,
-                    in: RoundedRectangle(cornerRadius: YolloaRadius.sm, style: .continuous)
+                    OrbitoaColor.canvas,
+                    in: RoundedRectangle(cornerRadius: OrbitoaRadius.sm, style: .continuous)
                 )
                 .accessibilityLabel("Routine summary")
         }
-        .padding(YolloaSpacing.md)
-        .yolloaCardStyle()
+        .padding(OrbitoaSpacing.md)
+        .orbitoaCardStyle()
     }
 
     private var appearanceCard: some View {
-        VStack(alignment: .leading, spacing: YolloaSpacing.sm) {
+        VStack(alignment: .leading, spacing: OrbitoaSpacing.sm) {
             sectionHeader("ICON & COLOR")
 
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: YolloaSpacing.xs) {
+                HStack(spacing: OrbitoaSpacing.xs) {
                     ForEach(RoutinesCatalogEngine.curatedEmojis, id: \.self) { emoji in
                         emojiButton(emoji)
                     }
@@ -106,24 +106,24 @@ public struct RoutineEditorView: View {
             }
 
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: YolloaSpacing.xs) {
-                    ForEach(YolloaBadgeColor.allCases) { color in
+                HStack(spacing: OrbitoaSpacing.xs) {
+                    ForEach(OrbitoaBadgeColor.allCases) { color in
                         colorSwatchButton(color)
                     }
                 }
                 .padding(.vertical, 2)
             }
         }
-        .padding(YolloaSpacing.md)
-        .yolloaCardStyle()
+        .padding(OrbitoaSpacing.md)
+        .orbitoaCardStyle()
     }
 
     private var scheduleCard: some View {
-        VStack(alignment: .leading, spacing: YolloaSpacing.sm) {
+        VStack(alignment: .leading, spacing: OrbitoaSpacing.sm) {
             sectionHeader("SCHEDULE")
 
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: YolloaSpacing.xs) {
+                HStack(spacing: OrbitoaSpacing.xs) {
                     ForEach(orderedSections) { section in
                         sectionPill(section)
                     }
@@ -134,33 +134,33 @@ public struct RoutineEditorView: View {
 
             HStack {
                 Text(RoutinesCatalogEngine.formatWeekdays(draft.weekdays))
-                    .font(YolloaTypography.caption)
-                    .foregroundStyle(YolloaColor.secondaryInk)
+                    .font(OrbitoaTypography.caption)
+                    .foregroundStyle(OrbitoaColor.secondaryInk)
                 Spacer()
                 Toggle("Active", isOn: $draft.isActive)
                     .labelsHidden()
-                    .tint(YolloaColor.periwinkleAccent)
+                    .tint(OrbitoaColor.periwinkleAccent)
                     .accessibilityLabel("Active routine")
             }
             .frame(minHeight: 44)
         }
-        .padding(YolloaSpacing.md)
-        .yolloaCardStyle()
+        .padding(OrbitoaSpacing.md)
+        .orbitoaCardStyle()
     }
 
     private var validationBanner: some View {
         Group {
             if let message = activeViewModel.errorMessage ?? validation.errorMessage {
                 Text(message)
-                    .font(YolloaTypography.caption)
-                    .foregroundStyle(YolloaColor.destructive)
-                    .padding(.horizontal, YolloaSpacing.xs)
+                    .font(OrbitoaTypography.caption)
+                    .foregroundStyle(OrbitoaColor.destructive)
+                    .padding(.horizontal, OrbitoaSpacing.xs)
             }
         }
     }
 
     private var saveButton: some View {
-        YolloaPrimaryButton(
+        OrbitoaPrimaryButton(
             title: existingRoutine == nil ? "Create Routine" : "Save Changes",
             trailingSystemImage: "checkmark",
             isEnabled: validation.isValid
@@ -183,7 +183,7 @@ public struct RoutineEditorView: View {
 
 private extension RoutineEditorView {
     var weekdayToggleStrip: some View {
-        HStack(spacing: YolloaSpacing.xxs) {
+        HStack(spacing: OrbitoaSpacing.xxs) {
             ForEach(1...7, id: \.self) { weekday in
                 let isSelected = draft.weekdays.contains(weekday)
                 let shortName = RoutinesCatalogEngine.weekdayShortName(for: weekday) ?? ""
@@ -191,12 +191,12 @@ private extension RoutineEditorView {
                     toggleWeekday(weekday)
                 } label: {
                     Text(RoutinesCatalogEngine.weekdayLetter(for: weekday))
-                        .font(YolloaTypography.caption)
+                        .font(OrbitoaTypography.caption)
                         .fontWeight(.bold)
-                        .foregroundStyle(isSelected ? YolloaColor.invertedInk : YolloaColor.primaryInk)
+                        .foregroundStyle(isSelected ? OrbitoaColor.invertedInk : OrbitoaColor.primaryInk)
                         .frame(maxWidth: .infinity, minHeight: 44)
                         .background(
-                            isSelected ? YolloaColor.periwinkleAccent : YolloaColor.lavenderSurface,
+                            isSelected ? OrbitoaColor.periwinkleAccent : OrbitoaColor.lavenderSurface,
                             in: Circle()
                         )
                 }
@@ -208,7 +208,7 @@ private extension RoutineEditorView {
     }
 
     var stepsSection: some View {
-        VStack(alignment: .leading, spacing: YolloaSpacing.sm) {
+        VStack(alignment: .leading, spacing: OrbitoaSpacing.sm) {
             HStack {
                 sectionHeader("STEPS · \(RoutinesCatalogEngine.formatDuration(draft.totalDurationMinutes)) TOTAL")
                 Spacer()
@@ -220,13 +220,13 @@ private extension RoutineEditorView {
                             .font(.caption.weight(.bold))
                             .accessibilityHidden(true)
                         Text("Add Step")
-                            .font(YolloaTypography.caption)
+                            .font(OrbitoaTypography.caption)
                             .fontWeight(.bold)
                     }
-                    .foregroundStyle(YolloaColor.primaryInk)
-                    .padding(.horizontal, YolloaSpacing.sm)
+                    .foregroundStyle(OrbitoaColor.primaryInk)
+                    .padding(.horizontal, OrbitoaSpacing.sm)
                     .frame(minHeight: 44)
-                    .background(YolloaColor.lavenderSurface, in: Capsule())
+                    .background(OrbitoaColor.lavenderSurface, in: Capsule())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Add step")
@@ -250,9 +250,9 @@ private extension RoutineEditorView {
     }
     func sectionHeader(_ title: String) -> some View {
         Text(title)
-            .font(YolloaTypography.sectionPill)
+            .font(OrbitoaTypography.sectionPill)
             .tracking(0.8)
-            .foregroundStyle(YolloaColor.secondaryInk)
+            .foregroundStyle(OrbitoaColor.secondaryInk)
     }
 
     func emojiButton(_ emoji: String) -> some View {
@@ -264,13 +264,13 @@ private extension RoutineEditorView {
                 .font(.title3)
                 .frame(width: 44, height: 44)
                 .background(
-                    isSelected ? draft.badgeColor.fillColor : YolloaColor.canvas,
-                    in: RoundedRectangle(cornerRadius: YolloaRadius.sm, style: .continuous)
+                    isSelected ? draft.badgeColor.fillColor : OrbitoaColor.canvas,
+                    in: RoundedRectangle(cornerRadius: OrbitoaRadius.sm, style: .continuous)
                 )
                 .overlay(
-                    RoundedRectangle(cornerRadius: YolloaRadius.sm, style: .continuous)
+                    RoundedRectangle(cornerRadius: OrbitoaRadius.sm, style: .continuous)
                         .strokeBorder(
-                            isSelected ? YolloaColor.periwinkleAccent : YolloaColor.divider,
+                            isSelected ? OrbitoaColor.periwinkleAccent : OrbitoaColor.divider,
                             lineWidth: isSelected ? 2 : 1
                         )
                 )
@@ -280,7 +280,7 @@ private extension RoutineEditorView {
         .accessibilityValue(isSelected ? "Selected" : "Not selected")
     }
 
-    func colorSwatchButton(_ color: YolloaBadgeColor) -> some View {
+    func colorSwatchButton(_ color: OrbitoaBadgeColor) -> some View {
         let isSelected = draft.badgeColor == color
         return Button {
             draft.badgeColor = color
@@ -291,7 +291,7 @@ private extension RoutineEditorView {
                 .overlay(
                     Circle()
                         .strokeBorder(
-                            isSelected ? YolloaColor.primaryInk : YolloaColor.divider,
+                            isSelected ? OrbitoaColor.primaryInk : OrbitoaColor.divider,
                             lineWidth: isSelected ? 2.5 : 1
                         )
                 )
@@ -312,14 +312,14 @@ private extension RoutineEditorView {
                     .font(.caption.weight(.semibold))
                     .accessibilityHidden(true)
                 Text(section.displayTitle.capitalized)
-                    .font(YolloaTypography.caption)
+                    .font(OrbitoaTypography.caption)
                     .fontWeight(isSelected ? .bold : .medium)
             }
-            .foregroundStyle(isSelected ? YolloaColor.invertedInk : YolloaColor.primaryInk)
-            .padding(.horizontal, YolloaSpacing.md)
+            .foregroundStyle(isSelected ? OrbitoaColor.invertedInk : OrbitoaColor.primaryInk)
+            .padding(.horizontal, OrbitoaSpacing.md)
             .frame(minHeight: 44)
             .background(
-                isSelected ? YolloaColor.periwinkleAccent : YolloaColor.lavenderSurface,
+                isSelected ? OrbitoaColor.periwinkleAccent : OrbitoaColor.lavenderSurface,
                 in: Capsule()
             )
         }

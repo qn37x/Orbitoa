@@ -30,16 +30,16 @@ public struct DesktopCompanionView: View {
 
     public var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: YolloaSpacing.lg) {
+            VStack(alignment: .leading, spacing: OrbitoaSpacing.lg) {
                 DesktopBrowserPreviewCard(reduceTransparency: reduceTransparency)
                 pairingCodeCard
                 feedbackSection
                 manualVerifyCard
                 setupGuideCard
             }
-            .padding(YolloaSpacing.md)
+            .padding(OrbitoaSpacing.md)
         }
-        .background(YolloaColor.canvas.ignoresSafeArea())
+        .background(OrbitoaColor.canvas.ignoresSafeArea())
         .navigationTitle("Desktop Companion")
         .navigationBarTitleDisplayMode(.inline)
     }
@@ -51,47 +51,47 @@ private extension DesktopCompanionView {
         let remaining = DesktopPairingEngine.remainingMinutes(for: session)
         let isExpired = session.isExpired()
 
-        return VStack(alignment: .leading, spacing: YolloaSpacing.md) {
+        return VStack(alignment: .leading, spacing: OrbitoaSpacing.md) {
             HStack {
                 Text("ACTIVE PAIRING CODE")
-                    .font(YolloaTypography.sectionPill)
+                    .font(OrbitoaTypography.sectionPill)
                     .tracking(0.8)
-                    .foregroundStyle(YolloaColor.secondaryInk)
+                    .foregroundStyle(OrbitoaColor.secondaryInk)
 
                 Spacer()
 
                 Text(isExpired ? "Expired" : "Expires in \(remaining)m")
-                    .font(YolloaTypography.caption)
+                    .font(OrbitoaTypography.caption)
                     .fontWeight(.bold)
-                    .foregroundStyle(isExpired ? YolloaColor.destructive : YolloaColor.success)
-                    .padding(.horizontal, YolloaSpacing.xs)
+                    .foregroundStyle(isExpired ? OrbitoaColor.destructive : OrbitoaColor.success)
+                    .padding(.horizontal, OrbitoaSpacing.xs)
                     .padding(.vertical, 4)
                     .background(
-                        (isExpired ? YolloaColor.destructive : YolloaColor.success).opacity(0.14),
+                        (isExpired ? OrbitoaColor.destructive : OrbitoaColor.success).opacity(0.14),
                         in: Capsule()
                     )
             }
 
             Text(session.code)
-                .font(YolloaTypography.timerDigits)
+                .font(OrbitoaTypography.timerDigits)
                 .tracking(3)
-                .foregroundStyle(YolloaColor.primaryInk)
+                .foregroundStyle(OrbitoaColor.primaryInk)
                 .frame(maxWidth: .infinity, alignment: .center)
-                .padding(.vertical, YolloaSpacing.sm)
+                .padding(.vertical, OrbitoaSpacing.sm)
                 .background(
-                    YolloaColor.lavenderSurface,
-                    in: RoundedRectangle(cornerRadius: YolloaRadius.md, style: .continuous)
+                    OrbitoaColor.lavenderSurface,
+                    in: RoundedRectangle(cornerRadius: OrbitoaRadius.md, style: .continuous)
                 )
                 .accessibilityLabel("Pairing code \(session.code)")
 
             Text(session.pairURL.absoluteString)
-                .font(YolloaTypography.caption)
-                .foregroundStyle(YolloaColor.secondaryInk)
+                .font(OrbitoaTypography.caption)
+                .foregroundStyle(OrbitoaColor.secondaryInk)
                 .lineLimit(1)
                 .truncationMode(.middle)
 
-            HStack(spacing: YolloaSpacing.sm) {
-                YolloaPrimaryButton(
+            HStack(spacing: OrbitoaSpacing.sm) {
+                OrbitoaPrimaryButton(
                     title: "Generate New Code",
                     trailingSystemImage: "arrow.clockwise"
                 ) {
@@ -100,7 +100,7 @@ private extension DesktopCompanionView {
                 .accessibilityHint("Creates a fresh 15-minute desktop pairing code")
             }
 
-            YolloaSecondaryButton(
+            OrbitoaSecondaryButton(
                 title: "Copy Link",
                 leadingSystemImage: "link"
             ) {
@@ -108,8 +108,8 @@ private extension DesktopCompanionView {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .padding(YolloaSpacing.md)
-        .yolloaCardStyle()
+        .padding(OrbitoaSpacing.md)
+        .orbitoaCardStyle()
     }
 
     @ViewBuilder
@@ -124,28 +124,28 @@ private extension DesktopCompanionView {
     }
 
     var manualVerifyCard: some View {
-        VStack(alignment: .leading, spacing: YolloaSpacing.sm) {
+        VStack(alignment: .leading, spacing: OrbitoaSpacing.sm) {
             Text("Verify Entered Code")
-                .font(YolloaTypography.cardTitle)
-                .foregroundStyle(YolloaColor.primaryInk)
+                .font(OrbitoaTypography.cardTitle)
+                .foregroundStyle(OrbitoaColor.primaryInk)
 
             Text("Check a code shown on your desktop browser against this session.")
-                .font(YolloaTypography.caption)
-                .foregroundStyle(YolloaColor.secondaryInk)
+                .font(OrbitoaTypography.caption)
+                .foregroundStyle(OrbitoaColor.secondaryInk)
 
-            HStack(spacing: YolloaSpacing.xs) {
+            HStack(spacing: OrbitoaSpacing.xs) {
                 TextField("ABC-234", text: $codeDraft)
                     .textInputAutocapitalization(.characters)
                     .autocorrectionDisabled()
-                    .padding(.horizontal, YolloaSpacing.sm)
+                    .padding(.horizontal, OrbitoaSpacing.sm)
                     .frame(minHeight: 44)
                     .background(
-                        YolloaColor.canvas,
-                        in: RoundedRectangle(cornerRadius: YolloaRadius.sm, style: .continuous)
+                        OrbitoaColor.canvas,
+                        in: RoundedRectangle(cornerRadius: OrbitoaRadius.sm, style: .continuous)
                     )
                     .overlay(
-                        RoundedRectangle(cornerRadius: YolloaRadius.sm, style: .continuous)
-                            .strokeBorder(YolloaColor.divider, lineWidth: 1)
+                        RoundedRectangle(cornerRadius: OrbitoaRadius.sm, style: .continuous)
+                            .strokeBorder(OrbitoaColor.divider, lineWidth: 1)
                     )
                     .accessibilityLabel("Enter pairing code")
 
@@ -153,29 +153,29 @@ private extension DesktopCompanionView {
                     copiedFeedback = nil
                     activeViewModel.verifyEnteredPairingCode(codeDraft)
                 }
-                .font(YolloaTypography.caption)
+                .font(OrbitoaTypography.caption)
                 .fontWeight(.bold)
-                .foregroundStyle(YolloaColor.invertedInk)
-                .padding(.horizontal, YolloaSpacing.md)
+                .foregroundStyle(OrbitoaColor.invertedInk)
+                .padding(.horizontal, OrbitoaSpacing.md)
                 .frame(minHeight: 44)
-                .background(YolloaColor.periwinkleAccent, in: Capsule())
+                .background(OrbitoaColor.periwinkleAccent, in: Capsule())
                 .buttonStyle(.plain)
                 .accessibilityLabel("Verify pairing code")
             }
         }
-        .padding(YolloaSpacing.md)
-        .yolloaCardStyle()
+        .padding(OrbitoaSpacing.md)
+        .orbitoaCardStyle()
     }
 
     var setupGuideCard: some View {
-        VStack(alignment: .leading, spacing: YolloaSpacing.sm) {
+        VStack(alignment: .leading, spacing: OrbitoaSpacing.sm) {
             Text("3-Step Desktop Setup")
-                .font(YolloaTypography.cardTitle)
-                .foregroundStyle(YolloaColor.primaryInk)
+                .font(OrbitoaTypography.cardTitle)
+                .foregroundStyle(OrbitoaColor.primaryInk)
 
             guideRow(
                 step: "1",
-                text: "Open app.yolloa.demo in any desktop browser on Mac, Windows, or Linux."
+                text: "Open app.orbitoa.demo in any desktop browser on Mac, Windows, or Linux."
             )
             guideRow(
                 step: "2",
@@ -186,23 +186,23 @@ private extension DesktopCompanionView {
                 text: "Plan your week on a larger screen while timers stay synced on iPhone."
             )
         }
-        .padding(YolloaSpacing.md)
-        .yolloaCardStyle()
+        .padding(OrbitoaSpacing.md)
+        .orbitoaCardStyle()
     }
 
     func guideRow(step: String, text: String) -> some View {
-        HStack(alignment: .top, spacing: YolloaSpacing.sm) {
+        HStack(alignment: .top, spacing: OrbitoaSpacing.sm) {
             Text(step)
-                .font(YolloaTypography.caption)
+                .font(OrbitoaTypography.caption)
                 .fontWeight(.bold)
-                .foregroundStyle(YolloaColor.periwinkleAccent)
+                .foregroundStyle(OrbitoaColor.periwinkleAccent)
                 .frame(width: 24, height: 24)
-                .background(YolloaColor.lavenderSurface, in: Circle())
+                .background(OrbitoaColor.lavenderSurface, in: Circle())
                 .accessibilityHidden(true)
 
             Text(text)
-                .font(YolloaTypography.cardSubtitle)
-                .foregroundStyle(YolloaColor.secondaryInk)
+                .font(OrbitoaTypography.cardSubtitle)
+                .foregroundStyle(OrbitoaColor.secondaryInk)
                 .fixedSize(horizontal: false, vertical: true)
         }
     }
@@ -226,7 +226,7 @@ private extension DesktopCompanionView {
     }
 }
 
-/// Editorial desktop browser illustration card showcasing Yolloa Web side-by-side planning.
+/// Editorial desktop browser illustration card showcasing Orbitoa Web side-by-side planning.
 public struct DesktopBrowserPreviewCard: View {
     public let reduceTransparency: Bool
 
@@ -235,54 +235,54 @@ public struct DesktopBrowserPreviewCard: View {
     }
 
     public var body: some View {
-        VStack(alignment: .leading, spacing: YolloaSpacing.md) {
+        VStack(alignment: .leading, spacing: OrbitoaSpacing.md) {
             browserMockWindow
 
-            VStack(alignment: .leading, spacing: YolloaSpacing.xxs) {
-                Text("View Yolloa on Desktop")
-                    .font(YolloaTypography.editorialHeadline)
-                    .foregroundStyle(YolloaColor.primaryInk)
+            VStack(alignment: .leading, spacing: OrbitoaSpacing.xxs) {
+                Text("View Orbitoa on Desktop")
+                    .font(OrbitoaTypography.editorialHeadline)
+                    .foregroundStyle(OrbitoaColor.primaryInk)
 
                 Text(
                     "Draft big projects with your keyboard, see your full week timeline, "
                         + "and keep visual timers within view beside your work."
                 )
-                .font(YolloaTypography.cardSubtitle)
-                .foregroundStyle(YolloaColor.secondaryInk)
+                .font(OrbitoaTypography.cardSubtitle)
+                .foregroundStyle(OrbitoaColor.secondaryInk)
                 .fixedSize(horizontal: false, vertical: true)
             }
         }
-        .padding(YolloaSpacing.md)
+        .padding(OrbitoaSpacing.md)
         .background(
-            reduceTransparency ? YolloaColor.elevatedSurface : YolloaColor.lavenderSurface,
-            in: RoundedRectangle(cornerRadius: YolloaRadius.card, style: .continuous)
+            reduceTransparency ? OrbitoaColor.elevatedSurface : OrbitoaColor.lavenderSurface,
+            in: RoundedRectangle(cornerRadius: OrbitoaRadius.card, style: .continuous)
         )
         .overlay(
-            RoundedRectangle(cornerRadius: YolloaRadius.card, style: .continuous)
-                .strokeBorder(YolloaColor.divider, lineWidth: reduceTransparency ? 1 : 0)
+            RoundedRectangle(cornerRadius: OrbitoaRadius.card, style: .continuous)
+                .strokeBorder(OrbitoaColor.divider, lineWidth: reduceTransparency ? 1 : 0)
         )
     }
 
     private var browserMockWindow: some View {
-        VStack(alignment: .leading, spacing: YolloaSpacing.sm) {
+        VStack(alignment: .leading, spacing: OrbitoaSpacing.sm) {
             HStack(spacing: 6) {
-                Circle().fill(YolloaColor.hex("#FF6B7B")).frame(width: 8, height: 8)
-                Circle().fill(YolloaColor.hex("#FFD166")).frame(width: 8, height: 8)
-                Circle().fill(YolloaColor.hex("#47C983")).frame(width: 8, height: 8)
+                Circle().fill(OrbitoaColor.hex("#FF6B7B")).frame(width: 8, height: 8)
+                Circle().fill(OrbitoaColor.hex("#FFD166")).frame(width: 8, height: 8)
+                Circle().fill(OrbitoaColor.hex("#47C983")).frame(width: 8, height: 8)
 
-                Spacer(minLength: YolloaSpacing.xs)
+                Spacer(minLength: OrbitoaSpacing.xs)
 
-                Text("app.yolloa.demo")
+                Text("app.orbitoa.demo")
                     .font(.caption2.weight(.medium))
-                    .foregroundStyle(YolloaColor.secondaryInk)
-                    .padding(.horizontal, YolloaSpacing.xs)
+                    .foregroundStyle(OrbitoaColor.secondaryInk)
+                    .padding(.horizontal, OrbitoaSpacing.xs)
                     .padding(.vertical, 3)
-                    .background(YolloaColor.canvas, in: Capsule())
+                    .background(OrbitoaColor.canvas, in: Capsule())
 
-                Spacer(minLength: YolloaSpacing.xs)
+                Spacer(minLength: OrbitoaSpacing.xs)
             }
 
-            HStack(spacing: YolloaSpacing.sm) {
+            HStack(spacing: OrbitoaSpacing.sm) {
                 VStack(alignment: .leading, spacing: 6) {
                     previewRow(emoji: "☀️", title: "Morning Launch", color: .peach)
                     previewRow(emoji: "🧠", title: "Deep Work Block", color: .lavender)
@@ -290,39 +290,39 @@ public struct DesktopBrowserPreviewCard: View {
                 }
 
                 VStack(spacing: 6) {
-                    YolloaOrbMascotView(mood: .happy, size: 36)
+                    OrbitoaOrbMascotView(mood: .happy, size: 36)
                     Text("25:00")
                         .font(.caption.monospacedDigit().weight(.bold))
-                        .foregroundStyle(YolloaColor.primaryInk)
+                        .foregroundStyle(OrbitoaColor.primaryInk)
                 }
-                .padding(YolloaSpacing.sm)
-                .background(YolloaColor.lavenderSurface, in: RoundedRectangle(cornerRadius: YolloaRadius.sm))
+                .padding(OrbitoaSpacing.sm)
+                .background(OrbitoaColor.lavenderSurface, in: RoundedRectangle(cornerRadius: OrbitoaRadius.sm))
             }
         }
-        .padding(YolloaSpacing.sm)
+        .padding(OrbitoaSpacing.sm)
         .background(
-            YolloaColor.elevatedSurface,
-            in: RoundedRectangle(cornerRadius: YolloaRadius.md, style: .continuous)
+            OrbitoaColor.elevatedSurface,
+            in: RoundedRectangle(cornerRadius: OrbitoaRadius.md, style: .continuous)
         )
         .overlay(
-            RoundedRectangle(cornerRadius: YolloaRadius.md, style: .continuous)
-                .strokeBorder(YolloaColor.divider, lineWidth: 1)
+            RoundedRectangle(cornerRadius: OrbitoaRadius.md, style: .continuous)
+                .strokeBorder(OrbitoaColor.divider, lineWidth: 1)
         )
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Preview of Yolloa Desktop web workspace")
+        .accessibilityLabel("Preview of Orbitoa Desktop web workspace")
     }
 
-    private func previewRow(emoji: String, title: String, color: YolloaBadgeColor) -> some View {
+    private func previewRow(emoji: String, title: String, color: OrbitoaBadgeColor) -> some View {
         HStack(spacing: 6) {
-            YolloaIconBadge(icon: emoji, color: color, size: 24)
+            OrbitoaIconBadge(icon: emoji, color: color, size: 24)
             Text(title)
                 .font(.caption2.weight(.semibold))
-                .foregroundStyle(YolloaColor.primaryInk)
+                .foregroundStyle(OrbitoaColor.primaryInk)
                 .lineLimit(1)
             Spacer(minLength: 0)
         }
         .padding(.horizontal, 6)
         .padding(.vertical, 4)
-        .background(YolloaColor.canvas, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+        .background(OrbitoaColor.canvas, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
     }
 }

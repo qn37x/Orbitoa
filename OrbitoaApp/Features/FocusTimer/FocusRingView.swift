@@ -7,7 +7,7 @@ public struct FocusRingView: View {
 
     public let progress: Double
     public let emoji: String
-    public let badgeColor: YolloaBadgeColor
+    public let badgeColor: OrbitoaBadgeColor
     public let isRunning: Bool
     public let size: CGFloat
     public let ringWidth: CGFloat
@@ -15,7 +15,7 @@ public struct FocusRingView: View {
     public init(
         progress: Double,
         emoji: String,
-        badgeColor: YolloaBadgeColor = .cream,
+        badgeColor: OrbitoaBadgeColor = .cream,
         isRunning: Bool = false,
         size: CGFloat = 264,
         ringWidth: CGFloat = 26
@@ -47,7 +47,7 @@ public struct FocusRingView: View {
                 .frame(width: innerSize, height: innerSize)
                 .overlay(
                     Circle()
-                        .strokeBorder(YolloaColor.divider.opacity(0.45), lineWidth: 1)
+                        .strokeBorder(OrbitoaColor.divider.opacity(0.45), lineWidth: 1)
                 )
 
             Text(emoji)
@@ -55,7 +55,7 @@ public struct FocusRingView: View {
                 .accessibilityHidden(true)
 
             Circle()
-                .stroke(YolloaColor.lavenderSurface, lineWidth: ringWidth)
+                .stroke(OrbitoaColor.lavenderSurface, lineWidth: ringWidth)
                 .frame(width: ringDiameter, height: ringDiameter)
 
             progressArc(diameter: ringDiameter)
@@ -86,8 +86,8 @@ public struct FocusRingView: View {
                 .stroke(
                     LinearGradient(
                         colors: [
-                            YolloaColor.periwinkleAccent,
-                            YolloaColor.hex("#A190FF")
+                            OrbitoaColor.periwinkleAccent,
+                            OrbitoaColor.hex("#A190FF")
                         ],
                         startPoint: .top,
                         endPoint: .bottomTrailing
@@ -98,7 +98,7 @@ public struct FocusRingView: View {
                 .frame(width: diameter, height: diameter)
         } else {
             Circle()
-                .fill(YolloaColor.periwinkleAccent)
+                .fill(OrbitoaColor.periwinkleAccent)
                 .frame(width: ringWidth, height: ringWidth)
                 .offset(y: -diameter / 2)
         }
@@ -113,7 +113,7 @@ public struct FocusRingView: View {
 
         return ZStack {
             Circle()
-                .fill(YolloaColor.periwinkleAccent.opacity(0.35))
+                .fill(OrbitoaColor.periwinkleAccent.opacity(0.35))
                 .frame(width: sparkleSize * 1.45, height: sparkleSize * 1.45)
                 .blur(radius: 3)
 

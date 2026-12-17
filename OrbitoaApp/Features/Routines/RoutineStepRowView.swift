@@ -6,7 +6,7 @@ public struct RoutineStepRowView: View {
     public let emoji: String
     public let title: String
     public let durationMinutes: Int
-    public let badgeColor: YolloaBadgeColor
+    public let badgeColor: OrbitoaBadgeColor
     public let scheduledTimeRange: String?
     public let isLast: Bool
 
@@ -15,7 +15,7 @@ public struct RoutineStepRowView: View {
         emoji: String,
         title: String,
         durationMinutes: Int,
-        badgeColor: YolloaBadgeColor,
+        badgeColor: OrbitoaBadgeColor,
         scheduledTimeRange: String? = nil,
         isLast: Bool = false
     ) {
@@ -29,7 +29,7 @@ public struct RoutineStepRowView: View {
     }
 
     public var body: some View {
-        HStack(alignment: .top, spacing: YolloaSpacing.sm) {
+        HStack(alignment: .top, spacing: OrbitoaSpacing.sm) {
             timelineTrack
             stepCard
         }
@@ -40,53 +40,53 @@ public struct RoutineStepRowView: View {
     private var timelineTrack: some View {
         VStack(spacing: 4) {
             Text("\(stepNumber)")
-                .font(YolloaTypography.caption)
+                .font(OrbitoaTypography.caption)
                 .fontWeight(.bold)
-                .foregroundStyle(YolloaColor.periwinkleAccent)
+                .foregroundStyle(OrbitoaColor.periwinkleAccent)
                 .frame(width: 26, height: 26)
-                .background(YolloaColor.lavenderSurface, in: Circle())
+                .background(OrbitoaColor.lavenderSurface, in: Circle())
 
             if !isLast {
                 Rectangle()
-                    .fill(YolloaColor.divider)
+                    .fill(OrbitoaColor.divider)
                     .frame(width: 2)
                     .frame(minHeight: 28, maxHeight: .infinity)
             }
         }
-        .padding(.top, YolloaSpacing.xs)
+        .padding(.top, OrbitoaSpacing.xs)
         .accessibilityHidden(true)
     }
 
     private var stepCard: some View {
-        HStack(spacing: YolloaSpacing.sm) {
-            YolloaIconBadge(icon: emoji, color: badgeColor, size: 40)
+        HStack(spacing: OrbitoaSpacing.sm) {
+            OrbitoaIconBadge(icon: emoji, color: badgeColor, size: 40)
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
-                    .font(YolloaTypography.cardTitle)
-                    .foregroundStyle(YolloaColor.primaryInk)
+                    .font(OrbitoaTypography.cardTitle)
+                    .foregroundStyle(OrbitoaColor.primaryInk)
                     .multilineTextAlignment(.leading)
 
                 if let scheduledTimeRange {
                     Text(scheduledTimeRange)
-                        .font(YolloaTypography.caption)
-                        .foregroundStyle(YolloaColor.secondaryInk)
+                        .font(OrbitoaTypography.caption)
+                        .foregroundStyle(OrbitoaColor.secondaryInk)
                 }
             }
 
-            Spacer(minLength: YolloaSpacing.xs)
+            Spacer(minLength: OrbitoaSpacing.xs)
 
             Text(RoutinesCatalogEngine.formatDuration(durationMinutes))
-                .font(YolloaTypography.caption)
+                .font(OrbitoaTypography.caption)
                 .fontWeight(.bold)
-                .foregroundStyle(YolloaColor.primaryInk)
-                .padding(.horizontal, YolloaSpacing.sm)
+                .foregroundStyle(OrbitoaColor.primaryInk)
+                .padding(.horizontal, OrbitoaSpacing.sm)
                 .padding(.vertical, 6)
-                .background(YolloaColor.lavenderSurface, in: Capsule())
+                .background(OrbitoaColor.lavenderSurface, in: Capsule())
         }
-        .padding(YolloaSpacing.sm)
+        .padding(OrbitoaSpacing.sm)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .yolloaCardStyle(cornerRadius: YolloaRadius.md)
+        .orbitoaCardStyle(cornerRadius: OrbitoaRadius.md)
     }
 
     private var accessibilitySummary: String {
@@ -102,7 +102,7 @@ public struct RoutineStepRowView: View {
 public struct RoutineStepEditorRowView: View {
     @Binding public var step: RoutineStepDraft
     public let stepNumber: Int
-    public let badgeColor: YolloaBadgeColor
+    public let badgeColor: OrbitoaBadgeColor
     public let canMoveUp: Bool
     public let canMoveDown: Bool
     public let canDelete: Bool
@@ -115,7 +115,7 @@ public struct RoutineStepEditorRowView: View {
     public init(
         step: Binding<RoutineStepDraft>,
         stepNumber: Int,
-        badgeColor: YolloaBadgeColor,
+        badgeColor: OrbitoaBadgeColor,
         canMoveUp: Bool,
         canMoveDown: Bool,
         canDelete: Bool,
@@ -135,28 +135,28 @@ public struct RoutineStepEditorRowView: View {
     }
 
     public var body: some View {
-        VStack(alignment: .leading, spacing: YolloaSpacing.sm) {
+        VStack(alignment: .leading, spacing: OrbitoaSpacing.sm) {
             headerControls
             titleAndEmojiRow
             durationControls
         }
-        .padding(YolloaSpacing.sm)
-        .yolloaCardStyle(cornerRadius: YolloaRadius.md)
+        .padding(OrbitoaSpacing.sm)
+        .orbitoaCardStyle(cornerRadius: OrbitoaRadius.md)
     }
 
     private var headerControls: some View {
-        HStack(spacing: YolloaSpacing.xs) {
+        HStack(spacing: OrbitoaSpacing.xs) {
             Text("STEP \(stepNumber)")
-                .font(YolloaTypography.sectionPill)
+                .font(OrbitoaTypography.sectionPill)
                 .tracking(0.8)
-                .foregroundStyle(YolloaColor.periwinkleAccent)
+                .foregroundStyle(OrbitoaColor.periwinkleAccent)
 
             Spacer()
 
             Button(action: onMoveUp) {
                 Image(systemName: "arrow.up")
                     .font(.caption.weight(.bold))
-                    .foregroundStyle(canMoveUp ? YolloaColor.primaryInk : YolloaColor.tertiaryInk)
+                    .foregroundStyle(canMoveUp ? OrbitoaColor.primaryInk : OrbitoaColor.tertiaryInk)
                     .frame(width: 44, height: 44)
             }
             .buttonStyle(.plain)
@@ -166,7 +166,7 @@ public struct RoutineStepEditorRowView: View {
             Button(action: onMoveDown) {
                 Image(systemName: "arrow.down")
                     .font(.caption.weight(.bold))
-                    .foregroundStyle(canMoveDown ? YolloaColor.primaryInk : YolloaColor.tertiaryInk)
+                    .foregroundStyle(canMoveDown ? OrbitoaColor.primaryInk : OrbitoaColor.tertiaryInk)
                     .frame(width: 44, height: 44)
             }
             .buttonStyle(.plain)
@@ -176,7 +176,7 @@ public struct RoutineStepEditorRowView: View {
             Button(action: onDelete) {
                 Image(systemName: "trash")
                     .font(.caption.weight(.bold))
-                    .foregroundStyle(canDelete ? YolloaColor.destructive : YolloaColor.tertiaryInk)
+                    .foregroundStyle(canDelete ? OrbitoaColor.destructive : OrbitoaColor.tertiaryInk)
                     .frame(width: 44, height: 44)
             }
             .buttonStyle(.plain)
@@ -186,7 +186,7 @@ public struct RoutineStepEditorRowView: View {
     }
 
     private var titleAndEmojiRow: some View {
-        HStack(spacing: YolloaSpacing.sm) {
+        HStack(spacing: OrbitoaSpacing.sm) {
             Menu {
                 ForEach(Self.stepEmojis, id: \.self) { candidate in
                     Button(candidate) {
@@ -194,29 +194,29 @@ public struct RoutineStepEditorRowView: View {
                     }
                 }
             } label: {
-                YolloaIconBadge(icon: step.emoji, color: badgeColor, size: 44)
+                OrbitoaIconBadge(icon: step.emoji, color: badgeColor, size: 44)
             }
             .accessibilityLabel("Change step \(stepNumber) icon")
             .accessibilityValue(step.emoji)
 
             TextField("Step name", text: $step.title)
-                .font(YolloaTypography.cardTitle)
-                .foregroundStyle(YolloaColor.primaryInk)
-                .padding(.horizontal, YolloaSpacing.sm)
+                .font(OrbitoaTypography.cardTitle)
+                .foregroundStyle(OrbitoaColor.primaryInk)
+                .padding(.horizontal, OrbitoaSpacing.sm)
                 .frame(minHeight: 44)
                 .background(
-                    YolloaColor.canvas,
-                    in: RoundedRectangle(cornerRadius: YolloaRadius.sm, style: .continuous)
+                    OrbitoaColor.canvas,
+                    in: RoundedRectangle(cornerRadius: OrbitoaRadius.sm, style: .continuous)
                 )
                 .accessibilityLabel("Step \(stepNumber) title")
         }
     }
 
     private var durationControls: some View {
-        HStack(spacing: YolloaSpacing.xs) {
+        HStack(spacing: OrbitoaSpacing.xs) {
             Text("Duration")
-                .font(YolloaTypography.caption)
-                .foregroundStyle(YolloaColor.secondaryInk)
+                .font(OrbitoaTypography.caption)
+                .foregroundStyle(OrbitoaColor.secondaryInk)
 
             Spacer()
 
@@ -224,9 +224,9 @@ public struct RoutineStepEditorRowView: View {
             durationButton(label: "-1m", delta: -1, isEnabled: step.durationMinutes > 1)
 
             Text("\(max(1, step.durationMinutes)) min")
-                .font(YolloaTypography.cardTitle)
+                .font(OrbitoaTypography.cardTitle)
                 .monospacedDigit()
-                .foregroundStyle(YolloaColor.primaryInk)
+                .foregroundStyle(OrbitoaColor.primaryInk)
                 .frame(minWidth: 58)
                 .accessibilityLabel("Step duration \(max(1, step.durationMinutes)) minutes")
 
@@ -240,11 +240,11 @@ public struct RoutineStepEditorRowView: View {
             step.durationMinutes = max(1, step.durationMinutes + delta)
         } label: {
             Text(label)
-                .font(YolloaTypography.caption)
+                .font(OrbitoaTypography.caption)
                 .fontWeight(.bold)
-                .foregroundStyle(isEnabled ? YolloaColor.primaryInk : YolloaColor.tertiaryInk)
+                .foregroundStyle(isEnabled ? OrbitoaColor.primaryInk : OrbitoaColor.tertiaryInk)
                 .frame(minWidth: 44, minHeight: 44)
-                .background(YolloaColor.lavenderSurface, in: Capsule())
+                .background(OrbitoaColor.lavenderSurface, in: Capsule())
         }
         .buttonStyle(.plain)
         .disabled(!isEnabled)

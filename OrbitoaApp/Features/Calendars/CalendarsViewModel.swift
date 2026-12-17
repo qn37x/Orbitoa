@@ -42,14 +42,14 @@ public final class CalendarsViewModel {
 
     let appleClient: any AppleCalendarClientProtocol
     let googleClient: any GoogleCalendarClientProtocol
-    let sharedDefaults: YolloaSharedDefaults
+    let sharedDefaults: OrbitoaSharedDefaults
     let calendar: Calendar
     let now: @Sendable () -> Date
 
     public init(
         appleClient: any AppleCalendarClientProtocol = LiveAppleCalendarClient(),
         googleClient: any GoogleCalendarClientProtocol = LocalGoogleCalendarClient(),
-        sharedDefaults: YolloaSharedDefaults = YolloaSharedDefaults(),
+        sharedDefaults: OrbitoaSharedDefaults = OrbitoaSharedDefaults(),
         calendar: Calendar = .current,
         now: @escaping @Sendable () -> Date = { Date() }
     ) {

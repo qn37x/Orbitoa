@@ -6,7 +6,7 @@ public struct AppSettingsView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.modelContext) private var modelContext
     @Query private var profiles: [UserProfile]
-    @Query private var tasks: [YolloaTask]
+    @Query private var tasks: [OrbitoaTask]
     @Query private var routines: [RoutineTemplate]
     @Query private var calendars: [CalendarConnection]
 
@@ -56,16 +56,16 @@ public struct AppSettingsView: View {
 
     public var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: YolloaSpacing.lg) {
+            VStack(alignment: .leading, spacing: OrbitoaSpacing.lg) {
                 feedbackBanner
                 accountAndProSection
                 preferencesSection
                 integrationsSection
                 supportAndLegalSection
             }
-            .padding(YolloaSpacing.md)
+            .padding(OrbitoaSpacing.md)
         }
-        .background(YolloaColor.canvas.ignoresSafeArea())
+        .background(OrbitoaColor.canvas.ignoresSafeArea())
         .navigationTitle("Settings")
         .navigationBarTitleDisplayMode(.inline)
         .onAppear {
@@ -103,7 +103,7 @@ private extension AppSettingsView {
     }
 
     var accountAndProSection: some View {
-        VStack(alignment: .leading, spacing: YolloaSpacing.xs) {
+        VStack(alignment: .leading, spacing: OrbitoaSpacing.xs) {
             sectionHeader("ACCOUNT & SUBSCRIPTION")
             SettingsAccountProCard(
                 profile: profiles.first,
@@ -115,7 +115,7 @@ private extension AppSettingsView {
 
     @ViewBuilder
     var preferencesSection: some View {
-        VStack(alignment: .leading, spacing: YolloaSpacing.xs) {
+        VStack(alignment: .leading, spacing: OrbitoaSpacing.xs) {
             sectionHeader("PREFERENCES")
             if let profile = profiles.first {
                 SettingsPreferencesCard(
@@ -130,29 +130,29 @@ private extension AppSettingsView {
     }
 
     var missingProfileCard: some View {
-        VStack(alignment: .leading, spacing: YolloaSpacing.sm) {
+        VStack(alignment: .leading, spacing: OrbitoaSpacing.sm) {
             Text("No active profile yet")
-                .font(YolloaTypography.cardTitle)
-                .foregroundStyle(YolloaColor.primaryInk)
+                .font(OrbitoaTypography.cardTitle)
+                .foregroundStyle(OrbitoaColor.primaryInk)
 
             Text("Create a local profile or reset demo data to customize preferences.")
-                .font(YolloaTypography.caption)
-                .foregroundStyle(YolloaColor.secondaryInk)
+                .font(OrbitoaTypography.caption)
+                .foregroundStyle(OrbitoaColor.secondaryInk)
 
-            YolloaSecondaryButton(title: "Create Local Profile", leadingSystemImage: "person.badge.plus") {
+            OrbitoaSecondaryButton(title: "Create Local Profile", leadingSystemImage: "person.badge.plus") {
                 let profile = UserProfile()
                 modelContext.insert(profile)
                 try? modelContext.save()
                 displayNameDraft = profile.displayName
             }
         }
-        .padding(YolloaSpacing.md)
+        .padding(OrbitoaSpacing.md)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .yolloaCardStyle()
+        .orbitoaCardStyle()
     }
 
     var integrationsSection: some View {
-        VStack(alignment: .leading, spacing: YolloaSpacing.xs) {
+        VStack(alignment: .leading, spacing: OrbitoaSpacing.xs) {
             sectionHeader("INTEGRATIONS")
 
             navDestinationRow(
@@ -183,7 +183,7 @@ private extension AppSettingsView {
             navDestinationRow(
                 card: SettingsNavRowCard(
                     title: "Desktop Companion",
-                    subtitle: "Pair with app.yolloa.demo using a 6-character code",
+                    subtitle: "Pair with app.orbitoa.demo using a 6-character code",
                     systemImage: "desktopcomputer",
                     badgeColor: .lavender,
                     trailingBadge: activeViewModel.desktopSession.code
@@ -196,7 +196,7 @@ private extension AppSettingsView {
     }
 
     var supportAndLegalSection: some View {
-        VStack(alignment: .leading, spacing: YolloaSpacing.xs) {
+        VStack(alignment: .leading, spacing: OrbitoaSpacing.xs) {
             sectionHeader("SUPPORT & LEGAL")
 
             navDestinationRow(
@@ -259,10 +259,10 @@ private extension AppSettingsView {
 
     func sectionHeader(_ title: String) -> some View {
         Text(title)
-            .font(YolloaTypography.sectionPill)
+            .font(OrbitoaTypography.sectionPill)
             .tracking(0.8)
-            .foregroundStyle(YolloaColor.secondaryInk)
-            .padding(.top, YolloaSpacing.xxs)
+            .foregroundStyle(OrbitoaColor.secondaryInk)
+            .padding(.top, OrbitoaSpacing.xxs)
     }
 
     @ViewBuilder
@@ -338,7 +338,7 @@ private extension AppSettingsView {
             return
         }
         let refreshedName = (try? modelContext.fetch(FetchDescriptor<UserProfile>()).first?.displayName)
-            ?? "Yolloa Friend"
+            ?? "Orbitoa Friend"
         if reduceMotion {
             displayNameDraft = refreshedName
         } else {

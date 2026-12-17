@@ -2,20 +2,20 @@ import Foundation
 import Observation
 import SwiftData
 
-/// Benefit highlight displayed on the Yolloa Pro paywall.
+/// Benefit highlight displayed on the Orbitoa Pro paywall.
 public struct PaywallBenefit: Identifiable, Equatable, Sendable {
     public let id: String
     public let title: String
     public let subtitle: String
     public let emoji: String
-    public let badgeColor: YolloaBadgeColor
+    public let badgeColor: OrbitoaBadgeColor
 
     public init(
         id: String,
         title: String,
         subtitle: String,
         emoji: String,
-        badgeColor: YolloaBadgeColor
+        badgeColor: OrbitoaBadgeColor
     ) {
         self.id = id
         self.title = title
@@ -50,7 +50,7 @@ public struct PaywallBenefit: Identifiable, Equatable, Sendable {
             PaywallBenefit(
                 id: "widgets-desktop",
                 title: "Widgets, Live Activities & Desktop",
-                subtitle: "Keep visual timers on Lock Screen and pair with Yolloa on desktop.",
+                subtitle: "Keep visual timers on Lock Screen and pair with Orbitoa on desktop.",
                 emoji: "🖥️",
                 badgeColor: .sky
             )
@@ -139,7 +139,7 @@ public final class PaywallViewModel {
             switch outcome {
             case .purchased(let purchasedTier):
                 applyEntitlement(purchasedTier, profile: profile, context: context)
-                statusMessage = "Welcome to Yolloa Pro (\(purchasedTier.displayName))!"
+                statusMessage = "Welcome to Orbitoa Pro (\(purchasedTier.displayName))!"
                 return true
             case .pending:
                 statusMessage = "Purchase is pending approval. Access unlocks once confirmed."
@@ -198,7 +198,7 @@ public final class PaywallViewModel {
         }
         switch selectedTier {
         case .free:
-            return "Unlock Yolloa Pro"
+            return "Unlock Orbitoa Pro"
         case .proMonthly:
             return "Start Pro Monthly"
         case .proAnnual:

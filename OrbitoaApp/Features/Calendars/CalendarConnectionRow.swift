@@ -17,61 +17,61 @@ public struct CalendarConnectionRow: View {
     }
 
     public var body: some View {
-        HStack(spacing: YolloaSpacing.sm) {
+        HStack(spacing: OrbitoaSpacing.sm) {
             colorBadge
             feedDetails
-            Spacer(minLength: YolloaSpacing.xs)
+            Spacer(minLength: OrbitoaSpacing.xs)
             visibilityButton
             enabledToggleButton
         }
-        .padding(YolloaSpacing.md)
-        .yolloaCardStyle(cornerRadius: YolloaRadius.md)
+        .padding(OrbitoaSpacing.md)
+        .orbitoaCardStyle(cornerRadius: OrbitoaRadius.md)
         .accessibilityElement(children: .contain)
     }
 
     private var colorBadge: some View {
         ZStack {
             Circle()
-                .fill(YolloaColor.hex(connection.colorHex).opacity(0.22))
+                .fill(OrbitoaColor.hex(connection.colorHex).opacity(0.22))
                 .frame(width: 44, height: 44)
 
             Circle()
-                .fill(YolloaColor.hex(connection.colorHex))
+                .fill(OrbitoaColor.hex(connection.colorHex))
                 .frame(width: 18, height: 18)
                 .overlay(
                     Circle()
-                        .strokeBorder(YolloaColor.elevatedSurface, lineWidth: 2)
+                        .strokeBorder(OrbitoaColor.elevatedSurface, lineWidth: 2)
                 )
         }
         .accessibilityHidden(true)
     }
 
     private var feedDetails: some View {
-        VStack(alignment: .leading, spacing: YolloaSpacing.xxs) {
-            HStack(spacing: YolloaSpacing.xs) {
+        VStack(alignment: .leading, spacing: OrbitoaSpacing.xxs) {
+            HStack(spacing: OrbitoaSpacing.xs) {
                 Text(connection.calendarTitle)
-                    .font(YolloaTypography.cardTitle)
-                    .foregroundStyle(YolloaColor.primaryInk)
+                    .font(OrbitoaTypography.cardTitle)
+                    .foregroundStyle(OrbitoaColor.primaryInk)
                     .lineLimit(1)
 
                 if !connection.isEnabled {
                     Text("Paused")
-                        .font(YolloaTypography.caption)
-                        .foregroundStyle(YolloaColor.tertiaryInk)
-                        .padding(.horizontal, YolloaSpacing.xs)
+                        .font(OrbitoaTypography.caption)
+                        .foregroundStyle(OrbitoaColor.tertiaryInk)
+                        .padding(.horizontal, OrbitoaSpacing.xs)
                         .padding(.vertical, 2)
-                        .background(YolloaColor.lavenderSurface, in: Capsule())
+                        .background(OrbitoaColor.lavenderSurface, in: Capsule())
                 }
             }
 
             Text(connection.accountEmail)
-                .font(YolloaTypography.cardSubtitle)
-                .foregroundStyle(YolloaColor.secondaryInk)
+                .font(OrbitoaTypography.cardSubtitle)
+                .foregroundStyle(OrbitoaColor.secondaryInk)
                 .lineLimit(1)
 
             Text(syncTimestampLabel)
-                .font(YolloaTypography.caption)
-                .foregroundStyle(YolloaColor.tertiaryInk)
+                .font(OrbitoaTypography.caption)
+                .foregroundStyle(OrbitoaColor.tertiaryInk)
                 .lineLimit(1)
         }
     }
@@ -82,11 +82,11 @@ public struct CalendarConnectionRow: View {
                 .font(.system(.subheadline, weight: .semibold))
                 .foregroundStyle(
                     connection.isVisibleInTimeline
-                        ? YolloaColor.periwinkleAccent
-                        : YolloaColor.tertiaryInk
+                        ? OrbitoaColor.periwinkleAccent
+                        : OrbitoaColor.tertiaryInk
                 )
                 .frame(width: 44, height: 44)
-                .background(YolloaColor.lavenderSurface.opacity(0.65), in: Circle())
+                .background(OrbitoaColor.lavenderSurface.opacity(0.65), in: Circle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Timeline visibility for \(connection.calendarTitle)")
@@ -99,7 +99,7 @@ public struct CalendarConnectionRow: View {
             Image(systemName: connection.isEnabled ? "checkmark.circle.fill" : "circle")
                 .font(.system(.title3, weight: .semibold))
                 .foregroundStyle(
-                    connection.isEnabled ? YolloaColor.success : YolloaColor.tertiaryInk
+                    connection.isEnabled ? OrbitoaColor.success : OrbitoaColor.tertiaryInk
                 )
                 .frame(width: 44, height: 44)
         }

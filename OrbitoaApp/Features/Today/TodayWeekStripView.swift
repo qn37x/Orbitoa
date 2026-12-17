@@ -22,14 +22,14 @@ public struct TodayWeekStripView: View {
     }
 
     public var body: some View {
-        HStack(spacing: YolloaSpacing.xxs) {
+        HStack(spacing: OrbitoaSpacing.xxs) {
             weekChevronButton(
                 systemImage: "chevron.left",
                 label: "Previous week",
                 action: onPreviousWeek
             )
 
-            HStack(spacing: YolloaSpacing.xxs) {
+            HStack(spacing: OrbitoaSpacing.xxs) {
                 ForEach(days) { day in
                     dayCell(for: day)
                 }
@@ -41,7 +41,7 @@ public struct TodayWeekStripView: View {
                 action: onNextWeek
             )
         }
-        .padding(.vertical, YolloaSpacing.xxs)
+        .padding(.vertical, OrbitoaSpacing.xxs)
     }
 
     private func dayCell(for day: TodayWeekDay) -> some View {
@@ -56,28 +56,28 @@ public struct TodayWeekStripView: View {
         } label: {
             VStack(spacing: 4) {
                 Text(day.weekdayLetter)
-                    .font(YolloaTypography.caption)
-                    .foregroundStyle(day.isSelected ? YolloaColor.periwinkleAccent : YolloaColor.secondaryInk)
+                    .font(OrbitoaTypography.caption)
+                    .foregroundStyle(day.isSelected ? OrbitoaColor.periwinkleAccent : OrbitoaColor.secondaryInk)
 
                 Text("\(day.dayNumber)")
                     .font(.system(.title3, design: .serif, weight: day.isSelected ? .bold : .medium))
-                    .foregroundStyle(day.isSelected ? YolloaColor.primaryInk : YolloaColor.secondaryInk)
+                    .foregroundStyle(day.isSelected ? OrbitoaColor.primaryInk : OrbitoaColor.secondaryInk)
 
                 Circle()
-                    .fill(day.isToday ? YolloaColor.periwinkleAccent : Color.clear)
+                    .fill(day.isToday ? OrbitoaColor.periwinkleAccent : Color.clear)
                     .frame(width: 5, height: 5)
                     .accessibilityHidden(true)
             }
             .frame(maxWidth: .infinity, minHeight: 56)
             .padding(.vertical, 4)
             .background(
-                RoundedRectangle(cornerRadius: YolloaRadius.md, style: .continuous)
-                    .fill(day.isSelected ? YolloaColor.lavenderSurface : Color.clear)
+                RoundedRectangle(cornerRadius: OrbitoaRadius.md, style: .continuous)
+                    .fill(day.isSelected ? OrbitoaColor.lavenderSurface : Color.clear)
             )
             .overlay(
-                RoundedRectangle(cornerRadius: YolloaRadius.md, style: .continuous)
+                RoundedRectangle(cornerRadius: OrbitoaRadius.md, style: .continuous)
                     .strokeBorder(
-                        day.isSelected ? YolloaColor.periwinkleAccent.opacity(0.45) : Color.clear,
+                        day.isSelected ? OrbitoaColor.periwinkleAccent.opacity(0.45) : Color.clear,
                         lineWidth: 1
                     )
             )
@@ -105,7 +105,7 @@ public struct TodayWeekStripView: View {
         } label: {
             Image(systemName: systemImage)
                 .font(.system(.caption, weight: .bold))
-                .foregroundStyle(YolloaColor.secondaryInk)
+                .foregroundStyle(OrbitoaColor.secondaryInk)
                 .frame(width: 44, height: 44)
                 .contentShape(Rectangle())
         }

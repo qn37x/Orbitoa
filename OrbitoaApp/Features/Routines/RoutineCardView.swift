@@ -49,13 +49,13 @@ public struct RoutineCardView: View {
     }
 
     public var body: some View {
-        HStack(alignment: .top, spacing: YolloaSpacing.sm) {
+        HStack(alignment: .top, spacing: OrbitoaSpacing.sm) {
             leadingNavigationArea
             activeToggleButton
         }
-        .padding(YolloaSpacing.md)
+        .padding(OrbitoaSpacing.md)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .yolloaCardStyle()
+        .orbitoaCardStyle()
         .opacity(routine.isActive ? 1.0 : 0.78)
         .accessibilityElement(children: .contain)
     }
@@ -85,56 +85,56 @@ public struct RoutineCardView: View {
     }
 
     private var leadingContent: some View {
-        HStack(alignment: .top, spacing: YolloaSpacing.sm) {
-            YolloaIconBadge(icon: routine.emoji, color: routine.badgeColor, size: 48)
+        HStack(alignment: .top, spacing: OrbitoaSpacing.sm) {
+            OrbitoaIconBadge(icon: routine.emoji, color: routine.badgeColor, size: 48)
 
-            VStack(alignment: .leading, spacing: YolloaSpacing.xxs) {
+            VStack(alignment: .leading, spacing: OrbitoaSpacing.xxs) {
                 titleAndSectionRow
                 if !routine.summary.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                     Text(routine.summary)
-                        .font(YolloaTypography.cardSubtitle)
-                        .foregroundStyle(YolloaColor.secondaryInk)
+                        .font(OrbitoaTypography.cardSubtitle)
+                        .foregroundStyle(OrbitoaColor.secondaryInk)
                         .lineLimit(2)
                         .multilineTextAlignment(.leading)
                 }
                 metadataPillsRow
             }
 
-            Spacer(minLength: YolloaSpacing.xs)
+            Spacer(minLength: OrbitoaSpacing.xs)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .contentShape(Rectangle())
     }
 
     private var titleAndSectionRow: some View {
-        HStack(spacing: YolloaSpacing.xs) {
+        HStack(spacing: OrbitoaSpacing.xs) {
             Text(routine.title)
-                .font(YolloaTypography.cardTitle)
-                .foregroundStyle(YolloaColor.primaryInk)
+                .font(OrbitoaTypography.cardTitle)
+                .foregroundStyle(OrbitoaColor.primaryInk)
                 .multilineTextAlignment(.leading)
                 .lineLimit(2)
 
             if routine.isBuiltIn {
                 Text("BUILT-IN")
-                    .font(YolloaTypography.caption)
+                    .font(OrbitoaTypography.caption)
                     .fontWeight(.bold)
-                    .foregroundStyle(YolloaColor.periwinkleAccent)
+                    .foregroundStyle(OrbitoaColor.periwinkleAccent)
                     .padding(.horizontal, 6)
                     .padding(.vertical, 2)
-                    .background(YolloaColor.lavenderSurface, in: Capsule())
+                    .background(OrbitoaColor.lavenderSurface, in: Capsule())
             }
         }
     }
 
     private var metadataPillsRow: some View {
         ViewThatFits(in: .horizontal) {
-            HStack(spacing: YolloaSpacing.xs) {
+            HStack(spacing: OrbitoaSpacing.xs) {
                 metaPill(text: routine.section.displayTitle, systemImage: routine.section.systemImage)
                 metaPill(text: "\(stepCountLabel) · \(durationLabel)", systemImage: "clock")
                 metaPill(text: weekdayLabel, systemImage: "calendar")
             }
-            VStack(alignment: .leading, spacing: YolloaSpacing.xxs) {
-                HStack(spacing: YolloaSpacing.xs) {
+            VStack(alignment: .leading, spacing: OrbitoaSpacing.xxs) {
+                HStack(spacing: OrbitoaSpacing.xs) {
                     metaPill(text: routine.section.displayTitle, systemImage: routine.section.systemImage)
                     metaPill(text: "\(stepCountLabel) · \(durationLabel)", systemImage: "clock")
                 }
@@ -150,25 +150,25 @@ public struct RoutineCardView: View {
                 .font(.caption2.weight(.semibold))
                 .accessibilityHidden(true)
             Text(text)
-                .font(YolloaTypography.caption)
+                .font(OrbitoaTypography.caption)
                 .lineLimit(1)
         }
-        .foregroundStyle(YolloaColor.secondaryInk)
-        .padding(.horizontal, YolloaSpacing.xs)
+        .foregroundStyle(OrbitoaColor.secondaryInk)
+        .padding(.horizontal, OrbitoaSpacing.xs)
         .padding(.vertical, 4)
-        .background(YolloaColor.canvas, in: Capsule())
+        .background(OrbitoaColor.canvas, in: Capsule())
     }
 
     private var activeToggleButton: some View {
         Button(action: onToggleActive) {
             Text(routine.isActive ? "Active" : "Paused")
-                .font(YolloaTypography.caption)
+                .font(OrbitoaTypography.caption)
                 .fontWeight(.bold)
-                .foregroundStyle(routine.isActive ? YolloaColor.invertedInk : YolloaColor.secondaryInk)
-                .padding(.horizontal, YolloaSpacing.sm)
+                .foregroundStyle(routine.isActive ? OrbitoaColor.invertedInk : OrbitoaColor.secondaryInk)
+                .padding(.horizontal, OrbitoaSpacing.sm)
                 .frame(minWidth: 64, minHeight: 44)
                 .background(
-                    routine.isActive ? YolloaColor.periwinkleAccent : YolloaColor.lavenderSurface,
+                    routine.isActive ? OrbitoaColor.periwinkleAccent : OrbitoaColor.lavenderSurface,
                     in: Capsule()
                 )
         }
@@ -196,27 +196,27 @@ public struct RoutineBlueprintCardView: View {
     }
 
     public var body: some View {
-        HStack(alignment: .center, spacing: YolloaSpacing.sm) {
-            YolloaIconBadge(icon: blueprint.emoji, color: blueprint.badgeColor, size: 46)
+        HStack(alignment: .center, spacing: OrbitoaSpacing.sm) {
+            OrbitoaIconBadge(icon: blueprint.emoji, color: blueprint.badgeColor, size: 46)
 
-            VStack(alignment: .leading, spacing: YolloaSpacing.xxs) {
+            VStack(alignment: .leading, spacing: OrbitoaSpacing.xxs) {
                 Text(blueprint.title)
-                    .font(YolloaTypography.cardTitle)
-                    .foregroundStyle(YolloaColor.primaryInk)
+                    .font(OrbitoaTypography.cardTitle)
+                    .foregroundStyle(OrbitoaColor.primaryInk)
                     .lineLimit(1)
 
                 Text(blueprint.summary)
-                    .font(YolloaTypography.cardSubtitle)
-                    .foregroundStyle(YolloaColor.secondaryInk)
+                    .font(OrbitoaTypography.cardSubtitle)
+                    .foregroundStyle(OrbitoaColor.secondaryInk)
                     .lineLimit(2)
                     .multilineTextAlignment(.leading)
 
                 Text(metadataSummary)
-                    .font(YolloaTypography.caption)
-                    .foregroundStyle(YolloaColor.tertiaryInk)
+                    .font(OrbitoaTypography.caption)
+                    .foregroundStyle(OrbitoaColor.tertiaryInk)
             }
 
-            Spacer(minLength: YolloaSpacing.xs)
+            Spacer(minLength: OrbitoaSpacing.xs)
 
             Button(action: onAdopt) {
                 HStack(spacing: 4) {
@@ -224,21 +224,21 @@ public struct RoutineBlueprintCardView: View {
                         .font(.caption.weight(.bold))
                         .accessibilityHidden(true)
                     Text(isAdopted ? "Copy" : "Add")
-                        .font(YolloaTypography.caption)
+                        .font(OrbitoaTypography.caption)
                         .fontWeight(.bold)
                 }
-                .foregroundStyle(YolloaColor.primaryInk)
-                .padding(.horizontal, YolloaSpacing.sm)
+                .foregroundStyle(OrbitoaColor.primaryInk)
+                .padding(.horizontal, OrbitoaSpacing.sm)
                 .frame(minWidth: 64, minHeight: 44)
-                .background(YolloaColor.lavenderSurface, in: Capsule())
+                .background(OrbitoaColor.lavenderSurface, in: Capsule())
             }
             .buttonStyle(.plain)
             .accessibilityLabel(isAdopted ? "Add copy of \(blueprint.title)" : "Adopt \(blueprint.title)")
             .accessibilityHint("Adds this template to your routines")
         }
-        .padding(YolloaSpacing.md)
+        .padding(OrbitoaSpacing.md)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .yolloaCardStyle()
+        .orbitoaCardStyle()
     }
 
     private var metadataSummary: String {

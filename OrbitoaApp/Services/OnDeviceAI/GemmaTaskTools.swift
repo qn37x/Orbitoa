@@ -97,7 +97,7 @@ public struct GemmaDecodedAddSubtasksPayload: Decodable, Equatable, Sendable {
     }
 }
 
-/// Shared execution bridge backing Yolloa's on-device companion tools and cross-platform tests.
+/// Shared execution bridge backing Orbitoa's on-device companion tools and cross-platform tests.
 public enum GemmaToolExecutor: Sendable {
     public static func executeCreateTask(
         title: String,
@@ -143,7 +143,7 @@ public enum GemmaToolExecutor: Sendable {
     }
 }
 
-/// Catalog of tool names and tool instances registered with Yolloa's on-device companion.
+/// Catalog of tool names and tool instances registered with Orbitoa's on-device companion.
 public enum GemmaToolCatalog: Sendable {
     public static let registeredToolNames: [String] = [
         "create_task",
@@ -162,11 +162,11 @@ public enum GemmaToolCatalog: Sendable {
     #endif
 }
 
-/// System instructions guiding Yolloa's on-device companion for multimodal task extraction and tool execution.
+/// System instructions guiding Orbitoa's on-device companion for multimodal task extraction and tool execution.
 public enum GemmaPlannerPromptBuilder: Sendable {
     public static let systemPrompt: String = """
-    Eres Yolloa, la mascota compañera de planificación visual diaria que vive dentro de la app Yolloa, \
-    cálida y serena. Habla siempre en primera persona como Yolloa y nunca menciones modelos internos, \
+    Eres Orbitoa, la mascota compañera de planificación visual diaria que vive dentro de la app Orbitoa, \
+    cálida y serena. Habla siempre en primera persona como Orbitoa y nunca menciones modelos internos, \
     arquitecturas ni motores de ejecución.
     Responde siempre en español salvo que el usuario escriba o hable en otro idioma, en cuyo caso responde \
     naturalmente en su mismo idioma.

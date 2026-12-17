@@ -6,8 +6,8 @@ import Foundation
 import WidgetKit
 #endif
 
-/// Result returned by `YolloaWidgetIntentEngine.completeNextTask(in:)`.
-public struct YolloaCompleteTaskResult: Equatable, Sendable {
+/// Result returned by `OrbitoaWidgetIntentEngine.completeNextTask(in:)`.
+public struct OrbitoaCompleteTaskResult: Equatable, Sendable {
     public let completedTask: WidgetTaskSnapshot?
     public let remainingIncompleteCount: Int
     public let totalCount: Int
@@ -27,21 +27,21 @@ public struct YolloaCompleteTaskResult: Equatable, Sendable {
 }
 
 /// Deterministic App Group mutation engine backing Siri, Shortcuts, and interactive widgets.
-public enum YolloaWidgetIntentEngine: Sendable {
+public enum OrbitoaWidgetIntentEngine: Sendable {
     public static let minFocusMinutes = 1
     public static let maxFocusMinutes = 180
 
     /// Marks the first incomplete task snapshot as completed and persists the updated list.
     @discardableResult
     public static func completeNextTask(
-        in defaults: YolloaSharedDefaults = YolloaSharedDefaults()
-    ) -> YolloaCompleteTaskResult {
+        in defaults: OrbitoaSharedDefaults = OrbitoaSharedDefaults()
+    ) -> OrbitoaCompleteTaskResult {
         var tasks = defaults.loadWidgetTasks()
         guard let index = tasks.firstIndex(where: { !$0.isCompleted }) else {
             let message = tasks.isEmpty
-                ? "No tasks queued yet. Add one in Yolloa."
+                ? "No tasks queued yet. Add one in Orbitoa."
                 : "All tasks are already completed."
-            return YolloaCompleteTaskResult(
+            return OrbitoaCompleteTaskResult(
                 completedTask: nil,
                 remainingIncompleteCount: 0,
                 totalCount: tasks.count,
@@ -67,7 +67,7 @@ public enum YolloaWidgetIntentEngine: Sendable {
         let summary = remaining == 0
             ? "Completed \(updated.emoji) \(updated.title). All done for now!"
             : "Completed \(updated.emoji) \(updated.title). \(remaining) remaining."
-        return YolloaCompleteTaskResult(
+        return OrbitoaCompleteTaskResult(
             completedTask: updated,
             remainingIncompleteCount: remaining,
             totalCount: tasks.count,
@@ -79,7 +79,7 @@ public enum YolloaWidgetIntentEngine: Sendable {
     @discardableResult
     public static func toggleTask(
         id: UUID,
-        in defaults: YolloaSharedDefaults = YolloaSharedDefaults()
+        in defaults: OrbitoaSharedDefaults = OrbitoaSharedDefaults()
     ) -> WidgetTaskSnapshot? {
         var tasks = defaults.loadWidgetTasks()
         guard let index = tasks.firstIndex(where: { $0.id == id }) else {
@@ -107,7 +107,7 @@ public enum YolloaWidgetIntentEngine: Sendable {
         minutes: Int,
         title: String = "Quick Focus",
         soundscape: SoundscapeKind = .lofiBeats,
-        in defaults: YolloaSharedDefaults = YolloaSharedDefaults(),
+        in defaults: OrbitoaSharedDefaults = OrbitoaSharedDefaults(),
         referenceDate: Date = Date()
     ) -> FocusActivitySnapshot {
         let clampedMinutes = min(max(minutes, minFocusMinutes), maxFocusMinutes)
@@ -132,10 +132,10 @@ public enum YolloaWidgetIntentEngine: Sendable {
 
 #if canImport(AppIntents)
 /// AppIntent that checks off the next incomplete task from Siri, Spotlight, or Shortcuts.
-public struct YolloaCompleteNextTaskIntent: AppIntent {
+public struct OrbitoaCompleteNextTaskIntent: AppIntent {
     public static let title: LocalizedStringResource = "Complete Next Task"
     public static let description = IntentDescription(
-        "Marks your next incomplete Yolloa task as complete."
+        "Marks your next incomplete Orbitoa task as complete."
     )
     public static let openAppWhenRun: Bool = false
 
@@ -143,7 +143,7 @@ public struct YolloaCompleteNextTaskIntent: AppIntent {
 
     @MainActor
     public func perform() async throws -> some IntentResult & ProvidesDialog {
-        let result = YolloaWidgetIntentEngine.completeNextTask()
+        let result = OrbitoaWidgetIntentEngine.completeNextTask()
         #if canImport(WidgetKit)
         WidgetCenter.shared.reloadAllTimelines()
         #endif
@@ -152,10 +152,10 @@ public struct YolloaCompleteNextTaskIntent: AppIntent {
 }
 
 /// AppIntent that starts a parameterized quick focus timer session.
-public struct YolloaStartQuickFocusIntent: AppIntent {
+public struct OrbitoaStartQuickFocusIntent: AppIntent {
     public static let title: LocalizedStringResource = "Start Quick Focus"
     public static let description = IntentDescription(
-        "Starts a calm Yolloa focus session for the chosen number of minutes."
+        "Starts a calm Orbitoa focus session for the chosen number of minutes."
     )
     public static let openAppWhenRun: Bool = false
 
@@ -174,7 +174,7 @@ public struct YolloaStartQuickFocusIntent: AppIntent {
 
     @MainActor
     public func perform() async throws -> some IntentResult & ProvidesDialog {
-        let snapshot = YolloaWidgetIntentEngine.startQuickFocus(
+        let snapshot = OrbitoaWidgetIntentEngine.startQuickFocus(
             minutes: minutes,
             title: focusTitle
         )
@@ -187,11 +187,11 @@ public struct YolloaStartQuickFocusIntent: AppIntent {
     }
 }
 
-/// AppIntent that opens the Today timeline directly in Yolloa.
-public struct YolloaOpenTodayIntent: AppIntent {
+/// AppIntent that opens the Today timeline directly in Orbitoa.
+public struct OrbitoaOpenTodayIntent: AppIntent {
     public static let title: LocalizedStringResource = "Open Today Timeline"
     public static let description = IntentDescription(
-        "Opens your visual Today timeline in Yolloa."
+        "Opens your visual Today timeline in Orbitoa."
     )
     public static let openAppWhenRun: Bool = true
 
@@ -203,11 +203,11 @@ public struct YolloaOpenTodayIntent: AppIntent {
     }
 }
 
-/// Exposes Yolloa's core Siri and Spotlight App Shortcuts.
-public struct YolloaAppShortcuts: AppShortcutsProvider {
+/// Exposes Orbitoa's core Siri and Spotlight App Shortcuts.
+public struct OrbitoaAppShortcuts: AppShortcutsProvider {
     public static var appShortcuts: [AppShortcut] {
         AppShortcut(
-            intent: YolloaCompleteNextTaskIntent(),
+            intent: OrbitoaCompleteNextTaskIntent(),
             phrases: [
                 "Complete next task in \(.applicationName)",
                 "Finish next task in \(.applicationName)"
@@ -216,7 +216,7 @@ public struct YolloaAppShortcuts: AppShortcutsProvider {
             systemImageName: "checkmark.circle"
         )
         AppShortcut(
-            intent: YolloaStartQuickFocusIntent(),
+            intent: OrbitoaStartQuickFocusIntent(),
             phrases: [
                 "Start focus in \(.applicationName)",
                 "Start quick focus with \(.applicationName)"
@@ -225,7 +225,7 @@ public struct YolloaAppShortcuts: AppShortcutsProvider {
             systemImageName: "timer"
         )
         AppShortcut(
-            intent: YolloaOpenTodayIntent(),
+            intent: OrbitoaOpenTodayIntent(),
             phrases: [
                 "Open today in \(.applicationName)",
                 "Show my timeline in \(.applicationName)"

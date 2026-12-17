@@ -29,7 +29,7 @@ public struct AICompanionMessageRow: View {
     public var body: some View {
         VStack(
             alignment: message.role == .user ? .trailing : .leading,
-            spacing: YolloaSpacing.sm
+            spacing: OrbitoaSpacing.sm
         ) {
             bubbleRow
 
@@ -45,12 +45,12 @@ public struct AICompanionMessageRow: View {
     }
 
     private var bubbleRow: some View {
-        HStack(alignment: .bottom, spacing: YolloaSpacing.xs) {
+        HStack(alignment: .bottom, spacing: OrbitoaSpacing.xs) {
             if message.role == .user {
                 Spacer(minLength: 44)
                 messageTextBubble
             } else {
-                YolloaOrbMascotView(mood: .idle, size: 28)
+                OrbitoaOrbMascotView(mood: .idle, size: 28)
                     .padding(.bottom, 2)
                 messageTextBubble
                 Spacer(minLength: 28)
@@ -59,21 +59,21 @@ public struct AICompanionMessageRow: View {
     }
 
     private var messageTextBubble: some View {
-        let shape = RoundedRectangle(cornerRadius: YolloaRadius.card, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: OrbitoaRadius.card, style: .continuous)
         return Text(message.text)
-            .font(YolloaTypography.cardSubtitle)
+            .font(OrbitoaTypography.cardSubtitle)
             .foregroundStyle(Color.white)
             .fixedSize(horizontal: false, vertical: true)
-            .padding(.horizontal, YolloaSpacing.md)
-            .padding(.vertical, YolloaSpacing.sm)
+            .padding(.horizontal, OrbitoaSpacing.md)
+            .padding(.vertical, OrbitoaSpacing.sm)
             .background(
-                shape.fill(message.role == .user ? YolloaColor.aiUserBubble : YolloaColor.aiBubble)
+                shape.fill(message.role == .user ? OrbitoaColor.aiUserBubble : OrbitoaColor.aiBubble)
             )
-            .accessibilityLabel("\(message.role == .user ? "You" : "Yolloa AI"): \(message.text)")
+            .accessibilityLabel("\(message.role == .user ? "You" : "Orbitoa AI"): \(message.text)")
     }
 
     private var proposalsSection: some View {
-        VStack(alignment: .leading, spacing: YolloaSpacing.sm) {
+        VStack(alignment: .leading, spacing: OrbitoaSpacing.sm) {
             ForEach(message.proposals) { proposal in
                 AICompanionProposalCard(
                     proposal: proposal,
@@ -84,17 +84,17 @@ public struct AICompanionMessageRow: View {
 
             if message.proposals.count > 1 && unacceptedCount > 0 {
                 Button(action: onAcceptAll) {
-                    HStack(spacing: YolloaSpacing.xs) {
+                    HStack(spacing: OrbitoaSpacing.xs) {
                         Image(systemName: "calendar.badge.plus")
                             .font(.system(.subheadline, weight: .semibold))
                             .accessibilityHidden(true)
 
                         Text("Add all to Today (\(unacceptedCount))")
-                            .font(YolloaTypography.ctaLabel)
+                            .font(OrbitoaTypography.ctaLabel)
                     }
                     .foregroundStyle(Color.white)
                     .frame(maxWidth: .infinity, minHeight: 48)
-                    .background(YolloaColor.aiUserBubble, in: Capsule())
+                    .background(OrbitoaColor.aiUserBubble, in: Capsule())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Add all \(unacceptedCount) proposed tasks to Today")
@@ -105,45 +105,45 @@ public struct AICompanionMessageRow: View {
     }
 
     private func reshuffleActionCard(for action: AICompanionSuggestedAction) -> some View {
-        let shape = RoundedRectangle(cornerRadius: YolloaRadius.card, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: OrbitoaRadius.card, style: .continuous)
         let noun = action.slotCount == 1 ? "task" : "tasks"
 
-        return VStack(alignment: .leading, spacing: YolloaSpacing.sm) {
-            HStack(spacing: YolloaSpacing.sm) {
-                YolloaIconBadge(
+        return VStack(alignment: .leading, spacing: OrbitoaSpacing.sm) {
+            HStack(spacing: OrbitoaSpacing.sm) {
+                OrbitoaIconBadge(
                     icon: "arrow.triangle.2.circlepath",
                     isSystemImage: true,
                     color: .lavender,
                     size: 40
                 )
 
-                VStack(alignment: .leading, spacing: YolloaSpacing.xxs) {
+                VStack(alignment: .leading, spacing: OrbitoaSpacing.xxs) {
                     Text("Repack \(action.slotCount) remaining \(noun)")
-                        .font(YolloaTypography.cardTitle)
+                        .font(OrbitoaTypography.cardTitle)
                         .foregroundStyle(Color.white)
 
                     Text(reshuffleDetailText(for: action))
-                        .font(YolloaTypography.caption)
+                        .font(OrbitoaTypography.caption)
                         .foregroundStyle(Color.white.opacity(0.78))
                 }
             }
 
             Button(action: onApplyReshuffle) {
-                HStack(spacing: YolloaSpacing.xs) {
+                HStack(spacing: OrbitoaSpacing.xs) {
                     Image(systemName: action.isApplied ? "checkmark.circle.fill" : "wand.and.stars")
                         .font(.system(.subheadline, weight: .semibold))
                         .accessibilityHidden(true)
 
                     Text(action.isApplied ? "Day reshuffled" : "Reshuffle Today")
-                        .font(YolloaTypography.ctaLabel)
+                        .font(OrbitoaTypography.ctaLabel)
                 }
-                .foregroundStyle(action.isApplied ? YolloaColor.success : Color.white)
+                .foregroundStyle(action.isApplied ? OrbitoaColor.success : Color.white)
                 .frame(maxWidth: .infinity, minHeight: 44)
                 .background(
                     Capsule().fill(
                         action.isApplied
-                            ? YolloaColor.success.opacity(0.18)
-                            : YolloaColor.periwinkleAccent
+                            ? OrbitoaColor.success.opacity(0.18)
+                            : OrbitoaColor.periwinkleAccent
                     )
                 )
             }
@@ -152,8 +152,8 @@ public struct AICompanionMessageRow: View {
             .accessibilityLabel(action.isApplied ? "Day reshuffled" : "Reshuffle Today")
             .accessibilityHint("Applies the repacked timeline slots to your tasks")
         }
-        .padding(YolloaSpacing.md)
-        .background(shape.fill(YolloaColor.hex("#252038")))
+        .padding(OrbitoaSpacing.md)
+        .background(shape.fill(OrbitoaColor.hex("#252038")))
         .overlay(shape.strokeBorder(Color.white.opacity(0.12), lineWidth: 1))
         .padding(.leading, 36)
     }

@@ -2,17 +2,17 @@ import SwiftData
 import SwiftUI
 
 /// Resolves every `AppSheet` presentation into its production SwiftUI modal view.
-public struct YolloaSheetDestinationView: View {
+public struct OrbitoaSheetDestinationView: View {
     @Environment(\.modelContext) private var modelContext
-    @Query(sort: \YolloaTask.sortOrder) private var tasks: [YolloaTask]
+    @Query(sort: \OrbitoaTask.sortOrder) private var tasks: [OrbitoaTask]
     @Query(sort: \FocusSessionRecord.startedAt, order: .reverse) private var sessions: [FocusSessionRecord]
     @Query(sort: \MoodReflection.createdAt, order: .reverse) private var reflections: [MoodReflection]
     @Query private var trophies: [TrophyRecord]
 
     public let sheet: AppSheet
-    public let coordinator: YolloaRootCoordinator
+    public let coordinator: OrbitoaRootCoordinator
 
-    public init(sheet: AppSheet, coordinator: YolloaRootCoordinator) {
+    public init(sheet: AppSheet, coordinator: OrbitoaRootCoordinator) {
         self.sheet = sheet
         self.coordinator = coordinator
     }
@@ -56,7 +56,7 @@ public struct YolloaSheetDestinationView: View {
     }
 }
 
-private extension YolloaSheetDestinationView {
+private extension OrbitoaSheetDestinationView {
     func taskComposerDestination(editingTaskID: UUID?) -> some View {
         let taskToEdit = editingTaskID.flatMap { targetID in
             tasks.first(where: { $0.id == targetID })
@@ -105,25 +105,25 @@ private extension YolloaSheetDestinationView {
 
     var missingTrophyView: some View {
         NavigationStack {
-            VStack(spacing: YolloaSpacing.md) {
-                YolloaOrbMascotView(mood: .thinking, size: 64)
+            VStack(spacing: OrbitoaSpacing.md) {
+                OrbitoaOrbMascotView(mood: .thinking, size: 64)
 
                 Text("Trophy unavailable")
-                    .font(YolloaTypography.editorialHeadline)
-                    .foregroundStyle(YolloaColor.primaryInk)
+                    .font(OrbitoaTypography.editorialHeadline)
+                    .foregroundStyle(OrbitoaColor.primaryInk)
 
                 Text("This milestone record could not be found.")
-                    .font(YolloaTypography.cardSubtitle)
-                    .foregroundStyle(YolloaColor.secondaryInk)
+                    .font(OrbitoaTypography.cardSubtitle)
+                    .foregroundStyle(OrbitoaColor.secondaryInk)
                     .multilineTextAlignment(.center)
 
-                YolloaSecondaryButton(title: "Close") {
+                OrbitoaSecondaryButton(title: "Close") {
                     coordinator.router.dismissSheet()
                 }
             }
-            .padding(YolloaSpacing.xl)
+            .padding(OrbitoaSpacing.xl)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(YolloaColor.canvas.ignoresSafeArea())
+            .background(OrbitoaColor.canvas.ignoresSafeArea())
         }
     }
 }

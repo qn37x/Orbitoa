@@ -18,30 +18,30 @@ private enum RootModalDestination: Identifiable {
     }
 }
 
-/// Root container connecting `YolloaRootCoordinator`, `YolloaTabShellView`, routes, sheets, and onboarding.
-public struct YolloaRootContainerView: View {
+/// Root container connecting `OrbitoaRootCoordinator`, `OrbitoaTabShellView`, routes, sheets, and onboarding.
+public struct OrbitoaRootContainerView: View {
     @Environment(\.modelContext) private var modelContext
     @Query private var profiles: [UserProfile]
-    @Query(sort: \YolloaTask.sortOrder) private var tasks: [YolloaTask]
+    @Query(sort: \OrbitoaTask.sortOrder) private var tasks: [OrbitoaTask]
 
-    @State private var fallbackCoordinator: YolloaRootCoordinator?
-    private let injectedCoordinator: YolloaRootCoordinator?
+    @State private var fallbackCoordinator: OrbitoaRootCoordinator?
+    private let injectedCoordinator: OrbitoaRootCoordinator?
 
-    public init(coordinator: YolloaRootCoordinator? = nil) {
+    public init(coordinator: OrbitoaRootCoordinator? = nil) {
         self.injectedCoordinator = coordinator
         _fallbackCoordinator = State(
-            initialValue: coordinator == nil ? YolloaRootCoordinator() : nil
+            initialValue: coordinator == nil ? OrbitoaRootCoordinator() : nil
         )
     }
 
-    private var activeCoordinator: YolloaRootCoordinator {
+    private var activeCoordinator: OrbitoaRootCoordinator {
         if let injectedCoordinator {
             return injectedCoordinator
         }
         if let fallbackCoordinator {
             return fallbackCoordinator
         }
-        return YolloaRootCoordinator()
+        return OrbitoaRootCoordinator()
     }
 
     private var activeProfile: UserProfile? {
@@ -55,7 +55,7 @@ public struct YolloaRootContainerView: View {
         NavigationStack(path: $bindableRouter.navigationPath) {
             tabShell(using: coordinator)
                 .navigationDestination(for: AppRoute.self) { route in
-                    YolloaRouteDestinationView(route: route, coordinator: coordinator)
+                    OrbitoaRouteDestinationView(route: route, coordinator: coordinator)
                 }
         }
         .sheet(item: unifiedModalBinding(for: coordinator)) { destination in
@@ -74,8 +74,8 @@ public struct YolloaRootContainerView: View {
     }
 }
 
-private extension YolloaRootContainerView {
-    func unifiedModalBinding(for coordinator: YolloaRootCoordinator) -> Binding<RootModalDestination?> {
+private extension OrbitoaRootContainerView {
+    func unifiedModalBinding(for coordinator: OrbitoaRootCoordinator) -> Binding<RootModalDestination?> {
         Binding(
             get: {
                 guard !coordinator.router.isShowingOnboarding else {
@@ -112,11 +112,11 @@ private extension YolloaRootContainerView {
     @ViewBuilder
     func modalContent(
         for destination: RootModalDestination,
-        coordinator: YolloaRootCoordinator
+        coordinator: OrbitoaRootCoordinator
     ) -> some View {
         switch destination {
         case .appSheet(let sheet):
-            YolloaSheetDestinationView(sheet: sheet, coordinator: coordinator)
+            OrbitoaSheetDestinationView(sheet: sheet, coordinator: coordinator)
         case .widgetGuide:
             widgetGuideSheet(for: coordinator)
         case .learnHub:
@@ -124,8 +124,8 @@ private extension YolloaRootContainerView {
         }
     }
 
-    func tabShell(using coordinator: YolloaRootCoordinator) -> some View {
-        YolloaTabShellView(
+    func tabShell(using coordinator: OrbitoaRootCoordinator) -> some View {
+        OrbitoaTabShellView(
             router: coordinator.router,
             showProBanner: coordinator.shouldShowProBanner(for: activeProfile),
             onTapPro: {
@@ -185,7 +185,7 @@ private extension YolloaRootContainerView {
         )
     }
 
-    func widgetGuideSheet(for coordinator: YolloaRootCoordinator) -> some View {
+    func widgetGuideSheet(for coordinator: OrbitoaRootCoordinator) -> some View {
         NavigationStack {
             WidgetGalleryGuideView(
                 sharedDefaults: coordinator.sharedDefaults,
@@ -196,7 +196,7 @@ private extension YolloaRootContainerView {
         }
     }
 
-    func learnHubSheet(for coordinator: YolloaRootCoordinator) -> some View {
+    func learnHubSheet(for coordinator: OrbitoaRootCoordinator) -> some View {
         NavigationStack {
             LearnHubView()
                 .toolbar {
@@ -211,7 +211,7 @@ private extension YolloaRootContainerView {
         }
     }
 
-    func onboardingCover(for coordinator: YolloaRootCoordinator) -> some View {
+    func onboardingCover(for coordinator: OrbitoaRootCoordinator) -> some View {
         OnboardingFlowView(
             profile: activeProfile ?? UserProfile(hasCompletedOnboarding: false)
         ) {

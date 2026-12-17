@@ -72,7 +72,7 @@ public struct WidgetGallerySnapshotModel: Equatable, Sendable {
     }
 
     /// Loads live App Group snapshots or falls back to curated sample tasks when empty.
-    public static func load(from defaults: YolloaSharedDefaults) -> WidgetGallerySnapshotModel {
+    public static func load(from defaults: OrbitoaSharedDefaults) -> WidgetGallerySnapshotModel {
         let savedTasks = defaults.loadWidgetTasks()
         let savedFocus = defaults.loadFocusSnapshot()
 
@@ -92,7 +92,7 @@ public struct WidgetGallerySnapshotModel: Equatable, Sendable {
                 id: UUID(),
                 title: "Morning routine",
                 emoji: "☀️",
-                badgeColorHex: YolloaBadgeColor.peach.hexValue,
+                badgeColorHex: OrbitoaBadgeColor.peach.hexValue,
                 section: .morning,
                 startTime: nil,
                 durationMinutes: 30,
@@ -102,7 +102,7 @@ public struct WidgetGallerySnapshotModel: Equatable, Sendable {
                 id: UUID(),
                 title: "Deep work",
                 emoji: "🧠",
-                badgeColorHex: YolloaBadgeColor.lavender.hexValue,
+                badgeColorHex: OrbitoaBadgeColor.lavender.hexValue,
                 section: .morning,
                 startTime: nil,
                 durationMinutes: 90,
@@ -112,7 +112,7 @@ public struct WidgetGallerySnapshotModel: Equatable, Sendable {
                 id: UUID(),
                 title: "Lunch break",
                 emoji: "🥗",
-                badgeColorHex: YolloaBadgeColor.sage.hexValue,
+                badgeColorHex: OrbitoaBadgeColor.sage.hexValue,
                 section: .day,
                 startTime: nil,
                 durationMinutes: 45,
@@ -139,56 +139,56 @@ public struct WidgetGalleryGuideView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dismiss) private var dismiss
 
-    private let sharedDefaults: YolloaSharedDefaults
+    private let sharedDefaults: OrbitoaSharedDefaults
     private let onDismiss: (() -> Void)?
 
     @State private var selectedFamily: WidgetPreviewFamily = .smallToday
     @State private var snapshotModel: WidgetGallerySnapshotModel
-    @State private var liveActivityManager: YolloaLiveActivityManager
+    @State private var liveActivityManager: OrbitoaLiveActivityManager
     @State private var statusMessage: String?
 
     public init(
-        sharedDefaults: YolloaSharedDefaults = YolloaSharedDefaults(),
-        liveActivityManager: YolloaLiveActivityManager? = nil,
+        sharedDefaults: OrbitoaSharedDefaults = OrbitoaSharedDefaults(),
+        liveActivityManager: OrbitoaLiveActivityManager? = nil,
         onDismiss: (() -> Void)? = nil
     ) {
         self.sharedDefaults = sharedDefaults
         self.onDismiss = onDismiss
         _snapshotModel = State(initialValue: WidgetGallerySnapshotModel.load(from: sharedDefaults))
         _liveActivityManager = State(
-            initialValue: liveActivityManager ?? YolloaLiveActivityManager(sharedDefaults: sharedDefaults)
+            initialValue: liveActivityManager ?? OrbitoaLiveActivityManager(sharedDefaults: sharedDefaults)
         )
     }
 
     public var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: YolloaSpacing.lg) {
+            VStack(alignment: .leading, spacing: OrbitoaSpacing.lg) {
                 headerSection
                 familySelector
                 previewStage
                 instructionsCard
                 refreshSection
             }
-            .padding(YolloaSpacing.md)
+            .padding(OrbitoaSpacing.md)
         }
-        .background(YolloaColor.canvas.ignoresSafeArea())
+        .background(OrbitoaColor.canvas.ignoresSafeArea())
         .navigationTitle("Add a Widget")
         .navigationBarTitleDisplayMode(.inline)
     }
 
     private var headerSection: some View {
-        HStack(alignment: .top, spacing: YolloaSpacing.sm) {
-            VStack(alignment: .leading, spacing: YolloaSpacing.xxs) {
+        HStack(alignment: .top, spacing: OrbitoaSpacing.sm) {
+            VStack(alignment: .leading, spacing: OrbitoaSpacing.xxs) {
                 Text("Add a Widget")
-                    .font(YolloaTypography.displayTitle)
-                    .foregroundStyle(YolloaColor.primaryInk)
+                    .font(OrbitoaTypography.displayTitle)
+                    .foregroundStyle(OrbitoaColor.primaryInk)
 
                 Text("Keep your visual timeline and focus timer within reach on Home & Lock Screen.")
-                    .font(YolloaTypography.cardSubtitle)
-                    .foregroundStyle(YolloaColor.secondaryInk)
+                    .font(OrbitoaTypography.cardSubtitle)
+                    .foregroundStyle(OrbitoaColor.secondaryInk)
             }
 
-            Spacer(minLength: YolloaSpacing.xs)
+            Spacer(minLength: OrbitoaSpacing.xs)
 
             if onDismiss != nil {
                 Button {
@@ -197,9 +197,9 @@ public struct WidgetGalleryGuideView: View {
                 } label: {
                     Image(systemName: "xmark")
                         .font(.system(size: 16, weight: .semibold))
-                        .foregroundStyle(YolloaColor.primaryInk)
+                        .foregroundStyle(OrbitoaColor.primaryInk)
                         .frame(width: 44, height: 44)
-                        .background(YolloaColor.elevatedSurface, in: Circle())
+                        .background(OrbitoaColor.elevatedSurface, in: Circle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Close widget guide")
@@ -209,26 +209,26 @@ public struct WidgetGalleryGuideView: View {
 
     private var familySelector: some View {
         ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: YolloaSpacing.xs) {
+            HStack(spacing: OrbitoaSpacing.xs) {
                 ForEach(WidgetPreviewFamily.allCases) { family in
                     let isSelected = selectedFamily == family
                     Button {
                         selectFamily(family)
                     } label: {
                         Text(family.title)
-                            .font(YolloaTypography.caption)
+                            .font(OrbitoaTypography.caption)
                             .fontWeight(isSelected ? .bold : .medium)
-                            .foregroundStyle(isSelected ? YolloaColor.invertedInk : YolloaColor.primaryInk)
-                            .padding(.horizontal, YolloaSpacing.md)
+                            .foregroundStyle(isSelected ? OrbitoaColor.invertedInk : OrbitoaColor.primaryInk)
+                            .padding(.horizontal, OrbitoaSpacing.md)
                             .frame(minHeight: 44)
                             .background(
                                 Capsule()
-                                    .fill(isSelected ? YolloaColor.periwinkleAccent : YolloaColor.elevatedSurface)
+                                    .fill(isSelected ? OrbitoaColor.periwinkleAccent : OrbitoaColor.elevatedSurface)
                             )
                             .overlay(
                                 Capsule()
                                     .strokeBorder(
-                                        isSelected ? Color.clear : YolloaColor.divider,
+                                        isSelected ? Color.clear : OrbitoaColor.divider,
                                         lineWidth: 1
                                     )
                             )
@@ -242,18 +242,18 @@ public struct WidgetGalleryGuideView: View {
     }
 
     private var previewStage: some View {
-        VStack(alignment: .leading, spacing: YolloaSpacing.sm) {
+        VStack(alignment: .leading, spacing: OrbitoaSpacing.sm) {
             HStack {
                 Text(selectedFamily.title.uppercased())
-                    .font(YolloaTypography.sectionPill)
+                    .font(OrbitoaTypography.sectionPill)
                     .tracking(0.8)
-                    .foregroundStyle(YolloaColor.periwinkleAccent)
+                    .foregroundStyle(OrbitoaColor.periwinkleAccent)
 
                 Spacer()
 
                 Text(snapshotModel.isShowingSamplePreview ? "Sample Preview" : "Live Snapshot")
-                    .font(YolloaTypography.caption)
-                    .foregroundStyle(YolloaColor.secondaryInk)
+                    .font(OrbitoaTypography.caption)
+                    .foregroundStyle(OrbitoaColor.secondaryInk)
             }
 
             HStack {
@@ -261,16 +261,16 @@ public struct WidgetGalleryGuideView: View {
                 selectedPreviewCard
                 Spacer(minLength: 0)
             }
-            .padding(.vertical, YolloaSpacing.sm)
+            .padding(.vertical, OrbitoaSpacing.sm)
 
             Text(selectedFamily.subtitle)
-                .font(YolloaTypography.cardSubtitle)
-                .foregroundStyle(YolloaColor.secondaryInk)
+                .font(OrbitoaTypography.cardSubtitle)
+                .foregroundStyle(OrbitoaColor.secondaryInk)
         }
-        .padding(YolloaSpacing.md)
+        .padding(OrbitoaSpacing.md)
         .background(
-            YolloaColor.lavenderSurface.opacity(0.65),
-            in: RoundedRectangle(cornerRadius: YolloaRadius.card, style: .continuous)
+            OrbitoaColor.lavenderSurface.opacity(0.65),
+            in: RoundedRectangle(cornerRadius: OrbitoaRadius.card, style: .continuous)
         )
     }
 
@@ -289,10 +289,10 @@ public struct WidgetGalleryGuideView: View {
     }
 
     private var instructionsCard: some View {
-        VStack(alignment: .leading, spacing: YolloaSpacing.sm) {
+        VStack(alignment: .leading, spacing: OrbitoaSpacing.sm) {
             Text("How to add on iPhone or iPad")
-                .font(YolloaTypography.cardTitle)
-                .foregroundStyle(YolloaColor.primaryInk)
+                .font(OrbitoaTypography.cardTitle)
+                .foregroundStyle(OrbitoaColor.primaryInk)
 
             instructionRow(
                 step: "1",
@@ -304,38 +304,38 @@ public struct WidgetGalleryGuideView: View {
             )
             instructionRow(
                 step: "3",
-                text: "Search for Yolloa and select Small, Medium, or Lock Screen."
+                text: "Search for Orbitoa and select Small, Medium, or Lock Screen."
             )
             instructionRow(
                 step: "4",
                 text: "Tap tasks right on your widget to check them off without opening the app."
             )
         }
-        .padding(YolloaSpacing.md)
+        .padding(OrbitoaSpacing.md)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .yolloaCardStyle()
+        .orbitoaCardStyle()
     }
 
     private func instructionRow(step: String, text: String) -> some View {
-        HStack(alignment: .top, spacing: YolloaSpacing.sm) {
+        HStack(alignment: .top, spacing: OrbitoaSpacing.sm) {
             Text(step)
-                .font(YolloaTypography.caption)
+                .font(OrbitoaTypography.caption)
                 .fontWeight(.bold)
-                .foregroundStyle(YolloaColor.periwinkleAccent)
+                .foregroundStyle(OrbitoaColor.periwinkleAccent)
                 .frame(width: 24, height: 24)
-                .background(YolloaColor.lavenderSurface, in: Circle())
+                .background(OrbitoaColor.lavenderSurface, in: Circle())
                 .accessibilityHidden(true)
 
             Text(text)
-                .font(YolloaTypography.cardSubtitle)
-                .foregroundStyle(YolloaColor.secondaryInk)
+                .font(OrbitoaTypography.cardSubtitle)
+                .foregroundStyle(OrbitoaColor.secondaryInk)
                 .fixedSize(horizontal: false, vertical: true)
         }
     }
 
     private var refreshSection: some View {
-        VStack(alignment: .leading, spacing: YolloaSpacing.xs) {
-            YolloaPrimaryButton(
+        VStack(alignment: .leading, spacing: OrbitoaSpacing.xs) {
+            OrbitoaPrimaryButton(
                 title: "Refresh Widget Snapshot",
                 trailingSystemImage: "arrow.clockwise"
             ) {
@@ -345,8 +345,8 @@ public struct WidgetGalleryGuideView: View {
 
             if let statusMessage {
                 Text(statusMessage)
-                    .font(YolloaTypography.caption)
-                    .foregroundStyle(YolloaColor.success)
+                    .font(OrbitoaTypography.caption)
+                    .foregroundStyle(OrbitoaColor.success)
                     .accessibilityLabel(statusMessage)
             }
         }

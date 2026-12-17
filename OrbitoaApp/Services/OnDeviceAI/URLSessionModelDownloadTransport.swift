@@ -101,7 +101,7 @@ public final class URLSessionModelDownloadTransport: NSObject, ModelDownloadTran
 
     #if canImport(os)
     private static let logger = Logger(
-        subsystem: Bundle.main.bundleIdentifier ?? "com.yolloa.app", category: "ModelDownloadTransport"
+        subsystem: Bundle.main.bundleIdentifier ?? "com.orbitoa.app", category: "ModelDownloadTransport"
     )
     #endif
 
@@ -120,7 +120,7 @@ public final class URLSessionModelDownloadTransport: NSObject, ModelDownloadTran
         bundleIdentifier: String? = Bundle.main.bundleIdentifier
     ) -> String {
         let rawID = bundleIdentifier?.trimmingCharacters(in: .whitespacesAndNewlines)
-        let bundleID = (rawID?.isEmpty == false) ? (rawID ?? "com.yolloa.app") : "com.yolloa.app"
+        let bundleID = (rawID?.isEmpty == false) ? (rawID ?? "com.orbitoa.app") : "com.orbitoa.app"
         return "\(bundleID).model-download"
     }
 

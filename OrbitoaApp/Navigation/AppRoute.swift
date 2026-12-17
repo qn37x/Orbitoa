@@ -38,16 +38,16 @@ public enum AppSheet: Identifiable, Hashable, Sendable {
     }
 }
 
-/// Supported `yolloa://` universal and custom scheme deep links.
-public enum YolloaDeepLink: Equatable, Sendable {
+/// Supported `orbitoa://` universal and custom scheme deep links.
+public enum OrbitoaDeepLink: Equatable, Sendable {
     case tab(AppTab)
     case aiCompanion
     case task(UUID)
     case route(AppRoute)
 
-    /// Parses a `yolloa://` URL into a strongly-typed `YolloaDeepLink`.
-    public static func parse(_ url: URL) -> YolloaDeepLink? {
-        guard url.scheme?.lowercased() == "yolloa" else {
+    /// Parses a `orbitoa://` URL into a strongly-typed `OrbitoaDeepLink`.
+    public static func parse(_ url: URL) -> OrbitoaDeepLink? {
+        guard url.scheme?.lowercased() == "orbitoa" else {
             return nil
         }
 

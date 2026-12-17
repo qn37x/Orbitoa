@@ -5,7 +5,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>Yolloa</string>
+	<string>Orbitoa</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -24,10 +24,10 @@
 			<key>CFBundleTypeRole</key>
 			<string>Editor</string>
 			<key>CFBundleURLName</key>
-			<string>com.yolloa.app</string>
+			<string>com.orbitoa.app</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
-				<string>yolloa</string>
+				<string>orbitoa</string>
 			</array>
 		</dict>
 	</array>
@@ -36,17 +36,17 @@
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSCalendarsFullAccessUsageDescription</key>
-	<string>Yolloa uses your calendar to display scheduled events alongside your daily visual timeline.</string>
+	<string>Orbitoa uses your calendar to display scheduled events alongside your daily visual timeline.</string>
 	<key>NSCalendarsUsageDescription</key>
-	<string>Yolloa uses your calendar to display scheduled events alongside your daily visual timeline.</string>
+	<string>Orbitoa uses your calendar to display scheduled events alongside your daily visual timeline.</string>
 	<key>NSCameraUsageDescription</key>
-	<string>Yolloa uses your camera to capture handwritten lists, schedules, and whiteboards for local AI task planning.</string>
+	<string>Orbitoa uses your camera to capture handwritten lists, schedules, and whiteboards for local AI task planning.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Yolloa uses your microphone so you can capture tasks and talk with your AI planning companion by voice.</string>
+	<string>Orbitoa uses your microphone so you can capture tasks and talk with your AI planning companion by voice.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>Yolloa uses your photo library to import photos and screenshots of lists or schedules for local AI task planning.</string>
+	<string>Orbitoa uses your photo library to import photos and screenshots of lists or schedules for local AI task planning.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
-	<string>Yolloa uses speech recognition to turn your voice notes into structured tasks and routines.</string>
+	<string>Orbitoa uses speech recognition to turn your voice notes into structured tasks and routines.</string>
 	<key>NSSupportsLiveActivities</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>

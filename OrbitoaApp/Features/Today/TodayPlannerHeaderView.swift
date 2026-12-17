@@ -53,22 +53,22 @@ public struct TodayPlannerHeaderView: View {
     }
 
     public var body: some View {
-        VStack(alignment: .leading, spacing: YolloaSpacing.sm) {
+        VStack(alignment: .leading, spacing: OrbitoaSpacing.sm) {
             topActionRow
 
             HStack(alignment: .firstTextBaseline) {
                 Text(dayTitle)
-                    .font(YolloaTypography.displayTitle)
-                    .foregroundStyle(YolloaColor.primaryInk)
+                    .font(OrbitoaTypography.displayTitle)
+                    .foregroundStyle(OrbitoaColor.primaryInk)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
 
-                Spacer(minLength: YolloaSpacing.sm)
+                Spacer(minLength: OrbitoaSpacing.sm)
 
                 Text(monthYearTitle)
-                    .font(YolloaTypography.sectionPill)
+                    .font(OrbitoaTypography.sectionPill)
                     .tracking(0.9)
-                    .foregroundStyle(YolloaColor.secondaryInk)
+                    .foregroundStyle(OrbitoaColor.secondaryInk)
             }
             .accessibilityElement(children: .combine)
             .accessibilityLabel("\(dayTitle), \(monthYearTitle)")
@@ -83,22 +83,22 @@ public struct TodayPlannerHeaderView: View {
     }
 
     private var topActionRow: some View {
-        HStack(spacing: YolloaSpacing.xs) {
+        HStack(spacing: OrbitoaSpacing.xs) {
             Button(action: onJumpToToday) {
                 HStack(spacing: 6) {
                     Text("🎉")
                         .font(.subheadline)
                     Text("\(streakDays)")
-                        .font(YolloaTypography.cardTitle)
-                        .foregroundStyle(YolloaColor.primaryInk)
+                        .font(OrbitoaTypography.cardTitle)
+                        .foregroundStyle(OrbitoaColor.primaryInk)
                         .monospacedDigit()
                 }
-                .padding(.horizontal, YolloaSpacing.sm)
+                .padding(.horizontal, OrbitoaSpacing.sm)
                 .frame(minHeight: 44)
-                .background(YolloaColor.elevatedSurface, in: Capsule())
+                .background(OrbitoaColor.elevatedSurface, in: Capsule())
                 .overlay(
                     Capsule()
-                        .strokeBorder(YolloaColor.divider, lineWidth: 1)
+                        .strokeBorder(OrbitoaColor.divider, lineWidth: 1)
                 )
             }
             .buttonStyle(.plain)
@@ -110,12 +110,12 @@ public struct TodayPlannerHeaderView: View {
             Button(action: onAddTask) {
                 Image(systemName: "plus")
                     .font(.system(size: 17, weight: .semibold))
-                    .foregroundStyle(YolloaColor.primaryInk)
+                    .foregroundStyle(OrbitoaColor.primaryInk)
                     .frame(width: 44, height: 44)
-                    .background(YolloaColor.elevatedSurface, in: Circle())
+                    .background(OrbitoaColor.elevatedSurface, in: Circle())
                     .overlay(
                         Circle()
-                            .strokeBorder(YolloaColor.divider, lineWidth: 1)
+                            .strokeBorder(OrbitoaColor.divider, lineWidth: 1)
                     )
             }
             .buttonStyle(.plain)
@@ -166,12 +166,12 @@ public struct TodayPlannerHeaderView: View {
         } label: {
             Image(systemName: "ellipsis")
                 .font(.system(size: 17, weight: .semibold))
-                .foregroundStyle(YolloaColor.primaryInk)
+                .foregroundStyle(OrbitoaColor.primaryInk)
                 .frame(width: 44, height: 44)
-                .background(YolloaColor.elevatedSurface, in: Circle())
+                .background(OrbitoaColor.elevatedSurface, in: Circle())
                 .overlay(
                     Circle()
-                        .strokeBorder(YolloaColor.divider, lineWidth: 1)
+                        .strokeBorder(OrbitoaColor.divider, lineWidth: 1)
                 )
         }
         .accessibilityLabel("Planner options")

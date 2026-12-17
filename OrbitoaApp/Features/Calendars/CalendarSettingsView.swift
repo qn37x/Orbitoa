@@ -43,7 +43,7 @@ public struct CalendarSettingsView: View {
         }
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
-        .background(YolloaColor.canvas)
+        .background(OrbitoaColor.canvas)
         .navigationTitle("Calendar Sync")
         .onAppear {
             activeViewModel.refreshAppleAuthorizationStatus()
@@ -104,8 +104,8 @@ private extension CalendarSettingsView {
 
     var actionsSection: some View {
         Section {
-            VStack(spacing: YolloaSpacing.sm) {
-                YolloaPrimaryButton(
+            VStack(spacing: OrbitoaSpacing.sm) {
+                OrbitoaPrimaryButton(
                     title: activeViewModel.isBusy ? "Working..." : "Sync Today's Events",
                     trailingSystemImage: "arrow.triangle.2.circlepath",
                     isEnabled: !activeViewModel.isBusy
@@ -116,7 +116,7 @@ private extension CalendarSettingsView {
                 }
                 .accessibilityHint("Imports and updates today's events from visible calendars")
 
-                HStack(spacing: YolloaSpacing.sm) {
+                HStack(spacing: OrbitoaSpacing.sm) {
                     actionTileButton(
                         title: "Connect Apple Calendar",
                         systemImage: "calendar.badge.plus",
@@ -137,7 +137,7 @@ private extension CalendarSettingsView {
                     }
                 }
 
-                YolloaSecondaryButton(
+                OrbitoaSecondaryButton(
                     title: "Add Calendar",
                     leadingSystemImage: "plus"
                 ) {
@@ -155,23 +155,23 @@ private extension CalendarSettingsView {
     func actionTileButton(
         title: String,
         systemImage: String,
-        color: YolloaBadgeColor,
+        color: OrbitoaBadgeColor,
         action: @escaping () -> Void
     ) -> some View {
         Button(action: action) {
-            VStack(alignment: .leading, spacing: YolloaSpacing.xs) {
-                YolloaIconBadge(icon: systemImage, isSystemImage: true, color: color, size: 36)
+            VStack(alignment: .leading, spacing: OrbitoaSpacing.xs) {
+                OrbitoaIconBadge(icon: systemImage, isSystemImage: true, color: color, size: 36)
 
                 Text(title)
-                    .font(YolloaTypography.caption)
+                    .font(OrbitoaTypography.caption)
                     .fontWeight(.semibold)
-                    .foregroundStyle(YolloaColor.primaryInk)
+                    .foregroundStyle(OrbitoaColor.primaryInk)
                     .multilineTextAlignment(.leading)
                     .lineLimit(2)
             }
-            .padding(YolloaSpacing.sm)
+            .padding(OrbitoaSpacing.sm)
             .frame(maxWidth: .infinity, minHeight: 88, alignment: .topLeading)
-            .yolloaCardStyle(cornerRadius: YolloaRadius.md)
+            .orbitoaCardStyle(cornerRadius: OrbitoaRadius.md)
         }
         .buttonStyle(.plain)
         .disabled(activeViewModel.isBusy)
@@ -184,7 +184,7 @@ private extension CalendarSettingsView {
             || activeViewModel.statusMessage != nil
             || activeViewModel.lastSyncSummary != nil {
             Section {
-                VStack(alignment: .leading, spacing: YolloaSpacing.xs) {
+                VStack(alignment: .leading, spacing: OrbitoaSpacing.xs) {
                     if let error = activeViewModel.errorMessage, !error.isEmpty {
                         bannerView(text: error, isError: true)
                     } else if let status = activeViewModel.statusMessage, !status.isEmpty {
@@ -196,8 +196,8 @@ private extension CalendarSettingsView {
                             "Last sync: \(summary.importedCount) imported, "
                                 + "\(summary.updatedCount) updated, \(summary.skippedCount) skipped"
                         )
-                        .font(YolloaTypography.caption)
-                        .foregroundStyle(YolloaColor.secondaryInk)
+                        .font(OrbitoaTypography.caption)
+                        .foregroundStyle(OrbitoaColor.secondaryInk)
                     }
                 }
                 .listRowSeparator(.hidden)
@@ -208,21 +208,21 @@ private extension CalendarSettingsView {
     }
 
     func bannerView(text: String, isError: Bool) -> some View {
-        let accent = isError ? YolloaColor.destructive : YolloaColor.success
-        return HStack(spacing: YolloaSpacing.xs) {
+        let accent = isError ? OrbitoaColor.destructive : OrbitoaColor.success
+        return HStack(spacing: OrbitoaSpacing.xs) {
             Image(systemName: isError ? "exclamationmark.triangle.fill" : "checkmark.circle.fill")
                 .foregroundStyle(accent)
                 .accessibilityHidden(true)
 
             Text(text)
-                .font(YolloaTypography.caption)
-                .foregroundStyle(YolloaColor.primaryInk)
+                .font(OrbitoaTypography.caption)
+                .foregroundStyle(OrbitoaColor.primaryInk)
         }
-        .padding(YolloaSpacing.sm)
+        .padding(OrbitoaSpacing.sm)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(
             accent.opacity(0.12),
-            in: RoundedRectangle(cornerRadius: YolloaRadius.sm, style: .continuous)
+            in: RoundedRectangle(cornerRadius: OrbitoaRadius.sm, style: .continuous)
         )
         .accessibilityElement(children: .combine)
     }
@@ -231,18 +231,18 @@ private extension CalendarSettingsView {
     var connectedCalendarsSections: some View {
         if connections.isEmpty {
             Section {
-                VStack(alignment: .leading, spacing: YolloaSpacing.xs) {
+                VStack(alignment: .leading, spacing: OrbitoaSpacing.xs) {
                     Text("No calendars connected yet")
-                        .font(YolloaTypography.cardTitle)
-                        .foregroundStyle(YolloaColor.primaryInk)
+                        .font(OrbitoaTypography.cardTitle)
+                        .foregroundStyle(OrbitoaColor.primaryInk)
 
                     Text("Connect Apple Calendar, link Google Calendar, or add a custom feed above.")
-                        .font(YolloaTypography.cardSubtitle)
-                        .foregroundStyle(YolloaColor.secondaryInk)
+                        .font(OrbitoaTypography.cardSubtitle)
+                        .foregroundStyle(OrbitoaColor.secondaryInk)
                 }
-                .padding(YolloaSpacing.md)
+                .padding(OrbitoaSpacing.md)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .yolloaCardStyle()
+                .orbitoaCardStyle()
                 .listRowSeparator(.hidden)
                 .listRowBackground(Color.clear)
                 .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 16, trailing: 16))
@@ -286,9 +286,9 @@ private extension CalendarSettingsView {
                 }
             } header: {
                 Text(title.uppercased())
-                    .font(YolloaTypography.sectionPill)
+                    .font(OrbitoaTypography.sectionPill)
                     .tracking(0.8)
-                    .foregroundStyle(YolloaColor.secondaryInk)
+                    .foregroundStyle(OrbitoaColor.secondaryInk)
             }
         }
     }
@@ -310,47 +310,47 @@ private struct CalendarSettingsHeaderCard: View {
     let reduceTransparency: Bool
 
     var body: some View {
-        VStack(alignment: .leading, spacing: YolloaSpacing.sm) {
-            HStack(spacing: YolloaSpacing.md) {
-                YolloaOrbMascotView(mood: isBusy ? .thinking : .happy, size: 48)
+        VStack(alignment: .leading, spacing: OrbitoaSpacing.sm) {
+            HStack(spacing: OrbitoaSpacing.md) {
+                OrbitoaOrbMascotView(mood: isBusy ? .thinking : .happy, size: 48)
 
-                VStack(alignment: .leading, spacing: YolloaSpacing.xxs) {
+                VStack(alignment: .leading, spacing: OrbitoaSpacing.xxs) {
                     Text("Calendar Sync")
-                        .font(YolloaTypography.editorialHeadline)
-                        .foregroundStyle(YolloaColor.primaryInk)
+                        .font(OrbitoaTypography.editorialHeadline)
+                        .foregroundStyle(OrbitoaColor.primaryInk)
 
                     Text("Overlay Apple and Google events onto your Today timeline.")
-                        .font(YolloaTypography.cardSubtitle)
-                        .foregroundStyle(YolloaColor.secondaryInk)
+                        .font(OrbitoaTypography.cardSubtitle)
+                        .foregroundStyle(OrbitoaColor.secondaryInk)
                 }
             }
 
-            HStack(spacing: YolloaSpacing.xs) {
+            HStack(spacing: OrbitoaSpacing.xs) {
                 Image(systemName: appleStatus.isAuthorized ? "checkmark.seal.fill" : "calendar")
                     .font(.system(.caption, weight: .semibold))
                     .foregroundStyle(
-                        appleStatus.isAuthorized ? YolloaColor.success : YolloaColor.periwinkleAccent
+                        appleStatus.isAuthorized ? OrbitoaColor.success : OrbitoaColor.periwinkleAccent
                     )
                     .accessibilityHidden(true)
 
                 Text("Apple Calendar: \(appleStatus.displayName)")
-                    .font(YolloaTypography.caption)
-                    .foregroundStyle(YolloaColor.primaryInk)
+                    .font(OrbitoaTypography.caption)
+                    .foregroundStyle(OrbitoaColor.primaryInk)
             }
-            .padding(.horizontal, YolloaSpacing.sm)
-            .padding(.vertical, YolloaSpacing.xs)
-            .background(YolloaColor.elevatedSurface, in: Capsule())
+            .padding(.horizontal, OrbitoaSpacing.sm)
+            .padding(.vertical, OrbitoaSpacing.xs)
+            .background(OrbitoaColor.elevatedSurface, in: Capsule())
             .accessibilityElement(children: .combine)
         }
-        .padding(YolloaSpacing.md)
+        .padding(OrbitoaSpacing.md)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(
-            reduceTransparency ? YolloaColor.elevatedSurface : YolloaColor.lavenderSurface,
-            in: RoundedRectangle(cornerRadius: YolloaRadius.card, style: .continuous)
+            reduceTransparency ? OrbitoaColor.elevatedSurface : OrbitoaColor.lavenderSurface,
+            in: RoundedRectangle(cornerRadius: OrbitoaRadius.card, style: .continuous)
         )
         .overlay(
-            RoundedRectangle(cornerRadius: YolloaRadius.card, style: .continuous)
-                .strokeBorder(YolloaColor.divider, lineWidth: reduceTransparency ? 1 : 0)
+            RoundedRectangle(cornerRadius: OrbitoaRadius.card, style: .continuous)
+                .strokeBorder(OrbitoaColor.divider, lineWidth: reduceTransparency ? 1 : 0)
         )
     }
 }

@@ -58,7 +58,7 @@ public struct RoutineDetailView: View {
                 missingRoutineView
             }
         }
-        .background(YolloaColor.canvas.ignoresSafeArea())
+        .background(OrbitoaColor.canvas.ignoresSafeArea())
         .navigationTitle(resolvedRoutine?.title ?? "Routine Details")
         .navigationBarTitleDisplayMode(.inline)
         .sheet(isPresented: $isShowingEditor) {
@@ -85,7 +85,7 @@ public struct RoutineDetailView: View {
     }
 
     private func detailContent(for routine: RoutineTemplate) -> some View {
-        VStack(alignment: .leading, spacing: YolloaSpacing.lg) {
+        VStack(alignment: .leading, spacing: OrbitoaSpacing.lg) {
             if let message = activeViewModel.statusMessage {
                 statusBanner(message: message)
             }
@@ -94,7 +94,7 @@ public struct RoutineDetailView: View {
             timelineSection(for: routine)
             actionsSection(for: routine)
         }
-        .padding(YolloaSpacing.md)
+        .padding(OrbitoaSpacing.md)
     }
 }
 
@@ -103,23 +103,23 @@ private extension RoutineDetailView {
         let total = RoutinesCatalogEngine.formatDuration(max(1, routine.totalDurationMinutes))
         let stepCount = routine.steps.count
 
-        return VStack(alignment: .leading, spacing: YolloaSpacing.md) {
-            HStack(spacing: YolloaSpacing.md) {
-                YolloaIconBadge(icon: routine.emoji, color: routine.badgeColor, size: 60)
+        return VStack(alignment: .leading, spacing: OrbitoaSpacing.md) {
+            HStack(spacing: OrbitoaSpacing.md) {
+                OrbitoaIconBadge(icon: routine.emoji, color: routine.badgeColor, size: 60)
 
-                VStack(alignment: .leading, spacing: YolloaSpacing.xxs) {
+                VStack(alignment: .leading, spacing: OrbitoaSpacing.xxs) {
                     Text(routine.section.displayTitle)
-                        .font(YolloaTypography.sectionPill)
+                        .font(OrbitoaTypography.sectionPill)
                         .tracking(0.8)
-                        .foregroundStyle(YolloaColor.periwinkleAccent)
+                        .foregroundStyle(OrbitoaColor.periwinkleAccent)
 
                     Text(routine.title)
-                        .font(YolloaTypography.editorialHeadline)
-                        .foregroundStyle(YolloaColor.primaryInk)
+                        .font(OrbitoaTypography.editorialHeadline)
+                        .foregroundStyle(OrbitoaColor.primaryInk)
 
                     Text("\(stepCount) \(stepCount == 1 ? "step" : "steps") · \(total)")
-                        .font(YolloaTypography.caption)
-                        .foregroundStyle(YolloaColor.secondaryInk)
+                        .font(OrbitoaTypography.caption)
+                        .foregroundStyle(OrbitoaColor.secondaryInk)
                 }
 
                 Spacer()
@@ -127,60 +127,60 @@ private extension RoutineDetailView {
 
             if !routine.summary.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                 Text(routine.summary)
-                    .font(YolloaTypography.cardSubtitle)
-                    .foregroundStyle(YolloaColor.secondaryInk)
+                    .font(OrbitoaTypography.cardSubtitle)
+                    .foregroundStyle(OrbitoaColor.secondaryInk)
             }
 
             HStack {
                 Text(routine.isActive ? "Active in schedule" : "Paused")
-                    .font(YolloaTypography.caption)
+                    .font(OrbitoaTypography.caption)
                     .fontWeight(.semibold)
-                    .foregroundStyle(routine.isActive ? YolloaColor.success : YolloaColor.secondaryInk)
+                    .foregroundStyle(routine.isActive ? OrbitoaColor.success : OrbitoaColor.secondaryInk)
                 Spacer()
                 Button {
                     activeViewModel.toggleActive(routine, in: modelContext)
                 } label: {
                     Text(routine.isActive ? "Pause" : "Activate")
-                        .font(YolloaTypography.caption)
+                        .font(OrbitoaTypography.caption)
                         .fontWeight(.bold)
-                        .foregroundStyle(YolloaColor.primaryInk)
-                        .padding(.horizontal, YolloaSpacing.md)
+                        .foregroundStyle(OrbitoaColor.primaryInk)
+                        .padding(.horizontal, OrbitoaSpacing.md)
                         .frame(minHeight: 44)
-                        .background(YolloaColor.lavenderSurface, in: Capsule())
+                        .background(OrbitoaColor.lavenderSurface, in: Capsule())
                 }
                 .buttonStyle(.plain)
             }
         }
-        .padding(YolloaSpacing.md)
-        .yolloaCardStyle()
+        .padding(OrbitoaSpacing.md)
+        .orbitoaCardStyle()
     }
 
     private func cadenceCard(for routine: RoutineTemplate) -> some View {
         let activeDays = Set(RoutinesCatalogEngine.sanitizeWeekdays(routine.weekdays))
-        return VStack(alignment: .leading, spacing: YolloaSpacing.sm) {
+        return VStack(alignment: .leading, spacing: OrbitoaSpacing.sm) {
             HStack {
                 Text("CADENCE")
-                    .font(YolloaTypography.sectionPill)
+                    .font(OrbitoaTypography.sectionPill)
                     .tracking(0.8)
-                    .foregroundStyle(YolloaColor.secondaryInk)
+                    .foregroundStyle(OrbitoaColor.secondaryInk)
                 Spacer()
                 Text(RoutinesCatalogEngine.formatWeekdays(routine.weekdays))
-                    .font(YolloaTypography.caption)
+                    .font(OrbitoaTypography.caption)
                     .fontWeight(.semibold)
-                    .foregroundStyle(YolloaColor.primaryInk)
+                    .foregroundStyle(OrbitoaColor.primaryInk)
             }
 
-            HStack(spacing: YolloaSpacing.xs) {
+            HStack(spacing: OrbitoaSpacing.xs) {
                 ForEach(1...7, id: \.self) { weekday in
                     let isSelected = activeDays.contains(weekday)
                     let shortName = RoutinesCatalogEngine.weekdayShortName(for: weekday) ?? ""
                     Text(RoutinesCatalogEngine.weekdayLetter(for: weekday))
-                        .font(YolloaTypography.caption)
+                        .font(OrbitoaTypography.caption)
                         .fontWeight(.bold)
-                        .foregroundStyle(isSelected ? YolloaColor.invertedInk : YolloaColor.tertiaryInk)
+                        .foregroundStyle(isSelected ? OrbitoaColor.invertedInk : OrbitoaColor.tertiaryInk)
                         .frame(maxWidth: .infinity, minHeight: 36)
                         .background(
-                            isSelected ? YolloaColor.periwinkleAccent : YolloaColor.canvas,
+                            isSelected ? OrbitoaColor.periwinkleAccent : OrbitoaColor.canvas,
                             in: Circle()
                         )
                         .accessibilityLabel(shortName)
@@ -188,27 +188,27 @@ private extension RoutineDetailView {
                 }
             }
         }
-        .padding(YolloaSpacing.md)
-        .yolloaCardStyle()
+        .padding(OrbitoaSpacing.md)
+        .orbitoaCardStyle()
     }
 
     private func timelineSection(for routine: RoutineTemplate) -> some View {
         let scheduled = RoutinesCatalogEngine.scheduledSteps(for: routine, on: Date())
         let steps = RoutinesCatalogEngine.orderedSteps(from: routine)
 
-        return VStack(alignment: .leading, spacing: YolloaSpacing.sm) {
+        return VStack(alignment: .leading, spacing: OrbitoaSpacing.sm) {
             Text("ORDERED STEPS")
-                .font(YolloaTypography.sectionPill)
+                .font(OrbitoaTypography.sectionPill)
                 .tracking(0.8)
-                .foregroundStyle(YolloaColor.secondaryInk)
+                .foregroundStyle(OrbitoaColor.secondaryInk)
 
             if steps.isEmpty {
                 Text("No steps added yet. Tap Customize Routine to add steps.")
-                    .font(YolloaTypography.cardSubtitle)
-                    .foregroundStyle(YolloaColor.secondaryInk)
-                    .padding(YolloaSpacing.md)
+                    .font(OrbitoaTypography.cardSubtitle)
+                    .foregroundStyle(OrbitoaColor.secondaryInk)
+                    .padding(OrbitoaSpacing.md)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .yolloaCardStyle()
+                    .orbitoaCardStyle()
             } else {
                 ForEach(Array(steps.enumerated()), id: \.element.id) { index, step in
                     let rangeText: String? = scheduled.indices.contains(index)
@@ -234,22 +234,22 @@ private extension RoutineDetailView {
     }
 
     private func actionsSection(for routine: RoutineTemplate) -> some View {
-        VStack(spacing: YolloaSpacing.sm) {
-            YolloaPrimaryButton(
+        VStack(spacing: OrbitoaSpacing.sm) {
+            OrbitoaPrimaryButton(
                 title: "Add to Today",
                 trailingSystemImage: "calendar.badge.plus"
             ) {
                 activeViewModel.scheduleRoutineForDay(routine, on: Date(), in: modelContext)
             }
 
-            YolloaSecondaryButton(
+            OrbitoaSecondaryButton(
                 title: "Mark Routine Complete",
                 leadingSystemImage: "checkmark.circle"
             ) {
                 activeViewModel.completeRoutineRun(routine, in: modelContext)
             }
 
-            YolloaSecondaryButton(
+            OrbitoaSecondaryButton(
                 title: "Customize Routine",
                 leadingSystemImage: "slider.horizontal.3"
             ) {
@@ -262,55 +262,55 @@ private extension RoutineDetailView {
                     isConfirmingDelete = true
                 } label: {
                     Text("Delete Custom Routine")
-                        .font(YolloaTypography.ctaLabel)
-                        .foregroundStyle(YolloaColor.destructive)
+                        .font(OrbitoaTypography.ctaLabel)
+                        .foregroundStyle(OrbitoaColor.destructive)
                         .frame(maxWidth: .infinity, minHeight: 48)
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Delete custom routine")
             }
         }
-        .padding(.top, YolloaSpacing.xs)
+        .padding(.top, OrbitoaSpacing.xs)
     }
 
     private func statusBanner(message: String) -> some View {
-        HStack(spacing: YolloaSpacing.xs) {
+        HStack(spacing: OrbitoaSpacing.xs) {
             Image(systemName: "sparkles")
                 .font(.caption.weight(.bold))
-                .foregroundStyle(YolloaColor.periwinkleAccent)
+                .foregroundStyle(OrbitoaColor.periwinkleAccent)
                 .accessibilityHidden(true)
             Text(message)
-                .font(YolloaTypography.caption)
-                .foregroundStyle(YolloaColor.primaryInk)
+                .font(OrbitoaTypography.caption)
+                .foregroundStyle(OrbitoaColor.primaryInk)
             Spacer()
             Button {
                 activeViewModel.statusMessage = nil
             } label: {
                 Image(systemName: "xmark")
                     .font(.caption2.weight(.bold))
-                    .foregroundStyle(YolloaColor.secondaryInk)
+                    .foregroundStyle(OrbitoaColor.secondaryInk)
                     .frame(width: 44, height: 44)
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Dismiss message")
         }
-        .padding(.leading, YolloaSpacing.md)
-        .padding(.trailing, YolloaSpacing.xxs)
-        .background(YolloaColor.lavenderSurface, in: Capsule())
+        .padding(.leading, OrbitoaSpacing.md)
+        .padding(.trailing, OrbitoaSpacing.xxs)
+        .background(OrbitoaColor.lavenderSurface, in: Capsule())
     }
 
     private var missingRoutineView: some View {
-        VStack(spacing: YolloaSpacing.md) {
-            YolloaOrbMascotView(mood: .thinking, size: 64)
+        VStack(spacing: OrbitoaSpacing.md) {
+            OrbitoaOrbMascotView(mood: .thinking, size: 64)
             Text("Routine not found")
-                .font(YolloaTypography.editorialHeadline)
-                .foregroundStyle(YolloaColor.primaryInk)
+                .font(OrbitoaTypography.editorialHeadline)
+                .foregroundStyle(OrbitoaColor.primaryInk)
             Text("This routine may have been removed. Return to the Routines Library to explore templates.")
-                .font(YolloaTypography.cardSubtitle)
-                .foregroundStyle(YolloaColor.secondaryInk)
+                .font(OrbitoaTypography.cardSubtitle)
+                .foregroundStyle(OrbitoaColor.secondaryInk)
                 .multilineTextAlignment(.center)
         }
-        .padding(YolloaSpacing.xl)
+        .padding(OrbitoaSpacing.xl)
         .frame(maxWidth: .infinity)
     }
 }

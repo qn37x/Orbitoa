@@ -4,7 +4,7 @@ import SwiftUI
 /// Primary Progress tab dashboard uniting streaks, weekly analytics, moods, trophies, and Learn Hub.
 public struct ProgressHubView: View {
     @Environment(\.modelContext) private var modelContext
-    @Query(sort: \YolloaTask.createdAt, order: .reverse) private var tasks: [YolloaTask]
+    @Query(sort: \OrbitoaTask.createdAt, order: .reverse) private var tasks: [OrbitoaTask]
     @Query(sort: \FocusSessionRecord.startedAt, order: .reverse) private var sessions: [FocusSessionRecord]
     @Query(sort: \MoodReflection.createdAt, order: .reverse) private var reflections: [MoodReflection]
     @Query private var trophies: [TrophyRecord]
@@ -61,7 +61,7 @@ public struct ProgressHubView: View {
         @Bindable var bindableViewModel = activeViewModel
 
         scrollContent
-            .background(YolloaColor.canvas.ignoresSafeArea())
+            .background(OrbitoaColor.canvas.ignoresSafeArea())
             .onAppear {
                 syncAnalytics()
             }
@@ -78,7 +78,7 @@ public struct ProgressHubView: View {
 
     private var scrollContent: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: YolloaSpacing.lg) {
+            VStack(alignment: .leading, spacing: OrbitoaSpacing.lg) {
                 headerSection
 
                 ProgressStreakHeroCard(
@@ -109,7 +109,7 @@ public struct ProgressHubView: View {
 
                 ProgressLearnPreviewSection(onOpenLesson: onOpenLesson)
             }
-            .padding(YolloaSpacing.md)
+            .padding(OrbitoaSpacing.md)
         }
     }
 
@@ -159,27 +159,27 @@ public struct ProgressHubView: View {
 
     private var headerSection: some View {
         HStack(alignment: .center) {
-            VStack(alignment: .leading, spacing: YolloaSpacing.xxs) {
+            VStack(alignment: .leading, spacing: OrbitoaSpacing.xxs) {
                 Text("Progress")
-                    .font(YolloaTypography.displayTitle)
-                    .foregroundStyle(YolloaColor.primaryInk)
+                    .font(OrbitoaTypography.displayTitle)
+                    .foregroundStyle(OrbitoaColor.primaryInk)
 
                 Text("Celebrate gentle consistency & mood patterns")
-                    .font(YolloaTypography.cardSubtitle)
-                    .foregroundStyle(YolloaColor.secondaryInk)
+                    .font(OrbitoaTypography.cardSubtitle)
+                    .foregroundStyle(OrbitoaColor.secondaryInk)
             }
 
-            Spacer(minLength: YolloaSpacing.xs)
+            Spacer(minLength: OrbitoaSpacing.xs)
 
             Button(action: onOpenSettings) {
                 Image(systemName: "gearshape")
                     .font(.system(size: 18, weight: .semibold))
-                    .foregroundStyle(YolloaColor.primaryInk)
+                    .foregroundStyle(OrbitoaColor.primaryInk)
                     .frame(width: 44, height: 44)
-                    .background(YolloaColor.elevatedSurface, in: Circle())
+                    .background(OrbitoaColor.elevatedSurface, in: Circle())
                     .overlay(
                         Circle()
-                            .strokeBorder(YolloaColor.divider, lineWidth: 1)
+                            .strokeBorder(OrbitoaColor.divider, lineWidth: 1)
                     )
             }
             .buttonStyle(.plain)
@@ -195,7 +195,7 @@ public struct ProgressHubView: View {
         let moodDetail = activeViewModel.dominantMood.map { "\($0.emoji) Most common: \($0.displayName)" }
             ?? "Log a mood check-in"
 
-        return HStack(spacing: YolloaSpacing.sm) {
+        return HStack(spacing: OrbitoaSpacing.sm) {
             ProgressSummaryTileCard(
                 icon: "⏱️",
                 badgeColor: .sky,
@@ -215,11 +215,11 @@ public struct ProgressHubView: View {
     }
 
     private var moodReflectionsSection: some View {
-        VStack(alignment: .leading, spacing: YolloaSpacing.sm) {
+        VStack(alignment: .leading, spacing: OrbitoaSpacing.sm) {
             HStack {
                 Text("Mood Reflections")
-                    .font(YolloaTypography.editorialHeadline)
-                    .foregroundStyle(YolloaColor.primaryInk)
+                    .font(OrbitoaTypography.editorialHeadline)
+                    .foregroundStyle(OrbitoaColor.primaryInk)
 
                 Spacer()
 
@@ -227,12 +227,12 @@ public struct ProgressHubView: View {
                     activeViewModel.isShowingMoodSheet = true
                 } label: {
                     Label("Log Mood", systemImage: "plus")
-                        .font(YolloaTypography.caption)
+                        .font(OrbitoaTypography.caption)
                         .fontWeight(.bold)
-                        .foregroundStyle(YolloaColor.invertedInk)
-                        .padding(.horizontal, YolloaSpacing.md)
+                        .foregroundStyle(OrbitoaColor.invertedInk)
+                        .padding(.horizontal, OrbitoaSpacing.md)
                         .frame(minHeight: 44)
-                        .background(YolloaColor.periwinkleAccent, in: Capsule())
+                        .background(OrbitoaColor.periwinkleAccent, in: Capsule())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Log Mood")
@@ -240,17 +240,17 @@ public struct ProgressHubView: View {
             }
 
             if reflections.isEmpty {
-                VStack(alignment: .leading, spacing: YolloaSpacing.xs) {
+                VStack(alignment: .leading, spacing: OrbitoaSpacing.xs) {
                     Text("No reflections yet")
-                        .font(YolloaTypography.cardTitle)
-                        .foregroundStyle(YolloaColor.primaryInk)
+                        .font(OrbitoaTypography.cardTitle)
+                        .foregroundStyle(OrbitoaColor.primaryInk)
                     Text("Capture how your energy feels to spot gentle patterns and grow Mindful Week.")
-                        .font(YolloaTypography.cardSubtitle)
-                        .foregroundStyle(YolloaColor.secondaryInk)
+                        .font(OrbitoaTypography.cardSubtitle)
+                        .foregroundStyle(OrbitoaColor.secondaryInk)
                 }
-                .padding(YolloaSpacing.md)
+                .padding(OrbitoaSpacing.md)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .yolloaCardStyle()
+                .orbitoaCardStyle()
             } else {
                 ForEach(Array(reflections.prefix(3))) { reflection in
                     ProgressMoodRowCard(reflection: reflection)

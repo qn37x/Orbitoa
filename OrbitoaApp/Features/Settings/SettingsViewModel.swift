@@ -167,11 +167,11 @@ public final class SettingsViewModel {
     /// Produces a deterministic, non-secret JSON summary of counts, planning style, streak, and subscription tier.
     public func exportLocalSummaryJSON(
         profile: UserProfile?,
-        tasks: [YolloaTask],
+        tasks: [OrbitoaTask],
         routines: [RoutineTemplate]
     ) -> String {
         let summary = LocalWorkspaceSummaryExport(
-            displayName: profile?.displayName ?? "Yolloa Friend",
+            displayName: profile?.displayName ?? "Orbitoa Friend",
             planningStyle: (profile?.planningStyle ?? .hybridVisual).rawValue,
             subscriptionTier: (profile?.subscriptionTier ?? .free).rawValue,
             appearance: AppAppearancePreference(
@@ -198,12 +198,12 @@ public final class SettingsViewModel {
         return json
     }
 
-    /// Resets and re-seeds the demo workspace cleanly via `YolloaSeedStore`.
+    /// Resets and re-seeds the demo workspace cleanly via `OrbitoaSeedStore`.
     @discardableResult
     public func resetDemoWorkspace(in context: ModelContext, referenceDate: Date = Date()) -> Bool {
         do {
-            try YolloaSeedStore.resetAllData(in: context)
-            try YolloaSeedStore.seedIfNeeded(in: context, referenceDate: referenceDate)
+            try OrbitoaSeedStore.resetAllData(in: context)
+            try OrbitoaSeedStore.seedIfNeeded(in: context, referenceDate: referenceDate)
             errorMessage = nil
             statusMessage = "Demo workspace reset to defaults."
             return true

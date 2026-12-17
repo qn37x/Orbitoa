@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// Expressive states for the Yolloa AI orb mascot.
-public enum YolloaOrbMood: String, CaseIterable, Sendable {
+/// Expressive states for the Orbitoa AI orb mascot.
+public enum OrbitoaOrbMood: String, CaseIterable, Sendable {
     case idle
     case happy
     case thinking
@@ -9,14 +9,14 @@ public enum YolloaOrbMood: String, CaseIterable, Sendable {
 }
 
 /// Glowing radial periwinkle orb mascot with mood-aware expression.
-public struct YolloaOrbMascotView: View {
+public struct OrbitoaOrbMascotView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var isBreathing = false
 
-    public let mood: YolloaOrbMood
+    public let mood: OrbitoaOrbMood
     public let size: CGFloat
 
-    public init(mood: YolloaOrbMood = .idle, size: CGFloat = 48) {
+    public init(mood: OrbitoaOrbMood = .idle, size: CGFloat = 48) {
         self.mood = mood
         self.size = size
     }
@@ -27,16 +27,16 @@ public struct YolloaOrbMascotView: View {
                 .fill(
                     RadialGradient(
                         colors: [
-                            YolloaColor.periwinkleSoft,
-                            YolloaColor.periwinkleAccent,
-                            YolloaColor.hex("#6753E8")
+                            OrbitoaColor.periwinkleSoft,
+                            OrbitoaColor.periwinkleAccent,
+                            OrbitoaColor.hex("#6753E8")
                         ],
                         center: .topLeading,
                         startRadius: size * 0.08,
                         endRadius: size * 0.72
                     )
                 )
-                .shadow(color: YolloaColor.periwinkleAccent.opacity(0.35), radius: size * 0.16, x: 0, y: size * 0.06)
+                .shadow(color: OrbitoaColor.periwinkleAccent.opacity(0.35), radius: size * 0.16, x: 0, y: size * 0.06)
 
             faceOverlay
         }

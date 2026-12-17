@@ -26,25 +26,25 @@ public struct OnboardingFlowView: View {
     public var body: some View {
         VStack(spacing: 0) {
             topProgressBar
-                .padding(.horizontal, YolloaSpacing.md)
-                .padding(.top, YolloaSpacing.sm)
-                .padding(.bottom, YolloaSpacing.md)
+                .padding(.horizontal, OrbitoaSpacing.md)
+                .padding(.top, OrbitoaSpacing.sm)
+                .padding(.bottom, OrbitoaSpacing.md)
 
             ScrollView {
-                VStack(alignment: .leading, spacing: YolloaSpacing.lg) {
+                VStack(alignment: .leading, spacing: OrbitoaSpacing.lg) {
                     editorialHeader
                     stepContent
                 }
-                .padding(.horizontal, YolloaSpacing.md)
-                .padding(.bottom, YolloaSpacing.xl)
+                .padding(.horizontal, OrbitoaSpacing.md)
+                .padding(.bottom, OrbitoaSpacing.xl)
             }
 
             bottomActionDock
-                .padding(.horizontal, YolloaSpacing.md)
-                .padding(.vertical, YolloaSpacing.md)
-                .background(YolloaColor.canvas)
+                .padding(.horizontal, OrbitoaSpacing.md)
+                .padding(.vertical, OrbitoaSpacing.md)
+                .background(OrbitoaColor.canvas)
         }
-        .background(YolloaColor.canvas)
+        .background(OrbitoaColor.canvas)
         .alert(
             "Couldn't save onboarding",
             isPresented: Binding(
@@ -65,16 +65,16 @@ public struct OnboardingFlowView: View {
     }
 
     private var topProgressBar: some View {
-        HStack(spacing: YolloaSpacing.sm) {
+        HStack(spacing: OrbitoaSpacing.sm) {
             if viewModel.currentStep.previous != nil {
                 Button {
                     transitionStep { viewModel.goBack() }
                 } label: {
                     Image(systemName: "chevron.left")
                         .font(.system(size: 16, weight: .semibold))
-                        .foregroundStyle(YolloaColor.primaryInk)
+                        .foregroundStyle(OrbitoaColor.primaryInk)
                         .frame(width: 44, height: 44)
-                        .background(YolloaColor.elevatedSurface, in: Circle())
+                        .background(OrbitoaColor.elevatedSurface, in: Circle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Back")
@@ -83,17 +83,17 @@ public struct OnboardingFlowView: View {
                     .frame(width: 44, height: 44)
             }
 
-            YolloaProgressTrack(progress: viewModel.progressFraction)
+            OrbitoaProgressTrack(progress: viewModel.progressFraction)
 
             if viewModel.currentStep.allowsSkip {
                 Button {
                     transitionStep { viewModel.skip() }
                 } label: {
                     Text("SKIP")
-                        .font(YolloaTypography.sectionPill)
+                        .font(OrbitoaTypography.sectionPill)
                         .tracking(0.8)
-                        .foregroundStyle(YolloaColor.secondaryInk)
-                        .padding(.horizontal, YolloaSpacing.xs)
+                        .foregroundStyle(OrbitoaColor.secondaryInk)
+                        .padding(.horizontal, OrbitoaSpacing.xs)
                         .frame(minWidth: 44, minHeight: 44)
                 }
                 .buttonStyle(.plain)
@@ -106,15 +106,15 @@ public struct OnboardingFlowView: View {
     }
 
     private var editorialHeader: some View {
-        VStack(alignment: .leading, spacing: YolloaSpacing.xs) {
+        VStack(alignment: .leading, spacing: OrbitoaSpacing.xs) {
             Text(viewModel.currentStep.headline)
-                .font(YolloaTypography.displayTitle)
-                .foregroundStyle(YolloaColor.primaryInk)
+                .font(OrbitoaTypography.displayTitle)
+                .foregroundStyle(OrbitoaColor.primaryInk)
                 .fixedSize(horizontal: false, vertical: true)
 
             Text(viewModel.currentStep.subtitle)
-                .font(YolloaTypography.cardSubtitle)
-                .foregroundStyle(YolloaColor.secondaryInk)
+                .font(OrbitoaTypography.cardSubtitle)
+                .foregroundStyle(OrbitoaColor.secondaryInk)
                 .fixedSize(horizontal: false, vertical: true)
         }
     }
@@ -159,8 +159,8 @@ public struct OnboardingFlowView: View {
     private var bottomActionDock: some View {
         switch viewModel.currentStep {
         case .notifications:
-            VStack(spacing: YolloaSpacing.sm) {
-                YolloaPrimaryButton(
+            VStack(spacing: OrbitoaSpacing.sm) {
+                OrbitoaPrimaryButton(
                     title: viewModel.currentStep.primaryActionTitle,
                     trailingSystemImage: "bell.badge",
                     isEnabled: !viewModel.isRequestingNotifications
@@ -171,21 +171,21 @@ public struct OnboardingFlowView: View {
                     }
                 }
 
-                YolloaSecondaryButton(title: "Not right now") {
+                OrbitoaSecondaryButton(title: "Not right now") {
                     transitionStep { viewModel.advance() }
                 }
                 .frame(maxWidth: .infinity)
             }
         case .account:
             if profile.isAuthenticated {
-                YolloaPrimaryButton(title: viewModel.currentStep.primaryActionTitle) {
+                OrbitoaPrimaryButton(title: viewModel.currentStep.primaryActionTitle) {
                     finishOnboarding()
                 }
             } else {
                 EmptyView()
             }
         case .welcome, .planningStyle, .routinePicker, .streakUnlock:
-            YolloaPrimaryButton(
+            OrbitoaPrimaryButton(
                 title: viewModel.currentStep.primaryActionTitle,
                 isEnabled: viewModel.canAdvanceFromCurrentStep
             ) {

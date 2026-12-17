@@ -2,13 +2,13 @@ import Foundation
 import Observation
 import SwiftData
 
-/// Observable coordinator managing Yolloa AI chat turns, voice capture, and SwiftData scheduling.
+/// Observable coordinator managing Orbitoa AI chat turns, voice capture, and SwiftData scheduling.
 @Observable
 @MainActor
 public final class AICompanionViewModel {
     public var messages: [AICompanionMessage]
     public var draftText: String
-    public var orbMood: YolloaOrbMood
+    public var orbMood: OrbitoaOrbMood
     public var isThinking: Bool
     public var isListeningVoice: Bool
     public var voiceErrorMessage: String?
@@ -17,7 +17,7 @@ public final class AICompanionViewModel {
     public let gemmaService: GemmaCompanionService
 
     private let voiceClient: any TaskVoiceCaptureClient
-    private let sharedDefaults: YolloaSharedDefaults
+    private let sharedDefaults: OrbitoaSharedDefaults
     private let calendar: Calendar
     private var voiceCaptureTask: Task<Void, Never>?
     private var activeSpeechTask: Task<String, Error>?
@@ -35,7 +35,7 @@ public final class AICompanionViewModel {
 
     public init(
         voiceClient: any TaskVoiceCaptureClient = LiveTaskVoiceCaptureClient(),
-        sharedDefaults: YolloaSharedDefaults = YolloaSharedDefaults(),
+        sharedDefaults: OrbitoaSharedDefaults = OrbitoaSharedDefaults(),
         calendar: Calendar = .current,
         quickPrompts: [AICompanionQuickPrompt] = AICompanionQuickPrompt.defaultPrompts,
         gemmaService: GemmaCompanionService? = nil
@@ -55,7 +55,7 @@ public final class AICompanionViewModel {
     }
 
     /// Submits the current `draftText` as a brain dump or request and appends AI proposals.
-    public func sendDraft(existingTasks: [YolloaTask], referenceDate: Date = Date()) {
+    public func sendDraft(existingTasks: [OrbitoaTask], referenceDate: Date = Date()) {
         let trimmed = draftText.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty, !isThinking else {
             return
@@ -67,7 +67,7 @@ public final class AICompanionViewModel {
     /// Submits a quick-prompt pill directly into the conversation.
     public func sendQuickPrompt(
         _ prompt: AICompanionQuickPrompt,
-        existingTasks: [YolloaTask],
+        existingTasks: [OrbitoaTask],
         referenceDate: Date = Date()
     ) {
         guard !isThinking else { return }
@@ -80,7 +80,7 @@ public final class AICompanionViewModel {
         messageID: UUID,
         proposalID: UUID,
         in context: ModelContext
-    ) -> YolloaTask? {
+    ) -> OrbitoaTask? {
         guard let messageIndex = messages.firstIndex(where: { $0.id == messageID }),
               let proposalIndex = messages[messageIndex].proposals.firstIndex(where: {
                   $0.id == proposalID && !$0.isAccepted
@@ -140,7 +140,7 @@ public final class AICompanionViewModel {
     /// Re-packs incomplete scheduled tasks from `anchor` forward and persists updates.
     @discardableResult
     public func applyReshuffle(
-        tasks: [YolloaTask],
+        tasks: [OrbitoaTask],
         anchor: Date = Date(),
         in context: ModelContext
     ) -> Int {
@@ -183,7 +183,7 @@ public final class AICompanionViewModel {
     @discardableResult
     public func applyReshuffleAction(
         messageID: UUID,
-        tasks: [YolloaTask],
+        tasks: [OrbitoaTask],
         anchor: Date = Date(),
         in context: ModelContext
     ) -> Int {
@@ -211,9 +211,9 @@ public final class AICompanionViewModel {
 }
 
 public extension AICompanionViewModel {
-    /// Submits text and any attached image/audio to Yolloa on-device AI when ready, or falls back deterministically.
+    /// Submits text and any attached image/audio to Orbitoa on-device AI when ready, or falls back deterministically.
     func submitMultimodalTurn(
-        existingTasks: [YolloaTask],
+        existingTasks: [OrbitoaTask],
         in context: ModelContext,
         referenceDate: Date = Date()
     ) async {
@@ -226,7 +226,7 @@ public extension AICompanionViewModel {
             if !hasMedia {
                 sendDraft(existingTasks: existingTasks, referenceDate: referenceDate)
             } else {
-                statusMessage = "Get Yolloa ready above so I can listen to voice notes and view your photos."
+                statusMessage = "Get Orbitoa ready above so I can listen to voice notes and view your photos."
             }
             return
         }
@@ -248,18 +248,18 @@ public extension AICompanionViewModel {
                 referenceDate: referenceDate
             )
             let cleanedReply = response.replyText.trimmingCharacters(in: .whitespacesAndNewlines)
-            let replyText = cleanedReply.isEmpty ? "Yolloa updated your tasks." : response.replyText
+            let replyText = cleanedReply.isEmpty ? "Orbitoa updated your tasks." : response.replyText
             messages.append(AICompanionMessage(role: .assistant, text: replyText, timestamp: referenceDate))
             isThinking = false
             orbMood = .happy
-            statusMessage = "Yolloa updated your plan"
+            statusMessage = "Orbitoa updated your plan"
         } catch {
             isThinking = false
             orbMood = .idle
             if error is GemmaPlannerEngineError || error is ModelDownloadError || error is GemmaTaskToolError {
                 voiceErrorMessage = error.localizedDescription
             } else {
-                voiceErrorMessage = "Yolloa couldn't wake up. Please try again."
+                voiceErrorMessage = "Orbitoa couldn't wake up. Please try again."
             }
         }
     }
@@ -342,7 +342,7 @@ private extension AICompanionViewModel {
     }
 
     static func makeWelcomeMessage(at date: Date = Date()) -> AICompanionMessage {
-        let greeting = "Hi, I'm Yolloa AI. Drop a messy brain dump, ask me to break down a task, "
+        let greeting = "Hi, I'm Orbitoa AI. Drop a messy brain dump, ask me to break down a task, "
             + "or tell me if you're behind schedule."
         return AICompanionMessage(
             role: .assistant,
@@ -353,7 +353,7 @@ private extension AICompanionViewModel {
 
     func submitPromptText(
         _ promptText: String,
-        existingTasks: [YolloaTask],
+        existingTasks: [OrbitoaTask],
         referenceDate: Date
     ) {
         voiceErrorMessage = nil
@@ -388,9 +388,9 @@ private extension AICompanionViewModel {
         orbMood = plan.orbMood
     }
 
-    func insertTask(from proposal: AICompanionProposedTask, in context: ModelContext) -> YolloaTask {
+    func insertTask(from proposal: AICompanionProposedTask, in context: ModelContext) -> OrbitoaTask {
         let scheduledDay = proposal.suggestedStartTime.map { calendar.startOfDay(for: $0) }
-        let task = YolloaTask(
+        let task = OrbitoaTask(
             title: proposal.title,
             emoji: proposal.emoji,
             badgeColor: proposal.badgeColor,
@@ -434,7 +434,7 @@ private extension AICompanionViewModel {
     }
 
     func syncWidgetSnapshots(in context: ModelContext, forDay day: Date) {
-        let allTasks = (try? context.fetch(FetchDescriptor<YolloaTask>())) ?? []
+        let allTasks = (try? context.fetch(FetchDescriptor<OrbitoaTask>())) ?? []
         let filtered = TodayReshuffleEngine.filterTasks(
             allTasks,
             forDay: day,

@@ -11,9 +11,9 @@ public struct ProgressMoodSheetView: View {
     public let onCancel: () -> Void
 
     private let gridColumns = [
-        GridItem(.flexible(), spacing: YolloaSpacing.sm),
-        GridItem(.flexible(), spacing: YolloaSpacing.sm),
-        GridItem(.flexible(), spacing: YolloaSpacing.sm)
+        GridItem(.flexible(), spacing: OrbitoaSpacing.sm),
+        GridItem(.flexible(), spacing: OrbitoaSpacing.sm),
+        GridItem(.flexible(), spacing: OrbitoaSpacing.sm)
     ]
 
     public init(
@@ -31,16 +31,16 @@ public struct ProgressMoodSheetView: View {
     public var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: YolloaSpacing.lg) {
+                VStack(alignment: .leading, spacing: OrbitoaSpacing.lg) {
                     headerSection
                     moodGridSection
                     energySection
                     noteSection
                     saveButtonSection
                 }
-                .padding(YolloaSpacing.md)
+                .padding(OrbitoaSpacing.md)
             }
-            .background(YolloaColor.canvas.ignoresSafeArea())
+            .background(OrbitoaColor.canvas.ignoresSafeArea())
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {
@@ -49,9 +49,9 @@ public struct ProgressMoodSheetView: View {
                     } label: {
                         Image(systemName: "xmark")
                             .font(.system(.subheadline, weight: .semibold))
-                            .foregroundStyle(YolloaColor.primaryInk)
+                            .foregroundStyle(OrbitoaColor.primaryInk)
                             .frame(width: 44, height: 44)
-                            .background(YolloaColor.elevatedSurface, in: Circle())
+                            .background(OrbitoaColor.elevatedSurface, in: Circle())
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel("Close mood check-in")
@@ -61,24 +61,24 @@ public struct ProgressMoodSheetView: View {
     }
 
     private var headerSection: some View {
-        VStack(alignment: .leading, spacing: YolloaSpacing.xxs) {
+        VStack(alignment: .leading, spacing: OrbitoaSpacing.xxs) {
             Text("MOOD CHECK-IN")
-                .font(YolloaTypography.sectionPill)
+                .font(OrbitoaTypography.sectionPill)
                 .tracking(0.8)
-                .foregroundStyle(YolloaColor.periwinkleAccent)
+                .foregroundStyle(OrbitoaColor.periwinkleAccent)
 
             Text("How are you feeling?")
-                .font(YolloaTypography.displayTitle)
-                .foregroundStyle(YolloaColor.primaryInk)
+                .font(OrbitoaTypography.displayTitle)
+                .foregroundStyle(OrbitoaColor.primaryInk)
 
             Text("Every feeling is welcome here. Logging check-ins gently grows Mindful Week.")
-                .font(YolloaTypography.cardSubtitle)
-                .foregroundStyle(YolloaColor.secondaryInk)
+                .font(OrbitoaTypography.cardSubtitle)
+                .foregroundStyle(OrbitoaColor.secondaryInk)
         }
     }
 
     private var moodGridSection: some View {
-        LazyVGrid(columns: gridColumns, spacing: YolloaSpacing.sm) {
+        LazyVGrid(columns: gridColumns, spacing: OrbitoaSpacing.sm) {
             ForEach(MoodKind.allCases) { mood in
                 moodCard(for: mood)
             }
@@ -87,33 +87,33 @@ public struct ProgressMoodSheetView: View {
 
     private func moodCard(for mood: MoodKind) -> some View {
         let isSelected = selectedMood == mood
-        let shape = RoundedRectangle(cornerRadius: YolloaRadius.card, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: OrbitoaRadius.card, style: .continuous)
 
         return Button {
             selectedMood = mood
             energyValue = Double(mood.energyScore)
         } label: {
-            VStack(spacing: YolloaSpacing.xs) {
+            VStack(spacing: OrbitoaSpacing.xs) {
                 Text(mood.emoji)
                     .font(.system(size: 30))
                     .accessibilityHidden(true)
 
                 Text(mood.displayName)
-                    .font(YolloaTypography.caption)
+                    .font(OrbitoaTypography.caption)
                     .fontWeight(isSelected ? .bold : .medium)
-                    .foregroundStyle(isSelected ? mood.badgeColor.foregroundColor : YolloaColor.primaryInk)
+                    .foregroundStyle(isSelected ? mood.badgeColor.foregroundColor : OrbitoaColor.primaryInk)
                     .lineLimit(1)
                     .minimumScaleFactor(0.85)
             }
             .frame(maxWidth: .infinity, minHeight: 88)
-            .padding(.horizontal, YolloaSpacing.xs)
+            .padding(.horizontal, OrbitoaSpacing.xs)
             .background(
-                isSelected ? mood.badgeColor.fillColor : YolloaColor.elevatedSurface,
+                isSelected ? mood.badgeColor.fillColor : OrbitoaColor.elevatedSurface,
                 in: shape
             )
             .overlay(
                 shape.strokeBorder(
-                    isSelected ? YolloaColor.periwinkleAccent : YolloaColor.divider,
+                    isSelected ? OrbitoaColor.periwinkleAccent : OrbitoaColor.divider,
                     lineWidth: isSelected ? 2 : 1
                 )
             )
@@ -126,65 +126,65 @@ public struct ProgressMoodSheetView: View {
 
     private var energySection: some View {
         let level = Int(energyValue.rounded())
-        return VStack(alignment: .leading, spacing: YolloaSpacing.sm) {
+        return VStack(alignment: .leading, spacing: OrbitoaSpacing.sm) {
             HStack {
                 Text("Energy level")
-                    .font(YolloaTypography.cardTitle)
-                    .foregroundStyle(YolloaColor.primaryInk)
+                    .font(OrbitoaTypography.cardTitle)
+                    .foregroundStyle(OrbitoaColor.primaryInk)
 
                 Spacer()
 
                 Text("\(level) / 5")
-                    .font(YolloaTypography.sectionPill)
-                    .foregroundStyle(YolloaColor.periwinkleAccent)
-                    .padding(.horizontal, YolloaSpacing.sm)
-                    .padding(.vertical, YolloaSpacing.xxs)
-                    .background(YolloaColor.lavenderSurface, in: Capsule())
+                    .font(OrbitoaTypography.sectionPill)
+                    .foregroundStyle(OrbitoaColor.periwinkleAccent)
+                    .padding(.horizontal, OrbitoaSpacing.sm)
+                    .padding(.vertical, OrbitoaSpacing.xxs)
+                    .background(OrbitoaColor.lavenderSurface, in: Capsule())
             }
 
             Slider(value: $energyValue, in: 1...5, step: 1)
-                .tint(YolloaColor.periwinkleAccent)
+                .tint(OrbitoaColor.periwinkleAccent)
                 .accessibilityLabel("Energy level")
                 .accessibilityValue("\(level) out of 5")
 
             HStack {
                 Text("Low battery")
-                    .font(YolloaTypography.caption)
-                    .foregroundStyle(YolloaColor.secondaryInk)
+                    .font(OrbitoaTypography.caption)
+                    .foregroundStyle(OrbitoaColor.secondaryInk)
                 Spacer()
                 Text("Fully charged")
-                    .font(YolloaTypography.caption)
-                    .foregroundStyle(YolloaColor.secondaryInk)
+                    .font(OrbitoaTypography.caption)
+                    .foregroundStyle(OrbitoaColor.secondaryInk)
             }
         }
-        .padding(YolloaSpacing.md)
-        .yolloaCardStyle()
+        .padding(OrbitoaSpacing.md)
+        .orbitoaCardStyle()
     }
 
     private var noteSection: some View {
-        VStack(alignment: .leading, spacing: YolloaSpacing.xs) {
+        VStack(alignment: .leading, spacing: OrbitoaSpacing.xs) {
             Text("Gentle note (optional)")
-                .font(YolloaTypography.cardTitle)
-                .foregroundStyle(YolloaColor.primaryInk)
+                .font(OrbitoaTypography.cardTitle)
+                .foregroundStyle(OrbitoaColor.primaryInk)
 
             TextField("What helped or felt heavy today?", text: $note, axis: .vertical)
-                .font(YolloaTypography.cardSubtitle)
-                .foregroundStyle(YolloaColor.primaryInk)
+                .font(OrbitoaTypography.cardSubtitle)
+                .foregroundStyle(OrbitoaColor.primaryInk)
                 .lineLimit(3...5)
-                .padding(YolloaSpacing.sm)
+                .padding(OrbitoaSpacing.sm)
                 .background(
-                    YolloaColor.canvas,
-                    in: RoundedRectangle(cornerRadius: YolloaRadius.sm, style: .continuous)
+                    OrbitoaColor.canvas,
+                    in: RoundedRectangle(cornerRadius: OrbitoaRadius.sm, style: .continuous)
                 )
                 .accessibilityLabel("Reflection note")
         }
-        .padding(YolloaSpacing.md)
-        .yolloaCardStyle()
+        .padding(OrbitoaSpacing.md)
+        .orbitoaCardStyle()
     }
 
     private var saveButtonSection: some View {
         let clampedEnergy = min(max(Int(energyValue.rounded()), 1), 5)
-        return YolloaPrimaryButton(
+        return OrbitoaPrimaryButton(
             title: "Save reflection",
             trailingSystemImage: "checkmark"
         ) {

@@ -3,13 +3,13 @@ import SwiftUI
 /// Warm celebratory summary presented after a focus session finishes or completes early.
 public struct FocusCompletionView: View {
     public let record: FocusSessionRecord
-    public let badgeColor: YolloaBadgeColor
+    public let badgeColor: OrbitoaBadgeColor
     public let didUnlockDeepDiver: Bool
     public let onDone: () -> Void
 
     public init(
         record: FocusSessionRecord,
-        badgeColor: YolloaBadgeColor = .cream,
+        badgeColor: OrbitoaBadgeColor = .cream,
         didUnlockDeepDiver: Bool = false,
         onDone: @escaping () -> Void
     ) {
@@ -21,19 +21,19 @@ public struct FocusCompletionView: View {
 
     public var body: some View {
         ScrollView {
-            VStack(spacing: YolloaSpacing.lg) {
-                YolloaOrbMascotView(mood: .happy, size: 84)
-                    .padding(.top, YolloaSpacing.lg)
+            VStack(spacing: OrbitoaSpacing.lg) {
+                OrbitoaOrbMascotView(mood: .happy, size: 84)
+                    .padding(.top, OrbitoaSpacing.lg)
 
-                VStack(spacing: YolloaSpacing.xs) {
+                VStack(spacing: OrbitoaSpacing.xs) {
                     Text("Beautiful focus")
-                        .font(YolloaTypography.displayTitle)
-                        .foregroundStyle(YolloaColor.primaryInk)
+                        .font(OrbitoaTypography.displayTitle)
+                        .foregroundStyle(OrbitoaColor.primaryInk)
                         .multilineTextAlignment(.center)
 
                     Text("You stayed present with \(record.taskTitle).")
-                        .font(YolloaTypography.cardSubtitle)
-                        .foregroundStyle(YolloaColor.secondaryInk)
+                        .font(OrbitoaTypography.cardSubtitle)
+                        .foregroundStyle(OrbitoaColor.secondaryInk)
                         .multilineTextAlignment(.center)
                 }
 
@@ -43,83 +43,83 @@ public struct FocusCompletionView: View {
                     trophyBanner
                 }
             }
-            .padding(YolloaSpacing.xl)
+            .padding(OrbitoaSpacing.xl)
             .frame(maxWidth: .infinity)
         }
-        .background(YolloaColor.canvas.ignoresSafeArea())
+        .background(OrbitoaColor.canvas.ignoresSafeArea())
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            YolloaPrimaryButton(
+            OrbitoaPrimaryButton(
                 title: "Done",
                 trailingSystemImage: "checkmark",
                 action: onDone
             )
-            .padding(.horizontal, YolloaSpacing.xl)
-            .padding(.vertical, YolloaSpacing.md)
-            .background(YolloaColor.canvas)
+            .padding(.horizontal, OrbitoaSpacing.xl)
+            .padding(.vertical, OrbitoaSpacing.md)
+            .background(OrbitoaColor.canvas)
         }
     }
 
     private var summaryCard: some View {
-        VStack(spacing: YolloaSpacing.md) {
-            HStack(spacing: YolloaSpacing.md) {
-                YolloaIconBadge(icon: record.taskEmoji, color: badgeColor, size: 48)
+        VStack(spacing: OrbitoaSpacing.md) {
+            HStack(spacing: OrbitoaSpacing.md) {
+                OrbitoaIconBadge(icon: record.taskEmoji, color: badgeColor, size: 48)
 
-                VStack(alignment: .leading, spacing: YolloaSpacing.xxs) {
+                VStack(alignment: .leading, spacing: OrbitoaSpacing.xxs) {
                     Text(record.taskTitle)
-                        .font(YolloaTypography.cardTitle)
-                        .foregroundStyle(YolloaColor.primaryInk)
+                        .font(OrbitoaTypography.cardTitle)
+                        .foregroundStyle(OrbitoaColor.primaryInk)
 
                     Text(focusedDurationText)
-                        .font(YolloaTypography.cardSubtitle)
-                        .foregroundStyle(YolloaColor.secondaryInk)
+                        .font(OrbitoaTypography.cardSubtitle)
+                        .foregroundStyle(OrbitoaColor.secondaryInk)
                 }
 
                 Spacer()
             }
 
             Divider()
-                .overlay(YolloaColor.divider)
+                .overlay(OrbitoaColor.divider)
 
-            HStack(spacing: YolloaSpacing.sm) {
+            HStack(spacing: OrbitoaSpacing.sm) {
                 Label(record.soundscape.displayName, systemImage: record.soundscape.systemImage)
-                    .font(YolloaTypography.caption)
-                    .foregroundStyle(YolloaColor.secondaryInk)
+                    .font(OrbitoaTypography.caption)
+                    .foregroundStyle(OrbitoaColor.secondaryInk)
 
                 Spacer()
 
                 Text("\(record.plannedMinutes) min plan")
-                    .font(YolloaTypography.caption)
-                    .foregroundStyle(YolloaColor.secondaryInk)
+                    .font(OrbitoaTypography.caption)
+                    .foregroundStyle(OrbitoaColor.secondaryInk)
             }
         }
-        .padding(YolloaSpacing.md)
-        .yolloaCardStyle()
+        .padding(OrbitoaSpacing.md)
+        .orbitoaCardStyle()
         .accessibilityElement(children: .combine)
     }
 
     private var trophyBanner: some View {
-        HStack(spacing: YolloaSpacing.sm) {
+        HStack(spacing: OrbitoaSpacing.sm) {
             Image(systemName: "trophy.fill")
                 .font(.system(size: 18, weight: .semibold))
-                .foregroundStyle(YolloaColor.periwinkleAccent)
+                .foregroundStyle(OrbitoaColor.periwinkleAccent)
                 .accessibilityHidden(true)
 
             VStack(alignment: .leading, spacing: 2) {
                 Text("Deep Diver Unlocked")
-                    .font(YolloaTypography.cardTitle)
-                    .foregroundStyle(YolloaColor.primaryInk)
+                    .font(OrbitoaTypography.cardTitle)
+                    .foregroundStyle(OrbitoaColor.primaryInk)
 
                 Text(TrophyKind.deepDiver.subtitle)
-                    .font(YolloaTypography.caption)
-                    .foregroundStyle(YolloaColor.secondaryInk)
+                    .font(OrbitoaTypography.caption)
+                    .foregroundStyle(OrbitoaColor.secondaryInk)
             }
 
             Spacer()
         }
-        .padding(YolloaSpacing.md)
+        .padding(OrbitoaSpacing.md)
         .background(
-            YolloaColor.lavenderSurface,
-            in: RoundedRectangle(cornerRadius: YolloaRadius.card, style: .continuous)
+            OrbitoaColor.lavenderSurface,
+            in: RoundedRectangle(cornerRadius: OrbitoaRadius.card, style: .continuous)
         )
         .accessibilityElement(children: .combine)
     }

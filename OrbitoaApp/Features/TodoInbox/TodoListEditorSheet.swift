@@ -15,7 +15,7 @@ public struct TodoListEditorSheet: View {
 
     @State private var name: String
     @State private var emoji: String
-    @State private var badgeColor: YolloaBadgeColor
+    @State private var badgeColor: OrbitoaBadgeColor
     @State private var category: String
     @State private var isPinned: Bool
     @State private var showDeleteConfirmation = false
@@ -52,7 +52,7 @@ public struct TodoListEditorSheet: View {
     public var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: YolloaSpacing.lg) {
+                VStack(alignment: .leading, spacing: OrbitoaSpacing.lg) {
                     previewCard
                     nameSection
                     emojiSection
@@ -64,9 +64,9 @@ public struct TodoListEditorSheet: View {
                         deleteListButton
                     }
                 }
-                .padding(YolloaSpacing.md)
+                .padding(OrbitoaSpacing.md)
             }
-            .background(YolloaColor.canvas.ignoresSafeArea())
+            .background(OrbitoaColor.canvas.ignoresSafeArea())
             .navigationTitle(editingList == nil ? "New List" : "Edit List")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -112,51 +112,51 @@ private extension TodoListEditorSheet {
     }
 
     var previewCard: some View {
-        HStack(spacing: YolloaSpacing.md) {
-            YolloaIconBadge(
+        HStack(spacing: OrbitoaSpacing.md) {
+            OrbitoaIconBadge(
                 icon: TodoOrganizationEngine.normalizedNonEmpty(emoji) ?? "📋",
                 color: badgeColor,
                 size: 52
             )
 
-            VStack(alignment: .leading, spacing: YolloaSpacing.xxs) {
+            VStack(alignment: .leading, spacing: OrbitoaSpacing.xxs) {
                 Text(TodoOrganizationEngine.validateListName(name) ?? "Untitled list")
-                    .font(YolloaTypography.editorialHeadline)
-                    .foregroundStyle(YolloaColor.primaryInk)
+                    .font(OrbitoaTypography.editorialHeadline)
+                    .foregroundStyle(OrbitoaColor.primaryInk)
                     .lineLimit(1)
 
-                HStack(spacing: YolloaSpacing.xs) {
+                HStack(spacing: OrbitoaSpacing.xs) {
                     Text(TodoOrganizationEngine.normalizedNonEmpty(category) ?? "General")
-                        .font(YolloaTypography.caption)
-                        .foregroundStyle(YolloaColor.secondaryInk)
+                        .font(OrbitoaTypography.caption)
+                        .foregroundStyle(OrbitoaColor.secondaryInk)
 
                     if isPinned {
                         Label("Pinned", systemImage: "pin.fill")
-                            .font(YolloaTypography.caption)
-                            .foregroundStyle(YolloaColor.periwinkleAccent)
+                            .font(OrbitoaTypography.caption)
+                            .foregroundStyle(OrbitoaColor.periwinkleAccent)
                     }
                 }
             }
 
             Spacer()
         }
-        .padding(YolloaSpacing.md)
-        .yolloaCardStyle()
+        .padding(OrbitoaSpacing.md)
+        .orbitoaCardStyle()
         .accessibilityElement(children: .combine)
         .accessibilityLabel("List preview")
     }
 
     var nameSection: some View {
-        VStack(alignment: .leading, spacing: YolloaSpacing.xs) {
+        VStack(alignment: .leading, spacing: OrbitoaSpacing.xs) {
             Text("List Name")
-                .font(YolloaTypography.cardTitle)
-                .foregroundStyle(YolloaColor.primaryInk)
+                .font(OrbitoaTypography.cardTitle)
+                .foregroundStyle(OrbitoaColor.primaryInk)
 
             TextField("e.g. Errands, Creative Projects", text: $name)
-                .font(YolloaTypography.cardSubtitle)
-                .padding(.horizontal, YolloaSpacing.md)
+                .font(OrbitoaTypography.cardSubtitle)
+                .padding(.horizontal, OrbitoaSpacing.md)
                 .frame(minHeight: 48)
-                .yolloaCardStyle(cornerRadius: YolloaRadius.md)
+                .orbitoaCardStyle(cornerRadius: OrbitoaRadius.md)
                 .accessibilityLabel("List name")
                 .onChange(of: name) { _, _ in
                     if validationError != nil {
@@ -166,31 +166,31 @@ private extension TodoListEditorSheet {
 
             if let validationError {
                 Text(validationError)
-                    .font(YolloaTypography.caption)
-                    .foregroundStyle(YolloaColor.destructive)
+                    .font(OrbitoaTypography.caption)
+                    .foregroundStyle(OrbitoaColor.destructive)
             }
         }
     }
 
     var emojiSection: some View {
-        VStack(alignment: .leading, spacing: YolloaSpacing.xs) {
+        VStack(alignment: .leading, spacing: OrbitoaSpacing.xs) {
             HStack {
                 Text("Emoji")
-                    .font(YolloaTypography.cardTitle)
-                    .foregroundStyle(YolloaColor.primaryInk)
+                    .font(OrbitoaTypography.cardTitle)
+                    .foregroundStyle(OrbitoaColor.primaryInk)
                 Spacer()
                 TextField("Custom", text: $emoji)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: true, vertical: false)
-                    .padding(.horizontal, YolloaSpacing.xs)
+                    .padding(.horizontal, OrbitoaSpacing.xs)
                     .frame(minWidth: 56, minHeight: 44)
-                    .yolloaCardStyle(cornerRadius: YolloaRadius.sm)
+                    .orbitoaCardStyle(cornerRadius: OrbitoaRadius.sm)
                     .accessibilityLabel("Custom emoji")
             }
 
             LazyVGrid(
-                columns: Array(repeating: GridItem(.flexible(), spacing: YolloaSpacing.xs), count: 6),
-                spacing: YolloaSpacing.xs
+                columns: Array(repeating: GridItem(.flexible(), spacing: OrbitoaSpacing.xs), count: 6),
+                spacing: OrbitoaSpacing.xs
             ) {
                 ForEach(Self.emojiPresets, id: \.self) { item in
                     emojiButton(for: item)
@@ -210,13 +210,13 @@ private extension TodoListEditorSheet {
                 .font(.title3)
                 .frame(maxWidth: .infinity, minHeight: 44)
                 .background(
-                    isSelected ? YolloaColor.lavenderSurface : YolloaColor.elevatedSurface,
-                    in: RoundedRectangle(cornerRadius: YolloaRadius.sm, style: .continuous)
+                    isSelected ? OrbitoaColor.lavenderSurface : OrbitoaColor.elevatedSurface,
+                    in: RoundedRectangle(cornerRadius: OrbitoaRadius.sm, style: .continuous)
                 )
                 .overlay(
-                    RoundedRectangle(cornerRadius: YolloaRadius.sm, style: .continuous)
+                    RoundedRectangle(cornerRadius: OrbitoaRadius.sm, style: .continuous)
                         .strokeBorder(
-                            isSelected ? YolloaColor.periwinkleAccent : YolloaColor.divider,
+                            isSelected ? OrbitoaColor.periwinkleAccent : OrbitoaColor.divider,
                             lineWidth: isSelected ? 2 : 1
                         )
                 )
@@ -227,51 +227,51 @@ private extension TodoListEditorSheet {
     }
 
     var colorSwatchesSection: some View {
-        VStack(alignment: .leading, spacing: YolloaSpacing.xs) {
+        VStack(alignment: .leading, spacing: OrbitoaSpacing.xs) {
             Text("Badge Color")
-                .font(YolloaTypography.cardTitle)
-                .foregroundStyle(YolloaColor.primaryInk)
+                .font(OrbitoaTypography.cardTitle)
+                .foregroundStyle(OrbitoaColor.primaryInk)
 
             LazyVGrid(
-                columns: Array(repeating: GridItem(.flexible(), spacing: YolloaSpacing.xs), count: 4),
-                spacing: YolloaSpacing.xs
+                columns: Array(repeating: GridItem(.flexible(), spacing: OrbitoaSpacing.xs), count: 4),
+                spacing: OrbitoaSpacing.xs
             ) {
-                ForEach(YolloaBadgeColor.allCases) { swatch in
+                ForEach(OrbitoaBadgeColor.allCases) { swatch in
                     colorSwatchButton(for: swatch)
                 }
             }
         }
     }
 
-    func colorSwatchButton(for swatch: YolloaBadgeColor) -> some View {
+    func colorSwatchButton(for swatch: OrbitoaBadgeColor) -> some View {
         let isSelected = badgeColor == swatch
         return Button {
             selectWithOptionalMotion {
                 badgeColor = swatch
             }
         } label: {
-            HStack(spacing: YolloaSpacing.xxs) {
+            HStack(spacing: OrbitoaSpacing.xxs) {
                 Circle()
                     .fill(swatch.fillColor)
                     .frame(width: 20, height: 20)
                     .overlay(
-                        Circle().strokeBorder(YolloaColor.divider, lineWidth: 1)
+                        Circle().strokeBorder(OrbitoaColor.divider, lineWidth: 1)
                     )
                 Text(swatch.displayName)
-                    .font(YolloaTypography.caption)
-                    .foregroundStyle(YolloaColor.primaryInk)
+                    .font(OrbitoaTypography.caption)
+                    .foregroundStyle(OrbitoaColor.primaryInk)
                     .lineLimit(1)
             }
-            .padding(.horizontal, YolloaSpacing.xs)
+            .padding(.horizontal, OrbitoaSpacing.xs)
             .frame(maxWidth: .infinity, minHeight: 44)
             .background(
-                isSelected ? YolloaColor.lavenderSurface : YolloaColor.elevatedSurface,
-                in: RoundedRectangle(cornerRadius: YolloaRadius.sm, style: .continuous)
+                isSelected ? OrbitoaColor.lavenderSurface : OrbitoaColor.elevatedSurface,
+                in: RoundedRectangle(cornerRadius: OrbitoaRadius.sm, style: .continuous)
             )
             .overlay(
-                RoundedRectangle(cornerRadius: YolloaRadius.sm, style: .continuous)
+                RoundedRectangle(cornerRadius: OrbitoaRadius.sm, style: .continuous)
                     .strokeBorder(
-                        isSelected ? YolloaColor.periwinkleAccent : YolloaColor.divider,
+                        isSelected ? OrbitoaColor.periwinkleAccent : OrbitoaColor.divider,
                         lineWidth: isSelected ? 2 : 1
                     )
             )
@@ -284,20 +284,20 @@ private extension TodoListEditorSheet {
 
 private extension TodoListEditorSheet {
     var categorySection: some View {
-        VStack(alignment: .leading, spacing: YolloaSpacing.xs) {
+        VStack(alignment: .leading, spacing: OrbitoaSpacing.xs) {
             Text("Category Tag")
-                .font(YolloaTypography.cardTitle)
-                .foregroundStyle(YolloaColor.primaryInk)
+                .font(OrbitoaTypography.cardTitle)
+                .foregroundStyle(OrbitoaColor.primaryInk)
 
             TextField("Category (e.g. Life, Work)", text: $category)
-                .font(YolloaTypography.cardSubtitle)
-                .padding(.horizontal, YolloaSpacing.md)
+                .font(OrbitoaTypography.cardSubtitle)
+                .padding(.horizontal, OrbitoaSpacing.md)
                 .frame(minHeight: 48)
-                .yolloaCardStyle(cornerRadius: YolloaRadius.md)
+                .orbitoaCardStyle(cornerRadius: OrbitoaRadius.md)
                 .accessibilityLabel("Category tag")
 
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: YolloaSpacing.xs) {
+                HStack(spacing: OrbitoaSpacing.xs) {
                     ForEach(mergedCategorySuggestions, id: \.self) { suggestion in
                         let isSelected = category.trimmingCharacters(in: .whitespacesAndNewlines)
                             .localizedCaseInsensitiveCompare(suggestion) == .orderedSame
@@ -309,16 +309,16 @@ private extension TodoListEditorSheet {
                             Text(suggestion)
                                 .font(
                                     isSelected
-                                        ? YolloaTypography.caption.weight(.bold)
-                                        : YolloaTypography.caption
+                                        ? OrbitoaTypography.caption.weight(.bold)
+                                        : OrbitoaTypography.caption
                                 )
                                 .foregroundStyle(
-                                    isSelected ? YolloaColor.invertedInk : YolloaColor.primaryInk
+                                    isSelected ? OrbitoaColor.invertedInk : OrbitoaColor.primaryInk
                                 )
-                                .padding(.horizontal, YolloaSpacing.sm)
+                                .padding(.horizontal, OrbitoaSpacing.sm)
                                 .frame(minHeight: 44)
                                 .background(
-                                    isSelected ? YolloaColor.periwinkleAccent : YolloaColor.lavenderSurface,
+                                    isSelected ? OrbitoaColor.periwinkleAccent : OrbitoaColor.lavenderSurface,
                                     in: Capsule()
                                 )
                         }
@@ -335,20 +335,20 @@ private extension TodoListEditorSheet {
         Toggle(isOn: $isPinned) {
             VStack(alignment: .leading, spacing: 2) {
                 Text("Pin list")
-                    .font(YolloaTypography.cardTitle)
-                    .foregroundStyle(YolloaColor.primaryInk)
+                    .font(OrbitoaTypography.cardTitle)
+                    .foregroundStyle(OrbitoaColor.primaryInk)
                 Text("Pinned lists appear first in your To-Do shelf.")
-                    .font(YolloaTypography.caption)
-                    .foregroundStyle(YolloaColor.secondaryInk)
+                    .font(OrbitoaTypography.caption)
+                    .foregroundStyle(OrbitoaColor.secondaryInk)
             }
         }
-        .tint(YolloaColor.periwinkleAccent)
-        .padding(YolloaSpacing.md)
-        .yolloaCardStyle()
+        .tint(OrbitoaColor.periwinkleAccent)
+        .padding(OrbitoaSpacing.md)
+        .orbitoaCardStyle()
     }
 
     var saveButton: some View {
-        YolloaPrimaryButton(
+        OrbitoaPrimaryButton(
             title: editingList == nil ? "Create List" : "Save Changes",
             trailingSystemImage: "checkmark",
             isEnabled: canSave
@@ -362,16 +362,16 @@ private extension TodoListEditorSheet {
             showDeleteConfirmation = true
         } label: {
             Label("Delete List", systemImage: "trash")
-                .font(YolloaTypography.ctaLabel)
-                .foregroundStyle(YolloaColor.destructive)
+                .font(OrbitoaTypography.ctaLabel)
+                .foregroundStyle(OrbitoaColor.destructive)
                 .frame(maxWidth: .infinity, minHeight: 48)
                 .background(
-                    YolloaColor.elevatedSurface,
+                    OrbitoaColor.elevatedSurface,
                     in: Capsule()
                 )
                 .overlay(
                     Capsule()
-                        .strokeBorder(YolloaColor.destructive.opacity(0.35), lineWidth: 1)
+                        .strokeBorder(OrbitoaColor.destructive.opacity(0.35), lineWidth: 1)
                 )
         }
         .buttonStyle(.plain)

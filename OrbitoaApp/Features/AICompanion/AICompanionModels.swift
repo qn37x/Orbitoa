@@ -1,12 +1,12 @@
 import Foundation
 
-/// Author role for a message in the Yolloa AI companion conversation.
+/// Author role for a message in the Orbitoa AI companion conversation.
 public enum AICompanionRole: String, Codable, Equatable, Sendable {
     case assistant
     case user
 }
 
-/// Interactive follow-up action suggested by Yolloa AI inside a chat turn.
+/// Interactive follow-up action suggested by Orbitoa AI inside a chat turn.
 public enum AICompanionSuggestedAction: Equatable, Sendable {
     case reshuffleDay(slots: [TodayReshuffleSlot], isApplied: Bool = false)
 
@@ -32,12 +32,12 @@ public enum AICompanionSuggestedAction: Equatable, Sendable {
     }
 }
 
-/// Task card proposed by Yolloa AI from a natural-language brain dump.
+/// Task card proposed by Orbitoa AI from a natural-language brain dump.
 public struct AICompanionProposedTask: Identifiable, Equatable, Sendable {
     public let id: UUID
     public let title: String
     public let emoji: String
-    public let badgeColor: YolloaBadgeColor
+    public let badgeColor: OrbitoaBadgeColor
     public let section: TimeOfDaySection
     public let durationMinutes: Int
     public let suggestedStartTime: Date?
@@ -48,7 +48,7 @@ public struct AICompanionProposedTask: Identifiable, Equatable, Sendable {
         id: UUID = UUID(),
         title: String,
         emoji: String,
-        badgeColor: YolloaBadgeColor,
+        badgeColor: OrbitoaBadgeColor,
         section: TimeOfDaySection,
         durationMinutes: Int,
         suggestedStartTime: Date? = nil,
@@ -67,7 +67,7 @@ public struct AICompanionProposedTask: Identifiable, Equatable, Sendable {
     }
 }
 
-/// Single chat turn in the Yolloa AI companion transcript.
+/// Single chat turn in the Orbitoa AI companion transcript.
 public struct AICompanionMessage: Identifiable, Equatable, Sendable {
     public let id: UUID
     public let role: AICompanionRole
@@ -145,13 +145,13 @@ public struct AICompanionPlanResult: Equatable, Sendable {
     public let replyText: String
     public let proposals: [AICompanionProposedTask]
     public let suggestedAction: AICompanionSuggestedAction?
-    public let orbMood: YolloaOrbMood
+    public let orbMood: OrbitoaOrbMood
 
     public init(
         replyText: String,
         proposals: [AICompanionProposedTask] = [],
         suggestedAction: AICompanionSuggestedAction? = nil,
-        orbMood: YolloaOrbMood = .idle
+        orbMood: OrbitoaOrbMood = .idle
     ) {
         self.replyText = replyText
         self.proposals = proposals

@@ -8,25 +8,25 @@ import WidgetKit
 #endif
 
 /// Abstraction over ActivityKit Live Activity lifecycle for deterministic testing.
-public protocol YolloaLiveActivityControlling: Sendable {
+public protocol OrbitoaLiveActivityControlling: Sendable {
     var areActivitiesEnabled: Bool { get }
     var activeActivityCount: Int { get }
     func startActivity(
-        attributes: YolloaFocusActivityAttributes,
-        state: YolloaFocusActivityAttributes.ContentState
+        attributes: OrbitoaFocusActivityAttributes,
+        state: OrbitoaFocusActivityAttributes.ContentState
     ) throws -> String?
-    func updateActiveActivities(state: YolloaFocusActivityAttributes.ContentState) async
-    func endActiveActivities(finalState: YolloaFocusActivityAttributes.ContentState?) async
+    func updateActiveActivities(state: OrbitoaFocusActivityAttributes.ContentState) async
+    func endActiveActivities(finalState: OrbitoaFocusActivityAttributes.ContentState?) async
 }
 
 /// Abstraction over WidgetKit timeline reloads for deterministic testing.
-public protocol YolloaWidgetReloading: Sendable {
+public protocol OrbitoaWidgetReloading: Sendable {
     func reloadAllTimelines()
     func reloadTimelines(ofKind kind: String)
 }
 
-/// Production ActivityKit controller for `YolloaFocusActivityAttributes`.
-public struct LiveYolloaActivityController: YolloaLiveActivityControlling {
+/// Production ActivityKit controller for `OrbitoaFocusActivityAttributes`.
+public struct LiveOrbitoaActivityController: OrbitoaLiveActivityControlling {
     public init() {}
 
     public var areActivitiesEnabled: Bool {
@@ -39,15 +39,15 @@ public struct LiveYolloaActivityController: YolloaLiveActivityControlling {
 
     public var activeActivityCount: Int {
         #if canImport(ActivityKit)
-        Activity<YolloaFocusActivityAttributes>.activities.count
+        Activity<OrbitoaFocusActivityAttributes>.activities.count
         #else
         0
         #endif
     }
 
     public func startActivity(
-        attributes: YolloaFocusActivityAttributes,
-        state: YolloaFocusActivityAttributes.ContentState
+        attributes: OrbitoaFocusActivityAttributes,
+        state: OrbitoaFocusActivityAttributes.ContentState
     ) throws -> String? {
         #if canImport(ActivityKit)
         let content = ActivityContent(state: state, staleDate: nil)
@@ -62,19 +62,19 @@ public struct LiveYolloaActivityController: YolloaLiveActivityControlling {
         #endif
     }
 
-    public func updateActiveActivities(state: YolloaFocusActivityAttributes.ContentState) async {
+    public func updateActiveActivities(state: OrbitoaFocusActivityAttributes.ContentState) async {
         #if canImport(ActivityKit)
         let content = ActivityContent(state: state, staleDate: nil)
-        for activity in Activity<YolloaFocusActivityAttributes>.activities {
+        for activity in Activity<OrbitoaFocusActivityAttributes>.activities {
             await activity.update(content)
         }
         #endif
     }
 
-    public func endActiveActivities(finalState: YolloaFocusActivityAttributes.ContentState?) async {
+    public func endActiveActivities(finalState: OrbitoaFocusActivityAttributes.ContentState?) async {
         #if canImport(ActivityKit)
         let content = finalState.map { ActivityContent(state: $0, staleDate: nil) }
-        for activity in Activity<YolloaFocusActivityAttributes>.activities {
+        for activity in Activity<OrbitoaFocusActivityAttributes>.activities {
             await activity.end(content, dismissalPolicy: .immediate)
         }
         #endif
@@ -82,7 +82,7 @@ public struct LiveYolloaActivityController: YolloaLiveActivityControlling {
 }
 
 /// Production WidgetKit reloader backed by `WidgetCenter.shared`.
-public struct LiveYolloaWidgetReloader: YolloaWidgetReloading {
+public struct LiveOrbitoaWidgetReloader: OrbitoaWidgetReloading {
     public init() {}
 
     public func reloadAllTimelines() {
@@ -101,21 +101,21 @@ public struct LiveYolloaWidgetReloader: YolloaWidgetReloading {
 /// Coordinates App Group snapshots, WidgetKit timeline refreshes, and Focus Live Activities.
 @Observable
 @MainActor
-public final class YolloaLiveActivityManager {
-    private let sharedDefaults: YolloaSharedDefaults
-    private let activityController: any YolloaLiveActivityControlling
-    private let widgetReloader: any YolloaWidgetReloading
+public final class OrbitoaLiveActivityManager {
+    private let sharedDefaults: OrbitoaSharedDefaults
+    private let activityController: any OrbitoaLiveActivityControlling
+    private let widgetReloader: any OrbitoaWidgetReloading
 
     public private(set) var activeActivityID: String?
-    public private(set) var lastSyncedState: YolloaFocusActivityAttributes.ContentState?
+    public private(set) var lastSyncedState: OrbitoaFocusActivityAttributes.ContentState?
     public private(set) var lastErrorMessage: String?
     public private(set) var reloadCount = 0
     public private(set) var lastReloadDate: Date?
 
     public init(
-        sharedDefaults: YolloaSharedDefaults = YolloaSharedDefaults(),
-        activityController: any YolloaLiveActivityControlling = LiveYolloaActivityController(),
-        widgetReloader: any YolloaWidgetReloading = LiveYolloaWidgetReloader()
+        sharedDefaults: OrbitoaSharedDefaults = OrbitoaSharedDefaults(),
+        activityController: any OrbitoaLiveActivityControlling = LiveOrbitoaActivityController(),
+        widgetReloader: any OrbitoaWidgetReloading = LiveOrbitoaWidgetReloader()
     ) {
         self.sharedDefaults = sharedDefaults
         self.activityController = activityController
@@ -125,9 +125,9 @@ public final class YolloaLiveActivityManager {
     /// Maps a persisted `FocusActivitySnapshot` to static ActivityKit attributes.
     public static func makeAttributes(
         from snapshot: FocusActivitySnapshot,
-        badgeColorHex: String = YolloaBadgeColor.lavender.hexValue
-    ) -> YolloaFocusActivityAttributes {
-        YolloaFocusActivityAttributes(
+        badgeColorHex: String = OrbitoaBadgeColor.lavender.hexValue
+    ) -> OrbitoaFocusActivityAttributes {
+        OrbitoaFocusActivityAttributes(
             taskID: snapshot.taskID,
             taskTitle: snapshot.taskTitle,
             taskEmoji: snapshot.taskEmoji,
@@ -139,8 +139,8 @@ public final class YolloaLiveActivityManager {
     public static func makeContentState(
         from snapshot: FocusActivitySnapshot,
         referenceDate: Date = Date()
-    ) -> YolloaFocusActivityAttributes.ContentState {
-        YolloaFocusActivityAttributes.ContentState.from(
+    ) -> OrbitoaFocusActivityAttributes.ContentState {
+        OrbitoaFocusActivityAttributes.ContentState.from(
             remainingSeconds: snapshot.remainingSeconds,
             totalSeconds: snapshot.totalSeconds,
             isRunning: snapshot.isRunning,
@@ -152,7 +152,7 @@ public final class YolloaLiveActivityManager {
     /// Synchronizes ActivityKit state with a focus snapshot, handling Simulator entitlement errors safely.
     public func syncFocusSnapshot(
         _ snapshot: FocusActivitySnapshot?,
-        badgeColorHex: String = YolloaBadgeColor.lavender.hexValue,
+        badgeColorHex: String = OrbitoaBadgeColor.lavender.hexValue,
         referenceDate: Date = Date()
     ) async {
         guard let snapshot else {
@@ -198,7 +198,7 @@ public final class YolloaLiveActivityManager {
     /// Saves a focus snapshot to App Group defaults, reloads widgets, and updates the Live Activity.
     public func publishFocusSnapshot(
         _ snapshot: FocusActivitySnapshot?,
-        badgeColorHex: String = YolloaBadgeColor.lavender.hexValue,
+        badgeColorHex: String = OrbitoaBadgeColor.lavender.hexValue,
         referenceDate: Date = Date()
     ) async {
         sharedDefaults.saveFocusSnapshot(snapshot)
@@ -219,7 +219,7 @@ public final class YolloaLiveActivityManager {
         await syncFocusSnapshot(snapshot, referenceDate: referenceDate)
     }
 
-    /// Triggers WidgetKit to reload all Yolloa timelines.
+    /// Triggers WidgetKit to reload all Orbitoa timelines.
     public func reloadWidgets(at date: Date = Date()) {
         widgetReloader.reloadAllTimelines()
         reloadCount += 1

@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Floating Liquid Glass 4-tab capsule shell paired with the detached AI companion orb button.
-public struct YolloaTabShellView<
+public struct OrbitoaTabShellView<
     TodoContent: View,
     TodayContent: View,
     FocusContent: View,
@@ -42,19 +42,19 @@ public struct YolloaTabShellView<
     public var body: some View {
         activeTabContent
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(YolloaColor.canvas.ignoresSafeArea())
+            .background(OrbitoaColor.canvas.ignoresSafeArea())
             .safeAreaInset(edge: .bottom, spacing: 0) {
-                VStack(spacing: YolloaSpacing.xs) {
+                VStack(spacing: OrbitoaSpacing.xs) {
                     if showProBanner, let onTapPro {
-                        YolloaSupportProBanner(onTapPro: onTapPro)
-                            .padding(.horizontal, YolloaSpacing.md)
+                        OrbitoaSupportProBanner(onTapPro: onTapPro)
+                            .padding(.horizontal, OrbitoaSpacing.md)
                     }
 
                     floatingDock
-                        .padding(.horizontal, YolloaSpacing.md)
+                        .padding(.horizontal, OrbitoaSpacing.md)
                 }
-                .padding(.top, YolloaSpacing.xs)
-                .padding(.bottom, YolloaSpacing.xs)
+                .padding(.top, OrbitoaSpacing.xs)
+                .padding(.bottom, OrbitoaSpacing.xs)
             }
     }
 
@@ -73,11 +73,11 @@ public struct YolloaTabShellView<
     }
 
     private var floatingDock: some View {
-        HStack(spacing: YolloaSpacing.sm) {
+        HStack(spacing: OrbitoaSpacing.sm) {
             tabCapsule
 
             Button(action: onTapAICompanion) {
-                YolloaOrbMascotView(mood: .idle, size: 44)
+                OrbitoaOrbMascotView(mood: .idle, size: 44)
                     .frame(width: 56, height: 56)
                     .background(orbButtonBackground)
             }
@@ -88,12 +88,12 @@ public struct YolloaTabShellView<
     }
 
     private var tabCapsule: some View {
-        HStack(spacing: YolloaSpacing.xxs) {
+        HStack(spacing: OrbitoaSpacing.xxs) {
             ForEach(AppTab.allCases) { tab in
                 tabButton(for: tab)
             }
         }
-        .padding(.horizontal, YolloaSpacing.xs)
+        .padding(.horizontal, OrbitoaSpacing.xs)
         .padding(.vertical, 6)
         .frame(maxWidth: .infinity, minHeight: 56)
         .background(capsuleBackground)
@@ -103,10 +103,10 @@ public struct YolloaTabShellView<
     private var capsuleBackground: some View {
         if reduceTransparency {
             Capsule()
-                .fill(YolloaColor.elevatedSurface)
+                .fill(OrbitoaColor.elevatedSurface)
                 .overlay(
                     Capsule()
-                        .strokeBorder(YolloaColor.divider, lineWidth: 1)
+                        .strokeBorder(OrbitoaColor.divider, lineWidth: 1)
                 )
                 .shadow(color: Color.black.opacity(0.06), radius: 10, x: 0, y: 4)
         } else {
@@ -114,7 +114,7 @@ public struct YolloaTabShellView<
                 .fill(.ultraThinMaterial)
                 .overlay(
                     Capsule()
-                        .strokeBorder(YolloaColor.divider.opacity(0.75), lineWidth: 0.75)
+                        .strokeBorder(OrbitoaColor.divider.opacity(0.75), lineWidth: 0.75)
                 )
                 .shadow(color: Color.black.opacity(0.08), radius: 14, x: 0, y: 6)
         }
@@ -124,10 +124,10 @@ public struct YolloaTabShellView<
     private var orbButtonBackground: some View {
         if reduceTransparency {
             Circle()
-                .fill(YolloaColor.elevatedSurface)
+                .fill(OrbitoaColor.elevatedSurface)
                 .overlay(
                     Circle()
-                        .strokeBorder(YolloaColor.divider, lineWidth: 1)
+                        .strokeBorder(OrbitoaColor.divider, lineWidth: 1)
                 )
                 .shadow(color: Color.black.opacity(0.08), radius: 8, x: 0, y: 4)
         } else {
@@ -135,7 +135,7 @@ public struct YolloaTabShellView<
                 .fill(.ultraThinMaterial)
                 .overlay(
                     Circle()
-                        .strokeBorder(YolloaColor.divider.opacity(0.75), lineWidth: 0.75)
+                        .strokeBorder(OrbitoaColor.divider.opacity(0.75), lineWidth: 0.75)
                 )
                 .shadow(color: Color.black.opacity(0.1), radius: 12, x: 0, y: 5)
         }
@@ -155,11 +155,11 @@ public struct YolloaTabShellView<
                     .font(.caption2.weight(isSelected ? .semibold : .medium))
                     .lineLimit(1)
             }
-            .foregroundStyle(isSelected ? YolloaColor.periwinkleAccent : YolloaColor.secondaryInk)
+            .foregroundStyle(isSelected ? OrbitoaColor.periwinkleAccent : OrbitoaColor.secondaryInk)
             .frame(maxWidth: .infinity, minHeight: 44)
             .background(
                 Capsule()
-                    .fill(isSelected ? YolloaColor.lavenderSurface : Color.clear)
+                    .fill(isSelected ? OrbitoaColor.lavenderSurface : Color.clear)
             )
         }
         .buttonStyle(.plain)

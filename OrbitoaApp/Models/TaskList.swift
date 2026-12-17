@@ -13,8 +13,8 @@ public final class TaskList {
     public var isPinned: Bool
     public var createdAt: Date
 
-    public var badgeColor: YolloaBadgeColor {
-        get { YolloaBadgeColor(rawValue: badgeColorRaw) ?? .lavender }
+    public var badgeColor: OrbitoaBadgeColor {
+        get { OrbitoaBadgeColor(rawValue: badgeColorRaw) ?? .lavender }
         set { badgeColorRaw = newValue.rawValue }
     }
 
@@ -22,7 +22,7 @@ public final class TaskList {
         id: UUID = UUID(),
         name: String,
         emoji: String = "📋",
-        badgeColor: YolloaBadgeColor = .lavender,
+        badgeColor: OrbitoaBadgeColor = .lavender,
         category: String = "General",
         sortOrder: Int = 0,
         isPinned: Bool = false,

@@ -2,19 +2,19 @@ import Foundation
 import SwiftData
 
 /// Storage tier selected when initializing the SwiftData `ModelContainer`.
-public enum YolloaModelStorageTier: Equatable, Sendable {
+public enum OrbitoaModelStorageTier: Equatable, Sendable {
     case appGroup(URL)
     case localSandbox(URL)
     case inMemory
 }
 
 /// Factory for configuring the shared SwiftData `ModelContainer` with 3-tier storage fallback.
-public enum YolloaModelContainerFactory {
-    public static let storeFileName = "Yolloa.store"
+public enum OrbitoaModelContainerFactory {
+    public static let storeFileName = "Orbitoa.store"
 
     public static var schemaTypes: [any PersistentModel.Type] {
         [
-            YolloaTask.self,
+            OrbitoaTask.self,
             SubTask.self,
             TaskList.self,
             RoutineTemplate.self,
@@ -30,7 +30,7 @@ public enum YolloaModelContainerFactory {
     /// Creates a `ModelContainer` using the resilient 3-tier storage strategy.
     public static func makeContainer(
         inMemory: Bool = false,
-        appGroupIdentifier: String = YolloaAppGroup.identifier,
+        appGroupIdentifier: String = OrbitoaAppGroup.identifier,
         appGroupContainerURLProvider: (String) -> URL? = {
             FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: $0)
         },
@@ -53,10 +53,10 @@ public enum YolloaModelContainerFactory {
         ).container
     }
 
-    /// Creates a `ModelContainer` and reports the `YolloaModelStorageTier` actually used.
+    /// Creates a `ModelContainer` and reports the `OrbitoaModelStorageTier` actually used.
     public static func makeContainerWithTier(
         inMemory: Bool = false,
-        appGroupIdentifier: String = YolloaAppGroup.identifier,
+        appGroupIdentifier: String = OrbitoaAppGroup.identifier,
         appGroupContainerURLProvider: (String) -> URL? = {
             FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: $0)
         },
@@ -69,7 +69,7 @@ public enum YolloaModelContainerFactory {
             )
         },
         fileManager: FileManager = .default
-    ) throws -> (container: ModelContainer, tier: YolloaModelStorageTier) {
+    ) throws -> (container: ModelContainer, tier: OrbitoaModelStorageTier) {
         let schema = Schema(schemaTypes)
         if inMemory {
             return try makeInMemoryContainer(schema: schema)
@@ -89,7 +89,7 @@ public enum YolloaModelContainerFactory {
         }
 
         if let appSupportDir = try? applicationSupportDirectoryProvider() {
-            let localStoreDir = appSupportDir.appendingPathComponent("Yolloa", isDirectory: true)
+            let localStoreDir = appSupportDir.appendingPathComponent("Orbitoa", isDirectory: true)
             if let result = try? makePersistentContainer(
                 schema: schema,
                 in: localStoreDir,
@@ -120,7 +120,7 @@ public enum YolloaModelContainerFactory {
 
     private static func makeInMemoryContainer(
         schema: Schema
-    ) throws -> (container: ModelContainer, tier: YolloaModelStorageTier) {
+    ) throws -> (container: ModelContainer, tier: OrbitoaModelStorageTier) {
         let configuration = ModelConfiguration(
             schema: schema,
             isStoredInMemoryOnly: true,

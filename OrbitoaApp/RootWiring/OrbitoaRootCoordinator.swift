@@ -3,23 +3,23 @@ import Observation
 import SwiftData
 import SwiftUI
 
-/// Extended deep-link targets resolved by `YolloaRootDeepLinkResolver`.
-public enum YolloaRootDeepLinkAction: Equatable, Sendable {
-    case core(YolloaDeepLink)
+/// Extended deep-link targets resolved by `OrbitoaRootDeepLinkResolver`.
+public enum OrbitoaRootDeepLinkAction: Equatable, Sendable {
+    case core(OrbitoaDeepLink)
     case widgetGuide
     case learnHub
     case onboarding
 }
 
-/// Parses both core `YolloaDeepLink` URLs and extended root-level `yolloa://` routes.
-public enum YolloaRootDeepLinkResolver: Sendable {
-    /// Resolves a `yolloa://` URL into a root navigation action, or `nil` if unsupported.
-    public static func resolve(_ url: URL) -> YolloaRootDeepLinkAction? {
-        if let coreLink = YolloaDeepLink.parse(url) {
+/// Parses both core `OrbitoaDeepLink` URLs and extended root-level `orbitoa://` routes.
+public enum OrbitoaRootDeepLinkResolver: Sendable {
+    /// Resolves a `orbitoa://` URL into a root navigation action, or `nil` if unsupported.
+    public static func resolve(_ url: URL) -> OrbitoaRootDeepLinkAction? {
+        if let coreLink = OrbitoaDeepLink.parse(url) {
             return .core(coreLink)
         }
 
-        guard url.scheme?.lowercased() == "yolloa" else {
+        guard url.scheme?.lowercased() == "orbitoa" else {
             return nil
         }
 
@@ -65,23 +65,23 @@ public enum YolloaRootDeepLinkResolver: Sendable {
 /// Application-wide coordinator bridging SwiftData state, `AppRouter`, widgets, and Live Activities.
 @Observable
 @MainActor
-public final class YolloaRootCoordinator {
+public final class OrbitoaRootCoordinator {
     public var router: AppRouter
-    public var focusedTask: YolloaTask?
+    public var focusedTask: OrbitoaTask?
     public var isShowingWidgetGuide: Bool
     public var isShowingLearnHub: Bool
     public private(set) var hasBootstrapped: Bool
     public private(set) var bootstrapErrorMessage: String?
-    public let sharedDefaults: YolloaSharedDefaults
-    public let liveActivityManager: YolloaLiveActivityManager
+    public let sharedDefaults: OrbitoaSharedDefaults
+    public let liveActivityManager: OrbitoaLiveActivityManager
 
     public init(
         router: AppRouter? = nil,
-        focusedTask: YolloaTask? = nil,
+        focusedTask: OrbitoaTask? = nil,
         isShowingWidgetGuide: Bool = false,
         isShowingLearnHub: Bool = false,
-        sharedDefaults: YolloaSharedDefaults = YolloaSharedDefaults(),
-        liveActivityManager: YolloaLiveActivityManager? = nil
+        sharedDefaults: OrbitoaSharedDefaults = OrbitoaSharedDefaults(),
+        liveActivityManager: OrbitoaLiveActivityManager? = nil
     ) {
         self.router = router ?? AppRouter()
         self.focusedTask = focusedTask
@@ -91,7 +91,7 @@ public final class YolloaRootCoordinator {
         self.bootstrapErrorMessage = nil
         self.sharedDefaults = sharedDefaults
         self.liveActivityManager = liveActivityManager
-            ?? YolloaLiveActivityManager(sharedDefaults: sharedDefaults)
+            ?? OrbitoaLiveActivityManager(sharedDefaults: sharedDefaults)
     }
 
     /// Idempotently seeds demo data, guarantees a `UserProfile`, configures onboarding, and syncs widgets.
@@ -101,7 +101,7 @@ public final class YolloaRootCoordinator {
         }
 
         do {
-            try YolloaSeedStore.seedIfNeeded(in: context, referenceDate: referenceDate)
+            try OrbitoaSeedStore.seedIfNeeded(in: context, referenceDate: referenceDate)
 
             let existingProfiles = try context.fetch(FetchDescriptor<UserProfile>())
             let profile: UserProfile
@@ -117,7 +117,7 @@ public final class YolloaRootCoordinator {
             router.isShowingOnboarding = !profile.hasCompletedOnboarding
 
             let tasks = try context.fetch(
-                FetchDescriptor<YolloaTask>(sortBy: [SortDescriptor(\.sortOrder)])
+                FetchDescriptor<OrbitoaTask>(sortBy: [SortDescriptor(\.sortOrder)])
             )
             syncWidgetTasks(from: tasks, referenceDate: referenceDate)
 
@@ -129,7 +129,7 @@ public final class YolloaRootCoordinator {
     }
 
     /// Transitions directly into the Focus tab preconfigured for `task`.
-    public func startFocus(for task: YolloaTask) {
+    public func startFocus(for task: OrbitoaTask) {
         focusedTask = task
         router.selectedTab = .focus
         router.popToRoot()
@@ -140,7 +140,7 @@ public final class YolloaRootCoordinator {
     }
 
     /// Pushes the detail screen for `task`.
-    public func openTaskDetail(for task: YolloaTask) {
+    public func openTaskDetail(for task: OrbitoaTask) {
         router.push(.taskDetail(task.id))
     }
 
@@ -181,10 +181,10 @@ public final class YolloaRootCoordinator {
         router.isShowingOnboarding = true
     }
 
-    /// Routes both core and extended `yolloa://` deep links, returning `true` when handled.
+    /// Routes both core and extended `orbitoa://` deep links, returning `true` when handled.
     @discardableResult
     public func handleIncomingURL(_ url: URL) -> Bool {
-        guard let action = YolloaRootDeepLinkResolver.resolve(url) else {
+        guard let action = OrbitoaRootDeepLinkResolver.resolve(url) else {
             return false
         }
 
@@ -283,7 +283,7 @@ public final class YolloaRootCoordinator {
     }
 
     /// Filters today's tasks, writes snapshots to App Group defaults, and triggers a WidgetKit reload.
-    public func syncWidgetTasks(from tasks: [YolloaTask], referenceDate: Date = Date()) {
+    public func syncWidgetTasks(from tasks: [OrbitoaTask], referenceDate: Date = Date()) {
         let filtered = TodayReshuffleEngine.filterTasks(
             tasks,
             forDay: referenceDate,
@@ -296,7 +296,7 @@ public final class YolloaRootCoordinator {
         liveActivityManager.reloadWidgets(at: referenceDate)
     }
 
-    private func applyCoreDeepLink(_ deepLink: YolloaDeepLink) {
+    private func applyCoreDeepLink(_ deepLink: OrbitoaDeepLink) {
         isShowingWidgetGuide = false
         isShowingLearnHub = false
         router.isShowingOnboarding = false

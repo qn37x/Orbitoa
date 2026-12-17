@@ -3,7 +3,7 @@ import SwiftUI
 import UIKit
 #endif
 
-/// Compact cosmic banner showing Yolloa on-device setup controls, readiness, and device RAM guidance.
+/// Compact cosmic banner showing Orbitoa on-device setup controls, readiness, and device RAM guidance.
 @MainActor
 public struct GemmaModelStatusBannerView: View {
     public let downloadState: ModelDownloadState
@@ -30,42 +30,42 @@ public struct GemmaModelStatusBannerView: View {
     }
 
     public var body: some View {
-        VStack(spacing: YolloaSpacing.xs) {
+        VStack(spacing: OrbitoaSpacing.xs) {
             if let warning = ramWarningMessage {
                 ramWarningPill(warning)
             }
             downloadStateCard
         }
-        .padding(.horizontal, YolloaSpacing.md)
-        .padding(.bottom, YolloaSpacing.xs)
+        .padding(.horizontal, OrbitoaSpacing.md)
+        .padding(.bottom, OrbitoaSpacing.xs)
     }
 }
 
 private extension GemmaModelStatusBannerView {
     var amberTint: Color {
-        YolloaColor.hex("#FFB36B")
+        OrbitoaColor.hex("#FFB36B")
     }
 
     var cardShape: RoundedRectangle {
-        RoundedRectangle(cornerRadius: YolloaRadius.sm, style: .continuous)
+        RoundedRectangle(cornerRadius: OrbitoaRadius.sm, style: .continuous)
     }
 
     func ramWarningPill(_ message: String) -> some View {
-        HStack(spacing: YolloaSpacing.xs) {
+        HStack(spacing: OrbitoaSpacing.xs) {
             Image(systemName: "exclamationmark.triangle.fill")
                 .font(.system(.caption, weight: .semibold))
                 .foregroundStyle(amberTint)
                 .accessibilityHidden(true)
 
             Text(message)
-                .font(YolloaTypography.caption)
+                .font(OrbitoaTypography.caption)
                 .foregroundStyle(Color.white)
                 .lineLimit(2)
 
             Spacer(minLength: 0)
         }
-        .padding(.horizontal, YolloaSpacing.sm)
-        .padding(.vertical, YolloaSpacing.xs)
+        .padding(.horizontal, OrbitoaSpacing.sm)
+        .padding(.vertical, OrbitoaSpacing.xs)
         .background(amberTint.opacity(0.16), in: cardShape)
         .overlay(cardShape.strokeBorder(amberTint.opacity(0.35), lineWidth: 1))
     }
@@ -85,10 +85,10 @@ private extension GemmaModelStatusBannerView {
             actionRow(
                 ActionRowContent(
                     icon: "arrow.down.circle.fill",
-                    tint: YolloaColor.periwinkleAccent,
-                    title: "Get Yolloa ready (2.6 GB)",
+                    tint: OrbitoaColor.periwinkleAccent,
+                    title: "Get Orbitoa ready (2.6 GB)",
                     buttonTitle: "Download",
-                    accessibilityHint: "Prepares Yolloa for private on-device planning"
+                    accessibilityHint: "Prepares Orbitoa for private on-device planning"
                 ),
                 action: onDownload
             )
@@ -100,9 +100,9 @@ private extension GemmaModelStatusBannerView {
                 ActionRowContent(
                     icon: "pause.circle.fill",
                     tint: amberTint,
-                    title: "Yolloa setup paused • \(pct)%",
+                    title: "Orbitoa setup paused • \(pct)%",
                     buttonTitle: "Resume",
-                    accessibilityHint: "Resumes getting Yolloa ready"
+                    accessibilityHint: "Resumes getting Orbitoa ready"
                 ),
                 action: onResume
             )
@@ -110,10 +110,10 @@ private extension GemmaModelStatusBannerView {
             actionRow(
                 ActionRowContent(
                     icon: "exclamationmark.circle.fill",
-                    tint: YolloaColor.destructive,
+                    tint: OrbitoaColor.destructive,
                     title: message,
                     buttonTitle: "Retry",
-                    accessibilityHint: "Retries getting Yolloa ready"
+                    accessibilityHint: "Retries getting Orbitoa ready"
                 ),
                 action: onRetry
             )
@@ -123,18 +123,18 @@ private extension GemmaModelStatusBannerView {
     }
 
     func actionRow(_ content: ActionRowContent, action: @escaping () -> Void) -> some View {
-        HStack(spacing: YolloaSpacing.xs) {
+        HStack(spacing: OrbitoaSpacing.xs) {
             Image(systemName: content.icon)
                 .font(.system(.subheadline, weight: .semibold))
                 .foregroundStyle(content.tint)
                 .accessibilityHidden(true)
 
             Text(content.title)
-                .font(YolloaTypography.caption)
+                .font(OrbitoaTypography.caption)
                 .foregroundStyle(Color.white)
                 .lineLimit(2)
 
-            Spacer(minLength: YolloaSpacing.xs)
+            Spacer(minLength: OrbitoaSpacing.xs)
 
             capsuleButton(
                 title: content.buttonTitle,
@@ -143,9 +143,9 @@ private extension GemmaModelStatusBannerView {
                 action: action
             )
         }
-        .padding(.horizontal, YolloaSpacing.sm)
+        .padding(.horizontal, OrbitoaSpacing.sm)
         .padding(.vertical, 6)
-        .background(YolloaColor.aiBubble.opacity(0.92), in: cardShape)
+        .background(OrbitoaColor.aiBubble.opacity(0.92), in: cardShape)
         .overlay(cardShape.strokeBorder(Color.white.opacity(0.12), lineWidth: 1))
     }
 
@@ -157,57 +157,57 @@ private extension GemmaModelStatusBannerView {
             totalBytes: totalBytes
         )
 
-        return HStack(spacing: YolloaSpacing.xs) {
+        return HStack(spacing: OrbitoaSpacing.xs) {
             VStack(alignment: .leading, spacing: 6) {
-                HStack(spacing: YolloaSpacing.xs) {
-                    Text("Getting Yolloa ready • \(pct)%")
-                        .font(YolloaTypography.caption)
+                HStack(spacing: OrbitoaSpacing.xs) {
+                    Text("Getting Orbitoa ready • \(pct)%")
+                        .font(OrbitoaTypography.caption)
                         .foregroundStyle(Color.white)
                     Spacer(minLength: 0)
                     Text(byteText)
-                        .font(YolloaTypography.caption.monospacedDigit())
+                        .font(OrbitoaTypography.caption.monospacedDigit())
                         .foregroundStyle(Color.white.opacity(0.75))
                 }
 
                 ProgressView(value: clamped)
-                    .tint(YolloaColor.periwinkleAccent)
+                    .tint(OrbitoaColor.periwinkleAccent)
             }
 
             capsuleButton(
                 title: "Pause",
-                tint: YolloaColor.periwinkleAccent,
-                hint: "Pauses getting Yolloa ready",
+                tint: OrbitoaColor.periwinkleAccent,
+                hint: "Pauses getting Orbitoa ready",
                 action: onPause
             )
         }
-        .padding(.horizontal, YolloaSpacing.sm)
-        .padding(.vertical, YolloaSpacing.xs)
-        .background(YolloaColor.aiBubble.opacity(0.92), in: cardShape)
+        .padding(.horizontal, OrbitoaSpacing.sm)
+        .padding(.vertical, OrbitoaSpacing.xs)
+        .background(OrbitoaColor.aiBubble.opacity(0.92), in: cardShape)
         .overlay(cardShape.strokeBorder(Color.white.opacity(0.12), lineWidth: 1))
     }
 
     var readyBadge: some View {
-        HStack(spacing: YolloaSpacing.xs) {
+        HStack(spacing: OrbitoaSpacing.xs) {
             Image(systemName: "cpu")
                 .font(.system(.caption, weight: .semibold))
-                .foregroundStyle(YolloaColor.success)
+                .foregroundStyle(OrbitoaColor.success)
                 .accessibilityHidden(true)
 
-            Text("Yolloa is awake and ready")
-                .font(YolloaTypography.caption)
+            Text("Orbitoa is awake and ready")
+                .font(OrbitoaTypography.caption)
                 .foregroundStyle(Color.white.opacity(0.9))
 
             Spacer(minLength: 0)
 
             Image(systemName: "sparkles")
                 .font(.system(.caption, weight: .semibold))
-                .foregroundStyle(YolloaColor.hex("#D5C8F8"))
+                .foregroundStyle(OrbitoaColor.hex("#D5C8F8"))
                 .accessibilityHidden(true)
         }
-        .padding(.horizontal, YolloaSpacing.sm)
-        .padding(.vertical, YolloaSpacing.xs)
-        .background(YolloaColor.aiBubble.opacity(0.78), in: cardShape)
-        .overlay(cardShape.strokeBorder(YolloaColor.success.opacity(0.32), lineWidth: 1))
+        .padding(.horizontal, OrbitoaSpacing.sm)
+        .padding(.vertical, OrbitoaSpacing.xs)
+        .background(OrbitoaColor.aiBubble.opacity(0.78), in: cardShape)
+        .overlay(cardShape.strokeBorder(OrbitoaColor.success.opacity(0.32), lineWidth: 1))
     }
 
     func capsuleButton(
@@ -218,9 +218,9 @@ private extension GemmaModelStatusBannerView {
     ) -> some View {
         Button(action: action) {
             Text(title)
-                .font(YolloaTypography.caption)
+                .font(OrbitoaTypography.caption)
                 .foregroundStyle(Color.white)
-                .padding(.horizontal, YolloaSpacing.sm)
+                .padding(.horizontal, OrbitoaSpacing.sm)
                 .frame(minHeight: 44)
                 .background(tint.opacity(0.28), in: Capsule())
                 .overlay(Capsule().strokeBorder(tint.opacity(0.55), lineWidth: 1))

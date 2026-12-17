@@ -46,49 +46,49 @@ public struct SettingsPreferencesCard: View {
     }
 
     public var body: some View {
-        VStack(alignment: .leading, spacing: YolloaSpacing.md) {
+        VStack(alignment: .leading, spacing: OrbitoaSpacing.md) {
             displayNameRow
-            Divider().overlay(YolloaColor.divider)
+            Divider().overlay(OrbitoaColor.divider)
             appearanceSelector
-            Divider().overlay(YolloaColor.divider)
+            Divider().overlay(OrbitoaColor.divider)
             planningStyleRow
-            Divider().overlay(YolloaColor.divider)
+            Divider().overlay(OrbitoaColor.divider)
             togglesGroup
-            Divider().overlay(YolloaColor.divider)
+            Divider().overlay(OrbitoaColor.divider)
             soundscapeRow
         }
-        .padding(YolloaSpacing.md)
-        .yolloaCardStyle()
+        .padding(OrbitoaSpacing.md)
+        .orbitoaCardStyle()
     }
 
     private var displayNameRow: some View {
-        VStack(alignment: .leading, spacing: YolloaSpacing.xs) {
+        VStack(alignment: .leading, spacing: OrbitoaSpacing.xs) {
             Text("Display Name")
-                .font(YolloaTypography.caption)
-                .foregroundStyle(YolloaColor.secondaryInk)
+                .font(OrbitoaTypography.caption)
+                .foregroundStyle(OrbitoaColor.secondaryInk)
 
-            HStack(spacing: YolloaSpacing.xs) {
+            HStack(spacing: OrbitoaSpacing.xs) {
                 TextField("Your name", text: $displayNameDraft)
                     .textContentType(.name)
-                    .padding(.horizontal, YolloaSpacing.sm)
+                    .padding(.horizontal, OrbitoaSpacing.sm)
                     .frame(minHeight: 44)
                     .background(
-                        YolloaColor.canvas,
-                        in: RoundedRectangle(cornerRadius: YolloaRadius.sm, style: .continuous)
+                        OrbitoaColor.canvas,
+                        in: RoundedRectangle(cornerRadius: OrbitoaRadius.sm, style: .continuous)
                     )
                     .overlay(
-                        RoundedRectangle(cornerRadius: YolloaRadius.sm, style: .continuous)
-                            .strokeBorder(YolloaColor.divider, lineWidth: 1)
+                        RoundedRectangle(cornerRadius: OrbitoaRadius.sm, style: .continuous)
+                            .strokeBorder(OrbitoaColor.divider, lineWidth: 1)
                     )
                     .accessibilityLabel("Display name")
 
                 Button("Save", action: handlers.onSaveName)
-                    .font(YolloaTypography.caption)
+                    .font(OrbitoaTypography.caption)
                     .fontWeight(.bold)
-                    .foregroundStyle(YolloaColor.invertedInk)
-                    .padding(.horizontal, YolloaSpacing.md)
+                    .foregroundStyle(OrbitoaColor.invertedInk)
+                    .padding(.horizontal, OrbitoaSpacing.md)
                     .frame(minHeight: 44)
-                    .background(YolloaColor.periwinkleAccent, in: Capsule())
+                    .background(OrbitoaColor.periwinkleAccent, in: Capsule())
                     .buttonStyle(.plain)
                     .accessibilityLabel("Save display name")
             }
@@ -96,13 +96,13 @@ public struct SettingsPreferencesCard: View {
     }
 
     private var appearanceSelector: some View {
-        VStack(alignment: .leading, spacing: YolloaSpacing.xs) {
+        VStack(alignment: .leading, spacing: OrbitoaSpacing.xs) {
             Text("Appearance")
-                .font(YolloaTypography.caption)
-                .foregroundStyle(YolloaColor.secondaryInk)
+                .font(OrbitoaTypography.caption)
+                .foregroundStyle(OrbitoaColor.secondaryInk)
 
             let current = AppAppearancePreference(rawPreference: profile.preferredAppearanceRaw)
-            HStack(spacing: YolloaSpacing.xs) {
+            HStack(spacing: OrbitoaSpacing.xs) {
                 ForEach(AppAppearancePreference.allCases) { option in
                     let isSelected = option == current
                     Button {
@@ -113,14 +113,14 @@ public struct SettingsPreferencesCard: View {
                                 .font(.caption)
                                 .accessibilityHidden(true)
                             Text(option.displayName)
-                                .font(YolloaTypography.caption)
+                                .font(OrbitoaTypography.caption)
                                 .fontWeight(isSelected ? .bold : .medium)
                         }
-                        .foregroundStyle(isSelected ? YolloaColor.invertedInk : YolloaColor.primaryInk)
+                        .foregroundStyle(isSelected ? OrbitoaColor.invertedInk : OrbitoaColor.primaryInk)
                         .frame(maxWidth: .infinity, minHeight: 44)
                         .background(
                             Capsule().fill(
-                                isSelected ? YolloaColor.periwinkleAccent : YolloaColor.lavenderSurface
+                                isSelected ? OrbitoaColor.periwinkleAccent : OrbitoaColor.lavenderSurface
                             )
                         )
                     }
@@ -136,14 +136,14 @@ public struct SettingsPreferencesCard: View {
         HStack {
             VStack(alignment: .leading, spacing: 2) {
                 Text("Planning Style")
-                    .font(YolloaTypography.cardTitle)
-                    .foregroundStyle(YolloaColor.primaryInk)
+                    .font(OrbitoaTypography.cardTitle)
+                    .foregroundStyle(OrbitoaColor.primaryInk)
                 Text(profile.planningStyle.subtitle)
-                    .font(YolloaTypography.caption)
-                    .foregroundStyle(YolloaColor.secondaryInk)
+                    .font(OrbitoaTypography.caption)
+                    .foregroundStyle(OrbitoaColor.secondaryInk)
             }
 
-            Spacer(minLength: YolloaSpacing.xs)
+            Spacer(minLength: OrbitoaSpacing.xs)
 
             Menu {
                 ForEach(PlanningStyle.allCases) { style in
@@ -160,23 +160,23 @@ public struct SettingsPreferencesCard: View {
             } label: {
                 HStack(spacing: 4) {
                     Text("\(profile.planningStyle.emoji) \(profile.planningStyle.title)")
-                        .font(YolloaTypography.caption)
+                        .font(OrbitoaTypography.caption)
                         .fontWeight(.semibold)
                     Image(systemName: "chevron.up.chevron.down")
                         .font(.caption2)
                         .accessibilityHidden(true)
                 }
-                .foregroundStyle(YolloaColor.primaryInk)
-                .padding(.horizontal, YolloaSpacing.sm)
+                .foregroundStyle(OrbitoaColor.primaryInk)
+                .padding(.horizontal, OrbitoaSpacing.sm)
                 .frame(minHeight: 44)
-                .background(YolloaColor.lavenderSurface, in: Capsule())
+                .background(OrbitoaColor.lavenderSurface, in: Capsule())
             }
             .accessibilityLabel("Planning style: \(profile.planningStyle.title)")
         }
     }
 
     private var togglesGroup: some View {
-        VStack(spacing: YolloaSpacing.sm) {
+        VStack(spacing: OrbitoaSpacing.sm) {
             Toggle(
                 "24-Hour Clock",
                 isOn: Binding(
@@ -184,7 +184,7 @@ public struct SettingsPreferencesCard: View {
                     set: handlers.onToggle24HourClock
                 )
             )
-            .tint(YolloaColor.periwinkleAccent)
+            .tint(OrbitoaColor.periwinkleAccent)
 
             Toggle(
                 "Gentle Notifications",
@@ -193,7 +193,7 @@ public struct SettingsPreferencesCard: View {
                     set: handlers.onToggleNotifications
                 )
             )
-            .tint(YolloaColor.periwinkleAccent)
+            .tint(OrbitoaColor.periwinkleAccent)
 
             Toggle(
                 "Tactile Haptics",
@@ -202,24 +202,24 @@ public struct SettingsPreferencesCard: View {
                     set: handlers.onToggleHaptics
                 )
             )
-            .tint(YolloaColor.periwinkleAccent)
+            .tint(OrbitoaColor.periwinkleAccent)
         }
-        .font(YolloaTypography.cardTitle)
-        .foregroundStyle(YolloaColor.primaryInk)
+        .font(OrbitoaTypography.cardTitle)
+        .foregroundStyle(OrbitoaColor.primaryInk)
     }
 
     private var soundscapeRow: some View {
         HStack {
             VStack(alignment: .leading, spacing: 2) {
                 Text("Focus Soundscape")
-                    .font(YolloaTypography.cardTitle)
-                    .foregroundStyle(YolloaColor.primaryInk)
+                    .font(OrbitoaTypography.cardTitle)
+                    .foregroundStyle(OrbitoaColor.primaryInk)
                 Text(profile.preferredSoundscape.subtitle)
-                    .font(YolloaTypography.caption)
-                    .foregroundStyle(YolloaColor.secondaryInk)
+                    .font(OrbitoaTypography.caption)
+                    .foregroundStyle(OrbitoaColor.secondaryInk)
             }
 
-            Spacer(minLength: YolloaSpacing.xs)
+            Spacer(minLength: OrbitoaSpacing.xs)
 
             Menu {
                 ForEach(SoundscapeKind.allCases) { soundscape in
@@ -235,13 +235,13 @@ public struct SettingsPreferencesCard: View {
                         .font(.caption)
                         .accessibilityHidden(true)
                     Text(profile.preferredSoundscape.displayName)
-                        .font(YolloaTypography.caption)
+                        .font(OrbitoaTypography.caption)
                         .fontWeight(.semibold)
                 }
-                .foregroundStyle(YolloaColor.primaryInk)
-                .padding(.horizontal, YolloaSpacing.sm)
+                .foregroundStyle(OrbitoaColor.primaryInk)
+                .padding(.horizontal, OrbitoaSpacing.sm)
                 .frame(minHeight: 44)
-                .background(YolloaColor.lavenderSurface, in: Capsule())
+                .background(OrbitoaColor.lavenderSurface, in: Capsule())
             }
             .accessibilityLabel("Default focus soundscape: \(profile.preferredSoundscape.displayName)")
         }

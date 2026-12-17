@@ -4,7 +4,7 @@ import ActivityKit
 import Foundation
 
 /// Pure formatting and progress utilities shared between the main app and Live Activity views.
-public enum YolloaFocusActivityFormatter: Sendable {
+public enum OrbitoaFocusActivityFormatter: Sendable {
     /// Returns completion progress clamped within `0.0...1.0`.
     public static func clampedProgress(remainingSeconds: Int, totalSeconds: Int) -> Double {
         guard totalSeconds > 0 else {
@@ -47,8 +47,8 @@ public enum YolloaFocusActivityFormatter: Sendable {
     }
 }
 
-/// Shared ActivityKit attributes payload compiled into both `YolloaApp` and `YolloaWidgets`.
-public struct YolloaFocusActivityAttributes: Sendable {
+/// Shared ActivityKit attributes payload compiled into both `OrbitoaApp` and `OrbitoaWidgets`.
+public struct OrbitoaFocusActivityAttributes: Sendable {
     /// Dynamic countdown state updated during an active focus session.
     public struct ContentState: Codable, Hashable, Sendable {
         public let remainingSeconds: Int
@@ -79,7 +79,7 @@ public struct YolloaFocusActivityAttributes: Sendable {
             self.targetEndDate = targetEndDate
         }
 
-        /// Builds a normalized `ContentState` using `YolloaFocusActivityFormatter`.
+        /// Builds a normalized `ContentState` using `OrbitoaFocusActivityFormatter`.
         public static func from(
             remainingSeconds: Int,
             totalSeconds: Int,
@@ -89,12 +89,12 @@ public struct YolloaFocusActivityAttributes: Sendable {
         ) -> ContentState {
             let clampedTotal = max(1, totalSeconds)
             let clampedRemaining = max(0, remainingSeconds)
-            let progress = YolloaFocusActivityFormatter.clampedProgress(
+            let progress = OrbitoaFocusActivityFormatter.clampedProgress(
                 remainingSeconds: clampedRemaining,
                 totalSeconds: clampedTotal
             )
-            let formatted = YolloaFocusActivityFormatter.formattedRemaining(seconds: clampedRemaining)
-            let endDate = YolloaFocusActivityFormatter.targetEndDate(
+            let formatted = OrbitoaFocusActivityFormatter.formattedRemaining(seconds: clampedRemaining)
+            let endDate = OrbitoaFocusActivityFormatter.targetEndDate(
                 remainingSeconds: clampedRemaining,
                 isRunning: isRunning,
                 from: referenceDate
@@ -130,5 +130,5 @@ public struct YolloaFocusActivityAttributes: Sendable {
 }
 
 #if canImport(ActivityKit)
-extension YolloaFocusActivityAttributes: ActivityAttributes {}
+extension OrbitoaFocusActivityAttributes: ActivityAttributes {}
 #endif

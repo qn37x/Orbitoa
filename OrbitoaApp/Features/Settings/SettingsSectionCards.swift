@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Account summary and Yolloa Pro upgrade card shown at the top of App Settings.
+/// Account summary and Orbitoa Pro upgrade card shown at the top of App Settings.
 public struct SettingsAccountProCard: View {
     public let profile: UserProfile?
     public let onOpenAccount: (() -> Void)?
@@ -17,30 +17,30 @@ public struct SettingsAccountProCard: View {
     }
 
     public var body: some View {
-        VStack(alignment: .leading, spacing: YolloaSpacing.md) {
-            HStack(spacing: YolloaSpacing.md) {
-                YolloaOrbMascotView(
+        VStack(alignment: .leading, spacing: OrbitoaSpacing.md) {
+            HStack(spacing: OrbitoaSpacing.md) {
+                OrbitoaOrbMascotView(
                     mood: (profile?.subscriptionTier.isPro ?? false) ? .happy : .idle,
                     size: 48
                 )
 
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(profile?.displayName ?? "Yolloa Friend")
-                        .font(YolloaTypography.editorialHeadline)
-                        .foregroundStyle(YolloaColor.primaryInk)
+                    Text(profile?.displayName ?? "Orbitoa Friend")
+                        .font(OrbitoaTypography.editorialHeadline)
+                        .foregroundStyle(OrbitoaColor.primaryInk)
 
                     Text(accountSubtitle)
-                        .font(YolloaTypography.caption)
-                        .foregroundStyle(YolloaColor.secondaryInk)
+                        .font(OrbitoaTypography.caption)
+                        .foregroundStyle(OrbitoaColor.secondaryInk)
                 }
 
-                Spacer(minLength: YolloaSpacing.xs)
+                Spacer(minLength: OrbitoaSpacing.xs)
 
                 tierBadge
             }
 
             if let onOpenAccount {
-                YolloaSecondaryButton(
+                OrbitoaSecondaryButton(
                     title: profile?.isAuthenticated == true ? "Manage Account" : "Sign In or Account",
                     leadingSystemImage: "person.crop.circle",
                     action: onOpenAccount
@@ -60,8 +60,8 @@ public struct SettingsAccountProCard: View {
 
             proBannerRow
         }
-        .padding(YolloaSpacing.md)
-        .yolloaCardStyle()
+        .padding(OrbitoaSpacing.md)
+        .orbitoaCardStyle()
     }
 
     private var accountSubtitle: String {
@@ -77,13 +77,13 @@ public struct SettingsAccountProCard: View {
     private var tierBadge: some View {
         let tier = profile?.subscriptionTier ?? .free
         return Text(tier.displayName)
-            .font(YolloaTypography.caption)
+            .font(OrbitoaTypography.caption)
             .fontWeight(.bold)
-            .foregroundStyle(tier.isPro ? YolloaColor.invertedInk : YolloaColor.primaryInk)
-            .padding(.horizontal, YolloaSpacing.sm)
+            .foregroundStyle(tier.isPro ? OrbitoaColor.invertedInk : OrbitoaColor.primaryInk)
+            .padding(.horizontal, OrbitoaSpacing.sm)
             .padding(.vertical, 5)
             .background(
-                tier.isPro ? YolloaColor.periwinkleAccent : YolloaColor.lavenderSurface,
+                tier.isPro ? OrbitoaColor.periwinkleAccent : OrbitoaColor.lavenderSurface,
                 in: Capsule()
             )
     }
@@ -93,63 +93,63 @@ public struct SettingsAccountProCard: View {
         let isPro = profile?.subscriptionTier.isPro ?? false
         if !isPro {
             if let onOpenPaywall {
-                YolloaSupportProBanner(onTapPro: onOpenPaywall)
+                OrbitoaSupportProBanner(onTapPro: onOpenPaywall)
             } else {
                 NavigationLink {
                     PaywallView()
                 } label: {
-                    proLinkCapsule(title: "Unlock Yolloa Pro 💜")
+                    proLinkCapsule(title: "Unlock Orbitoa Pro 💜")
                 }
                 .buttonStyle(.plain)
             }
         } else if let onOpenPaywall {
             Button(action: onOpenPaywall) {
-                proLinkCapsule(title: "View Yolloa Pro Plan")
+                proLinkCapsule(title: "View Orbitoa Pro Plan")
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("View Yolloa Pro plan")
+            .accessibilityLabel("View Orbitoa Pro plan")
         } else {
             NavigationLink {
                 PaywallView()
             } label: {
-                proLinkCapsule(title: "View Yolloa Pro Plan")
+                proLinkCapsule(title: "View Orbitoa Pro Plan")
             }
             .buttonStyle(.plain)
         }
     }
 
     private func navButtonPillLabel(title: String, systemImage: String) -> some View {
-        HStack(spacing: YolloaSpacing.xs) {
+        HStack(spacing: OrbitoaSpacing.xs) {
             Image(systemName: systemImage)
                 .font(.system(.subheadline, weight: .semibold))
                 .accessibilityHidden(true)
             Text(title)
-                .font(YolloaTypography.ctaLabel)
+                .font(OrbitoaTypography.ctaLabel)
         }
-        .foregroundStyle(YolloaColor.primaryInk)
-        .padding(.horizontal, YolloaSpacing.lg)
+        .foregroundStyle(OrbitoaColor.primaryInk)
+        .padding(.horizontal, OrbitoaSpacing.lg)
         .frame(minHeight: 48)
-        .background(Capsule().fill(YolloaColor.elevatedSurface))
-        .overlay(Capsule().strokeBorder(YolloaColor.divider, lineWidth: 1.5))
+        .background(Capsule().fill(OrbitoaColor.elevatedSurface))
+        .overlay(Capsule().strokeBorder(OrbitoaColor.divider, lineWidth: 1.5))
     }
 
     private func proLinkCapsule(title: String) -> some View {
         HStack {
             Text(title)
-                .font(YolloaTypography.caption)
+                .font(OrbitoaTypography.caption)
                 .fontWeight(.semibold)
-                .foregroundStyle(YolloaColor.primaryInk)
+                .foregroundStyle(OrbitoaColor.primaryInk)
             Spacer()
             Image(systemName: "chevron.right")
                 .font(.system(.caption, weight: .bold))
-                .foregroundStyle(YolloaColor.periwinkleAccent)
+                .foregroundStyle(OrbitoaColor.periwinkleAccent)
                 .accessibilityHidden(true)
         }
-        .padding(.horizontal, YolloaSpacing.md)
+        .padding(.horizontal, OrbitoaSpacing.md)
         .frame(minHeight: 44)
         .background(
-            YolloaColor.lavenderSurface,
-            in: RoundedRectangle(cornerRadius: YolloaRadius.sm, style: .continuous)
+            OrbitoaColor.lavenderSurface,
+            in: RoundedRectangle(cornerRadius: OrbitoaRadius.sm, style: .continuous)
         )
     }
 }
@@ -159,7 +159,7 @@ public struct SettingsNavRowCard: View {
     public let title: String
     public let subtitle: String
     public let systemImage: String
-    public let badgeColor: YolloaBadgeColor
+    public let badgeColor: OrbitoaBadgeColor
     public let trailingBadge: String?
     public let isDestructive: Bool
 
@@ -167,7 +167,7 @@ public struct SettingsNavRowCard: View {
         title: String,
         subtitle: String,
         systemImage: String,
-        badgeColor: YolloaBadgeColor,
+        badgeColor: OrbitoaBadgeColor,
         trailingBadge: String? = nil,
         isDestructive: Bool = false
     ) {
@@ -180,8 +180,8 @@ public struct SettingsNavRowCard: View {
     }
 
     public var body: some View {
-        HStack(spacing: YolloaSpacing.sm) {
-            YolloaIconBadge(
+        HStack(spacing: OrbitoaSpacing.sm) {
+            OrbitoaIconBadge(
                 icon: systemImage,
                 isSystemImage: true,
                 color: badgeColor,
@@ -190,35 +190,35 @@ public struct SettingsNavRowCard: View {
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
-                    .font(YolloaTypography.cardTitle)
-                    .foregroundStyle(isDestructive ? YolloaColor.destructive : YolloaColor.primaryInk)
+                    .font(OrbitoaTypography.cardTitle)
+                    .foregroundStyle(isDestructive ? OrbitoaColor.destructive : OrbitoaColor.primaryInk)
 
                 Text(subtitle)
-                    .font(YolloaTypography.caption)
-                    .foregroundStyle(YolloaColor.secondaryInk)
+                    .font(OrbitoaTypography.caption)
+                    .foregroundStyle(OrbitoaColor.secondaryInk)
                     .lineLimit(2)
             }
 
-            Spacer(minLength: YolloaSpacing.xs)
+            Spacer(minLength: OrbitoaSpacing.xs)
 
             if let trailingBadge, !trailingBadge.isEmpty {
                 Text(trailingBadge)
-                    .font(YolloaTypography.caption)
+                    .font(OrbitoaTypography.caption)
                     .fontWeight(.semibold)
-                    .foregroundStyle(YolloaColor.primaryInk)
-                    .padding(.horizontal, YolloaSpacing.xs)
+                    .foregroundStyle(OrbitoaColor.primaryInk)
+                    .padding(.horizontal, OrbitoaSpacing.xs)
                     .padding(.vertical, 4)
-                    .background(YolloaColor.lavenderSurface, in: Capsule())
+                    .background(OrbitoaColor.lavenderSurface, in: Capsule())
             }
 
             Image(systemName: "chevron.right")
                 .font(.system(.caption, weight: .bold))
-                .foregroundStyle(YolloaColor.tertiaryInk)
+                .foregroundStyle(OrbitoaColor.tertiaryInk)
                 .accessibilityHidden(true)
         }
-        .padding(YolloaSpacing.md)
+        .padding(OrbitoaSpacing.md)
         .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
-        .yolloaCardStyle()
+        .orbitoaCardStyle()
         .accessibilityElement(children: .combine)
     }
 }
@@ -234,23 +234,23 @@ public struct SettingsFeedbackBanner: View {
     }
 
     public var body: some View {
-        let accent = isError ? YolloaColor.destructive : YolloaColor.success
+        let accent = isError ? OrbitoaColor.destructive : OrbitoaColor.success
         let icon = isError ? "exclamationmark.triangle.fill" : "checkmark.circle.fill"
-        HStack(spacing: YolloaSpacing.xs) {
+        HStack(spacing: OrbitoaSpacing.xs) {
             Image(systemName: icon)
                 .foregroundStyle(accent)
                 .accessibilityHidden(true)
 
             Text(text)
-                .font(YolloaTypography.caption)
-                .foregroundStyle(YolloaColor.primaryInk)
+                .font(OrbitoaTypography.caption)
+                .foregroundStyle(OrbitoaColor.primaryInk)
                 .fixedSize(horizontal: false, vertical: true)
         }
-        .padding(YolloaSpacing.sm)
+        .padding(OrbitoaSpacing.sm)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(
             accent.opacity(0.12),
-            in: RoundedRectangle(cornerRadius: YolloaRadius.sm, style: .continuous)
+            in: RoundedRectangle(cornerRadius: OrbitoaRadius.sm, style: .continuous)
         )
         .accessibilityElement(children: .combine)
     }

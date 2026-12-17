@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Primary 56pt capsule CTA button with left-aligned label and trailing icon.
-public struct YolloaPrimaryButton: View {
+public struct OrbitoaPrimaryButton: View {
     public let title: String
     public let trailingSystemImage: String
     public let isEnabled: Bool
@@ -21,24 +21,24 @@ public struct YolloaPrimaryButton: View {
 
     public var body: some View {
         Button(action: action) {
-            HStack(spacing: YolloaSpacing.sm) {
+            HStack(spacing: OrbitoaSpacing.sm) {
                 Text(title)
-                    .font(YolloaTypography.ctaLabel)
+                    .font(OrbitoaTypography.ctaLabel)
                     .lineLimit(2)
                     .multilineTextAlignment(.leading)
 
-                Spacer(minLength: YolloaSpacing.sm)
+                Spacer(minLength: OrbitoaSpacing.sm)
 
                 Image(systemName: trailingSystemImage)
                     .font(.system(.body, weight: .semibold))
                     .accessibilityHidden(true)
             }
-            .foregroundStyle(YolloaColor.invertedInk)
-            .padding(.horizontal, YolloaSpacing.lg)
+            .foregroundStyle(OrbitoaColor.invertedInk)
+            .padding(.horizontal, OrbitoaSpacing.lg)
             .frame(maxWidth: .infinity, minHeight: 56)
             .background(
                 Capsule()
-                    .fill(isEnabled ? YolloaColor.primaryInk : YolloaColor.tertiaryInk)
+                    .fill(isEnabled ? OrbitoaColor.primaryInk : OrbitoaColor.tertiaryInk)
             )
         }
         .buttonStyle(.plain)
@@ -48,7 +48,7 @@ public struct YolloaPrimaryButton: View {
 }
 
 /// Outlined secondary capsule button.
-public struct YolloaSecondaryButton: View {
+public struct OrbitoaSecondaryButton: View {
     public let title: String
     public let leadingSystemImage: String?
     public let action: () -> Void
@@ -65,25 +65,25 @@ public struct YolloaSecondaryButton: View {
 
     public var body: some View {
         Button(action: action) {
-            HStack(spacing: YolloaSpacing.xs) {
+            HStack(spacing: OrbitoaSpacing.xs) {
                 if let leadingSystemImage {
                     Image(systemName: leadingSystemImage)
                         .font(.system(.subheadline, weight: .semibold))
                         .accessibilityHidden(true)
                 }
                 Text(title)
-                    .font(YolloaTypography.ctaLabel)
+                    .font(OrbitoaTypography.ctaLabel)
             }
-            .foregroundStyle(YolloaColor.primaryInk)
-            .padding(.horizontal, YolloaSpacing.lg)
+            .foregroundStyle(OrbitoaColor.primaryInk)
+            .padding(.horizontal, OrbitoaSpacing.lg)
             .frame(minHeight: 48)
             .background(
                 Capsule()
-                    .fill(YolloaColor.elevatedSurface)
+                    .fill(OrbitoaColor.elevatedSurface)
             )
             .overlay(
                 Capsule()
-                    .strokeBorder(YolloaColor.divider, lineWidth: 1.5)
+                    .strokeBorder(OrbitoaColor.divider, lineWidth: 1.5)
             )
         }
         .buttonStyle(.plain)
@@ -92,16 +92,16 @@ public struct YolloaSecondaryButton: View {
 }
 
 /// Pastel rounded-square icon badge used on task rows and routines.
-public struct YolloaIconBadge: View {
+public struct OrbitoaIconBadge: View {
     public let icon: String
     public let isSystemImage: Bool
-    public let color: YolloaBadgeColor
+    public let color: OrbitoaBadgeColor
     public let size: CGFloat
 
     public init(
         icon: String,
         isSystemImage: Bool = false,
-        color: YolloaBadgeColor,
+        color: OrbitoaBadgeColor,
         size: CGFloat = 40
     ) {
         self.icon = icon
@@ -131,7 +131,7 @@ public struct YolloaIconBadge: View {
 }
 
 /// Collapsible uppercase tracked pill header such as `ANYTIME (1)`.
-public struct YolloaSectionPillHeader: View {
+public struct OrbitoaSectionPillHeader: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     public let title: String
@@ -164,27 +164,27 @@ public struct YolloaSectionPillHeader: View {
                 }
             }
         } label: {
-            HStack(spacing: YolloaSpacing.xs) {
+            HStack(spacing: OrbitoaSpacing.xs) {
                 Image(systemName: systemImage)
                     .font(.system(.caption, weight: .bold))
-                    .foregroundStyle(YolloaColor.periwinkleAccent)
+                    .foregroundStyle(OrbitoaColor.periwinkleAccent)
                     .accessibilityHidden(true)
 
                 Text("\(title.uppercased()) (\(count))")
-                    .font(YolloaTypography.sectionPill)
+                    .font(OrbitoaTypography.sectionPill)
                     .tracking(0.8)
-                    .foregroundStyle(YolloaColor.secondaryInk)
+                    .foregroundStyle(OrbitoaColor.secondaryInk)
 
                 Image(systemName: "chevron.right")
                     .font(.system(.caption2, weight: .bold))
-                    .foregroundStyle(YolloaColor.tertiaryInk)
+                    .foregroundStyle(OrbitoaColor.tertiaryInk)
                     .rotationEffect(.degrees(isExpanded ? 90 : 0))
                     .accessibilityHidden(true)
             }
-            .padding(.horizontal, YolloaSpacing.sm)
-            .padding(.vertical, YolloaSpacing.xs)
+            .padding(.horizontal, OrbitoaSpacing.sm)
+            .padding(.vertical, OrbitoaSpacing.xs)
             .frame(minHeight: 44)
-            .background(YolloaColor.lavenderSurface, in: Capsule())
+            .background(OrbitoaColor.lavenderSurface, in: Capsule())
         }
         .buttonStyle(.plain)
         .accessibilityLabel("\(title), \(count) items")
@@ -194,7 +194,7 @@ public struct YolloaSectionPillHeader: View {
 }
 
 /// Editorial banner encouraging Pro upgrade.
-public struct YolloaSupportProBanner: View {
+public struct OrbitoaSupportProBanner: View {
     public let onTapPro: () -> Void
 
     public init(onTapPro: @escaping () -> Void) {
@@ -202,38 +202,38 @@ public struct YolloaSupportProBanner: View {
     }
 
     public var body: some View {
-        HStack(spacing: YolloaSpacing.sm) {
+        HStack(spacing: OrbitoaSpacing.sm) {
             Text("Your support allows us to exist 💜")
-                .font(YolloaTypography.caption)
-                .foregroundStyle(YolloaColor.primaryInk)
+                .font(OrbitoaTypography.caption)
+                .foregroundStyle(OrbitoaColor.primaryInk)
                 .lineLimit(2)
 
-            Spacer(minLength: YolloaSpacing.xs)
+            Spacer(minLength: OrbitoaSpacing.xs)
 
             Button(action: onTapPro) {
                 Text("Get Pro")
-                    .font(YolloaTypography.caption)
+                    .font(OrbitoaTypography.caption)
                     .fontWeight(.bold)
-                    .foregroundStyle(YolloaColor.invertedInk)
-                    .padding(.horizontal, YolloaSpacing.md)
+                    .foregroundStyle(OrbitoaColor.invertedInk)
+                    .padding(.horizontal, OrbitoaSpacing.md)
                     .frame(minHeight: 44)
-                    .background(YolloaColor.periwinkleAccent, in: Capsule())
+                    .background(OrbitoaColor.periwinkleAccent, in: Capsule())
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Get Pro")
-            .accessibilityHint("Opens Yolloa Pro subscription options")
+            .accessibilityHint("Opens Orbitoa Pro subscription options")
         }
-        .padding(.horizontal, YolloaSpacing.md)
-        .padding(.vertical, YolloaSpacing.xs)
+        .padding(.horizontal, OrbitoaSpacing.md)
+        .padding(.vertical, OrbitoaSpacing.xs)
         .background(
-            YolloaColor.lavenderSurface,
-            in: RoundedRectangle(cornerRadius: YolloaRadius.card, style: .continuous)
+            OrbitoaColor.lavenderSurface,
+            in: RoundedRectangle(cornerRadius: OrbitoaRadius.card, style: .continuous)
         )
     }
 }
 
-/// Clamped `0...1` horizontal progress bar in Yolloa periwinkle.
-public struct YolloaProgressTrack: View {
+/// Clamped `0...1` horizontal progress bar in Orbitoa periwinkle.
+public struct OrbitoaProgressTrack: View {
     public let progress: Double
 
     public init(progress: Double) {
@@ -249,10 +249,10 @@ public struct YolloaProgressTrack: View {
         GeometryReader { proxy in
             ZStack(alignment: .leading) {
                 Capsule()
-                    .fill(YolloaColor.lavenderSurface)
+                    .fill(OrbitoaColor.lavenderSurface)
 
                 Capsule()
-                    .fill(YolloaColor.periwinkleAccent)
+                    .fill(OrbitoaColor.periwinkleAccent)
                     .frame(width: max(0, proxy.size.width * normalizedProgress))
             }
         }

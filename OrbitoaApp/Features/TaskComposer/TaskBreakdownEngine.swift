@@ -4,7 +4,7 @@ import Foundation
 public struct TaskParsedVoiceDraft: Equatable, Sendable {
     public let title: String
     public let emoji: String
-    public let badgeColor: YolloaBadgeColor
+    public let badgeColor: OrbitoaBadgeColor
     public let section: TimeOfDaySection
     public let durationMinutes: Int
     public let suggestedHour: Int?
@@ -13,7 +13,7 @@ public struct TaskParsedVoiceDraft: Equatable, Sendable {
     public init(
         title: String,
         emoji: String,
-        badgeColor: YolloaBadgeColor,
+        badgeColor: OrbitoaBadgeColor,
         section: TimeOfDaySection,
         durationMinutes: Int,
         suggestedHour: Int? = nil,
@@ -34,7 +34,7 @@ public enum TaskBreakdownEngine {
     private struct StyleRule {
         let keywords: [String]
         let emoji: String
-        let color: YolloaBadgeColor
+        let color: OrbitoaBadgeColor
     }
 
     private struct BreakdownRule {
@@ -180,7 +180,7 @@ public enum TaskBreakdownEngine {
     ]
 
     /// Infers a matching emoji and pastel badge color from a task title.
-    public static func inferVisualStyle(forTitle title: String) -> (emoji: String, color: YolloaBadgeColor) {
+    public static func inferVisualStyle(forTitle title: String) -> (emoji: String, color: OrbitoaBadgeColor) {
         let normalized = title.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         guard !normalized.isEmpty else {
             return ("✅", .lavender)

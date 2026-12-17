@@ -7,12 +7,12 @@ struct ProgressStreakHeroCard: View {
     let onOpenPaywall: () -> Void
 
     var body: some View {
-        HStack(spacing: YolloaSpacing.md) {
+        HStack(spacing: OrbitoaSpacing.md) {
             ZStack {
                 Circle()
                     .fill(
                         LinearGradient(
-                            colors: [YolloaColor.hex("#FF9E7D"), YolloaColor.hex("#FFE6D4")],
+                            colors: [OrbitoaColor.hex("#FF9E7D"), OrbitoaColor.hex("#FFE6D4")],
                             startPoint: .topLeading,
                             endPoint: .bottomTrailing
                         )
@@ -23,32 +23,32 @@ struct ProgressStreakHeroCard: View {
             .frame(width: 56, height: 56)
             .accessibilityHidden(true)
 
-            VStack(alignment: .leading, spacing: YolloaSpacing.xxs) {
+            VStack(alignment: .leading, spacing: OrbitoaSpacing.xxs) {
                 Text("\(currentStreakDays)-day gentle streak")
-                    .font(YolloaTypography.editorialHeadline)
-                    .foregroundStyle(YolloaColor.primaryInk)
+                    .font(OrbitoaTypography.editorialHeadline)
+                    .foregroundStyle(OrbitoaColor.primaryInk)
 
                 Text("Best run: \(max(currentStreakDays, longestStreakDays)) days • Show up at your pace")
-                    .font(YolloaTypography.caption)
-                    .foregroundStyle(YolloaColor.secondaryInk)
+                    .font(OrbitoaTypography.caption)
+                    .foregroundStyle(OrbitoaColor.secondaryInk)
             }
 
-            Spacer(minLength: YolloaSpacing.xs)
+            Spacer(minLength: OrbitoaSpacing.xs)
 
             Button(action: onOpenPaywall) {
                 Text("Pro")
-                    .font(YolloaTypography.sectionPill)
-                    .foregroundStyle(YolloaColor.periwinkleAccent)
-                    .padding(.horizontal, YolloaSpacing.sm)
+                    .font(OrbitoaTypography.sectionPill)
+                    .foregroundStyle(OrbitoaColor.periwinkleAccent)
+                    .padding(.horizontal, OrbitoaSpacing.sm)
                     .frame(minWidth: 44, minHeight: 44)
-                    .background(YolloaColor.lavenderSurface, in: Capsule())
+                    .background(OrbitoaColor.lavenderSurface, in: Capsule())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("Yolloa Pro")
-            .accessibilityHint("Opens Yolloa Pro options")
+            .accessibilityLabel("Orbitoa Pro")
+            .accessibilityHint("Opens Orbitoa Pro options")
         }
-        .padding(YolloaSpacing.md)
-        .yolloaCardStyle()
+        .padding(OrbitoaSpacing.md)
+        .orbitoaCardStyle()
     }
 }
 
@@ -66,52 +66,52 @@ struct ProgressWeeklyBarsCard: View {
     var body: some View {
         let percent = Int((completionRate * 100).rounded())
 
-        VStack(alignment: .leading, spacing: YolloaSpacing.md) {
+        VStack(alignment: .leading, spacing: OrbitoaSpacing.md) {
             HStack {
-                VStack(alignment: .leading, spacing: YolloaSpacing.xxs) {
+                VStack(alignment: .leading, spacing: OrbitoaSpacing.xxs) {
                     Text("Weekly completions")
-                        .font(YolloaTypography.cardTitle)
-                        .foregroundStyle(YolloaColor.primaryInk)
+                        .font(OrbitoaTypography.cardTitle)
+                        .foregroundStyle(OrbitoaColor.primaryInk)
                     Text("\(completedCount) of \(totalCount) tasks (\(percent)%)")
-                        .font(YolloaTypography.caption)
-                        .foregroundStyle(YolloaColor.secondaryInk)
+                        .font(OrbitoaTypography.caption)
+                        .foregroundStyle(OrbitoaColor.secondaryInk)
                 }
                 Spacer()
             }
 
-            HStack(alignment: .bottom, spacing: YolloaSpacing.xs) {
+            HStack(alignment: .bottom, spacing: OrbitoaSpacing.xs) {
                 ForEach(stats) { stat in
                     dayColumn(stat)
                 }
             }
             .frame(minHeight: 112)
         }
-        .padding(YolloaSpacing.md)
-        .yolloaCardStyle()
+        .padding(OrbitoaSpacing.md)
+        .orbitoaCardStyle()
     }
 
     private func dayColumn(_ stat: ProgressDayStat) -> some View {
         let ratio = CGFloat(stat.completedCount) / CGFloat(peakCount)
         let barHeight = max(10, ratio * 68)
 
-        return VStack(spacing: YolloaSpacing.xxs) {
+        return VStack(spacing: OrbitoaSpacing.xxs) {
             Text("\(stat.completedCount)")
-                .font(YolloaTypography.caption)
+                .font(OrbitoaTypography.caption)
                 .foregroundStyle(
-                    stat.completedCount > 0 ? YolloaColor.primaryInk : YolloaColor.tertiaryInk
+                    stat.completedCount > 0 ? OrbitoaColor.primaryInk : OrbitoaColor.tertiaryInk
                 )
 
             RoundedRectangle(cornerRadius: 6, style: .continuous)
                 .fill(
                     stat.completedCount > 0
-                        ? YolloaColor.periwinkleAccent
-                        : YolloaColor.lavenderSurface
+                        ? OrbitoaColor.periwinkleAccent
+                        : OrbitoaColor.lavenderSurface
                 )
                 .frame(height: barHeight)
 
             Text(stat.label)
-                .font(YolloaTypography.caption)
-                .foregroundStyle(YolloaColor.secondaryInk)
+                .font(OrbitoaTypography.caption)
+                .foregroundStyle(OrbitoaColor.secondaryInk)
                 .lineLimit(1)
         }
         .frame(maxWidth: .infinity)
@@ -123,34 +123,34 @@ struct ProgressWeeklyBarsCard: View {
 /// Compact summary tile used for focus minutes and mood energy metrics.
 struct ProgressSummaryTileCard: View {
     let icon: String
-    let badgeColor: YolloaBadgeColor
+    let badgeColor: OrbitoaBadgeColor
     let title: String
     let valueText: String
     let detailText: String
 
     var body: some View {
-        VStack(alignment: .leading, spacing: YolloaSpacing.sm) {
-            YolloaIconBadge(icon: icon, color: badgeColor, size: 40)
+        VStack(alignment: .leading, spacing: OrbitoaSpacing.sm) {
+            OrbitoaIconBadge(icon: icon, color: badgeColor, size: 40)
 
             Text(valueText)
-                .font(YolloaTypography.editorialHeadline)
-                .foregroundStyle(YolloaColor.primaryInk)
+                .font(OrbitoaTypography.editorialHeadline)
+                .foregroundStyle(OrbitoaColor.primaryInk)
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
-                    .font(YolloaTypography.caption)
+                    .font(OrbitoaTypography.caption)
                     .fontWeight(.semibold)
-                    .foregroundStyle(YolloaColor.primaryInk)
+                    .foregroundStyle(OrbitoaColor.primaryInk)
 
                 Text(detailText)
-                    .font(YolloaTypography.caption)
-                    .foregroundStyle(YolloaColor.secondaryInk)
+                    .font(OrbitoaTypography.caption)
+                    .foregroundStyle(OrbitoaColor.secondaryInk)
                     .lineLimit(1)
             }
         }
-        .padding(YolloaSpacing.md)
+        .padding(OrbitoaSpacing.md)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .yolloaCardStyle()
+        .orbitoaCardStyle()
         .accessibilityElement(children: .combine)
     }
 }
@@ -160,40 +160,40 @@ struct ProgressMoodRowCard: View {
     let reflection: MoodReflection
 
     var body: some View {
-        HStack(spacing: YolloaSpacing.sm) {
-            YolloaIconBadge(
+        HStack(spacing: OrbitoaSpacing.sm) {
+            OrbitoaIconBadge(
                 icon: reflection.mood.emoji,
                 color: reflection.mood.badgeColor,
                 size: 40
             )
 
             VStack(alignment: .leading, spacing: 2) {
-                HStack(spacing: YolloaSpacing.xs) {
+                HStack(spacing: OrbitoaSpacing.xs) {
                     Text(reflection.mood.displayName)
-                        .font(YolloaTypography.cardTitle)
-                        .foregroundStyle(YolloaColor.primaryInk)
+                        .font(OrbitoaTypography.cardTitle)
+                        .foregroundStyle(OrbitoaColor.primaryInk)
 
                     Text("• Energy \(reflection.energyLevel)/5")
-                        .font(YolloaTypography.caption)
-                        .foregroundStyle(YolloaColor.secondaryInk)
+                        .font(OrbitoaTypography.caption)
+                        .foregroundStyle(OrbitoaColor.secondaryInk)
                 }
 
                 if !reflection.note.isEmpty {
                     Text(reflection.note)
-                        .font(YolloaTypography.cardSubtitle)
-                        .foregroundStyle(YolloaColor.secondaryInk)
+                        .font(OrbitoaTypography.cardSubtitle)
+                        .foregroundStyle(OrbitoaColor.secondaryInk)
                         .lineLimit(2)
                 } else {
                     Text(reflection.createdAt.formatted(date: .abbreviated, time: .shortened))
-                        .font(YolloaTypography.caption)
-                        .foregroundStyle(YolloaColor.tertiaryInk)
+                        .font(OrbitoaTypography.caption)
+                        .foregroundStyle(OrbitoaColor.tertiaryInk)
                 }
             }
 
-            Spacer(minLength: YolloaSpacing.xs)
+            Spacer(minLength: OrbitoaSpacing.xs)
         }
-        .padding(YolloaSpacing.sm)
-        .yolloaCardStyle()
+        .padding(OrbitoaSpacing.sm)
+        .orbitoaCardStyle()
         .accessibilityElement(children: .combine)
     }
 }

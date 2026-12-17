@@ -39,7 +39,7 @@ public actor LiveLiteRTLMRuntime: GemmaInferenceRuntime {
             self.engine = newEngine; self.conversation = conv; self.activeConfiguration = configuration
         } catch {
             await close()
-            YolloaEngineDiagnostics.logEngineFailure(stage: "initialize", configuration: configuration, error: error)
+            OrbitoaEngineDiagnostics.logEngineFailure(stage: "initialize", configuration: configuration, error: error)
             throw error
         }
     }
@@ -162,7 +162,7 @@ public actor GemmaPlannerEngine {
                 markLoaded(path: canonicalPath, configuration: configuration)
                 return
             } catch {
-                YolloaEngineDiagnostics.logEngineFailure(stage: "prepare", configuration: configuration, error: error)
+                OrbitoaEngineDiagnostics.logEngineFailure(stage: "prepare", configuration: configuration, error: error)
                 lastError = error
             }
         }
@@ -192,10 +192,10 @@ public actor GemmaPlannerEngine {
                 )
             }
         } catch let engineError as GemmaPlannerEngineError {
-            YolloaEngineDiagnostics.logEngineFailure(stage: "send", configuration: activeConfiguration, error: engineError)
+            OrbitoaEngineDiagnostics.logEngineFailure(stage: "send", configuration: activeConfiguration, error: engineError)
             throw engineError
         } catch {
-            YolloaEngineDiagnostics.logEngineFailure(stage: "send", configuration: activeConfiguration, error: error)
+            OrbitoaEngineDiagnostics.logEngineFailure(stage: "send", configuration: activeConfiguration, error: error)
             throw GemmaPlannerEngineError.inferenceFailed(error.localizedDescription)
         }
 
@@ -211,13 +211,13 @@ public actor GemmaPlannerEngine {
         do {
             try await runtime.resetConversation(systemPrompt: systemPrompt)
         } catch let engineError as GemmaPlannerEngineError {
-            YolloaEngineDiagnostics.logEngineFailure(
+            OrbitoaEngineDiagnostics.logEngineFailure(
                 stage: "resetConversation", configuration: activeConfiguration, error: engineError
             )
             await releaseSession()
             throw engineError
         } catch {
-            YolloaEngineDiagnostics.logEngineFailure(
+            OrbitoaEngineDiagnostics.logEngineFailure(
                 stage: "resetConversation", configuration: activeConfiguration, error: error
             )
             await releaseSession()

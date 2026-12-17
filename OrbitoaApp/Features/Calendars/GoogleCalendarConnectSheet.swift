@@ -28,7 +28,7 @@ public struct GoogleCalendarConnectSheet: View {
     public var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: YolloaSpacing.lg) {
+                VStack(alignment: .leading, spacing: OrbitoaSpacing.lg) {
                     headerCard
                     emailInputCard
                     permissionsCard
@@ -37,7 +37,7 @@ public struct GoogleCalendarConnectSheet: View {
                         errorBanner(errorMessage)
                     }
 
-                    YolloaPrimaryButton(
+                    OrbitoaPrimaryButton(
                         title: isConnecting ? "Connecting..." : "Connect Google Calendar",
                         trailingSystemImage: isConnecting ? "hourglass" : "arrow.right",
                         isEnabled: canSubmit
@@ -46,9 +46,9 @@ public struct GoogleCalendarConnectSheet: View {
                     }
                     .accessibilityHint("Links your Google Calendar feeds for read-only overlay")
                 }
-                .padding(YolloaSpacing.md)
+                .padding(OrbitoaSpacing.md)
             }
-            .background(YolloaColor.canvas)
+            .background(OrbitoaColor.canvas)
             .navigationTitle("Google Calendar")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -63,65 +63,65 @@ public struct GoogleCalendarConnectSheet: View {
     }
 
     private var headerCard: some View {
-        VStack(alignment: .leading, spacing: YolloaSpacing.sm) {
-            HStack(spacing: YolloaSpacing.md) {
-                YolloaOrbMascotView(mood: .waving, size: 52)
+        VStack(alignment: .leading, spacing: OrbitoaSpacing.sm) {
+            HStack(spacing: OrbitoaSpacing.md) {
+                OrbitoaOrbMascotView(mood: .waving, size: 52)
 
-                VStack(alignment: .leading, spacing: YolloaSpacing.xxs) {
+                VStack(alignment: .leading, spacing: OrbitoaSpacing.xxs) {
                     Text("Connect Google Calendar")
-                        .font(YolloaTypography.editorialHeadline)
-                        .foregroundStyle(YolloaColor.primaryInk)
+                        .font(OrbitoaTypography.editorialHeadline)
+                        .foregroundStyle(OrbitoaColor.primaryInk)
 
-                    Text("See meetings alongside your gentle daily plan without leaving Yolloa.")
-                        .font(YolloaTypography.cardSubtitle)
-                        .foregroundStyle(YolloaColor.secondaryInk)
+                    Text("See meetings alongside your gentle daily plan without leaving Orbitoa.")
+                        .font(OrbitoaTypography.cardSubtitle)
+                        .foregroundStyle(OrbitoaColor.secondaryInk)
                 }
             }
         }
-        .padding(YolloaSpacing.md)
+        .padding(OrbitoaSpacing.md)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(
-            YolloaColor.lavenderSurface,
-            in: RoundedRectangle(cornerRadius: YolloaRadius.card, style: .continuous)
+            OrbitoaColor.lavenderSurface,
+            in: RoundedRectangle(cornerRadius: OrbitoaRadius.card, style: .continuous)
         )
     }
 
     private var emailInputCard: some View {
-        VStack(alignment: .leading, spacing: YolloaSpacing.xs) {
+        VStack(alignment: .leading, spacing: OrbitoaSpacing.xs) {
             Text("Google account email")
-                .font(YolloaTypography.caption)
-                .foregroundStyle(YolloaColor.secondaryInk)
+                .font(OrbitoaTypography.caption)
+                .foregroundStyle(OrbitoaColor.secondaryInk)
 
             TextField("alex@gmail.com", text: $emailInput)
                 .keyboardType(.emailAddress)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled(true)
                 .textContentType(.emailAddress)
-                .font(YolloaTypography.cardSubtitle)
-                .foregroundStyle(YolloaColor.primaryInk)
-                .padding(.horizontal, YolloaSpacing.md)
+                .font(OrbitoaTypography.cardSubtitle)
+                .foregroundStyle(OrbitoaColor.primaryInk)
+                .padding(.horizontal, OrbitoaSpacing.md)
                 .frame(minHeight: 48)
                 .background(
-                    YolloaColor.canvas,
-                    in: RoundedRectangle(cornerRadius: YolloaRadius.sm, style: .continuous)
+                    OrbitoaColor.canvas,
+                    in: RoundedRectangle(cornerRadius: OrbitoaRadius.sm, style: .continuous)
                 )
                 .overlay(
-                    RoundedRectangle(cornerRadius: YolloaRadius.sm, style: .continuous)
-                        .strokeBorder(YolloaColor.divider, lineWidth: 1)
+                    RoundedRectangle(cornerRadius: OrbitoaRadius.sm, style: .continuous)
+                        .strokeBorder(OrbitoaColor.divider, lineWidth: 1)
                 )
                 .accessibilityLabel("Google account email")
                 .accessibilityHint("Enter your Gmail or Google Workspace email address")
         }
-        .padding(YolloaSpacing.md)
-        .yolloaCardStyle()
+        .padding(OrbitoaSpacing.md)
+        .orbitoaCardStyle()
     }
 
     private var permissionsCard: some View {
-        VStack(alignment: .leading, spacing: YolloaSpacing.sm) {
-            Text("WHAT YOLLOA ACCESSES")
-                .font(YolloaTypography.sectionPill)
+        VStack(alignment: .leading, spacing: OrbitoaSpacing.sm) {
+            Text("WHAT ORBITOA ACCESSES")
+                .font(OrbitoaTypography.sectionPill)
                 .tracking(0.8)
-                .foregroundStyle(YolloaColor.secondaryInk)
+                .foregroundStyle(OrbitoaColor.secondaryInk)
 
             permissionRow(
                 icon: "eye",
@@ -138,45 +138,45 @@ public struct GoogleCalendarConnectSheet: View {
             permissionRow(
                 icon: "lock.shield",
                 title: "Stored locally on device",
-                subtitle: "Your schedule stays private inside your local Yolloa workspace."
+                subtitle: "Your schedule stays private inside your local Orbitoa workspace."
             )
         }
-        .padding(YolloaSpacing.md)
-        .yolloaCardStyle()
+        .padding(OrbitoaSpacing.md)
+        .orbitoaCardStyle()
     }
 
     private func permissionRow(icon: String, title: String, subtitle: String) -> some View {
-        HStack(alignment: .top, spacing: YolloaSpacing.sm) {
-            YolloaIconBadge(icon: icon, isSystemImage: true, color: .mint, size: 36)
+        HStack(alignment: .top, spacing: OrbitoaSpacing.sm) {
+            OrbitoaIconBadge(icon: icon, isSystemImage: true, color: .mint, size: 36)
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
-                    .font(YolloaTypography.cardTitle)
-                    .foregroundStyle(YolloaColor.primaryInk)
+                    .font(OrbitoaTypography.cardTitle)
+                    .foregroundStyle(OrbitoaColor.primaryInk)
 
                 Text(subtitle)
-                    .font(YolloaTypography.caption)
-                    .foregroundStyle(YolloaColor.secondaryInk)
+                    .font(OrbitoaTypography.caption)
+                    .foregroundStyle(OrbitoaColor.secondaryInk)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private func errorBanner(_ text: String) -> some View {
-        HStack(spacing: YolloaSpacing.xs) {
+        HStack(spacing: OrbitoaSpacing.xs) {
             Image(systemName: "exclamationmark.triangle.fill")
-                .foregroundStyle(YolloaColor.destructive)
+                .foregroundStyle(OrbitoaColor.destructive)
                 .accessibilityHidden(true)
 
             Text(text)
-                .font(YolloaTypography.caption)
-                .foregroundStyle(YolloaColor.destructive)
+                .font(OrbitoaTypography.caption)
+                .foregroundStyle(OrbitoaColor.destructive)
         }
-        .padding(YolloaSpacing.sm)
+        .padding(OrbitoaSpacing.sm)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(
-            YolloaColor.destructive.opacity(0.12),
-            in: RoundedRectangle(cornerRadius: YolloaRadius.sm, style: .continuous)
+            OrbitoaColor.destructive.opacity(0.12),
+            in: RoundedRectangle(cornerRadius: OrbitoaRadius.sm, style: .continuous)
         )
         .accessibilityElement(children: .combine)
     }

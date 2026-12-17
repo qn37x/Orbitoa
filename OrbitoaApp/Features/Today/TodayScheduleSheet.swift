@@ -4,7 +4,7 @@ import SwiftUI
 public struct TodayScheduleSheet: View {
     @Environment(\.dismiss) private var dismiss
 
-    public let task: YolloaTask
+    public let task: OrbitoaTask
     public let initialDate: Date
     public let onSaveSchedule: (Date, Date?) -> Void
     public let onMoveToAnytime: () -> Void
@@ -14,7 +14,7 @@ public struct TodayScheduleSheet: View {
     @State private var chosenTime: Date
 
     public init(
-        task: YolloaTask,
+        task: OrbitoaTask,
         initialDate: Date,
         onSaveSchedule: @escaping (Date, Date?) -> Void,
         onMoveToAnytime: @escaping () -> Void
@@ -35,15 +35,15 @@ public struct TodayScheduleSheet: View {
     public var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: YolloaSpacing.lg) {
+                VStack(alignment: .leading, spacing: OrbitoaSpacing.lg) {
                     taskHeaderCard
 
                     dateSelectionCard
 
                     quickSectionButtons
 
-                    VStack(spacing: YolloaSpacing.sm) {
-                        YolloaPrimaryButton(
+                    VStack(spacing: OrbitoaSpacing.sm) {
+                        OrbitoaPrimaryButton(
                             title: "Save schedule",
                             trailingSystemImage: "checkmark"
                         ) {
@@ -51,7 +51,7 @@ public struct TodayScheduleSheet: View {
                             dismiss()
                         }
 
-                        YolloaSecondaryButton(
+                        OrbitoaSecondaryButton(
                             title: "Move to Anytime",
                             leadingSystemImage: "clock"
                         ) {
@@ -60,9 +60,9 @@ public struct TodayScheduleSheet: View {
                         }
                     }
                 }
-                .padding(YolloaSpacing.md)
+                .padding(OrbitoaSpacing.md)
             }
-            .background(YolloaColor.canvas.ignoresSafeArea())
+            .background(OrbitoaColor.canvas.ignoresSafeArea())
             .navigationTitle("Schedule Task")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -77,43 +77,43 @@ public struct TodayScheduleSheet: View {
     }
 
     private var taskHeaderCard: some View {
-        HStack(spacing: YolloaSpacing.sm) {
-            YolloaIconBadge(icon: task.emoji, color: task.badgeColor, size: 44)
+        HStack(spacing: OrbitoaSpacing.sm) {
+            OrbitoaIconBadge(icon: task.emoji, color: task.badgeColor, size: 44)
 
-            VStack(alignment: .leading, spacing: YolloaSpacing.xxs) {
+            VStack(alignment: .leading, spacing: OrbitoaSpacing.xxs) {
                 Text(task.title)
-                    .font(YolloaTypography.cardTitle)
-                    .foregroundStyle(YolloaColor.primaryInk)
+                    .font(OrbitoaTypography.cardTitle)
+                    .foregroundStyle(OrbitoaColor.primaryInk)
                     .lineLimit(2)
 
                 Text("Duration: \(task.formattedDuration)")
-                    .font(YolloaTypography.cardSubtitle)
-                    .foregroundStyle(YolloaColor.secondaryInk)
+                    .font(OrbitoaTypography.cardSubtitle)
+                    .foregroundStyle(OrbitoaColor.secondaryInk)
             }
 
             Spacer()
         }
-        .padding(YolloaSpacing.md)
-        .yolloaCardStyle()
+        .padding(OrbitoaSpacing.md)
+        .orbitoaCardStyle()
     }
 
     private var dateSelectionCard: some View {
-        VStack(alignment: .leading, spacing: YolloaSpacing.md) {
+        VStack(alignment: .leading, spacing: OrbitoaSpacing.md) {
             DatePicker(
                 "Day",
                 selection: $chosenDate,
                 displayedComponents: .date
             )
-            .font(YolloaTypography.cardTitle)
-            .foregroundStyle(YolloaColor.primaryInk)
+            .font(OrbitoaTypography.cardTitle)
+            .foregroundStyle(OrbitoaColor.primaryInk)
 
             Divider()
-                .overlay(YolloaColor.divider)
+                .overlay(OrbitoaColor.divider)
 
             Toggle("Assign time block", isOn: $hasSpecificTime)
-                .font(YolloaTypography.cardTitle)
-                .foregroundStyle(YolloaColor.primaryInk)
-                .tint(YolloaColor.periwinkleAccent)
+                .font(OrbitoaTypography.cardTitle)
+                .foregroundStyle(OrbitoaColor.primaryInk)
+                .tint(OrbitoaColor.periwinkleAccent)
 
             if hasSpecificTime {
                 DatePicker(
@@ -121,22 +121,22 @@ public struct TodayScheduleSheet: View {
                     selection: $chosenTime,
                     displayedComponents: .hourAndMinute
                 )
-                .font(YolloaTypography.cardSubtitle)
-                .foregroundStyle(YolloaColor.primaryInk)
+                .font(OrbitoaTypography.cardSubtitle)
+                .foregroundStyle(OrbitoaColor.primaryInk)
             }
         }
-        .padding(YolloaSpacing.md)
-        .yolloaCardStyle()
+        .padding(OrbitoaSpacing.md)
+        .orbitoaCardStyle()
     }
 
     private var quickSectionButtons: some View {
-        VStack(alignment: .leading, spacing: YolloaSpacing.xs) {
+        VStack(alignment: .leading, spacing: OrbitoaSpacing.xs) {
             Text("QUICK TIME PRESETS")
-                .font(YolloaTypography.sectionPill)
+                .font(OrbitoaTypography.sectionPill)
                 .tracking(0.8)
-                .foregroundStyle(YolloaColor.secondaryInk)
+                .foregroundStyle(OrbitoaColor.secondaryInk)
 
-            HStack(spacing: YolloaSpacing.xs) {
+            HStack(spacing: OrbitoaSpacing.xs) {
                 presetButton(title: "Morning", hour: 8, systemImage: "sunrise")
                 presetButton(title: "Day", hour: 12, systemImage: "sun.max")
                 presetButton(title: "Evening", hour: 18, systemImage: "moon.stars")
@@ -155,10 +155,10 @@ public struct TodayScheduleSheet: View {
             ) ?? chosenDate
         } label: {
             Label(title, systemImage: systemImage)
-                .font(YolloaTypography.caption)
-                .foregroundStyle(YolloaColor.primaryInk)
+                .font(OrbitoaTypography.caption)
+                .foregroundStyle(OrbitoaColor.primaryInk)
                 .frame(maxWidth: .infinity, minHeight: 44)
-                .background(YolloaColor.lavenderSurface, in: Capsule())
+                .background(OrbitoaColor.lavenderSurface, in: Capsule())
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Set time to \(title)")

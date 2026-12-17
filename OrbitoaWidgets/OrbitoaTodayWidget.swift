@@ -7,11 +7,11 @@ import WidgetKit
 #endif
 
 #if canImport(WidgetKit)
-/// Timeline snapshot rendered by `YolloaTodayWidget`.
-struct YolloaTodayEntry: TimelineEntry, Sendable {
+/// Timeline snapshot rendered by `OrbitoaTodayWidget`.
+struct OrbitoaTodayEntry: TimelineEntry, Sendable {
     let date: Date
-    let tasks: [YolloaWidgetTaskItem]
-    let focus: YolloaWidgetFocusItem?
+    let tasks: [OrbitoaWidgetTaskItem]
+    let focus: OrbitoaWidgetFocusItem?
     let isPlaceholder: Bool
 
     var completedCount: Int {
@@ -29,39 +29,39 @@ struct YolloaTodayEntry: TimelineEntry, Sendable {
         return Double(completedCount) / Double(tasks.count)
     }
 
-    var nextIncompleteTask: YolloaWidgetTaskItem? {
+    var nextIncompleteTask: OrbitoaWidgetTaskItem? {
         tasks.first(where: { !$0.isCompleted })
     }
 }
 
-/// Timeline provider reading App Group task and focus snapshots for Yolloa widgets.
-struct YolloaTodayTimelineProvider: TimelineProvider {
-    private let store = YolloaWidgetStore()
+/// Timeline provider reading App Group task and focus snapshots for Orbitoa widgets.
+struct OrbitoaTodayTimelineProvider: TimelineProvider {
+    private let store = OrbitoaWidgetStore()
 
-    func placeholder(in context: Context) -> YolloaTodayEntry {
-        YolloaTodayEntry(
+    func placeholder(in context: Context) -> OrbitoaTodayEntry {
+        OrbitoaTodayEntry(
             date: Date(),
-            tasks: YolloaWidgetStore.sampleTasks,
+            tasks: OrbitoaWidgetStore.sampleTasks,
             focus: nil,
             isPlaceholder: true
         )
     }
 
-    func getSnapshot(in context: Context, completion: @escaping (YolloaTodayEntry) -> Void) {
+    func getSnapshot(in context: Context, completion: @escaping (OrbitoaTodayEntry) -> Void) {
         let tasks = store.loadTasks()
-        let entry = YolloaTodayEntry(
+        let entry = OrbitoaTodayEntry(
             date: Date(),
-            tasks: tasks.isEmpty ? YolloaWidgetStore.sampleTasks : tasks,
+            tasks: tasks.isEmpty ? OrbitoaWidgetStore.sampleTasks : tasks,
             focus: store.loadFocus(),
             isPlaceholder: tasks.isEmpty
         )
         completion(entry)
     }
 
-    func getTimeline(in context: Context, completion: @escaping (Timeline<YolloaTodayEntry>) -> Void) {
+    func getTimeline(in context: Context, completion: @escaping (Timeline<OrbitoaTodayEntry>) -> Void) {
         let now = Date()
         let tasks = store.loadTasks()
-        let entry = YolloaTodayEntry(
+        let entry = OrbitoaTodayEntry(
             date: now,
             tasks: tasks,
             focus: store.loadFocus(),
@@ -74,18 +74,18 @@ struct YolloaTodayTimelineProvider: TimelineProvider {
 }
 
 /// Multi-family SwiftUI view for Today's Plan Home Screen & Lock Screen widgets.
-struct YolloaTodayWidgetEntryView: View {
+struct OrbitoaTodayWidgetEntryView: View {
     @Environment(\.widgetFamily) private var family
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
-    let entry: YolloaTodayEntry
+    let entry: OrbitoaTodayEntry
 
     var body: some View {
         content
             .containerBackground(for: .widget) {
                 widgetBackground
             }
-            .widgetURL(URL(string: "yolloa://today"))
+            .widgetURL(URL(string: "orbitoa://today"))
     }
 
     @ViewBuilder
@@ -111,12 +111,12 @@ struct YolloaTodayWidgetEntryView: View {
             Color.clear
         default:
             if reduceTransparency {
-                YolloaWidgetPalette.systemBackground
+                OrbitoaWidgetPalette.systemBackground
             } else {
                 LinearGradient(
                     colors: [
-                        YolloaWidgetPalette.systemBackground,
-                        YolloaWidgetPalette.lavenderSurface.opacity(0.45)
+                        OrbitoaWidgetPalette.systemBackground,
+                        OrbitoaWidgetPalette.lavenderSurface.opacity(0.45)
                     ],
                     startPoint: .topLeading,
                     endPoint: .bottomTrailing
@@ -134,28 +134,28 @@ struct YolloaTodayWidgetEntryView: View {
                 Spacer()
                 Text("\(entry.completedCount)/\(entry.totalCount)")
                     .font(.caption.weight(.bold))
-                    .foregroundStyle(YolloaWidgetPalette.periwinkle)
+                    .foregroundStyle(OrbitoaWidgetPalette.periwinkle)
                     .padding(.horizontal, 8)
                     .padding(.vertical, 3)
-                    .background(YolloaWidgetPalette.lavenderSurface, in: Capsule())
+                    .background(OrbitoaWidgetPalette.lavenderSurface, in: Capsule())
             }
 
             if let task = entry.nextIncompleteTask ?? entry.tasks.first {
                 interactiveSmallTaskRow(task)
             } else {
-                Text("Plan your first block in Yolloa")
+                Text("Plan your first block in Orbitoa")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
 
             Spacer(minLength: 0)
             ProgressView(value: entry.progressFraction)
-                .tint(YolloaWidgetPalette.periwinkle)
+                .tint(OrbitoaWidgetPalette.periwinkle)
         }
     }
 
     @ViewBuilder
-    private func interactiveSmallTaskRow(_ task: YolloaWidgetTaskItem) -> some View {
+    private func interactiveSmallTaskRow(_ task: OrbitoaWidgetTaskItem) -> some View {
         #if canImport(AppIntents)
         Button(intent: ToggleWidgetTaskIntent(taskIDString: task.id.uuidString)) {
             smallTaskLabel(task)
@@ -166,13 +166,13 @@ struct YolloaTodayWidgetEntryView: View {
         #endif
     }
 
-    private func smallTaskLabel(_ task: YolloaWidgetTaskItem) -> some View {
+    private func smallTaskLabel(_ task: OrbitoaWidgetTaskItem) -> some View {
         HStack(spacing: 8) {
             Text(task.emoji)
                 .font(.title3)
                 .frame(width: 32, height: 32)
                 .background(
-                    YolloaWidgetPalette.color(hex: task.badgeColorHex),
+                    OrbitoaWidgetPalette.color(hex: task.badgeColorHex),
                     in: RoundedRectangle(cornerRadius: 10, style: .continuous)
                 )
 
@@ -196,7 +196,7 @@ struct YolloaTodayWidgetEntryView: View {
                 Text("TODAY")
                     .font(.caption2.weight(.bold))
                     .tracking(0.8)
-                    .foregroundStyle(YolloaWidgetPalette.periwinkle)
+                    .foregroundStyle(OrbitoaWidgetPalette.periwinkle)
 
                 Text("\(entry.completedCount)/\(entry.totalCount) done")
                     .font(.headline)
@@ -208,23 +208,23 @@ struct YolloaTodayWidgetEntryView: View {
                     HStack(spacing: 4) {
                         Text(focus.taskEmoji)
                             .font(.caption2)
-                        Text(YolloaFocusActivityFormatter.formattedRemaining(seconds: focus.remainingSeconds))
+                        Text(OrbitoaFocusActivityFormatter.formattedRemaining(seconds: focus.remainingSeconds))
                             .font(.caption2.weight(.semibold))
                             .monospacedDigit()
                     }
                     .padding(.horizontal, 8)
                     .padding(.vertical, 4)
-                    .background(YolloaWidgetPalette.lavenderSurface, in: Capsule())
+                    .background(OrbitoaWidgetPalette.lavenderSurface, in: Capsule())
                 } else {
                     ProgressView(value: entry.progressFraction)
-                        .tint(YolloaWidgetPalette.periwinkle)
+                        .tint(OrbitoaWidgetPalette.periwinkle)
                 }
             }
             .frame(maxWidth: 108, alignment: .leading)
 
             VStack(alignment: .leading, spacing: 6) {
                 if entry.tasks.isEmpty {
-                    Text("No tasks synced yet.\nTap to plan in Yolloa.")
+                    Text("No tasks synced yet.\nTap to plan in Orbitoa.")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 } else {
@@ -238,7 +238,7 @@ struct YolloaTodayWidgetEntryView: View {
     }
 
     @ViewBuilder
-    private func interactiveMediumTaskRow(_ task: YolloaWidgetTaskItem) -> some View {
+    private func interactiveMediumTaskRow(_ task: OrbitoaWidgetTaskItem) -> some View {
         #if canImport(AppIntents)
         Button(intent: ToggleWidgetTaskIntent(taskIDString: task.id.uuidString)) {
             mediumTaskLabel(task)
@@ -249,7 +249,7 @@ struct YolloaTodayWidgetEntryView: View {
         #endif
     }
 
-    private func mediumTaskLabel(_ task: YolloaWidgetTaskItem) -> some View {
+    private func mediumTaskLabel(_ task: OrbitoaWidgetTaskItem) -> some View {
         HStack(spacing: 8) {
             Text(task.emoji)
                 .font(.subheadline)
@@ -262,7 +262,7 @@ struct YolloaTodayWidgetEntryView: View {
             Image(systemName: task.isCompleted ? "checkmark.circle.fill" : "circle")
                 .font(.subheadline)
                 .foregroundStyle(
-                    task.isCompleted ? YolloaWidgetPalette.success : YolloaWidgetPalette.periwinkle
+                    task.isCompleted ? OrbitoaWidgetPalette.success : OrbitoaWidgetPalette.periwinkle
                 )
         }
         .frame(minHeight: 28)
@@ -270,7 +270,7 @@ struct YolloaTodayWidgetEntryView: View {
 
     private var accessoryCircularView: some View {
         Gauge(value: entry.progressFraction) {
-            Text("Yolloa")
+            Text("Orbitoa")
         } currentValueLabel: {
             Text("\(entry.completedCount)/\(entry.totalCount)")
                 .font(.caption2.weight(.bold))
@@ -280,7 +280,7 @@ struct YolloaTodayWidgetEntryView: View {
 
     private var accessoryRectangularView: some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text("YOLLOA TODAY")
+            Text("ORBITOA TODAY")
                 .font(.caption2.weight(.bold))
                 .widgetAccentable()
 
@@ -300,13 +300,13 @@ struct YolloaTodayWidgetEntryView: View {
     }
 }
 
-/// Interactive Home Screen and Lock Screen widget displaying Today's Yolloa plan.
-struct YolloaTodayWidget: Widget {
-    static let kind = "com.yolloa.app.widgets.today"
+/// Interactive Home Screen and Lock Screen widget displaying Today's Orbitoa plan.
+struct OrbitoaTodayWidget: Widget {
+    static let kind = "com.orbitoa.app.widgets.today"
 
     var body: some WidgetConfiguration {
-        StaticConfiguration(kind: Self.kind, provider: YolloaTodayTimelineProvider()) { entry in
-            YolloaTodayWidgetEntryView(entry: entry)
+        StaticConfiguration(kind: Self.kind, provider: OrbitoaTodayTimelineProvider()) { entry in
+            OrbitoaTodayWidgetEntryView(entry: entry)
         }
         .configurationDisplayName("Today's Plan")
         .description("See your upcoming tasks and check them off right from your Home or Lock Screen.")

@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Neuroinclusive micro-guides directory with category filtering and read progress tracking.
 public struct LearnHubView: View {
-    @AppStorage("yolloa.learn.readLessonIDs") private var readLessonIDsRaw = ""
+    @AppStorage("orbitoa.learn.readLessonIDs") private var readLessonIDsRaw = ""
     @State private var selectedCategory: LearnTopicCategory?
 
     public let onSelectLesson: ((UUID) -> Void)?
@@ -28,14 +28,14 @@ public struct LearnHubView: View {
 
     public var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: YolloaSpacing.lg) {
+            VStack(alignment: .leading, spacing: OrbitoaSpacing.lg) {
                 headerCard
                 categoryFilterRow
                 lessonListSection
             }
-            .padding(YolloaSpacing.md)
+            .padding(OrbitoaSpacing.md)
         }
-        .background(YolloaColor.canvas.ignoresSafeArea())
+        .background(OrbitoaColor.canvas.ignoresSafeArea())
         .navigationTitle("Learn Hub")
     }
 
@@ -43,41 +43,41 @@ public struct LearnHubView: View {
         let readCount = LearnCatalog.allLessons.filter { readLessonIDs.contains($0.id) }.count
         let totalCount = LearnCatalog.allLessons.count
 
-        return VStack(alignment: .leading, spacing: YolloaSpacing.sm) {
+        return VStack(alignment: .leading, spacing: OrbitoaSpacing.sm) {
             Text("NEUROINCLUSIVE GUIDES")
-                .font(YolloaTypography.sectionPill)
+                .font(OrbitoaTypography.sectionPill)
                 .tracking(0.8)
-                .foregroundStyle(YolloaColor.periwinkleAccent)
+                .foregroundStyle(OrbitoaColor.periwinkleAccent)
 
             Text("Gentle tools for your brain")
-                .font(YolloaTypography.editorialHeadline)
-                .foregroundStyle(YolloaColor.primaryInk)
+                .font(OrbitoaTypography.editorialHeadline)
+                .foregroundStyle(OrbitoaColor.primaryInk)
 
             Text("Bite-sized, research-informed guides you can read in three minutes.")
-                .font(YolloaTypography.cardSubtitle)
-                .foregroundStyle(YolloaColor.secondaryInk)
+                .font(OrbitoaTypography.cardSubtitle)
+                .foregroundStyle(OrbitoaColor.secondaryInk)
 
             HStack {
                 Text("Reading progress")
-                    .font(YolloaTypography.caption)
-                    .foregroundStyle(YolloaColor.secondaryInk)
+                    .font(OrbitoaTypography.caption)
+                    .foregroundStyle(OrbitoaColor.secondaryInk)
                 Spacer()
                 Text("\(readCount) of \(totalCount) read")
-                    .font(YolloaTypography.caption)
+                    .font(OrbitoaTypography.caption)
                     .fontWeight(.bold)
-                    .foregroundStyle(YolloaColor.primaryInk)
+                    .foregroundStyle(OrbitoaColor.primaryInk)
             }
-            .padding(.top, YolloaSpacing.xxs)
+            .padding(.top, OrbitoaSpacing.xxs)
 
-            YolloaProgressTrack(progress: readFraction)
+            OrbitoaProgressTrack(progress: readFraction)
         }
-        .padding(YolloaSpacing.md)
-        .yolloaCardStyle()
+        .padding(OrbitoaSpacing.md)
+        .orbitoaCardStyle()
     }
 
     private var categoryFilterRow: some View {
         ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: YolloaSpacing.xs) {
+            HStack(spacing: OrbitoaSpacing.xs) {
                 categoryChip(title: "All", isSelected: selectedCategory == nil) {
                     selectedCategory = nil
                 }
@@ -91,7 +91,7 @@ public struct LearnHubView: View {
                     }
                 }
             }
-            .padding(.vertical, YolloaSpacing.xxs)
+            .padding(.vertical, OrbitoaSpacing.xxs)
         }
     }
 
@@ -102,19 +102,19 @@ public struct LearnHubView: View {
     ) -> some View {
         Button(action: action) {
             Text(title)
-                .font(YolloaTypography.caption)
+                .font(OrbitoaTypography.caption)
                 .fontWeight(isSelected ? .bold : .medium)
-                .foregroundStyle(isSelected ? YolloaColor.invertedInk : YolloaColor.primaryInk)
-                .padding(.horizontal, YolloaSpacing.md)
+                .foregroundStyle(isSelected ? OrbitoaColor.invertedInk : OrbitoaColor.primaryInk)
+                .padding(.horizontal, OrbitoaSpacing.md)
                 .frame(minHeight: 44)
                 .background(
-                    isSelected ? YolloaColor.periwinkleAccent : YolloaColor.elevatedSurface,
+                    isSelected ? OrbitoaColor.periwinkleAccent : OrbitoaColor.elevatedSurface,
                     in: Capsule()
                 )
                 .overlay(
                     Capsule()
                         .strokeBorder(
-                            isSelected ? YolloaColor.periwinkleAccent : YolloaColor.divider,
+                            isSelected ? OrbitoaColor.periwinkleAccent : OrbitoaColor.divider,
                             lineWidth: 1
                         )
                 )
@@ -125,7 +125,7 @@ public struct LearnHubView: View {
     }
 
     private var lessonListSection: some View {
-        VStack(spacing: YolloaSpacing.sm) {
+        VStack(spacing: OrbitoaSpacing.sm) {
             ForEach(filteredLessons) { lesson in
                 if let onSelectLesson {
                     Button {
@@ -148,43 +148,43 @@ public struct LearnHubView: View {
 
     private func lessonRowContent(_ lesson: LearnLesson) -> some View {
         let isRead = readLessonIDs.contains(lesson.id)
-        return HStack(alignment: .top, spacing: YolloaSpacing.md) {
-            YolloaIconBadge(icon: lesson.emoji, color: lesson.badgeColor, size: 48)
+        return HStack(alignment: .top, spacing: OrbitoaSpacing.md) {
+            OrbitoaIconBadge(icon: lesson.emoji, color: lesson.badgeColor, size: 48)
 
-            VStack(alignment: .leading, spacing: YolloaSpacing.xxs) {
-                HStack(spacing: YolloaSpacing.xs) {
+            VStack(alignment: .leading, spacing: OrbitoaSpacing.xxs) {
+                HStack(spacing: OrbitoaSpacing.xs) {
                     Text(lesson.category.displayTitle.uppercased())
-                        .font(YolloaTypography.sectionPill)
-                        .foregroundStyle(YolloaColor.periwinkleAccent)
+                        .font(OrbitoaTypography.sectionPill)
+                        .foregroundStyle(OrbitoaColor.periwinkleAccent)
 
                     Text("• \(lesson.readMinutes) min")
-                        .font(YolloaTypography.caption)
-                        .foregroundStyle(YolloaColor.tertiaryInk)
+                        .font(OrbitoaTypography.caption)
+                        .foregroundStyle(OrbitoaColor.tertiaryInk)
 
                     Spacer()
 
                     if isRead {
                         Label("Read", systemImage: "checkmark.circle.fill")
-                            .font(YolloaTypography.caption)
-                            .foregroundStyle(YolloaColor.success)
+                            .font(OrbitoaTypography.caption)
+                            .foregroundStyle(OrbitoaColor.success)
                     }
                 }
 
                 Text(lesson.title)
-                    .font(YolloaTypography.cardTitle)
-                    .foregroundStyle(YolloaColor.primaryInk)
+                    .font(OrbitoaTypography.cardTitle)
+                    .foregroundStyle(OrbitoaColor.primaryInk)
                     .multilineTextAlignment(.leading)
 
                 Text(lesson.subtitle)
-                    .font(YolloaTypography.cardSubtitle)
-                    .foregroundStyle(YolloaColor.secondaryInk)
+                    .font(OrbitoaTypography.cardSubtitle)
+                    .foregroundStyle(OrbitoaColor.secondaryInk)
                     .lineLimit(2)
                     .multilineTextAlignment(.leading)
             }
         }
-        .padding(YolloaSpacing.md)
+        .padding(OrbitoaSpacing.md)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .yolloaCardStyle()
+        .orbitoaCardStyle()
         .accessibilityElement(children: .combine)
         .accessibilityHint("Opens \(lesson.title) guide")
     }
@@ -192,7 +192,7 @@ public struct LearnHubView: View {
 
 /// Editorial micro-guide reader with takeaways and persistent read-completion state.
 public struct LearnArticleDetailView: View {
-    @AppStorage("yolloa.learn.readLessonIDs") private var readLessonIDsRaw = ""
+    @AppStorage("orbitoa.learn.readLessonIDs") private var readLessonIDsRaw = ""
 
     private let lesson: LearnLesson?
 
@@ -216,96 +216,96 @@ public struct LearnArticleDetailView: View {
                 missingLessonView
             }
         }
-        .background(YolloaColor.canvas.ignoresSafeArea())
+        .background(OrbitoaColor.canvas.ignoresSafeArea())
         .navigationTitle(lesson?.category.displayTitle ?? "Guide")
     }
 
     private func articleContent(for lesson: LearnLesson) -> some View {
         let isRead = readLessonIDs.contains(lesson.id)
 
-        return VStack(alignment: .leading, spacing: YolloaSpacing.lg) {
-            HStack(spacing: YolloaSpacing.sm) {
-                YolloaIconBadge(icon: lesson.emoji, color: lesson.badgeColor, size: 52)
+        return VStack(alignment: .leading, spacing: OrbitoaSpacing.lg) {
+            HStack(spacing: OrbitoaSpacing.sm) {
+                OrbitoaIconBadge(icon: lesson.emoji, color: lesson.badgeColor, size: 52)
 
-                VStack(alignment: .leading, spacing: YolloaSpacing.xxs) {
+                VStack(alignment: .leading, spacing: OrbitoaSpacing.xxs) {
                     Text(lesson.category.displayTitle.uppercased())
-                        .font(YolloaTypography.sectionPill)
+                        .font(OrbitoaTypography.sectionPill)
                         .tracking(0.8)
-                        .foregroundStyle(YolloaColor.periwinkleAccent)
+                        .foregroundStyle(OrbitoaColor.periwinkleAccent)
 
                     Text("\(lesson.readMinutes) min gentle read")
-                        .font(YolloaTypography.caption)
-                        .foregroundStyle(YolloaColor.secondaryInk)
+                        .font(OrbitoaTypography.caption)
+                        .foregroundStyle(OrbitoaColor.secondaryInk)
                 }
 
                 Spacer()
             }
 
             Text(lesson.title)
-                .font(YolloaTypography.displayTitle)
-                .foregroundStyle(YolloaColor.primaryInk)
+                .font(OrbitoaTypography.displayTitle)
+                .foregroundStyle(OrbitoaColor.primaryInk)
 
             Text(lesson.subtitle)
-                .font(YolloaTypography.cardSubtitle)
-                .foregroundStyle(YolloaColor.secondaryInk)
+                .font(OrbitoaTypography.cardSubtitle)
+                .foregroundStyle(OrbitoaColor.secondaryInk)
 
             takeawaysCard(lesson.takeaways)
 
-            VStack(alignment: .leading, spacing: YolloaSpacing.md) {
+            VStack(alignment: .leading, spacing: OrbitoaSpacing.md) {
                 ForEach(Array(lesson.bodyParagraphs.enumerated()), id: \.offset) { _, paragraph in
                     Text(paragraph)
                         .font(.body)
                         .lineSpacing(5)
-                        .foregroundStyle(YolloaColor.primaryInk)
+                        .foregroundStyle(OrbitoaColor.primaryInk)
                 }
             }
-            .padding(YolloaSpacing.md)
-            .yolloaCardStyle()
+            .padding(OrbitoaSpacing.md)
+            .orbitoaCardStyle()
 
             readToggleButton(for: lesson, isRead: isRead)
         }
-        .padding(YolloaSpacing.md)
+        .padding(OrbitoaSpacing.md)
     }
 
     private func takeawaysCard(_ takeaways: [String]) -> some View {
-        VStack(alignment: .leading, spacing: YolloaSpacing.sm) {
+        VStack(alignment: .leading, spacing: OrbitoaSpacing.sm) {
             Text("Key takeaways")
-                .font(YolloaTypography.cardTitle)
-                .foregroundStyle(YolloaColor.primaryInk)
+                .font(OrbitoaTypography.cardTitle)
+                .foregroundStyle(OrbitoaColor.primaryInk)
 
             ForEach(Array(takeaways.enumerated()), id: \.offset) { _, item in
-                HStack(alignment: .top, spacing: YolloaSpacing.xs) {
+                HStack(alignment: .top, spacing: OrbitoaSpacing.xs) {
                     Image(systemName: "sparkle")
                         .font(.system(.caption, weight: .bold))
-                        .foregroundStyle(YolloaColor.periwinkleAccent)
+                        .foregroundStyle(OrbitoaColor.periwinkleAccent)
                         .padding(.top, 3)
                         .accessibilityHidden(true)
 
                     Text(item)
-                        .font(YolloaTypography.cardSubtitle)
-                        .foregroundStyle(YolloaColor.primaryInk)
+                        .font(OrbitoaTypography.cardSubtitle)
+                        .foregroundStyle(OrbitoaColor.primaryInk)
                 }
             }
         }
-        .padding(YolloaSpacing.md)
+        .padding(OrbitoaSpacing.md)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(
-            YolloaColor.lavenderSurface,
-            in: RoundedRectangle(cornerRadius: YolloaRadius.card, style: .continuous)
+            OrbitoaColor.lavenderSurface,
+            in: RoundedRectangle(cornerRadius: OrbitoaRadius.card, style: .continuous)
         )
     }
 
     @ViewBuilder
     private func readToggleButton(for lesson: LearnLesson, isRead: Bool) -> some View {
         if isRead {
-            YolloaSecondaryButton(
+            OrbitoaSecondaryButton(
                 title: "Marked as read",
                 leadingSystemImage: "checkmark.circle.fill"
             ) {
                 toggleReadStatus(for: lesson.id)
             }
         } else {
-            YolloaPrimaryButton(
+            OrbitoaPrimaryButton(
                 title: "Mark guide as read",
                 trailingSystemImage: "checkmark"
             ) {
@@ -315,17 +315,17 @@ public struct LearnArticleDetailView: View {
     }
 
     private var missingLessonView: some View {
-        VStack(spacing: YolloaSpacing.md) {
-            YolloaOrbMascotView(mood: .thinking, size: 64)
+        VStack(spacing: OrbitoaSpacing.md) {
+            OrbitoaOrbMascotView(mood: .thinking, size: 64)
             Text("Guide not found")
-                .font(YolloaTypography.editorialHeadline)
-                .foregroundStyle(YolloaColor.primaryInk)
+                .font(OrbitoaTypography.editorialHeadline)
+                .foregroundStyle(OrbitoaColor.primaryInk)
             Text("This micro-guide may have been moved. Try browsing the Learn Hub.")
-                .font(YolloaTypography.cardSubtitle)
-                .foregroundStyle(YolloaColor.secondaryInk)
+                .font(OrbitoaTypography.cardSubtitle)
+                .foregroundStyle(OrbitoaColor.secondaryInk)
                 .multilineTextAlignment(.center)
         }
-        .padding(YolloaSpacing.xl)
+        .padding(OrbitoaSpacing.xl)
         .frame(maxWidth: .infinity)
     }
 

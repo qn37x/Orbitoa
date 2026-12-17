@@ -2,13 +2,13 @@ import Foundation
 import SwiftData
 
 /// Shared App Group identifiers and UserDefaults keys used across app and widget targets.
-public enum YolloaAppGroup {
-    public static let identifier = "group.com.yolloa.shared"
-    public static let snapshotKey = "yolloa.widget.tasks.snapshot"
-    public static let focusStateKey = "yolloa.widget.focus.snapshot"
+public enum OrbitoaAppGroup {
+    public static let identifier = "group.com.orbitoa.shared"
+    public static let snapshotKey = "orbitoa.widget.tasks.snapshot"
+    public static let focusStateKey = "orbitoa.widget.focus.snapshot"
 }
 
-/// Lightweight Codable projection of a `YolloaTask` shared with widgets via App Group defaults.
+/// Lightweight Codable projection of a `OrbitoaTask` shared with widgets via App Group defaults.
 public struct WidgetTaskSnapshot: Codable, Hashable, Sendable, Identifiable {
     public let id: UUID
     public let title: String
@@ -39,7 +39,7 @@ public struct WidgetTaskSnapshot: Codable, Hashable, Sendable, Identifiable {
         self.isCompleted = isCompleted
     }
 
-    public init(task: YolloaTask) {
+    public init(task: OrbitoaTask) {
         self.id = task.id
         self.title = task.title
         self.emoji = task.emoji
@@ -84,12 +84,12 @@ public struct FocusActivitySnapshot: Codable, Hashable, Sendable {
 }
 
 /// Thread-safe App Group defaults store that resolves `UserDefaults` lazily per call.
-public final class YolloaSharedDefaults: Sendable {
+public final class OrbitoaSharedDefaults: Sendable {
     public let suiteName: String?
     private let appGroupContainerURLProvider: @Sendable (String) -> URL?
 
     public init(
-        suiteName: String? = YolloaAppGroup.identifier,
+        suiteName: String? = OrbitoaAppGroup.identifier,
         appGroupContainerURLProvider: @escaping @Sendable (String) -> URL? = {
             FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: $0)
         }
@@ -102,7 +102,7 @@ public final class YolloaSharedDefaults: Sendable {
         guard let suiteName, !suiteName.isEmpty else {
             return .standard
         }
-        if suiteName == YolloaAppGroup.identifier,
+        if suiteName == OrbitoaAppGroup.identifier,
            appGroupContainerURLProvider(suiteName) == nil {
             return .standard
         }
@@ -116,12 +116,12 @@ public final class YolloaSharedDefaults: Sendable {
         guard let data = try? encoder.encode(tasks) else {
             return
         }
-        resolveDefaults().set(data, forKey: YolloaAppGroup.snapshotKey)
+        resolveDefaults().set(data, forKey: OrbitoaAppGroup.snapshotKey)
     }
 
     /// Loads previously persisted widget task snapshots, returning an empty array when absent.
     public func loadWidgetTasks() -> [WidgetTaskSnapshot] {
-        guard let data = resolveDefaults().data(forKey: YolloaAppGroup.snapshotKey) else {
+        guard let data = resolveDefaults().data(forKey: OrbitoaAppGroup.snapshotKey) else {
             return []
         }
         let decoder = JSONDecoder()
@@ -133,7 +133,7 @@ public final class YolloaSharedDefaults: Sendable {
     public func saveFocusSnapshot(_ snapshot: FocusActivitySnapshot?) {
         let defaults = resolveDefaults()
         guard let snapshot else {
-            defaults.removeObject(forKey: YolloaAppGroup.focusStateKey)
+            defaults.removeObject(forKey: OrbitoaAppGroup.focusStateKey)
             return
         }
         let encoder = JSONEncoder()
@@ -141,12 +141,12 @@ public final class YolloaSharedDefaults: Sendable {
         guard let data = try? encoder.encode(snapshot) else {
             return
         }
-        defaults.set(data, forKey: YolloaAppGroup.focusStateKey)
+        defaults.set(data, forKey: OrbitoaAppGroup.focusStateKey)
     }
 
     /// Loads the active focus session snapshot, returning `nil` if absent or unreadable.
     public func loadFocusSnapshot() -> FocusActivitySnapshot? {
-        guard let data = resolveDefaults().data(forKey: YolloaAppGroup.focusStateKey) else {
+        guard let data = resolveDefaults().data(forKey: OrbitoaAppGroup.focusStateKey) else {
             return nil
         }
         let decoder = JSONDecoder()
@@ -154,17 +154,17 @@ public final class YolloaSharedDefaults: Sendable {
         return try? decoder.decode(FocusActivitySnapshot.self, from: data)
     }
 
-    /// Clears all Yolloa snapshot keys from the configured suite.
+    /// Clears all Orbitoa snapshot keys from the configured suite.
     public func clearAll() {
         let defaults = resolveDefaults()
-        defaults.removeObject(forKey: YolloaAppGroup.snapshotKey)
-        defaults.removeObject(forKey: YolloaAppGroup.focusStateKey)
+        defaults.removeObject(forKey: OrbitoaAppGroup.snapshotKey)
+        defaults.removeObject(forKey: OrbitoaAppGroup.focusStateKey)
     }
 }
 
 /// Idempotent initial dataset builder and full-reset utility for the SwiftData store.
-public enum YolloaSeedStore {
-    /// Populates realistic Yolloa demo entities when the store is empty.
+public enum OrbitoaSeedStore {
+    /// Populates realistic Orbitoa demo entities when the store is empty.
     @MainActor
     public static func seedIfNeeded(in context: ModelContext, referenceDate: Date = Date()) throws {
         let lists = try seedListsIfNeeded(in: context, referenceDate: referenceDate)
@@ -180,7 +180,7 @@ public enum YolloaSeedStore {
     @MainActor
     public static func resetAllData(in context: ModelContext) throws {
         try context.delete(model: SubTask.self)
-        try context.delete(model: YolloaTask.self)
+        try context.delete(model: OrbitoaTask.self)
         try context.delete(model: TaskList.self)
         try context.delete(model: RoutineStep.self)
         try context.delete(model: RoutineTemplate.self)
@@ -193,11 +193,11 @@ public enum YolloaSeedStore {
     }
 }
 
-private extension YolloaSeedStore {
+private extension OrbitoaSeedStore {
     struct DemoListSpec {
         let name: String
         let emoji: String
-        let badgeColor: YolloaBadgeColor
+        let badgeColor: OrbitoaBadgeColor
         let category: String
         let sortOrder: Int
         let isPinned: Bool
@@ -213,7 +213,7 @@ private extension YolloaSeedStore {
         let title: String
         let summary: String
         let emoji: String
-        let color: YolloaBadgeColor
+        let color: OrbitoaBadgeColor
         let section: TimeOfDaySection
         let isActive: Bool
         let weekdays: [Int]
@@ -224,7 +224,7 @@ private extension YolloaSeedStore {
         let title: String
         let notes: String
         let emoji: String
-        let color: YolloaBadgeColor
+        let color: OrbitoaBadgeColor
         let section: TimeOfDaySection
         let priority: TaskPriority
         let hourMinute: (Int, Int)?
@@ -347,7 +347,7 @@ private extension YolloaSeedStore {
         referenceDate: Date,
         lists: [TaskList]
     ) throws {
-        guard try context.fetchCount(FetchDescriptor<YolloaTask>()) == 0 else {
+        guard try context.fetchCount(FetchDescriptor<OrbitoaTask>()) == 0 else {
             return
         }
         let calendar = Calendar.current
@@ -358,7 +358,7 @@ private extension YolloaSeedStore {
             let startTime = spec.hourMinute.map {
                 time(hour: $0.0, minute: $0.1, on: dayStart, calendar: calendar)
             }
-            let task = YolloaTask(
+            let task = OrbitoaTask(
                 title: spec.title, notes: spec.notes, emoji: spec.emoji,
                 badgeColor: spec.color, section: spec.section, priority: spec.priority,
                 scheduledDate: spec.hourMinute == nil ? nil : dayStart, startTime: startTime,
@@ -439,7 +439,7 @@ private extension YolloaSeedStore {
         }
         let profile = UserProfile(
             displayName: "Alex",
-            email: "alex@yolloa.demo",
+            email: "alex@orbitoa.demo",
             hasCompletedOnboarding: true,
             planningStyle: .hybridVisual,
             subscriptionTier: .free,

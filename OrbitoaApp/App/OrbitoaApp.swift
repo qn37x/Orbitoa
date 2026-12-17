@@ -6,7 +6,7 @@ import UIKit
 
 #if canImport(UIKit)
 @MainActor
-final class YolloaAppDelegate: NSObject, UIApplicationDelegate {
+final class OrbitoaAppDelegate: NSObject, UIApplicationDelegate {
     func application(
         _ application: UIApplication,
         handleEventsForBackgroundURLSession identifier: String,
@@ -21,19 +21,19 @@ final class YolloaAppDelegate: NSObject, UIApplicationDelegate {
 #endif
 
 @main
-struct YolloaApp: App {
+struct OrbitoaApp: App {
     #if canImport(UIKit)
-    @UIApplicationDelegateAdaptor(YolloaAppDelegate.self) private var appDelegate
+    @UIApplicationDelegateAdaptor(OrbitoaAppDelegate.self) private var appDelegate
     #endif
     private let containerResult: Result<ModelContainer, Error>
 
     init() {
         do {
-            let persistent = try YolloaModelContainerFactory.makeContainer(inMemory: false)
+            let persistent = try OrbitoaModelContainerFactory.makeContainer(inMemory: false)
             containerResult = .success(persistent)
         } catch {
             do {
-                let fallback = try YolloaModelContainerFactory.makeContainer(inMemory: true)
+                let fallback = try OrbitoaModelContainerFactory.makeContainer(inMemory: true)
                 containerResult = .success(fallback)
             } catch let fallbackError {
                 containerResult = .failure(fallbackError)
@@ -45,49 +45,49 @@ struct YolloaApp: App {
         WindowGroup {
             switch containerResult {
             case .success(let container):
-                YolloaRootContainerView()
+                OrbitoaRootContainerView()
                     .modelContainer(container)
             case .failure(let error):
-                YolloaContainerRecoveryView(errorMessage: error.localizedDescription)
+                OrbitoaContainerRecoveryView(errorMessage: error.localizedDescription)
             }
         }
     }
 }
 
-private struct YolloaContainerRecoveryView: View {
+private struct OrbitoaContainerRecoveryView: View {
     let errorMessage: String
 
     var body: some View {
         ScrollView {
-            VStack(spacing: YolloaSpacing.lg) {
-                YolloaOrbMascotView(mood: .thinking, size: 72)
+            VStack(spacing: OrbitoaSpacing.lg) {
+                OrbitoaOrbMascotView(mood: .thinking, size: 72)
 
                 Text("Unable to open local storage")
-                    .font(YolloaTypography.editorialHeadline)
-                    .foregroundStyle(YolloaColor.primaryInk)
+                    .font(OrbitoaTypography.editorialHeadline)
+                    .foregroundStyle(OrbitoaColor.primaryInk)
                     .multilineTextAlignment(.center)
 
                 Text(
-                    "Yolloa couldn't initialize its on-device SwiftData workspace. "
+                    "Orbitoa couldn't initialize its on-device SwiftData workspace. "
                         + "Please restart the app or verify available storage."
                 )
-                .font(YolloaTypography.cardSubtitle)
-                .foregroundStyle(YolloaColor.secondaryInk)
+                .font(OrbitoaTypography.cardSubtitle)
+                .foregroundStyle(OrbitoaColor.secondaryInk)
                 .multilineTextAlignment(.center)
 
                 if !errorMessage.isEmpty {
                     Text(errorMessage)
-                        .font(YolloaTypography.caption)
-                        .foregroundStyle(YolloaColor.tertiaryInk)
+                        .font(OrbitoaTypography.caption)
+                        .foregroundStyle(OrbitoaColor.tertiaryInk)
                         .multilineTextAlignment(.center)
                 }
             }
-            .padding(YolloaSpacing.xl)
+            .padding(OrbitoaSpacing.xl)
             .frame(maxWidth: .infinity)
-            .yolloaCardStyle()
-            .padding(YolloaSpacing.lg)
+            .orbitoaCardStyle()
+            .padding(OrbitoaSpacing.lg)
         }
-        .background(YolloaColor.canvas.ignoresSafeArea())
+        .background(OrbitoaColor.canvas.ignoresSafeArea())
         .accessibilityElement(children: .combine)
     }
 }

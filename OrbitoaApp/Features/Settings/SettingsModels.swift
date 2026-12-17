@@ -71,7 +71,7 @@ public struct DesktopPairingSession: Equatable, Sendable {
 public enum DesktopPairingEngine: Sendable {
     public static let codeLength = 6
     public static let sessionLifetimeSeconds: TimeInterval = 15 * 60
-    public static let pairingHostURLString = "https://app.yolloa.demo/pair"
+    public static let pairingHostURLString = "https://app.orbitoa.demo/pair"
     public static let alphabet: [Character] = Array("ABCDEFGHJKLMNPQRSTUVWXYZ23456789")
 
     private static let allowedSet = Set(alphabet)
@@ -235,7 +235,7 @@ private extension LegalDocumentKind {
                 id: "pp-local",
                 heading: "On-Device First",
                 body: "Your tasks, routines, mood reflections, and focus sessions live in your private "
-                    + "on-device SwiftData store. Yolloa never sells personal planning data or runs "
+                    + "on-device SwiftData store. Orbitoa never sells personal planning data or runs "
                     + "third-party behavioral advertising SDKs.",
                 badgeText: "Zero Trackers"
             ),
@@ -260,12 +260,12 @@ private extension LegalDocumentKind {
             LegalDocumentSection(
                 id: "tos-use",
                 heading: "Personal Planning Companion",
-                body: "Yolloa is a visual daily planning and focus support tool designed for personal "
+                body: "Orbitoa is a visual daily planning and focus support tool designed for personal "
                     + "productivity and wellbeing. It is not a medical or clinical diagnostic service."
             ),
             LegalDocumentSection(
                 id: "tos-billing",
-                heading: "Yolloa Pro & StoreKit 2 Billing",
+                heading: "Orbitoa Pro & StoreKit 2 Billing",
                 body: "Monthly and Annual subscriptions are billed through your Apple ID and renew "
                     + "automatically unless canceled at least 24 hours before the end of the current period. "
                     + "Lifetime unlocks Pro features with a single non-consumable purchase.",
@@ -275,7 +275,7 @@ private extension LegalDocumentKind {
                 id: "tos-restore",
                 heading: "Managing & Restoring Plans",
                 body: "You can manage or cancel renewals in your App Store account settings and restore "
-                    + "active entitlements on any signed-in device from the Yolloa Pro screen."
+                    + "active entitlements on any signed-in device from the Orbitoa Pro screen."
             )
         ]
     }

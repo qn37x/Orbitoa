@@ -75,7 +75,7 @@ public enum TodayReshuffleEngine {
     }
 
     /// Sorts tasks according to the selected `TaskSortOption` with deterministic tie-breakers.
-    public static func sortTasks(_ tasks: [YolloaTask], by option: TaskSortOption) -> [YolloaTask] {
+    public static func sortTasks(_ tasks: [OrbitoaTask], by option: TaskSortOption) -> [OrbitoaTask] {
         tasks.sorted { lhs, rhs in
             switch option {
             case .chronological:
@@ -102,11 +102,11 @@ public enum TodayReshuffleEngine {
 
     /// Filters tasks belonging to `day`, optionally including unscheduled and dated Anytime items.
     public static func filterTasks(
-        _ tasks: [YolloaTask],
+        _ tasks: [OrbitoaTask],
         forDay day: Date,
         includeAnytime: Bool = true,
         calendar: Calendar = .current
-    ) -> [YolloaTask] {
+    ) -> [OrbitoaTask] {
         tasks.filter { task in
             if let referenceDate = task.scheduledDate ?? task.startTime {
                 guard calendar.isDate(referenceDate, inSameDayAs: day) else {
@@ -123,7 +123,7 @@ public enum TodayReshuffleEngine {
 
     /// Packs incomplete scheduled tasks from `anchor` forward with buffer spacing and next-day rollover.
     public static func computeReshuffleSlots(
-        for tasks: [YolloaTask],
+        for tasks: [OrbitoaTask],
         startingAt anchor: Date,
         bufferMinutes: Int = 5,
         dayEndHour: Int = 22,
@@ -174,10 +174,10 @@ public enum TodayReshuffleEngine {
     }
 
     private static func eligibleReshuffleTasks(
-        from tasks: [YolloaTask],
+        from tasks: [OrbitoaTask],
         on anchor: Date,
         calendar: Calendar
-    ) -> [YolloaTask] {
+    ) -> [OrbitoaTask] {
         let filtered = tasks.filter { task in
             guard !task.isCompleted, task.section != .anytime else {
                 return false
@@ -224,7 +224,7 @@ public enum TodayReshuffleEngine {
         return "\(hours)h \(remainder)m"
     }
 
-    private static func compareChronological(_ lhs: YolloaTask, _ rhs: YolloaTask) -> Bool {
+    private static func compareChronological(_ lhs: OrbitoaTask, _ rhs: OrbitoaTask) -> Bool {
         switch (lhs.startTime, rhs.startTime) {
         case let (left?, right?):
             if left != right {

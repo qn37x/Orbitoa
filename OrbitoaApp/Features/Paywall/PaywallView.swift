@@ -1,7 +1,7 @@
 import SwiftData
 import SwiftUI
 
-/// Editorial StoreKit 2 paywall sheet and destination for unlocking Yolloa Pro (UILand Flow #16).
+/// Editorial StoreKit 2 paywall sheet and destination for unlocking Orbitoa Pro (UILand Flow #16).
 public struct PaywallView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
@@ -38,7 +38,7 @@ public struct PaywallView: View {
 
     public var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: YolloaSpacing.lg) {
+            VStack(alignment: .leading, spacing: OrbitoaSpacing.lg) {
                 heroCard
                 PaywallBenefitsCard()
                 plansSection
@@ -46,10 +46,10 @@ public struct PaywallView: View {
                 actionsSection
                 legalFooter
             }
-            .padding(YolloaSpacing.md)
+            .padding(OrbitoaSpacing.md)
         }
-        .background(YolloaColor.canvas.ignoresSafeArea())
-        .navigationTitle("Yolloa Pro")
+        .background(OrbitoaColor.canvas.ignoresSafeArea())
+        .navigationTitle("Orbitoa Pro")
         .navigationBarTitleDisplayMode(.inline)
         .task {
             await activeViewModel.loadPlans(profile: profiles.first, context: modelContext)
@@ -71,9 +71,9 @@ public struct PaywallView: View {
 
 private extension PaywallView {
     var heroCard: some View {
-        VStack(alignment: .leading, spacing: YolloaSpacing.md) {
+        VStack(alignment: .leading, spacing: OrbitoaSpacing.md) {
             HStack(alignment: .top) {
-                YolloaOrbMascotView(
+                OrbitoaOrbMascotView(
                     mood: activeViewModel.activeTier.isPro ? .happy : .waving,
                     size: 64
                 )
@@ -87,9 +87,9 @@ private extension PaywallView {
                     } label: {
                         Image(systemName: "xmark")
                             .font(.system(size: 16, weight: .semibold))
-                            .foregroundStyle(YolloaColor.primaryInk)
+                            .foregroundStyle(OrbitoaColor.primaryInk)
                             .frame(width: 44, height: 44)
-                            .background(YolloaColor.elevatedSurface, in: Circle())
+                            .background(OrbitoaColor.elevatedSurface, in: Circle())
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel("Close paywall")
@@ -101,46 +101,46 @@ private extension PaywallView {
                     "Active: \(activeViewModel.activeTier.displayName)",
                     systemImage: "checkmark.seal.fill"
                 )
-                .font(YolloaTypography.caption)
+                .font(OrbitoaTypography.caption)
                 .fontWeight(.bold)
-                .foregroundStyle(YolloaColor.success)
-                .padding(.horizontal, YolloaSpacing.sm)
+                .foregroundStyle(OrbitoaColor.success)
+                .padding(.horizontal, OrbitoaSpacing.sm)
                 .padding(.vertical, 6)
-                .background(YolloaColor.elevatedSurface, in: Capsule())
+                .background(OrbitoaColor.elevatedSurface, in: Capsule())
             }
 
-            Text("Unlock Yolloa Pro 💜")
-                .font(YolloaTypography.displayTitle)
-                .foregroundStyle(YolloaColor.primaryInk)
+            Text("Unlock Orbitoa Pro 💜")
+                .font(OrbitoaTypography.displayTitle)
+                .foregroundStyle(OrbitoaColor.primaryInk)
                 .fixedSize(horizontal: false, vertical: true)
 
             Text(
                 "Support neurodivergent-friendly visual planning with unlimited AI support, "
                     + "calendar sync, and custom focus rituals."
             )
-            .font(YolloaTypography.cardSubtitle)
-            .foregroundStyle(YolloaColor.secondaryInk)
+            .font(OrbitoaTypography.cardSubtitle)
+            .foregroundStyle(OrbitoaColor.secondaryInk)
             .fixedSize(horizontal: false, vertical: true)
         }
-        .padding(YolloaSpacing.lg)
+        .padding(OrbitoaSpacing.lg)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(
-            reduceTransparency ? YolloaColor.elevatedSurface : YolloaColor.lavenderSurface,
-            in: RoundedRectangle(cornerRadius: YolloaRadius.card, style: .continuous)
+            reduceTransparency ? OrbitoaColor.elevatedSurface : OrbitoaColor.lavenderSurface,
+            in: RoundedRectangle(cornerRadius: OrbitoaRadius.card, style: .continuous)
         )
         .overlay(
-            RoundedRectangle(cornerRadius: YolloaRadius.card, style: .continuous)
-                .strokeBorder(YolloaColor.divider, lineWidth: reduceTransparency ? 1 : 0)
+            RoundedRectangle(cornerRadius: OrbitoaRadius.card, style: .continuous)
+                .strokeBorder(OrbitoaColor.divider, lineWidth: reduceTransparency ? 1 : 0)
         )
     }
 
     var plansSection: some View {
-        VStack(alignment: .leading, spacing: YolloaSpacing.sm) {
+        VStack(alignment: .leading, spacing: OrbitoaSpacing.sm) {
             HStack {
                 Text("CHOOSE YOUR PLAN")
-                    .font(YolloaTypography.sectionPill)
+                    .font(OrbitoaTypography.sectionPill)
                     .tracking(0.8)
-                    .foregroundStyle(YolloaColor.secondaryInk)
+                    .foregroundStyle(OrbitoaColor.secondaryInk)
 
                 Spacer()
 
@@ -175,8 +175,8 @@ private extension PaywallView {
     var actionsSection: some View {
         let isAlreadyActive = activeViewModel.activeTier == activeViewModel.selectedTier
             && activeViewModel.activeTier.isPro
-        return VStack(spacing: YolloaSpacing.sm) {
-            YolloaPrimaryButton(
+        return VStack(spacing: OrbitoaSpacing.sm) {
+            OrbitoaPrimaryButton(
                 title: activeViewModel.primaryButtonTitle,
                 trailingSystemImage: isAlreadyActive ? "checkmark.circle.fill" : "sparkles",
                 isEnabled: !activeViewModel.isProcessing && !isAlreadyActive
@@ -188,9 +188,9 @@ private extension PaywallView {
                     )
                 }
             }
-            .accessibilityHint("Starts purchase for selected Yolloa Pro plan")
+            .accessibilityHint("Starts purchase for selected Orbitoa Pro plan")
 
-            YolloaSecondaryButton(
+            OrbitoaSecondaryButton(
                 title: "Restore Purchases",
                 leadingSystemImage: "arrow.clockwise"
             ) {
@@ -203,15 +203,15 @@ private extension PaywallView {
             }
             .disabled(activeViewModel.isProcessing)
             .frame(maxWidth: .infinity)
-            .accessibilityHint("Checks App Store for previous Yolloa Pro purchases")
+            .accessibilityHint("Checks App Store for previous Orbitoa Pro purchases")
         }
     }
 
     var legalFooter: some View {
-        VStack(spacing: YolloaSpacing.xs) {
+        VStack(spacing: OrbitoaSpacing.xs) {
             Text("Subscriptions renew automatically unless canceled at least 24 hours before renewal.")
-                .font(YolloaTypography.caption)
-                .foregroundStyle(YolloaColor.tertiaryInk)
+                .font(OrbitoaTypography.caption)
+                .foregroundStyle(OrbitoaColor.tertiaryInk)
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: .infinity)
 
@@ -223,11 +223,11 @@ private extension PaywallView {
                 }
             } label: {
                 Text("Terms of Service & Privacy Policy")
-                    .font(YolloaTypography.caption)
+                    .font(OrbitoaTypography.caption)
                     .fontWeight(.semibold)
-                    .foregroundStyle(YolloaColor.periwinkleAccent)
+                    .foregroundStyle(OrbitoaColor.periwinkleAccent)
                     .frame(minHeight: 44)
-                    .padding(.horizontal, YolloaSpacing.md)
+                    .padding(.horizontal, OrbitoaSpacing.md)
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Terms of Service and Privacy Policy")

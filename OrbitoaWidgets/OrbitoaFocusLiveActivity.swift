@@ -7,17 +7,17 @@ import WidgetKit
 #endif
 
 #if canImport(ActivityKit) && canImport(WidgetKit)
-/// Live Activity configuration for Yolloa's Focus Timer on Lock Screen and Dynamic Island.
-struct YolloaFocusLiveActivity: Widget {
+/// Live Activity configuration for Orbitoa's Focus Timer on Lock Screen and Dynamic Island.
+struct OrbitoaFocusLiveActivity: Widget {
     var body: some WidgetConfiguration {
-        ActivityConfiguration(for: YolloaFocusActivityAttributes.self) { context in
-            YolloaFocusLockScreenView(
+        ActivityConfiguration(for: OrbitoaFocusActivityAttributes.self) { context in
+            OrbitoaFocusLockScreenView(
                 attributes: context.attributes,
                 state: context.state
             )
-            .activityBackgroundTint(YolloaWidgetPalette.canvasDark)
-            .activitySystemActionForegroundColor(YolloaWidgetPalette.periwinkleSoft)
-            .widgetURL(URL(string: "yolloa://focus"))
+            .activityBackgroundTint(OrbitoaWidgetPalette.canvasDark)
+            .activitySystemActionForegroundColor(OrbitoaWidgetPalette.periwinkleSoft)
+            .widgetURL(URL(string: "orbitoa://focus"))
         } dynamicIsland: { context in
             DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
@@ -25,15 +25,15 @@ struct YolloaFocusLiveActivity: Widget {
                         .font(.title2)
                         .frame(width: 36, height: 36)
                         .background(
-                            YolloaWidgetPalette.color(hex: context.attributes.badgeColorHex),
+                            OrbitoaWidgetPalette.color(hex: context.attributes.badgeColorHex),
                             in: RoundedRectangle(cornerRadius: 10, style: .continuous)
                         )
                 }
                 DynamicIslandExpandedRegion(.trailing) {
                     VStack(alignment: .trailing, spacing: 2) {
-                        YolloaFocusCountdownLabel(state: context.state)
+                        OrbitoaFocusCountdownLabel(state: context.state)
                             .font(.headline.monospacedDigit())
-                            .foregroundStyle(YolloaWidgetPalette.periwinkleSoft)
+                            .foregroundStyle(OrbitoaWidgetPalette.periwinkleSoft)
                         Text(context.state.isRunning ? "Focusing" : "Paused")
                             .font(.caption2)
                             .foregroundStyle(.secondary)
@@ -54,10 +54,10 @@ struct YolloaFocusLiveActivity: Widget {
                             Spacer()
                             Text("\(Int((context.state.progressFraction * 100).rounded()))%")
                                 .font(.caption2.weight(.semibold))
-                                .foregroundStyle(YolloaWidgetPalette.periwinkleSoft)
+                                .foregroundStyle(OrbitoaWidgetPalette.periwinkleSoft)
                         }
                         ProgressView(value: context.state.progressFraction)
-                            .tint(YolloaWidgetPalette.periwinkle)
+                            .tint(OrbitoaWidgetPalette.periwinkle)
                     }
                 }
             } compactLeading: {
@@ -66,21 +66,21 @@ struct YolloaFocusLiveActivity: Widget {
             } compactTrailing: {
                 Text(context.state.formattedRemaining)
                     .font(.caption2.weight(.semibold).monospacedDigit())
-                    .foregroundStyle(YolloaWidgetPalette.periwinkleSoft)
+                    .foregroundStyle(OrbitoaWidgetPalette.periwinkleSoft)
             } minimal: {
                 Text(context.attributes.taskEmoji)
                     .font(.caption2)
             }
-            .widgetURL(URL(string: "yolloa://focus"))
-            .keylineTint(YolloaWidgetPalette.periwinkle)
+            .widgetURL(URL(string: "orbitoa://focus"))
+            .keylineTint(OrbitoaWidgetPalette.periwinkle)
         }
     }
 }
 
-/// Lock Screen and StandBy banner view for an active Yolloa Focus session.
-struct YolloaFocusLockScreenView: View {
-    let attributes: YolloaFocusActivityAttributes
-    let state: YolloaFocusActivityAttributes.ContentState
+/// Lock Screen and StandBy banner view for an active Orbitoa Focus session.
+struct OrbitoaFocusLockScreenView: View {
+    let attributes: OrbitoaFocusActivityAttributes
+    let state: OrbitoaFocusActivityAttributes.ContentState
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -89,7 +89,7 @@ struct YolloaFocusLockScreenView: View {
                     .font(.title3)
                     .frame(width: 38, height: 38)
                     .background(
-                        YolloaWidgetPalette.color(hex: attributes.badgeColorHex),
+                        OrbitoaWidgetPalette.color(hex: attributes.badgeColorHex),
                         in: RoundedRectangle(cornerRadius: 12, style: .continuous)
                     )
 
@@ -105,21 +105,21 @@ struct YolloaFocusLockScreenView: View {
 
                 Spacer(minLength: 8)
 
-                YolloaFocusCountdownLabel(state: state)
+                OrbitoaFocusCountdownLabel(state: state)
                     .font(.title2.weight(.bold).monospacedDigit())
-                    .foregroundStyle(YolloaWidgetPalette.periwinkleSoft)
+                    .foregroundStyle(OrbitoaWidgetPalette.periwinkleSoft)
             }
 
             ProgressView(value: state.progressFraction)
-                .tint(YolloaWidgetPalette.periwinkle)
+                .tint(OrbitoaWidgetPalette.periwinkle)
         }
         .padding(16)
     }
 }
 
 /// Shared countdown text capturing a single `Date()` instance to guarantee a valid `ClosedRange`.
-private struct YolloaFocusCountdownLabel: View {
-    let state: YolloaFocusActivityAttributes.ContentState
+private struct OrbitoaFocusCountdownLabel: View {
+    let state: OrbitoaFocusActivityAttributes.ContentState
 
     var body: some View {
         let now = Date()

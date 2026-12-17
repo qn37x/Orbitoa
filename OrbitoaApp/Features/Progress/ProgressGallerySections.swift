@@ -3,50 +3,50 @@ import SwiftUI
 /// Collectible trophies grid section displaying misty locked, unlock-ready, and luminous unlocked orbs.
 struct ProgressTrophiesSection: View {
     let trophies: [TrophyRecord]
-    let tasks: [YolloaTask]
+    let tasks: [OrbitoaTask]
     let sessions: [FocusSessionRecord]
     let reflections: [MoodReflection]
     let viewModel: ProgressViewModel
     let onSelectTrophy: (TrophyRecord) -> Void
 
     private let trophyColumns = [
-        GridItem(.flexible(), spacing: YolloaSpacing.sm),
-        GridItem(.flexible(), spacing: YolloaSpacing.sm),
-        GridItem(.flexible(), spacing: YolloaSpacing.sm)
+        GridItem(.flexible(), spacing: OrbitoaSpacing.sm),
+        GridItem(.flexible(), spacing: OrbitoaSpacing.sm),
+        GridItem(.flexible(), spacing: OrbitoaSpacing.sm)
     ]
 
     var body: some View {
-        VStack(alignment: .leading, spacing: YolloaSpacing.sm) {
+        VStack(alignment: .leading, spacing: OrbitoaSpacing.sm) {
             HStack {
                 Text("Collectible Trophies")
-                    .font(YolloaTypography.editorialHeadline)
-                    .foregroundStyle(YolloaColor.primaryInk)
+                    .font(OrbitoaTypography.editorialHeadline)
+                    .foregroundStyle(OrbitoaColor.primaryInk)
 
                 Spacer()
 
                 Text("\(viewModel.summary.unlockedTrophyCount) / \(viewModel.summary.totalTrophyCount)")
-                    .font(YolloaTypography.sectionPill)
-                    .foregroundStyle(YolloaColor.periwinkleAccent)
-                    .padding(.horizontal, YolloaSpacing.sm)
-                    .padding(.vertical, YolloaSpacing.xxs)
-                    .background(YolloaColor.lavenderSurface, in: Capsule())
+                    .font(OrbitoaTypography.sectionPill)
+                    .foregroundStyle(OrbitoaColor.periwinkleAccent)
+                    .padding(.horizontal, OrbitoaSpacing.sm)
+                    .padding(.vertical, OrbitoaSpacing.xxs)
+                    .background(OrbitoaColor.lavenderSurface, in: Capsule())
             }
 
             if trophies.isEmpty {
                 Text("Complete tasks or log mood reflections to start illuminating your trophy orbs.")
-                    .font(YolloaTypography.cardSubtitle)
-                    .foregroundStyle(YolloaColor.secondaryInk)
-                    .padding(YolloaSpacing.md)
+                    .font(OrbitoaTypography.cardSubtitle)
+                    .foregroundStyle(OrbitoaColor.secondaryInk)
+                    .padding(OrbitoaSpacing.md)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .yolloaCardStyle()
+                    .orbitoaCardStyle()
             } else {
-                LazyVGrid(columns: trophyColumns, spacing: YolloaSpacing.md) {
+                LazyVGrid(columns: trophyColumns, spacing: OrbitoaSpacing.md) {
                     ForEach(trophies) { trophy in
                         trophyTile(for: trophy)
                     }
                 }
-                .padding(YolloaSpacing.md)
-                .yolloaCardStyle()
+                .padding(OrbitoaSpacing.md)
+                .orbitoaCardStyle()
             }
         }
     }
@@ -71,7 +71,7 @@ struct ProgressTrophiesSection: View {
         return Button {
             onSelectTrophy(trophy)
         } label: {
-            VStack(spacing: YolloaSpacing.xs) {
+            VStack(spacing: OrbitoaSpacing.xs) {
                 ProgressTrophyOrbView(
                     kind: trophy.kind,
                     isUnlocked: trophy.isUnlocked,
@@ -81,20 +81,20 @@ struct ProgressTrophiesSection: View {
                 )
 
                 Text(title)
-                    .font(YolloaTypography.caption)
+                    .font(OrbitoaTypography.caption)
                     .fontWeight(.semibold)
-                    .foregroundStyle(YolloaColor.primaryInk)
+                    .foregroundStyle(OrbitoaColor.primaryInk)
                     .lineLimit(1)
 
                 Text(statusLabel(trophy: trophy, isReady: ready, progress: progress, requirement: requirement))
-                    .font(YolloaTypography.caption)
+                    .font(OrbitoaTypography.caption)
                     .foregroundStyle(
-                        ready ? YolloaColor.periwinkleAccent : YolloaColor.secondaryInk
+                        ready ? OrbitoaColor.periwinkleAccent : OrbitoaColor.secondaryInk
                     )
                     .lineLimit(1)
             }
             .frame(maxWidth: .infinity, minHeight: 44)
-            .padding(.vertical, YolloaSpacing.xs)
+            .padding(.vertical, OrbitoaSpacing.xs)
         }
         .buttonStyle(.plain)
         .accessibilityLabel("\(title) trophy")
@@ -131,11 +131,11 @@ struct ProgressLearnPreviewSection: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: YolloaSpacing.sm) {
+        VStack(alignment: .leading, spacing: OrbitoaSpacing.sm) {
             HStack {
                 Text("Learn Hub")
-                    .font(YolloaTypography.editorialHeadline)
-                    .foregroundStyle(YolloaColor.primaryInk)
+                    .font(OrbitoaTypography.editorialHeadline)
+                    .foregroundStyle(OrbitoaColor.primaryInk)
 
                 Spacer()
 
@@ -143,9 +143,9 @@ struct ProgressLearnPreviewSection: View {
                     LearnHubView(onSelectLesson: onOpenLesson)
                 } label: {
                     Text("See all")
-                        .font(YolloaTypography.caption)
+                        .font(OrbitoaTypography.caption)
                         .fontWeight(.bold)
-                        .foregroundStyle(YolloaColor.periwinkleAccent)
+                        .foregroundStyle(OrbitoaColor.periwinkleAccent)
                         .frame(minWidth: 44, minHeight: 44)
                 }
                 .accessibilityLabel("See all Learn Hub guides")
@@ -174,28 +174,28 @@ struct ProgressLearnPreviewSection: View {
     }
 
     private func lessonPreviewCard(_ lesson: LearnLesson) -> some View {
-        HStack(spacing: YolloaSpacing.md) {
-            YolloaIconBadge(icon: lesson.emoji, color: lesson.badgeColor, size: 44)
+        HStack(spacing: OrbitoaSpacing.md) {
+            OrbitoaIconBadge(icon: lesson.emoji, color: lesson.badgeColor, size: 44)
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(lesson.title)
-                    .font(YolloaTypography.cardTitle)
-                    .foregroundStyle(YolloaColor.primaryInk)
+                    .font(OrbitoaTypography.cardTitle)
+                    .foregroundStyle(OrbitoaColor.primaryInk)
                     .lineLimit(1)
 
                 Text("\(lesson.category.displayTitle) • \(lesson.readMinutes) min read")
-                    .font(YolloaTypography.caption)
-                    .foregroundStyle(YolloaColor.secondaryInk)
+                    .font(OrbitoaTypography.caption)
+                    .foregroundStyle(OrbitoaColor.secondaryInk)
             }
 
             Spacer()
 
             Image(systemName: "chevron.right")
                 .font(.system(.caption, weight: .bold))
-                .foregroundStyle(YolloaColor.tertiaryInk)
+                .foregroundStyle(OrbitoaColor.tertiaryInk)
                 .accessibilityHidden(true)
         }
-        .padding(YolloaSpacing.md)
-        .yolloaCardStyle()
+        .padding(OrbitoaSpacing.md)
+        .orbitoaCardStyle()
     }
 }

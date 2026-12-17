@@ -26,7 +26,7 @@ public struct RoutineLibraryTemplate: Identifiable, Equatable, Sendable {
     public let title: String
     public let summary: String
     public let emoji: String
-    public let badgeColor: YolloaBadgeColor
+    public let badgeColor: OrbitoaBadgeColor
     public let section: TimeOfDaySection
     public let weekdays: [Int]
     public let steps: [RoutineStepDraft]
@@ -44,7 +44,7 @@ public struct RoutineLibraryTemplate: Identifiable, Equatable, Sendable {
         title: String,
         summary: String,
         emoji: String,
-        badgeColor: YolloaBadgeColor,
+        badgeColor: OrbitoaBadgeColor,
         section: TimeOfDaySection,
         weekdays: [Int],
         steps: [RoutineStepDraft]
@@ -98,7 +98,7 @@ public struct RoutineEditorDraft: Equatable, Sendable {
     public var title: String
     public var summary: String
     public var emoji: String
-    public var badgeColor: YolloaBadgeColor
+    public var badgeColor: OrbitoaBadgeColor
     public var section: TimeOfDaySection
     public var isActive: Bool
     public var weekdays: [Int]
@@ -112,7 +112,7 @@ public struct RoutineEditorDraft: Equatable, Sendable {
         title: String = "",
         summary: String = "",
         emoji: String = "✨",
-        badgeColor: YolloaBadgeColor = .lavender,
+        badgeColor: OrbitoaBadgeColor = .lavender,
         section: TimeOfDaySection = .morning,
         isActive: Bool = true,
         weekdays: [Int] = [2, 3, 4, 5, 6],

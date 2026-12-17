@@ -3,8 +3,8 @@ import SwiftUI
 import UIKit
 #endif
 
-/// Adaptive color tokens aligned with Yolloa's editorial daylight and cosmic AI palette.
-public enum YolloaColor {
+/// Adaptive color tokens aligned with Orbitoa's editorial daylight and cosmic AI palette.
+public enum OrbitoaColor {
     public static let canvas = adaptive(lightHex: "#FAF9FC", darkHex: "#0C0B10")
     public static let elevatedSurface = adaptive(lightHex: "#FFFFFF", darkHex: "#18181E")
     public static let lavenderSurface = adaptive(lightHex: "#EEECFB", darkHex: "#242038")
@@ -85,7 +85,7 @@ public enum YolloaColor {
 }
 
 /// Pastel category badge palette for task icons and routines.
-public enum YolloaBadgeColor: String, CaseIterable, Codable, Sendable, Identifiable {
+public enum OrbitoaBadgeColor: String, CaseIterable, Codable, Sendable, Identifiable {
     case butter
     case sky
     case sage
@@ -119,11 +119,11 @@ public enum YolloaBadgeColor: String, CaseIterable, Codable, Sendable, Identifia
     }
 
     public var fillColor: Color {
-        YolloaColor.hex(hexValue)
+        OrbitoaColor.hex(hexValue)
     }
 
     public var foregroundColor: Color {
-        YolloaColor.hex("#141418")
+        OrbitoaColor.hex("#141418")
     }
 
     public var displayName: String {
@@ -149,7 +149,7 @@ public enum YolloaBadgeColor: String, CaseIterable, Codable, Sendable, Identifia
 }
 
 /// Spacing scale in points.
-public enum YolloaSpacing {
+public enum OrbitoaSpacing {
     public static let xxs: CGFloat = 4
     public static let xs: CGFloat = 8
     public static let sm: CGFloat = 12
@@ -160,7 +160,7 @@ public enum YolloaSpacing {
 }
 
 /// Corner radius tokens for cards, sheets, and floating pills.
-public enum YolloaRadius {
+public enum OrbitoaRadius {
     public static let sm: CGFloat = 12
     public static let md: CGFloat = 16
     public static let card: CGFloat = 20
@@ -171,6 +171,6 @@ public enum YolloaRadius {
 public extension Color {
     /// Initializes a SwiftUI `Color` from a hex string.
     init(hex: String) {
-        self = YolloaColor.hex(hex)
+        self = OrbitoaColor.hex(hex)
     }
 }

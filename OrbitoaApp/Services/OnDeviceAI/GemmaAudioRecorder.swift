@@ -9,7 +9,7 @@ import os
 
 private enum AudioRecorderLog {
     #if canImport(os)
-    private static let logger = Logger(subsystem: "com.yolloa.app", category: "GemmaAudioRecorder")
+    private static let logger = Logger(subsystem: "com.orbitoa.app", category: "GemmaAudioRecorder")
     #endif
     static func error(_ message: String) {
         #if canImport(os)
@@ -36,7 +36,7 @@ public enum GemmaAudioRecorderError: Error, LocalizedError, Equatable, Sendable 
         case .sessionUnavailable: "Audio recording session is unavailable on this device."
         case .recordingNotStarted: "No active audio recording session was started."
         case .emptyRecording: "No audio samples were captured during the recording."
-        case .recordingFailed: "Yolloa couldn't record your voice note. Please try again."
+        case .recordingFailed: "Orbitoa couldn't record your voice note. Please try again."
         }
     }
 }

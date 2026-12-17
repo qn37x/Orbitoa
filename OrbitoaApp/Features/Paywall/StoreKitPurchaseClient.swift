@@ -3,11 +3,11 @@ import Foundation
 import StoreKit
 #endif
 
-/// StoreKit 2 product identifiers mapped to Yolloa Pro subscription tiers.
+/// StoreKit 2 product identifiers mapped to Orbitoa Pro subscription tiers.
 public enum PaywallProductID: String, CaseIterable, Codable, Sendable, Identifiable {
-    case monthly = "com.yolloa.pro.monthly"
-    case annual = "com.yolloa.pro.annual"
-    case lifetime = "com.yolloa.pro.lifetime"
+    case monthly = "com.orbitoa.pro.monthly"
+    case annual = "com.orbitoa.pro.annual"
+    case lifetime = "com.orbitoa.pro.lifetime"
 
     public var id: String { rawValue }
 
@@ -41,7 +41,7 @@ public enum PaywallProductID: String, CaseIterable, Codable, Sendable, Identifia
     }
 }
 
-/// Displayable plan option shown on the Yolloa Pro paywall.
+/// Displayable plan option shown on the Orbitoa Pro paywall.
 public struct PaywallPlanOption: Identifiable, Equatable, Sendable {
     public let id: String
     public let tier: SubscriptionTier
@@ -107,7 +107,7 @@ public struct PaywallPlanOption: Identifiable, Equatable, Sendable {
                 displayPrice: "$129.99",
                 periodLabel: "one-time",
                 badgeText: "Forever Access",
-                trialDescription: "Pay once, keep Yolloa Pro forever",
+                trialDescription: "Pay once, keep Orbitoa Pro forever",
                 savingsPercent: nil
             )
         ]
@@ -161,7 +161,7 @@ public enum PaywallClientError: LocalizedError, Equatable, Sendable {
         case .purchaseFailed(let reason):
             return reason.isEmpty ? "Purchase could not be completed." : reason
         case .restoreFoundNoEntitlements:
-            return "No active Yolloa Pro subscription was found to restore."
+            return "No active Orbitoa Pro subscription was found to restore."
         }
     }
 }

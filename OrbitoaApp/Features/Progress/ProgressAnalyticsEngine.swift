@@ -51,7 +51,7 @@ public struct ProgressDayStat: Identifiable, Equatable, Sendable {
 public enum ProgressAnalyticsEngine {
     /// Computes overall summary metrics with safe division-by-zero guards for empty collections.
     public static func computeSummary(
-        tasks: [YolloaTask],
+        tasks: [OrbitoaTask],
         sessions: [FocusSessionRecord],
         reflections: [MoodReflection],
         trophies: [TrophyRecord],
@@ -95,7 +95,7 @@ public enum ProgressAnalyticsEngine {
 
     /// Returns 7 consecutive daily buckets ending on `referenceDate`'s day.
     public static func weeklyCompletionCounts(
-        tasks: [YolloaTask],
+        tasks: [OrbitoaTask],
         referenceDate: Date = Date(),
         calendar: Calendar = .current
     ) -> [ProgressDayStat] {

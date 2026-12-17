@@ -56,7 +56,7 @@ public enum AICompanionPlannerEngine {
     public static func buildSchedulePlan(
         from input: String,
         referenceDate: Date = Date(),
-        existingTasks: [YolloaTask] = [],
+        existingTasks: [OrbitoaTask] = [],
         calendar: Calendar = .current
     ) -> AICompanionPlanResult {
         let trimmed = input.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -180,7 +180,7 @@ private extension AICompanionPlannerEngine {
 
     static func buildReshufflePlan(
         referenceDate: Date,
-        existingTasks: [YolloaTask],
+        existingTasks: [OrbitoaTask],
         calendar: Calendar
     ) -> AICompanionPlanResult {
         let slots = TodayReshuffleEngine.computeReshuffleSlots(
@@ -227,7 +227,7 @@ private extension AICompanionPlannerEngine {
     static func scheduleSegments(
         _ segments: [String],
         referenceDate: Date,
-        existingTasks: [YolloaTask],
+        existingTasks: [OrbitoaTask],
         calendar: Calendar
     ) -> [AICompanionProposedTask] {
         var busyIntervals = collectBusyIntervals(
@@ -290,7 +290,7 @@ private extension AICompanionPlannerEngine {
     }
 
     private static func collectBusyIntervals(
-        from tasks: [YolloaTask],
+        from tasks: [OrbitoaTask],
         referenceDate: Date,
         calendar: Calendar
     ) -> [TimeIntervalBlock] {

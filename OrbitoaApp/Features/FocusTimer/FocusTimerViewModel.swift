@@ -31,7 +31,7 @@ public final class FocusTimerViewModel {
     public private(set) var lastCompletedRecord: FocusSessionRecord?
     public private(set) var didNewlyUnlockDeepDiver = false
     public private(set) var taskTimeRangeText: String?
-    public private(set) var linkedTask: YolloaTask?
+    public private(set) var linkedTask: OrbitoaTask?
 
     public var markTaskCompleteOnFinish = true
     public var isSoundscapePickerPresented = false
@@ -39,16 +39,16 @@ public final class FocusTimerViewModel {
     public var isShowingCompletionSummary = false
 
     private let soundscapeService: any FocusSoundscapePlaying
-    private let sharedDefaults: YolloaSharedDefaults
+    private let sharedDefaults: OrbitoaSharedDefaults
     private let tickNanoseconds: UInt64
     private let now: () -> Date
     private let loopBox = FocusTimerLoopBox()
 
     public init(
         initialState: FocusTimerState? = nil,
-        initialTask: YolloaTask? = nil,
+        initialTask: OrbitoaTask? = nil,
         soundscapeService: any FocusSoundscapePlaying = FocusSoundscapeService(),
-        sharedDefaults: YolloaSharedDefaults = YolloaSharedDefaults(),
+        sharedDefaults: OrbitoaSharedDefaults = OrbitoaSharedDefaults(),
         tickNanoseconds: UInt64 = 1_000_000_000,
         now: @escaping () -> Date = { Date() }
     ) {
@@ -105,8 +105,8 @@ public final class FocusTimerViewModel {
         state.phase == .running && state.soundscape != .silence
     }
 
-    /// Configures the focus timer for a specific `YolloaTask`.
-    public func configure(for task: YolloaTask) {
+    /// Configures the focus timer for a specific `OrbitoaTask`.
+    public func configure(for task: OrbitoaTask) {
         stopLoopAndAudio()
         state = Self.makeTaskState(for: task, soundscape: state.soundscape)
         linkedTask = task
@@ -120,7 +120,7 @@ public final class FocusTimerViewModel {
         title: String,
         emoji: String,
         minutes: Int,
-        badgeColor: YolloaBadgeColor = .cream
+        badgeColor: OrbitoaBadgeColor = .cream
     ) {
         stopLoopAndAudio()
         let seconds = FocusTimerEngine.clampedSeconds(forMinutes: minutes)
@@ -301,14 +301,14 @@ private extension FocusTimerViewModel {
         sharedDefaults.saveFocusSnapshot(makeActivitySnapshot())
     }
 
-    func resolveTask(in context: ModelContext) -> YolloaTask? {
+    func resolveTask(in context: ModelContext) -> OrbitoaTask? {
         if let linkedTask {
             return linkedTask
         }
         guard let targetID = state.taskID else {
             return nil
         }
-        let descriptor = FetchDescriptor<YolloaTask>(
+        let descriptor = FetchDescriptor<OrbitoaTask>(
             predicate: #Predicate { task in
                 task.id == targetID
             }
@@ -324,7 +324,7 @@ private extension FocusTimerViewModel {
         return deepDiver.incrementProgress(by: 1, at: date)
     }
 
-    static func makeTaskState(for task: YolloaTask, soundscape: SoundscapeKind) -> FocusTimerState {
+    static func makeTaskState(for task: OrbitoaTask, soundscape: SoundscapeKind) -> FocusTimerState {
         let seconds = FocusTimerEngine.clampedSeconds(forMinutes: task.durationMinutes)
         return FocusTimerState(
             taskID: task.id,

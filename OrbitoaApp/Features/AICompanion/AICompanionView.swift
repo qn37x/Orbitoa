@@ -11,7 +11,7 @@ public struct AICompanionView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
 
-    @Query(sort: \YolloaTask.sortOrder) private var existingTasks: [YolloaTask]
+    @Query(sort: \OrbitoaTask.sortOrder) private var existingTasks: [OrbitoaTask]
     @Query private var profiles: [UserProfile]
 
     @State private var fallbackViewModel = AICompanionViewModel()
@@ -38,9 +38,9 @@ public struct AICompanionView: View {
 
             VStack(spacing: 0) {
                 headerBar
-                    .padding(.horizontal, YolloaSpacing.md)
-                    .padding(.top, YolloaSpacing.sm)
-                    .padding(.bottom, YolloaSpacing.xs)
+                    .padding(.horizontal, OrbitoaSpacing.md)
+                    .padding(.top, OrbitoaSpacing.sm)
+                    .padding(.bottom, OrbitoaSpacing.xs)
 
                 modelStatusBanner
 
@@ -49,7 +49,7 @@ public struct AICompanionView: View {
                 transcriptScrollView
 
                 quickPromptsRow
-                    .padding(.top, YolloaSpacing.xs)
+                    .padding(.top, OrbitoaSpacing.xs)
 
                 inputBarSection
             }
@@ -75,12 +75,12 @@ private extension AICompanionView {
 
     var cosmicBackground: some View {
         ZStack {
-            YolloaColor.aiCanvas.ignoresSafeArea()
+            OrbitoaColor.aiCanvas.ignoresSafeArea()
 
             RadialGradient(
                 colors: [
-                    YolloaColor.aiGlow.opacity(0.95),
-                    YolloaColor.aiCanvas.opacity(0.0)
+                    OrbitoaColor.aiGlow.opacity(0.95),
+                    OrbitoaColor.aiCanvas.opacity(0.0)
                 ],
                 center: .top,
                 startRadius: 24,
@@ -98,20 +98,20 @@ private extension AICompanionView {
     }
 
     var headerBar: some View {
-        HStack(spacing: YolloaSpacing.sm) {
-            YolloaOrbMascotView(mood: activeViewModel.orbMood, size: 46)
+        HStack(spacing: OrbitoaSpacing.sm) {
+            OrbitoaOrbMascotView(mood: activeViewModel.orbMood, size: 46)
 
             VStack(alignment: .leading, spacing: 2) {
-                Text("Yolloa AI")
-                    .font(YolloaTypography.editorialHeadline)
+                Text("Orbitoa AI")
+                    .font(OrbitoaTypography.editorialHeadline)
                     .foregroundStyle(Color.white)
 
                 Text(headerSubtitle)
-                    .font(YolloaTypography.caption)
+                    .font(OrbitoaTypography.caption)
                     .foregroundStyle(Color.white.opacity(0.72))
             }
 
-            Spacer(minLength: YolloaSpacing.xs)
+            Spacer(minLength: OrbitoaSpacing.xs)
 
             Button {
                 activeViewModel.clearConversation()
@@ -124,7 +124,7 @@ private extension AICompanionView {
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Reset conversation")
-            .accessibilityHint("Starts a fresh Yolloa AI chat")
+            .accessibilityHint("Starts a fresh Orbitoa AI chat")
 
             Button {
                 activeViewModel.cancelVoiceCapture()
@@ -142,7 +142,7 @@ private extension AICompanionView {
                     .background(Color.white.opacity(0.12), in: Circle())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("Close Yolloa AI")
+            .accessibilityLabel("Close Orbitoa AI")
             .accessibilityHint("Dismisses the AI planning companion")
         }
     }
@@ -162,39 +162,39 @@ private extension AICompanionView {
     @ViewBuilder
     var statusBannerSection: some View {
         if let errorText = activeViewModel.voiceErrorMessage {
-            bannerPill(text: errorText, icon: "mic.slash.fill", tint: YolloaColor.destructive)
+            bannerPill(text: errorText, icon: "mic.slash.fill", tint: OrbitoaColor.destructive)
         } else if let mediaError = activeViewModel.gemmaService.mediaErrorMessage {
-            bannerPill(text: mediaError, icon: "exclamationmark.circle.fill", tint: YolloaColor.destructive)
+            bannerPill(text: mediaError, icon: "exclamationmark.circle.fill", tint: OrbitoaColor.destructive)
         } else if let statusText = activeViewModel.statusMessage {
-            bannerPill(text: statusText, icon: "checkmark.circle.fill", tint: YolloaColor.success)
+            bannerPill(text: statusText, icon: "checkmark.circle.fill", tint: OrbitoaColor.success)
         }
     }
 
     func bannerPill(text: String, icon: String, tint: Color) -> some View {
-        HStack(spacing: YolloaSpacing.xs) {
+        HStack(spacing: OrbitoaSpacing.xs) {
             Image(systemName: icon)
                 .font(.system(.caption, weight: .semibold))
                 .foregroundStyle(tint)
                 .accessibilityHidden(true)
 
             Text(text)
-                .font(YolloaTypography.caption)
+                .font(OrbitoaTypography.caption)
                 .foregroundStyle(Color.white)
                 .lineLimit(2)
 
             Spacer(minLength: 0)
         }
-        .padding(.horizontal, YolloaSpacing.sm)
-        .padding(.vertical, YolloaSpacing.xs)
-        .background(tint.opacity(0.18), in: RoundedRectangle(cornerRadius: YolloaRadius.sm, style: .continuous))
-        .padding(.horizontal, YolloaSpacing.md)
-        .padding(.bottom, YolloaSpacing.xs)
+        .padding(.horizontal, OrbitoaSpacing.sm)
+        .padding(.vertical, OrbitoaSpacing.xs)
+        .background(tint.opacity(0.18), in: RoundedRectangle(cornerRadius: OrbitoaRadius.sm, style: .continuous))
+        .padding(.horizontal, OrbitoaSpacing.md)
+        .padding(.bottom, OrbitoaSpacing.xs)
     }
 
     var transcriptScrollView: some View {
         ScrollViewReader { proxy in
             ScrollView {
-                LazyVStack(spacing: YolloaSpacing.md) {
+                LazyVStack(spacing: OrbitoaSpacing.md) {
                     ForEach(activeViewModel.messages) { message in
                         AICompanionMessageRow(
                             message: message,
@@ -223,8 +223,8 @@ private extension AICompanionView {
                         .id(message.id)
                     }
                 }
-                .padding(.horizontal, YolloaSpacing.md)
-                .padding(.vertical, YolloaSpacing.sm)
+                .padding(.horizontal, OrbitoaSpacing.md)
+                .padding(.vertical, OrbitoaSpacing.sm)
             }
             .onChange(of: activeViewModel.messages.count) {
                 guard let lastID = activeViewModel.messages.last?.id else { return }
@@ -241,7 +241,7 @@ private extension AICompanionView {
 
     var quickPromptsRow: some View {
         ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: YolloaSpacing.xs) {
+            HStack(spacing: OrbitoaSpacing.xs) {
                 ForEach(activeViewModel.quickPrompts) { prompt in
                     Button {
                         activeViewModel.sendQuickPrompt(prompt, existingTasks: existingTasks)
@@ -249,26 +249,26 @@ private extension AICompanionView {
                         HStack(spacing: 6) {
                             Image(systemName: prompt.systemImage)
                                 .font(.system(.caption, weight: .semibold))
-                                .foregroundStyle(YolloaColor.hex("#D5C8F8"))
+                                .foregroundStyle(OrbitoaColor.hex("#D5C8F8"))
                                 .accessibilityHidden(true)
 
                             Text(prompt.title)
-                                .font(YolloaTypography.caption)
+                                .font(OrbitoaTypography.caption)
                                 .foregroundStyle(Color.white)
                         }
-                        .padding(.horizontal, YolloaSpacing.sm)
+                        .padding(.horizontal, OrbitoaSpacing.sm)
                         .frame(minHeight: 44)
-                        .background(YolloaColor.aiBubble, in: Capsule())
+                        .background(OrbitoaColor.aiBubble, in: Capsule())
                         .overlay(
                             Capsule().strokeBorder(Color.white.opacity(0.12), lineWidth: 1)
                         )
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(prompt.title)
-                    .accessibilityHint("Sends the quick prompt to Yolloa AI")
+                    .accessibilityHint("Sends the quick prompt to Orbitoa AI")
                 }
             }
-            .padding(.horizontal, YolloaSpacing.md)
+            .padding(.horizontal, OrbitoaSpacing.md)
         }
     }
 
@@ -312,9 +312,9 @@ private extension AICompanionView {
             onClearImage: { service.clearAttachedImage() },
             onClearAudio: { service.clearAttachedAudio() }
         )
-        .padding(.horizontal, YolloaSpacing.md)
-        .padding(.top, YolloaSpacing.xs)
-        .padding(.bottom, YolloaSpacing.md)
+        .padding(.horizontal, OrbitoaSpacing.md)
+        .padding(.top, OrbitoaSpacing.xs)
+        .padding(.bottom, OrbitoaSpacing.md)
     }
 
     func handleToggleVoice() {

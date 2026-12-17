@@ -199,7 +199,7 @@ public final class AuthViewModel {
         if let formattedName = formatDisplayName(from: fullName) {
             profile.displayName = formattedName
         } else if profile.displayName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            profile.displayName = "Yolloa Friend"
+            profile.displayName = "Orbitoa Friend"
         }
 
         profile.isAuthenticated = true
@@ -271,7 +271,7 @@ public final class AuthViewModel {
         profile.isAuthenticated = false
         profile.authProvider = "local"
         profile.email = ""
-        profile.displayName = "Yolloa Friend"
+        profile.displayName = "Orbitoa Friend"
         emailInput = ""
         passwordInput = ""
         displayNameInput = ""
@@ -279,17 +279,17 @@ public final class AuthViewModel {
         statusMessage = "Signed out."
     }
 
-    /// Permanently resets all local SwiftData records via `YolloaSeedStore.resetAllData(in:)`.
+    /// Permanently resets all local SwiftData records via `OrbitoaSeedStore.resetAllData(in:)`.
     public func deleteAccount(profile: UserProfile, context: ModelContext) throws {
         errorMessage = nil
         profile.isAuthenticated = false
         profile.authProvider = "local"
         profile.email = ""
-        profile.displayName = "Yolloa Friend"
+        profile.displayName = "Orbitoa Friend"
         profile.hasCompletedOnboarding = false
         profile.currentStreakDays = 0
 
-        try YolloaSeedStore.resetAllData(in: context)
+        try OrbitoaSeedStore.resetAllData(in: context)
 
         emailInput = ""
         passwordInput = ""
@@ -318,12 +318,12 @@ public final class AuthViewModel {
             return trimmedPreferred
         }
         let trimmedExisting = existing.trimmingCharacters(in: .whitespacesAndNewlines)
-        if !trimmedExisting.isEmpty && trimmedExisting != "Yolloa Friend" {
+        if !trimmedExisting.isEmpty && trimmedExisting != "Orbitoa Friend" {
             return trimmedExisting
         }
         let prefix = fallbackEmail.split(separator: "@").first.map(String.init) ?? "Friend"
         guard let firstChar = prefix.first else {
-            return "Yolloa Friend"
+            return "Orbitoa Friend"
         }
         return String(firstChar).uppercased() + prefix.dropFirst()
     }

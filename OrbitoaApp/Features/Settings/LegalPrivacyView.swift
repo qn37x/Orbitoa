@@ -17,16 +17,16 @@ public struct LegalPrivacyView: View {
 
     public var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: YolloaSpacing.lg) {
+            VStack(alignment: .leading, spacing: OrbitoaSpacing.lg) {
                 localFirstHeroCard
                 documentPills
                 documentHeader
                 sectionsStack
                 copySummaryButton
             }
-            .padding(YolloaSpacing.md)
+            .padding(OrbitoaSpacing.md)
         }
-        .background(YolloaColor.canvas.ignoresSafeArea())
+        .background(OrbitoaColor.canvas.ignoresSafeArea())
         .navigationTitle("Privacy & Legal")
         .navigationBarTitleDisplayMode(.inline)
     }
@@ -34,9 +34,9 @@ public struct LegalPrivacyView: View {
 
 private extension LegalPrivacyView {
     var localFirstHeroCard: some View {
-        VStack(alignment: .leading, spacing: YolloaSpacing.sm) {
-            HStack(spacing: YolloaSpacing.sm) {
-                YolloaIconBadge(
+        VStack(alignment: .leading, spacing: OrbitoaSpacing.sm) {
+            HStack(spacing: OrbitoaSpacing.sm) {
+                OrbitoaIconBadge(
                     icon: "lock.shield.fill",
                     isSystemImage: true,
                     color: .mint,
@@ -45,45 +45,45 @@ private extension LegalPrivacyView {
 
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Local-First by Design")
-                        .font(YolloaTypography.editorialHeadline)
-                        .foregroundStyle(YolloaColor.primaryInk)
+                        .font(OrbitoaTypography.editorialHeadline)
+                        .foregroundStyle(OrbitoaColor.primaryInk)
 
                     Text("Your plans stay on your device — never sold or tracked.")
-                        .font(YolloaTypography.caption)
-                        .foregroundStyle(YolloaColor.secondaryInk)
+                        .font(OrbitoaTypography.caption)
+                        .foregroundStyle(OrbitoaColor.secondaryInk)
                 }
             }
 
-            HStack(spacing: YolloaSpacing.xs) {
+            HStack(spacing: OrbitoaSpacing.xs) {
                 highlightPill(title: "On-Device SwiftData", systemImage: "internaldrive")
                 highlightPill(title: "Zero Ad Trackers", systemImage: "eye.slash")
             }
         }
-        .padding(YolloaSpacing.md)
+        .padding(OrbitoaSpacing.md)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(
-            reduceTransparency ? YolloaColor.elevatedSurface : YolloaColor.lavenderSurface,
-            in: RoundedRectangle(cornerRadius: YolloaRadius.card, style: .continuous)
+            reduceTransparency ? OrbitoaColor.elevatedSurface : OrbitoaColor.lavenderSurface,
+            in: RoundedRectangle(cornerRadius: OrbitoaRadius.card, style: .continuous)
         )
         .overlay(
-            RoundedRectangle(cornerRadius: YolloaRadius.card, style: .continuous)
-                .strokeBorder(YolloaColor.divider, lineWidth: reduceTransparency ? 1 : 0)
+            RoundedRectangle(cornerRadius: OrbitoaRadius.card, style: .continuous)
+                .strokeBorder(OrbitoaColor.divider, lineWidth: reduceTransparency ? 1 : 0)
         )
     }
 
     func highlightPill(title: String, systemImage: String) -> some View {
         Label(title, systemImage: systemImage)
-            .font(YolloaTypography.caption)
+            .font(OrbitoaTypography.caption)
             .fontWeight(.semibold)
-            .foregroundStyle(YolloaColor.primaryInk)
-            .padding(.horizontal, YolloaSpacing.sm)
+            .foregroundStyle(OrbitoaColor.primaryInk)
+            .padding(.horizontal, OrbitoaSpacing.sm)
             .padding(.vertical, 6)
-            .background(YolloaColor.elevatedSurface, in: Capsule())
+            .background(OrbitoaColor.elevatedSurface, in: Capsule())
     }
 
     var documentPills: some View {
         ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: YolloaSpacing.xs) {
+            HStack(spacing: OrbitoaSpacing.xs) {
                 ForEach(LegalDocumentKind.allCases) { kind in
                     let isSelected = kind == selectedKind
                     Button {
@@ -94,20 +94,20 @@ private extension LegalPrivacyView {
                                 .font(.caption)
                                 .accessibilityHidden(true)
                             Text(kind.title)
-                                .font(YolloaTypography.caption)
+                                .font(OrbitoaTypography.caption)
                                 .fontWeight(isSelected ? .bold : .medium)
                         }
-                        .foregroundStyle(isSelected ? YolloaColor.invertedInk : YolloaColor.primaryInk)
-                        .padding(.horizontal, YolloaSpacing.md)
+                        .foregroundStyle(isSelected ? OrbitoaColor.invertedInk : OrbitoaColor.primaryInk)
+                        .padding(.horizontal, OrbitoaSpacing.md)
                         .frame(minHeight: 44)
                         .background(
                             Capsule().fill(
-                                isSelected ? YolloaColor.periwinkleAccent : YolloaColor.elevatedSurface
+                                isSelected ? OrbitoaColor.periwinkleAccent : OrbitoaColor.elevatedSurface
                             )
                         )
                         .overlay(
                             Capsule().strokeBorder(
-                                isSelected ? Color.clear : YolloaColor.divider,
+                                isSelected ? Color.clear : OrbitoaColor.divider,
                                 lineWidth: 1
                             )
                         )
@@ -121,62 +121,62 @@ private extension LegalPrivacyView {
     }
 
     var documentHeader: some View {
-        VStack(alignment: .leading, spacing: YolloaSpacing.xxs) {
+        VStack(alignment: .leading, spacing: OrbitoaSpacing.xxs) {
             HStack {
                 Text(selectedKind.title)
-                    .font(YolloaTypography.editorialHeadline)
-                    .foregroundStyle(YolloaColor.primaryInk)
+                    .font(OrbitoaTypography.editorialHeadline)
+                    .foregroundStyle(OrbitoaColor.primaryInk)
                 Spacer()
                 Text(selectedKind.lastUpdated)
-                    .font(YolloaTypography.caption)
-                    .foregroundStyle(YolloaColor.tertiaryInk)
+                    .font(OrbitoaTypography.caption)
+                    .foregroundStyle(OrbitoaColor.tertiaryInk)
             }
 
             Text(selectedKind.subtitle)
-                .font(YolloaTypography.cardSubtitle)
-                .foregroundStyle(YolloaColor.secondaryInk)
+                .font(OrbitoaTypography.cardSubtitle)
+                .foregroundStyle(OrbitoaColor.secondaryInk)
                 .fixedSize(horizontal: false, vertical: true)
         }
     }
 
     var sectionsStack: some View {
-        VStack(spacing: YolloaSpacing.sm) {
+        VStack(spacing: OrbitoaSpacing.sm) {
             ForEach(selectedKind.sections) { section in
-                VStack(alignment: .leading, spacing: YolloaSpacing.xs) {
-                    HStack(spacing: YolloaSpacing.xs) {
+                VStack(alignment: .leading, spacing: OrbitoaSpacing.xs) {
+                    HStack(spacing: OrbitoaSpacing.xs) {
                         Text(section.heading)
-                            .font(YolloaTypography.cardTitle)
-                            .foregroundStyle(YolloaColor.primaryInk)
+                            .font(OrbitoaTypography.cardTitle)
+                            .foregroundStyle(OrbitoaColor.primaryInk)
 
-                        Spacer(minLength: YolloaSpacing.xs)
+                        Spacer(minLength: OrbitoaSpacing.xs)
 
                         if let badge = section.badgeText, !badge.isEmpty {
                             Text(badge)
-                                .font(YolloaTypography.caption)
+                                .font(OrbitoaTypography.caption)
                                 .fontWeight(.bold)
-                                .foregroundStyle(YolloaColor.periwinkleAccent)
-                                .padding(.horizontal, YolloaSpacing.xs)
+                                .foregroundStyle(OrbitoaColor.periwinkleAccent)
+                                .padding(.horizontal, OrbitoaSpacing.xs)
                                 .padding(.vertical, 3)
-                                .background(YolloaColor.lavenderSurface, in: Capsule())
+                                .background(OrbitoaColor.lavenderSurface, in: Capsule())
                         }
                     }
 
                     Text(section.body)
-                        .font(YolloaTypography.cardSubtitle)
-                        .foregroundStyle(YolloaColor.secondaryInk)
+                        .font(OrbitoaTypography.cardSubtitle)
+                        .foregroundStyle(OrbitoaColor.secondaryInk)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                .padding(YolloaSpacing.md)
+                .padding(OrbitoaSpacing.md)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .yolloaCardStyle()
+                .orbitoaCardStyle()
                 .accessibilityElement(children: .combine)
             }
         }
     }
 
     var copySummaryButton: some View {
-        VStack(alignment: .leading, spacing: YolloaSpacing.xs) {
-            YolloaSecondaryButton(
+        VStack(alignment: .leading, spacing: OrbitoaSpacing.xs) {
+            OrbitoaSecondaryButton(
                 title: "Copy \(selectedKind.title) Summary",
                 leadingSystemImage: "doc.on.doc"
             ) {

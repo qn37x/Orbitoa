@@ -45,7 +45,7 @@ public struct FocusEqualizerView: View {
 
     private func equalizerBar(height: CGFloat, delay: Double, shouldAnimate: Bool) -> some View {
         Capsule()
-            .fill(YolloaColor.periwinkleAccent)
+            .fill(OrbitoaColor.periwinkleAccent)
             .frame(width: 3, height: height)
             .animation(
                 shouldAnimate
@@ -78,19 +78,19 @@ public struct FocusSoundscapeSheet: View {
     public var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: YolloaSpacing.sm) {
+                VStack(alignment: .leading, spacing: OrbitoaSpacing.sm) {
                     Text("Ambient soundscapes help anchor attention gently without sudden transitions.")
-                        .font(YolloaTypography.cardSubtitle)
-                        .foregroundStyle(YolloaColor.secondaryInk)
-                        .padding(.bottom, YolloaSpacing.xs)
+                        .font(OrbitoaTypography.cardSubtitle)
+                        .foregroundStyle(OrbitoaColor.secondaryInk)
+                        .padding(.bottom, OrbitoaSpacing.xs)
 
                     ForEach(SoundscapeKind.allCases) { kind in
                         soundscapeRow(for: kind)
                     }
                 }
-                .padding(YolloaSpacing.md)
+                .padding(OrbitoaSpacing.md)
             }
-            .background(YolloaColor.canvas)
+            .background(OrbitoaColor.canvas)
             .navigationTitle("Soundscape")
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
@@ -100,7 +100,7 @@ public struct FocusSoundscapeSheet: View {
                     Button("Done") {
                         dismiss()
                     }
-                    .font(YolloaTypography.ctaLabel)
+                    .font(OrbitoaTypography.ctaLabel)
                 }
             }
         }
@@ -112,44 +112,44 @@ public struct FocusSoundscapeSheet: View {
             onSelect(kind)
             dismiss()
         } label: {
-            HStack(spacing: YolloaSpacing.md) {
-                YolloaIconBadge(
+            HStack(spacing: OrbitoaSpacing.md) {
+                OrbitoaIconBadge(
                     icon: kind.systemImage,
                     isSystemImage: true,
                     color: isSelected ? .lavender : .cream,
                     size: 44
                 )
 
-                VStack(alignment: .leading, spacing: YolloaSpacing.xxs) {
+                VStack(alignment: .leading, spacing: OrbitoaSpacing.xxs) {
                     Text(kind.displayName)
-                        .font(YolloaTypography.cardTitle)
-                        .foregroundStyle(YolloaColor.primaryInk)
+                        .font(OrbitoaTypography.cardTitle)
+                        .foregroundStyle(OrbitoaColor.primaryInk)
 
                     Text(kind.subtitle)
-                        .font(YolloaTypography.caption)
-                        .foregroundStyle(YolloaColor.secondaryInk)
+                        .font(OrbitoaTypography.caption)
+                        .foregroundStyle(OrbitoaColor.secondaryInk)
                         .multilineTextAlignment(.leading)
                 }
 
-                Spacer(minLength: YolloaSpacing.xs)
+                Spacer(minLength: OrbitoaSpacing.xs)
 
                 if isSelected {
                     Image(systemName: "checkmark.circle.fill")
                         .font(.system(size: 22))
-                        .foregroundStyle(YolloaColor.periwinkleAccent)
+                        .foregroundStyle(OrbitoaColor.periwinkleAccent)
                         .accessibilityHidden(true)
                 }
             }
-            .padding(YolloaSpacing.sm)
+            .padding(OrbitoaSpacing.sm)
             .frame(maxWidth: .infinity, minHeight: 60, alignment: .leading)
             .background(
-                RoundedRectangle(cornerRadius: YolloaRadius.card, style: .continuous)
-                    .fill(isSelected ? YolloaColor.lavenderSurface : YolloaColor.elevatedSurface)
+                RoundedRectangle(cornerRadius: OrbitoaRadius.card, style: .continuous)
+                    .fill(isSelected ? OrbitoaColor.lavenderSurface : OrbitoaColor.elevatedSurface)
             )
             .overlay(
-                RoundedRectangle(cornerRadius: YolloaRadius.card, style: .continuous)
+                RoundedRectangle(cornerRadius: OrbitoaRadius.card, style: .continuous)
                     .strokeBorder(
-                        isSelected ? YolloaColor.periwinkleAccent : YolloaColor.divider,
+                        isSelected ? OrbitoaColor.periwinkleAccent : OrbitoaColor.divider,
                         lineWidth: isSelected ? 1.5 : 1
                     )
             )

@@ -26,7 +26,7 @@ public struct GemmaCreateTaskInput: Equatable, Sendable {
     }
 }
 
-/// Result returned to Gemma after creating a `YolloaTask` in SwiftData.
+/// Result returned to Gemma after creating a `OrbitoaTask` in SwiftData.
 public struct GemmaCreatedTaskResult: Equatable, Sendable {
     public let taskID: String
     public let title: String
@@ -62,7 +62,7 @@ public struct GemmaCreatedTaskResult: Equatable, Sendable {
     }
 }
 
-/// Result returned to Gemma after appending subtasks to an existing `YolloaTask`.
+/// Result returned to Gemma after appending subtasks to an existing `OrbitoaTask`.
 public struct GemmaAddedSubtasksResult: Equatable, Sendable {
     public let taskID: String
     public let addedCount: Int
@@ -131,22 +131,22 @@ public enum GemmaTaskToolError: Error, LocalizedError, Equatable, Sendable {
     public var errorDescription: String? {
         switch self {
         case .noActiveTaskStore:
-            return "Yolloa couldn't connect to your task list right now."
+            return "Orbitoa couldn't connect to your task list right now."
         case .emptyTitle:
-            return "Please give your task a title so Yolloa can add it."
+            return "Please give your task a title so Orbitoa can add it."
         case .invalidTaskID:
-            return "Yolloa couldn't recognize that task."
+            return "Orbitoa couldn't recognize that task."
         case .taskNotFound:
-            return "Yolloa couldn't find that task in your plan."
+            return "Orbitoa couldn't find that task in your plan."
         case .emptySteps:
-            return "Add at least one step so Yolloa can break this task down."
+            return "Add at least one step so Orbitoa can break this task down."
         case .persistenceFailed:
-            return "Yolloa couldn't save your task changes right now. Please try again."
+            return "Orbitoa couldn't save your task changes right now. Please try again."
         }
     }
 }
 
-/// Concurrency-safe service interface bridging Gemma tools to Yolloa's task store.
+/// Concurrency-safe service interface bridging Gemma tools to Orbitoa's task store.
 public protocol GemmaTaskStoreServing: Sendable {
     func createTask(_ input: GemmaCreateTaskInput) async throws -> GemmaCreatedTaskResult
     func addSubtasks(taskID: String, steps: [String]) async throws -> GemmaAddedSubtasksResult
@@ -194,19 +194,19 @@ public enum GemmaBadgeColorMapper: Sendable {
         let blue: Int
     }
 
-    /// Maps a hex string to the exact or closest `YolloaBadgeColor` in RGB space, defaulting to `.lavender`.
-    public static func nearestBadgeColor(forHex hex: String) -> YolloaBadgeColor {
+    /// Maps a hex string to the exact or closest `OrbitoaBadgeColor` in RGB space, defaulting to `.lavender`.
+    public static func nearestBadgeColor(forHex hex: String) -> OrbitoaBadgeColor {
         let normalized = normalizeHex(hex)
-        if let exact = YolloaBadgeColor.allCases.first(where: {
+        if let exact = OrbitoaBadgeColor.allCases.first(where: {
             $0.hexValue.caseInsensitiveCompare(normalized) == .orderedSame
         }) {
             return exact
         }
         guard let targetRGB = parseRGB(fromNormalizedHex: normalized) else { return .lavender }
 
-        var bestColor: YolloaBadgeColor = .lavender
+        var bestColor: OrbitoaBadgeColor = .lavender
         var bestDistance = Int.max
-        for candidate in YolloaBadgeColor.allCases {
+        for candidate in OrbitoaBadgeColor.allCases {
             guard let candidateRGB = parseRGB(fromNormalizedHex: candidate.hexValue) else { continue }
             let deltaRed = targetRGB.red - candidateRGB.red
             let deltaGreen = targetRGB.green - candidateRGB.green
@@ -282,19 +282,19 @@ public enum GemmaBadgeColorMapper: Sendable {
 public final class SwiftDataGemmaTaskStore: GemmaTaskStoreServing {
     #if canImport(os)
     private static let logger = Logger(
-        subsystem: Bundle.main.bundleIdentifier ?? "com.yolloa.app",
-        category: "YolloaTaskStore"
+        subsystem: Bundle.main.bundleIdentifier ?? "com.orbitoa.app",
+        category: "OrbitoaTaskStore"
     )
     #endif
 
     private let modelContext: ModelContext
-    private let sharedDefaults: YolloaSharedDefaults
+    private let sharedDefaults: OrbitoaSharedDefaults
     private let calendar: Calendar
     private let nowProvider: @Sendable () -> Date
 
     public init(
         modelContext: ModelContext,
-        sharedDefaults: YolloaSharedDefaults = YolloaSharedDefaults(),
+        sharedDefaults: OrbitoaSharedDefaults = OrbitoaSharedDefaults(),
         calendar: Calendar = .current,
         nowProvider: @escaping @Sendable () -> Date = { Date() }
     ) {
@@ -315,7 +315,7 @@ public final class SwiftDataGemmaTaskStore: GemmaTaskStoreServing {
             TimeOfDaySection.section(forHour: calendar.component(.hour, from: $0))
         } ?? .anytime
 
-        let task = YolloaTask(
+        let task = OrbitoaTask(
             title: trimmedTitle,
             emoji: trimmedEmoji.isEmpty ? "✅" : trimmedEmoji,
             badgeColor: GemmaBadgeColorMapper.nearestBadgeColor(forHex: input.colorHex),
@@ -385,7 +385,7 @@ public final class SwiftDataGemmaTaskStore: GemmaTaskStoreServing {
         rawSteps.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
     }
 
-    private func appendSubtasks(_ steps: [String], startingOrder: Int, to task: YolloaTask) {
+    private func appendSubtasks(_ steps: [String], startingOrder: Int, to task: OrbitoaTask) {
         for (offset, stepTitle) in steps.enumerated() {
             let subtask = SubTask(
                 title: stepTitle, isCompleted: false, sortOrder: startingOrder + offset, parentTask: task
@@ -395,8 +395,8 @@ public final class SwiftDataGemmaTaskStore: GemmaTaskStoreServing {
         }
     }
 
-    private func fetchAllTasks() throws -> [YolloaTask] {
-        do { return try modelContext.fetch(FetchDescriptor<YolloaTask>()) } catch {
+    private func fetchAllTasks() throws -> [OrbitoaTask] {
+        do { return try modelContext.fetch(FetchDescriptor<OrbitoaTask>()) } catch {
             #if canImport(os)
             Self.logger.error("Failed to fetch tasks: \(error.localizedDescription)")
             #endif
@@ -425,7 +425,7 @@ public final class SwiftDataGemmaTaskStore: GemmaTaskStoreServing {
     }
 
     private func syncWidgetSnapshots(forDay day: Date) {
-        let allTasks = (try? modelContext.fetch(FetchDescriptor<YolloaTask>())) ?? []
+        let allTasks = (try? modelContext.fetch(FetchDescriptor<OrbitoaTask>())) ?? []
         let filtered = TodayReshuffleEngine.filterTasks(
             allTasks, forDay: day, includeAnytime: true, calendar: calendar
         )

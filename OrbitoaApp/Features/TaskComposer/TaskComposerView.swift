@@ -12,14 +12,14 @@ public struct TaskComposerView: View {
     @State private var newSubtaskTitle = ""
     @State private var saveErrorMessage: String?
 
-    private let editingTask: YolloaTask?
-    private let onSaved: (YolloaTask) -> Void
+    private let editingTask: OrbitoaTask?
+    private let onSaved: (OrbitoaTask) -> Void
 
     public init(
-        editingTask: YolloaTask? = nil,
+        editingTask: OrbitoaTask? = nil,
         defaultSection: TimeOfDaySection = .anytime,
         defaultDate: Date? = nil,
-        onSaved: @escaping (YolloaTask) -> Void = { _ in }
+        onSaved: @escaping (OrbitoaTask) -> Void = { _ in }
     ) {
         self.editingTask = editingTask
         self.onSaved = onSaved
@@ -34,8 +34,8 @@ public struct TaskComposerView: View {
 
     public init(
         viewModel: TaskComposerViewModel,
-        editingTask: YolloaTask? = nil,
-        onSaved: @escaping (YolloaTask) -> Void = { _ in }
+        editingTask: OrbitoaTask? = nil,
+        onSaved: @escaping (OrbitoaTask) -> Void = { _ in }
     ) {
         self.editingTask = editingTask
         self.onSaved = onSaved
@@ -45,7 +45,7 @@ public struct TaskComposerView: View {
     public var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: YolloaSpacing.md) {
+                VStack(alignment: .leading, spacing: OrbitoaSpacing.md) {
                     headerInputCard
 
                     TaskComposerVoiceCaptureCard(voiceState: viewModel.voiceState) {
@@ -96,16 +96,16 @@ public struct TaskComposerView: View {
 
                     if let saveErrorMessage {
                         Label(saveErrorMessage, systemImage: "exclamationmark.triangle.fill")
-                            .font(YolloaTypography.caption)
-                            .foregroundStyle(YolloaColor.destructive)
-                            .padding(.horizontal, YolloaSpacing.xs)
+                            .font(OrbitoaTypography.caption)
+                            .foregroundStyle(OrbitoaColor.destructive)
+                            .padding(.horizontal, OrbitoaSpacing.xs)
                     }
                 }
-                .padding(.horizontal, YolloaSpacing.md)
-                .padding(.top, YolloaSpacing.sm)
-                .padding(.bottom, YolloaSpacing.xl)
+                .padding(.horizontal, OrbitoaSpacing.md)
+                .padding(.top, OrbitoaSpacing.sm)
+                .padding(.bottom, OrbitoaSpacing.xl)
             }
-            .background(YolloaColor.canvas.ignoresSafeArea())
+            .background(OrbitoaColor.canvas.ignoresSafeArea())
             .navigationTitle(editingTask == nil ? "New Task" : "Edit Task")
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
@@ -130,56 +130,56 @@ public struct TaskComposerView: View {
     }
 
     private var headerInputCard: some View {
-        VStack(alignment: .leading, spacing: YolloaSpacing.sm) {
-            HStack(spacing: YolloaSpacing.md) {
-                YolloaIconBadge(
+        VStack(alignment: .leading, spacing: OrbitoaSpacing.sm) {
+            HStack(spacing: OrbitoaSpacing.md) {
+                OrbitoaIconBadge(
                     icon: viewModel.emoji,
                     color: viewModel.badgeColor,
                     size: 56
                 )
 
                 TextField("What would you like to do?", text: $viewModel.title)
-                    .font(YolloaTypography.editorialHeadline)
-                    .foregroundStyle(YolloaColor.primaryInk)
+                    .font(OrbitoaTypography.editorialHeadline)
+                    .foregroundStyle(OrbitoaColor.primaryInk)
                     .submitLabel(.done)
                     .accessibilityLabel("Task title")
             }
 
             Divider()
-                .overlay(YolloaColor.divider)
+                .overlay(OrbitoaColor.divider)
 
             TextField(
                 "Add calm notes or context (optional)…",
                 text: $viewModel.notes,
                 axis: .vertical
             )
-            .font(YolloaTypography.cardSubtitle)
-            .foregroundStyle(YolloaColor.secondaryInk)
+            .font(OrbitoaTypography.cardSubtitle)
+            .foregroundStyle(OrbitoaColor.secondaryInk)
             .lineLimit(2...5)
             .accessibilityLabel("Task notes")
         }
-        .padding(YolloaSpacing.md)
-        .yolloaCardStyle()
+        .padding(OrbitoaSpacing.md)
+        .orbitoaCardStyle()
     }
 
     private var bottomSaveBar: some View {
         VStack(spacing: 0) {
             Divider()
-                .overlay(YolloaColor.divider)
+                .overlay(OrbitoaColor.divider)
 
-            YolloaPrimaryButton(
+            OrbitoaPrimaryButton(
                 title: editingTask == nil ? "Create task" : "Save changes",
                 trailingSystemImage: "checkmark",
                 isEnabled: viewModel.canSave
             ) {
                 saveAndDismiss()
             }
-            .padding(.horizontal, YolloaSpacing.md)
-            .padding(.vertical, YolloaSpacing.sm)
+            .padding(.horizontal, OrbitoaSpacing.md)
+            .padding(.vertical, OrbitoaSpacing.sm)
         }
         .background(
             reduceTransparency
-                ? AnyShapeStyle(YolloaColor.elevatedSurface)
+                ? AnyShapeStyle(OrbitoaColor.elevatedSurface)
                 : AnyShapeStyle(.ultraThinMaterial)
         )
     }

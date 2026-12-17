@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Yolloa AI "Suggest breakdown" button and interactive subtask checklist card.
+/// Orbitoa AI "Suggest breakdown" button and interactive subtask checklist card.
 struct TaskComposerBreakdownCard: View {
     @Binding var newSubtaskTitle: String
     let draftSubtasks: [TaskDraftSubtask]
@@ -11,27 +11,27 @@ struct TaskComposerBreakdownCard: View {
     let onAddCustomSubtask: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: YolloaSpacing.sm) {
-            HStack(spacing: YolloaSpacing.sm) {
+        VStack(alignment: .leading, spacing: OrbitoaSpacing.sm) {
+            HStack(spacing: OrbitoaSpacing.sm) {
                 Text("SUBTASKS")
-                    .font(YolloaTypography.sectionPill)
+                    .font(OrbitoaTypography.sectionPill)
                     .tracking(0.8)
-                    .foregroundStyle(YolloaColor.secondaryInk)
+                    .foregroundStyle(OrbitoaColor.secondaryInk)
 
                 Spacer()
 
                 Button(action: onSuggestBreakdown) {
-                    HStack(spacing: YolloaSpacing.xxs) {
+                    HStack(spacing: OrbitoaSpacing.xxs) {
                         Text("✨ Suggest breakdown")
-                            .font(YolloaTypography.caption)
+                            .font(OrbitoaTypography.caption)
                             .fontWeight(.semibold)
                     }
-                    .foregroundStyle(YolloaColor.invertedInk)
-                    .padding(.horizontal, YolloaSpacing.sm)
+                    .foregroundStyle(OrbitoaColor.invertedInk)
+                    .padding(.horizontal, OrbitoaSpacing.sm)
                     .frame(minHeight: 44)
                     .background(
                         Capsule()
-                            .fill(YolloaColor.periwinkleAccent)
+                            .fill(OrbitoaColor.periwinkleAccent)
                     )
                 }
                 .buttonStyle(.plain)
@@ -41,29 +41,29 @@ struct TaskComposerBreakdownCard: View {
             }
 
             if !draftSubtasks.isEmpty {
-                VStack(spacing: YolloaSpacing.xs) {
+                VStack(spacing: OrbitoaSpacing.xs) {
                     ForEach(draftSubtasks) { item in
                         subtaskRow(for: item)
                     }
                 }
             }
 
-            HStack(spacing: YolloaSpacing.xs) {
+            HStack(spacing: OrbitoaSpacing.xs) {
                 TextField("Add a custom step…", text: $newSubtaskTitle)
-                    .font(YolloaTypography.cardSubtitle)
+                    .font(OrbitoaTypography.cardSubtitle)
                     .submitLabel(.done)
                     .onSubmit(onAddCustomSubtask)
-                    .padding(.horizontal, YolloaSpacing.sm)
+                    .padding(.horizontal, OrbitoaSpacing.sm)
                     .frame(minHeight: 44)
                     .background(
-                        RoundedRectangle(cornerRadius: YolloaRadius.sm, style: .continuous)
-                            .fill(YolloaColor.canvas)
+                        RoundedRectangle(cornerRadius: OrbitoaRadius.sm, style: .continuous)
+                            .fill(OrbitoaColor.canvas)
                     )
 
                 Button(action: onAddCustomSubtask) {
                     Image(systemName: "plus.circle.fill")
                         .font(.title2)
-                        .foregroundStyle(YolloaColor.periwinkleAccent)
+                        .foregroundStyle(OrbitoaColor.periwinkleAccent)
                         .frame(width: 44, height: 44)
                         .contentShape(Rectangle())
                 }
@@ -72,32 +72,32 @@ struct TaskComposerBreakdownCard: View {
                 .accessibilityLabel("Add custom step")
             }
         }
-        .padding(YolloaSpacing.md)
-        .yolloaCardStyle()
+        .padding(OrbitoaSpacing.md)
+        .orbitoaCardStyle()
     }
 
     private func subtaskRow(for item: TaskDraftSubtask) -> some View {
-        HStack(spacing: YolloaSpacing.xs) {
+        HStack(spacing: OrbitoaSpacing.xs) {
             Button {
                 onToggleSubtask(item.id)
             } label: {
-                HStack(spacing: YolloaSpacing.xs) {
+                HStack(spacing: OrbitoaSpacing.xs) {
                     Image(systemName: item.isIncluded ? "checkmark.circle.fill" : "circle")
                         .font(.system(.body, weight: .semibold))
                         .foregroundStyle(
-                            item.isIncluded ? YolloaColor.periwinkleAccent : YolloaColor.tertiaryInk
+                            item.isIncluded ? OrbitoaColor.periwinkleAccent : OrbitoaColor.tertiaryInk
                         )
                         .accessibilityHidden(true)
 
                     Text(item.title)
-                        .font(YolloaTypography.cardSubtitle)
+                        .font(OrbitoaTypography.cardSubtitle)
                         .foregroundStyle(
-                            item.isIncluded ? YolloaColor.primaryInk : YolloaColor.secondaryInk
+                            item.isIncluded ? OrbitoaColor.primaryInk : OrbitoaColor.secondaryInk
                         )
                         .strikethrough(!item.isIncluded)
                         .multilineTextAlignment(.leading)
 
-                    Spacer(minLength: YolloaSpacing.xs)
+                    Spacer(minLength: OrbitoaSpacing.xs)
                 }
                 .frame(minHeight: 44)
             }
@@ -110,7 +110,7 @@ struct TaskComposerBreakdownCard: View {
             } label: {
                 Image(systemName: "xmark")
                     .font(.system(.caption, weight: .bold))
-                    .foregroundStyle(YolloaColor.tertiaryInk)
+                    .foregroundStyle(OrbitoaColor.tertiaryInk)
                     .frame(width: 44, height: 44)
                     .contentShape(Rectangle())
             }
@@ -128,27 +128,27 @@ struct TaskComposerDetailsCard: View {
     let taskLists: [TaskList]
 
     var body: some View {
-        VStack(alignment: .leading, spacing: YolloaSpacing.md) {
-            VStack(alignment: .leading, spacing: YolloaSpacing.xs) {
+        VStack(alignment: .leading, spacing: OrbitoaSpacing.md) {
+            VStack(alignment: .leading, spacing: OrbitoaSpacing.xs) {
                 Text("PRIORITY")
-                    .font(YolloaTypography.sectionPill)
+                    .font(OrbitoaTypography.sectionPill)
                     .tracking(0.8)
-                    .foregroundStyle(YolloaColor.secondaryInk)
+                    .foregroundStyle(OrbitoaColor.secondaryInk)
 
-                HStack(spacing: YolloaSpacing.xs) {
+                HStack(spacing: OrbitoaSpacing.xs) {
                     ForEach(TaskPriority.allCases) { level in
                         let isSelected = priority == level
                         Button {
                             priority = level
                         } label: {
                             Text(level.displayName)
-                                .font(YolloaTypography.caption)
+                                .font(OrbitoaTypography.caption)
                                 .fontWeight(.semibold)
-                                .foregroundStyle(isSelected ? YolloaColor.invertedInk : YolloaColor.primaryInk)
+                                .foregroundStyle(isSelected ? OrbitoaColor.invertedInk : OrbitoaColor.primaryInk)
                                 .frame(maxWidth: .infinity, minHeight: 44)
                                 .background(
                                     Capsule()
-                                        .fill(isSelected ? YolloaColor.primaryInk : YolloaColor.lavenderSurface)
+                                        .fill(isSelected ? OrbitoaColor.primaryInk : OrbitoaColor.lavenderSurface)
                                 )
                         }
                         .buttonStyle(.plain)
@@ -159,14 +159,14 @@ struct TaskComposerDetailsCard: View {
             }
 
             if !taskLists.isEmpty {
-                VStack(alignment: .leading, spacing: YolloaSpacing.xs) {
+                VStack(alignment: .leading, spacing: OrbitoaSpacing.xs) {
                     Text("LIST")
-                        .font(YolloaTypography.sectionPill)
+                        .font(OrbitoaTypography.sectionPill)
                         .tracking(0.8)
-                        .foregroundStyle(YolloaColor.secondaryInk)
+                        .foregroundStyle(OrbitoaColor.secondaryInk)
 
                     ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(spacing: YolloaSpacing.xs) {
+                        HStack(spacing: OrbitoaSpacing.xs) {
                             listChip(id: nil, label: "No list", emoji: "✨")
                             ForEach(taskLists) { list in
                                 listChip(id: list.id, label: list.name, emoji: list.emoji)
@@ -176,24 +176,24 @@ struct TaskComposerDetailsCard: View {
                 }
             }
 
-            VStack(alignment: .leading, spacing: YolloaSpacing.xs) {
+            VStack(alignment: .leading, spacing: OrbitoaSpacing.xs) {
                 Text("CATEGORY")
-                    .font(YolloaTypography.sectionPill)
+                    .font(OrbitoaTypography.sectionPill)
                     .tracking(0.8)
-                    .foregroundStyle(YolloaColor.secondaryInk)
+                    .foregroundStyle(OrbitoaColor.secondaryInk)
 
                 TextField("Optional category (e.g. Home, Focus)", text: $categoryText)
-                    .font(YolloaTypography.cardSubtitle)
-                    .padding(.horizontal, YolloaSpacing.sm)
+                    .font(OrbitoaTypography.cardSubtitle)
+                    .padding(.horizontal, OrbitoaSpacing.sm)
                     .frame(minHeight: 44)
                     .background(
-                        RoundedRectangle(cornerRadius: YolloaRadius.sm, style: .continuous)
-                            .fill(YolloaColor.canvas)
+                        RoundedRectangle(cornerRadius: OrbitoaRadius.sm, style: .continuous)
+                            .fill(OrbitoaColor.canvas)
                     )
             }
         }
-        .padding(YolloaSpacing.md)
-        .yolloaCardStyle()
+        .padding(OrbitoaSpacing.md)
+        .orbitoaCardStyle()
     }
 
     private func listChip(id: UUID?, label: String, emoji: String) -> some View {
@@ -201,18 +201,18 @@ struct TaskComposerDetailsCard: View {
         return Button {
             selectedListID = id
         } label: {
-            HStack(spacing: YolloaSpacing.xxs) {
+            HStack(spacing: OrbitoaSpacing.xxs) {
                 Text(emoji)
                 Text(label)
-                    .font(YolloaTypography.caption)
+                    .font(OrbitoaTypography.caption)
                     .fontWeight(.semibold)
             }
-            .foregroundStyle(isSelected ? YolloaColor.invertedInk : YolloaColor.primaryInk)
-            .padding(.horizontal, YolloaSpacing.sm)
+            .foregroundStyle(isSelected ? OrbitoaColor.invertedInk : OrbitoaColor.primaryInk)
+            .padding(.horizontal, OrbitoaSpacing.sm)
             .frame(minHeight: 44)
             .background(
                 Capsule()
-                    .fill(isSelected ? YolloaColor.periwinkleAccent : YolloaColor.lavenderSurface)
+                    .fill(isSelected ? OrbitoaColor.periwinkleAccent : OrbitoaColor.lavenderSurface)
             )
         }
         .buttonStyle(.plain)

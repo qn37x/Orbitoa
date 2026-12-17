@@ -4,18 +4,18 @@ import SwiftUI
 /// Primary visual focus timer screen with ambient soundscape pill, periwinkle progress ring, and session controls.
 public struct FocusTimerView: View {
     @Environment(\.modelContext) private var modelContext
-    @Query(filter: #Predicate<YolloaTask> { !$0.isCompleted }, sort: \YolloaTask.sortOrder)
-    private var activeTasks: [YolloaTask]
+    @Query(filter: #Predicate<OrbitoaTask> { !$0.isCompleted }, sort: \OrbitoaTask.sortOrder)
+    private var activeTasks: [OrbitoaTask]
 
     @State private var viewModel: FocusTimerViewModel
     @State private var appliedInitialTaskID: UUID?
-    private let initialTask: YolloaTask?
+    private let initialTask: OrbitoaTask?
     private let onSessionCompleted: (FocusSessionRecord) -> Void
 
     @MainActor
     public init(
         viewModel: FocusTimerViewModel? = nil,
-        initialTask: YolloaTask? = nil,
+        initialTask: OrbitoaTask? = nil,
         onSessionCompleted: @escaping (FocusSessionRecord) -> Void = { _ in }
     ) {
         if let viewModel {
@@ -33,7 +33,7 @@ public struct FocusTimerView: View {
         @Bindable var bindableModel = viewModel
 
         ScrollView {
-            VStack(spacing: YolloaSpacing.lg) {
+            VStack(spacing: OrbitoaSpacing.lg) {
                 topBar
                 headerSection
                 ringSection
@@ -50,10 +50,10 @@ public struct FocusTimerView: View {
                     markTaskCompleteToggle
                 }
             }
-            .padding(.horizontal, YolloaSpacing.md)
-            .padding(.vertical, YolloaSpacing.md)
+            .padding(.horizontal, OrbitoaSpacing.md)
+            .padding(.vertical, OrbitoaSpacing.md)
         }
-        .background(YolloaColor.canvas.ignoresSafeArea())
+        .background(OrbitoaColor.canvas.ignoresSafeArea())
         .sheet(isPresented: $bindableModel.isSoundscapePickerPresented) {
             soundscapeSheetContent
         }
@@ -130,22 +130,22 @@ private extension FocusTimerView {
     }
 
     var topBar: some View {
-        HStack(spacing: YolloaSpacing.sm) {
+        HStack(spacing: OrbitoaSpacing.sm) {
             Button {
                 viewModel.isSoundscapePickerPresented = true
             } label: {
-                HStack(spacing: YolloaSpacing.xs) {
+                HStack(spacing: OrbitoaSpacing.xs) {
                     Text("♪ \(viewModel.state.soundscape.displayName)")
-                        .font(YolloaTypography.caption.weight(.semibold))
-                        .foregroundStyle(YolloaColor.primaryInk)
+                        .font(OrbitoaTypography.caption.weight(.semibold))
+                        .foregroundStyle(OrbitoaColor.primaryInk)
                         .lineLimit(2)
                         .minimumScaleFactor(0.85)
 
                     FocusEqualizerView(isAnimating: viewModel.isSoundscapeActive)
                 }
-                .padding(.horizontal, YolloaSpacing.md)
+                .padding(.horizontal, OrbitoaSpacing.md)
                 .frame(minHeight: 44)
-                .yolloaGlassSurface(cornerRadius: YolloaRadius.pill)
+                .orbitoaGlassSurface(cornerRadius: OrbitoaRadius.pill)
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Ambient soundscape: \(viewModel.state.soundscape.displayName)")
@@ -158,9 +158,9 @@ private extension FocusTimerView {
             } label: {
                 Image(systemName: "timer")
                     .font(.system(size: 18, weight: .semibold))
-                    .foregroundStyle(YolloaColor.primaryInk)
+                    .foregroundStyle(OrbitoaColor.primaryInk)
                     .frame(width: 44, height: 44)
-                    .yolloaGlassSurface(cornerRadius: YolloaRadius.pill)
+                    .orbitoaGlassSurface(cornerRadius: OrbitoaRadius.pill)
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Choose task or focus preset")
@@ -169,18 +169,18 @@ private extension FocusTimerView {
     }
 
     var headerSection: some View {
-        VStack(spacing: YolloaSpacing.xxs) {
+        VStack(spacing: OrbitoaSpacing.xxs) {
             Text(viewModel.state.taskTitle)
-                .font(YolloaTypography.displayTitle)
-                .foregroundStyle(YolloaColor.primaryInk)
+                .font(OrbitoaTypography.displayTitle)
+                .foregroundStyle(OrbitoaColor.primaryInk)
                 .multilineTextAlignment(.center)
 
             Text(viewModel.subtitleText)
-                .font(YolloaTypography.cardSubtitle)
-                .foregroundStyle(YolloaColor.secondaryInk)
+                .font(OrbitoaTypography.cardSubtitle)
+                .foregroundStyle(OrbitoaColor.secondaryInk)
                 .multilineTextAlignment(.center)
         }
-        .padding(.top, YolloaSpacing.xs)
+        .padding(.top, OrbitoaSpacing.xs)
     }
 
     var ringSection: some View {
@@ -190,27 +190,27 @@ private extension FocusTimerView {
             badgeColor: viewModel.state.badgeColor,
             isRunning: viewModel.state.phase == .running
         )
-        .padding(.vertical, YolloaSpacing.xs)
+        .padding(.vertical, OrbitoaSpacing.xs)
     }
 
     var countdownSection: some View {
-        VStack(spacing: YolloaSpacing.xxs) {
+        VStack(spacing: OrbitoaSpacing.xxs) {
             Text(viewModel.state.formattedCountdown)
-                .font(YolloaTypography.timerDigits)
-                .foregroundStyle(YolloaColor.primaryInk)
+                .font(OrbitoaTypography.timerDigits)
+                .foregroundStyle(OrbitoaColor.primaryInk)
                 .contentTransition(.numericText())
                 .accessibilityLabel("Remaining time \(viewModel.state.formattedCountdown)")
 
             if viewModel.state.phase == .paused {
                 Text("Paused")
-                    .font(YolloaTypography.caption)
-                    .foregroundStyle(YolloaColor.secondaryInk)
+                    .font(OrbitoaTypography.caption)
+                    .foregroundStyle(OrbitoaColor.secondaryInk)
             }
         }
     }
 
     var quickPresetStrip: some View {
-        HStack(spacing: YolloaSpacing.xs) {
+        HStack(spacing: OrbitoaSpacing.xs) {
             ForEach(FocusTimerEngine.quickPresetMinutes, id: \.self) { minutes in
                 let isSelected = viewModel.state.taskID == nil
                     && viewModel.state.plannedMinutes == minutes
@@ -222,13 +222,13 @@ private extension FocusTimerView {
                     )
                 } label: {
                     Text("\(minutes)m")
-                        .font(YolloaTypography.caption.weight(.bold))
-                        .foregroundStyle(isSelected ? YolloaColor.invertedInk : YolloaColor.primaryInk)
-                        .padding(.horizontal, YolloaSpacing.md)
+                        .font(OrbitoaTypography.caption.weight(.bold))
+                        .foregroundStyle(isSelected ? OrbitoaColor.invertedInk : OrbitoaColor.primaryInk)
+                        .padding(.horizontal, OrbitoaSpacing.md)
                         .frame(minHeight: 44)
                         .background(
                             Capsule()
-                                .fill(isSelected ? YolloaColor.periwinkleAccent : YolloaColor.lavenderSurface)
+                                .fill(isSelected ? OrbitoaColor.periwinkleAccent : OrbitoaColor.lavenderSurface)
                         )
                 }
                 .buttonStyle(.plain)
@@ -239,23 +239,23 @@ private extension FocusTimerView {
     }
 
     var primaryControlsRow: some View {
-        HStack(spacing: YolloaSpacing.md) {
+        HStack(spacing: OrbitoaSpacing.md) {
             adjustButton(label: "-5", deltaMinutes: -5, isEnabled: viewModel.canDecreaseTime)
 
             Button {
                 viewModel.togglePlayPause()
             } label: {
-                HStack(spacing: YolloaSpacing.xs) {
+                HStack(spacing: OrbitoaSpacing.xs) {
                     Image(systemName: playPauseIconName)
                         .font(.system(size: 16, weight: .bold))
                         .accessibilityHidden(true)
 
                     Text(playPauseTitle)
-                        .font(YolloaTypography.ctaLabel)
+                        .font(OrbitoaTypography.ctaLabel)
                 }
-                .foregroundStyle(YolloaColor.invertedInk)
+                .foregroundStyle(OrbitoaColor.invertedInk)
                 .frame(maxWidth: .infinity, minHeight: 56)
-                .background(Capsule().fill(YolloaColor.primaryInk))
+                .background(Capsule().fill(OrbitoaColor.primaryInk))
             }
             .buttonStyle(.plain)
             .disabled(viewModel.state.phase == .completed)
@@ -270,16 +270,16 @@ private extension FocusTimerView {
             viewModel.adjustTime(minutes: deltaMinutes)
         } label: {
             Text(label)
-                .font(YolloaTypography.ctaLabel)
-                .foregroundStyle(isEnabled ? YolloaColor.primaryInk : YolloaColor.tertiaryInk)
+                .font(OrbitoaTypography.ctaLabel)
+                .foregroundStyle(isEnabled ? OrbitoaColor.primaryInk : OrbitoaColor.tertiaryInk)
                 .frame(minWidth: 56, minHeight: 56)
                 .background(
                     Circle()
-                        .fill(YolloaColor.elevatedSurface)
+                        .fill(OrbitoaColor.elevatedSurface)
                 )
                 .overlay(
                     Circle()
-                        .strokeBorder(YolloaColor.divider, lineWidth: 1.25)
+                        .strokeBorder(OrbitoaColor.divider, lineWidth: 1.25)
                 )
         }
         .buttonStyle(.plain)
@@ -288,15 +288,15 @@ private extension FocusTimerView {
     }
 
     var secondaryActionsRow: some View {
-        HStack(spacing: YolloaSpacing.sm) {
-            YolloaSecondaryButton(
+        HStack(spacing: OrbitoaSpacing.sm) {
+            OrbitoaSecondaryButton(
                 title: "Reset",
                 leadingSystemImage: "arrow.counterclockwise"
             ) {
                 viewModel.reset()
             }
 
-            YolloaSecondaryButton(
+            OrbitoaSecondaryButton(
                 title: "Complete",
                 leadingSystemImage: "checkmark.circle"
             ) {
@@ -329,13 +329,13 @@ private extension FocusTimerView {
         @Bindable var bindableModel = viewModel
         return Toggle(isOn: $bindableModel.markTaskCompleteOnFinish) {
             Text("Mark task complete on finish")
-                .font(YolloaTypography.cardSubtitle)
-                .foregroundStyle(YolloaColor.secondaryInk)
+                .font(OrbitoaTypography.cardSubtitle)
+                .foregroundStyle(OrbitoaColor.secondaryInk)
         }
-        .tint(YolloaColor.periwinkleAccent)
-        .padding(.horizontal, YolloaSpacing.md)
+        .tint(OrbitoaColor.periwinkleAccent)
+        .padding(.horizontal, OrbitoaSpacing.md)
         .frame(minHeight: 44)
-        .yolloaCardStyle()
+        .orbitoaCardStyle()
     }
 
     var playPauseIconName: String {

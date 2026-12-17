@@ -1,12 +1,12 @@
 import SwiftUI
 
 /// Applies a Liquid Glass surface when transparency is allowed, or a high-contrast opaque card fallback.
-public struct YolloaGlassSurfaceModifier: ViewModifier {
+public struct OrbitoaGlassSurfaceModifier: ViewModifier {
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     public let cornerRadius: CGFloat
 
-    public init(cornerRadius: CGFloat = YolloaRadius.card) {
+    public init(cornerRadius: CGFloat = OrbitoaRadius.card) {
         self.cornerRadius = cornerRadius
     }
 
@@ -14,9 +14,9 @@ public struct YolloaGlassSurfaceModifier: ViewModifier {
         let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
         if reduceTransparency {
             content
-                .background(YolloaColor.elevatedSurface, in: shape)
+                .background(OrbitoaColor.elevatedSurface, in: shape)
                 .overlay(
-                    shape.strokeBorder(YolloaColor.divider, lineWidth: 1)
+                    shape.strokeBorder(OrbitoaColor.divider, lineWidth: 1)
                 )
         } else {
             translucentSurface(for: content, shape: shape)
@@ -47,25 +47,25 @@ public struct YolloaGlassSurfaceModifier: ViewModifier {
         content
             .background(.ultraThinMaterial, in: shape)
             .overlay(
-                shape.strokeBorder(YolloaColor.divider.opacity(0.75), lineWidth: 0.75)
+                shape.strokeBorder(OrbitoaColor.divider.opacity(0.75), lineWidth: 0.75)
             )
             .shadow(color: Color.black.opacity(0.06), radius: 12, x: 0, y: 6)
     }
 }
 
 public extension View {
-    /// Applies Yolloa's adaptive Liquid Glass surface with Reduce Transparency fallback.
-    func yolloaGlassSurface(cornerRadius: CGFloat = YolloaRadius.card) -> some View {
-        modifier(YolloaGlassSurfaceModifier(cornerRadius: cornerRadius))
+    /// Applies Orbitoa's adaptive Liquid Glass surface with Reduce Transparency fallback.
+    func orbitoaGlassSurface(cornerRadius: CGFloat = OrbitoaRadius.card) -> some View {
+        modifier(OrbitoaGlassSurfaceModifier(cornerRadius: cornerRadius))
     }
 
-    /// Applies Yolloa's elevated card surface styling.
-    func yolloaCardStyle(cornerRadius: CGFloat = YolloaRadius.card) -> some View {
+    /// Applies Orbitoa's elevated card surface styling.
+    func orbitoaCardStyle(cornerRadius: CGFloat = OrbitoaRadius.card) -> some View {
         let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
         return self
-            .background(YolloaColor.elevatedSurface, in: shape)
+            .background(OrbitoaColor.elevatedSurface, in: shape)
             .overlay(
-                shape.strokeBorder(YolloaColor.divider, lineWidth: 1)
+                shape.strokeBorder(OrbitoaColor.divider, lineWidth: 1)
             )
             .shadow(color: Color.black.opacity(0.04), radius: 8, x: 0, y: 3)
     }

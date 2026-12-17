@@ -1,7 +1,7 @@
 import Foundation
 import SwiftData
 
-/// Connected external calendar feed displayed alongside Yolloa tasks.
+/// Connected external calendar feed displayed alongside Orbitoa tasks.
 @Model
 public final class CalendarConnection {
     public var id: UUID
@@ -79,7 +79,7 @@ public final class UserProfile {
 
     public init(
         id: UUID = UUID(),
-        displayName: String = "Yolloa Friend",
+        displayName: String = "Orbitoa Friend",
         email: String = "",
         isAuthenticated: Bool = false,
         authProvider: String = "local",

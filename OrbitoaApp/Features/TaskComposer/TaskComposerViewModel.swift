@@ -31,7 +31,7 @@ public enum TaskComposerError: Error, LocalizedError, Equatable, Sendable {
     }
 }
 
-/// Observable state and business logic for creating or editing a `YolloaTask`.
+/// Observable state and business logic for creating or editing a `OrbitoaTask`.
 @Observable
 @MainActor
 public final class TaskComposerViewModel {
@@ -40,7 +40,7 @@ public final class TaskComposerViewModel {
     public var title: String
     public var notes: String
     public var emoji: String
-    public var badgeColor: YolloaBadgeColor
+    public var badgeColor: OrbitoaBadgeColor
     public var section: TimeOfDaySection
     public var priority: TaskPriority
     public var scheduledDate: Date?
@@ -76,7 +76,7 @@ public final class TaskComposerViewModel {
     }
 
     public init(
-        editingTask: YolloaTask? = nil,
+        editingTask: OrbitoaTask? = nil,
         defaultSection: TimeOfDaySection = .anytime,
         defaultDate: Date? = nil,
         voiceClient: any TaskVoiceCaptureClient = LiveTaskVoiceCaptureClient(),
@@ -190,9 +190,9 @@ public final class TaskComposerViewModel {
         return "\(minutes)m"
     }
 
-    /// Creates a new `YolloaTask` or updates an existing one in SwiftData along with included subtasks.
+    /// Creates a new `OrbitoaTask` or updates an existing one in SwiftData along with included subtasks.
     @discardableResult
-    public func saveTask(editing existingTask: YolloaTask? = nil, in context: ModelContext) throws -> YolloaTask {
+    public func saveTask(editing existingTask: OrbitoaTask? = nil, in context: ModelContext) throws -> OrbitoaTask {
         let cleanTitle = title.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !cleanTitle.isEmpty else {
             throw TaskComposerError.emptyTitle
@@ -225,7 +225,7 @@ public final class TaskComposerViewModel {
             return existingTask
         }
 
-        let newTask = YolloaTask(
+        let newTask = OrbitoaTask(
             title: cleanTitle,
             notes: cleanNotes,
             emoji: emoji,
@@ -412,7 +412,7 @@ private extension TaskComposerViewModel {
     }
 
     func reconcileSubtasks(
-        for task: YolloaTask,
+        for task: OrbitoaTask,
         with includedDrafts: [TaskDraftSubtask],
         in context: ModelContext
     ) {

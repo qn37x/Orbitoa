@@ -27,9 +27,9 @@ public struct TodoFilterCriteria: Equatable, Sendable {
 public enum TodoOrganizationEngine {
     /// Filters and sorts tasks according to the provided `TodoFilterCriteria`.
     public static func filterAndSort(
-        _ tasks: [YolloaTask],
+        _ tasks: [OrbitoaTask],
         criteria: TodoFilterCriteria
-    ) -> [YolloaTask] {
+    ) -> [OrbitoaTask] {
         let normalizedCategory = normalizedNonEmpty(criteria.selectedCategory)
         let normalizedQuery = criteria.searchQuery.trimmingCharacters(in: .whitespacesAndNewlines)
 
@@ -59,7 +59,7 @@ public enum TodoOrganizationEngine {
 
     /// Extracts sorted, unique, non-empty category names across tasks and task lists.
     public static func extractCategories(
-        from tasks: [YolloaTask],
+        from tasks: [OrbitoaTask],
         lists: [TaskList]
     ) -> [String] {
         var seenLowercased: Set<String> = []
@@ -84,7 +84,7 @@ public enum TodoOrganizationEngine {
     /// Counts tasks belonging to a specific list, optionally including completed items.
     public static func taskCount(
         for listID: UUID,
-        in tasks: [YolloaTask],
+        in tasks: [OrbitoaTask],
         includeCompleted: Bool = false
     ) -> Int {
         tasks.reduce(into: 0) { count, task in
@@ -133,7 +133,7 @@ public enum TodoOrganizationEngine {
 }
 
 private extension TodoOrganizationEngine {
-    static func matchesSearch(_ task: YolloaTask, query: String) -> Bool {
+    static func matchesSearch(_ task: OrbitoaTask, query: String) -> Bool {
         if task.title.localizedCaseInsensitiveContains(query) {
             return true
         }
@@ -147,8 +147,8 @@ private extension TodoOrganizationEngine {
     }
 
     static func compare(
-        _ lhs: YolloaTask,
-        _ rhs: YolloaTask,
+        _ lhs: OrbitoaTask,
+        _ rhs: OrbitoaTask,
         using sortOption: TaskSortOption
     ) -> Bool {
         switch sortOption {
@@ -173,7 +173,7 @@ private extension TodoOrganizationEngine {
         }
     }
 
-    static func compareChronological(_ lhs: YolloaTask, _ rhs: YolloaTask) -> Bool {
+    static func compareChronological(_ lhs: OrbitoaTask, _ rhs: OrbitoaTask) -> Bool {
         let lhsSchedule = lhs.startTime ?? lhs.scheduledDate
         let rhsSchedule = rhs.startTime ?? rhs.scheduledDate
 
@@ -189,7 +189,7 @@ private extension TodoOrganizationEngine {
         }
     }
 
-    static func compareTieBreaker(_ lhs: YolloaTask, _ rhs: YolloaTask) -> Bool {
+    static func compareTieBreaker(_ lhs: OrbitoaTask, _ rhs: OrbitoaTask) -> Bool {
         if lhs.createdAt != rhs.createdAt {
             return lhs.createdAt < rhs.createdAt
         }
