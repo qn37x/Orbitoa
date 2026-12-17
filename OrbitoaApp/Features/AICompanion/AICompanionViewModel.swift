@@ -375,7 +375,7 @@ public extension AICompanionViewModel {
     }
 }
 
-private extension AICompanionViewModel {
+extension AICompanionViewModel {
     static func makeWelcomeMessage(at date: Date = Date()) -> AICompanionMessage {
         let greeting = "Hi, I'm Orbitoa AI. Drop a messy brain dump, ask me to break down a task, "
             + "or tell me if you're behind schedule."
