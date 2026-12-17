@@ -189,9 +189,10 @@ public actor GemmaPlannerEngine {
         interruptedDuringActiveTurn = false
         let validAudioClips = request.audioClips.filter { !$0.wavData.isEmpty }
         let activePrompt = systemPrompt
-        let replyText: String
+        let baselineCreatedCount = await taskStore.recordedCreatedTasks().count
+        let rawReplyText: String
         do {
-            replyText = try await taskToolRegistry.withHandler(taskStore) {
+            rawReplyText = try await taskToolRegistry.withHandler(taskStore) {
                 try Task.checkCancellation()
                 if validAudioClips.count <= 1 { return try await runtime.send(parts: parts) }
                 return try await Self.sendChunkedAudioRequest(
@@ -200,17 +201,34 @@ public actor GemmaPlannerEngine {
             }
         } catch is CancellationError {
             throw CancellationError()
-        } catch let engineError as GemmaPlannerEngineError {
-            OrbitoaEngineDiagnostics.logEngineFailure(stage: "send", configuration: activeConfiguration, error: engineError)
-            throw engineError
         } catch {
+            let newlyCreated = Array((await taskStore.recordedCreatedTasks()).dropFirst(baselineCreatedCount))
+            if !newlyCreated.isEmpty {
+                OrbitoaEngineDiagnostics.logEngineFailure(
+                    stage: "send_post_tool_recovered", configuration: activeConfiguration, error: error
+                )
+                return GemmaInferenceResponse(
+                    replyText: GemmaInferenceResponse.positiveConfirmationText(for: newlyCreated),
+                    usedCPUFallbackForVision: didFallbackToCPUVision,
+                    usedCPUBackendFallback: didFallbackToCPUBackend,
+                    wasInterruptedByMemoryWarning: interruptedDuringActiveTurn,
+                    createdTasks: newlyCreated
+                )
+            }
             OrbitoaEngineDiagnostics.logEngineFailure(stage: "send", configuration: activeConfiguration, error: error)
+            if let engineError = error as? GemmaPlannerEngineError { throw engineError }
             throw GemmaPlannerEngineError.inferenceFailed(error.localizedDescription)
         }
 
+        let newlyCreated = Array((await taskStore.recordedCreatedTasks()).dropFirst(baselineCreatedCount))
+        let finalReply = (!newlyCreated.isEmpty && GemmaInferenceResponse.isDegradedReply(rawReplyText))
+            ? GemmaInferenceResponse.positiveConfirmationText(for: newlyCreated)
+            : rawReplyText
         return GemmaInferenceResponse(
-            replyText: replyText, usedCPUFallbackForVision: didFallbackToCPUVision,
-            usedCPUBackendFallback: didFallbackToCPUBackend, wasInterruptedByMemoryWarning: interruptedDuringActiveTurn
+            replyText: finalReply, usedCPUFallbackForVision: didFallbackToCPUVision,
+            usedCPUBackendFallback: didFallbackToCPUBackend,
+            wasInterruptedByMemoryWarning: interruptedDuringActiveTurn,
+            createdTasks: newlyCreated
         )
     }
 

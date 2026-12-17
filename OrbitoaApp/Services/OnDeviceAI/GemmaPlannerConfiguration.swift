@@ -32,6 +32,7 @@ public struct GemmaBackendSelectionOptions: Equatable, Sendable {
 /// Hardware backend and conversation configuration resolved for `LiteRTLM`.
 public struct GemmaRuntimeConfiguration: Equatable, Sendable {
     public static let defaultMaxNumTokens: Int = 2048
+    public static let maximumSafeNumTokens: Int = 4096
     public static let engineCacheDirectoryName = "OrbitoaEngineCache"
 
     public let modelPath: String
@@ -52,9 +53,29 @@ public struct GemmaRuntimeConfiguration: Equatable, Sendable {
         self.backend = backend
         self.visionBackend = visionBackend
         self.audioBackend = audioBackend
-        self.maxNumTokens = max(256, maxNumTokens)
-        self.cacheDir = cacheDir ?? Self.resolveEngineCacheDirectory()
+        self.maxNumTokens = min(max(256, maxNumTokens), Self.maximumSafeNumTokens)
+        self.cacheDir = Self.validatedCacheDirectory(cacheDir)
         self.enableThinking = enableThinking
+    }
+
+    private static func validatedCacheDirectory(
+        _ requested: String?, fileManager: FileManager = .default
+    ) -> String {
+        guard let trimmed = requested?.trimmingCharacters(in: .whitespacesAndNewlines),
+              !trimmed.isEmpty else {
+            return resolveEngineCacheDirectory(fileManager: fileManager)
+        }
+        let dirURL = URL(fileURLWithPath: trimmed, isDirectory: true)
+        var isDir: ObjCBool = false
+        if fileManager.fileExists(atPath: dirURL.path, isDirectory: &isDir) {
+            if isDir.boolValue && fileManager.isWritableFile(atPath: dirURL.path) { return trimmed }
+            return resolveEngineCacheDirectory(fileManager: fileManager)
+        }
+        do {
+            try fileManager.createDirectory(at: dirURL, withIntermediateDirectories: true)
+            if fileManager.isWritableFile(atPath: dirURL.path) { return trimmed }
+        } catch {}
+        return resolveEngineCacheDirectory(fileManager: fileManager)
     }
 
     /// Resolves and creates a writable app-private engine cache directory under Caches.
@@ -177,23 +198,58 @@ public struct GemmaInferenceResponse: Equatable, Sendable {
     public let usedCPUFallbackForVision: Bool
     public let usedCPUBackendFallback: Bool
     public let wasInterruptedByMemoryWarning: Bool
+    public let createdTasks: [GemmaCreatedTaskResult]
 
     public init(
         replyText: String, usedCPUFallbackForVision: Bool = false,
-        usedCPUBackendFallback: Bool = false, wasInterruptedByMemoryWarning: Bool = false
+        usedCPUBackendFallback: Bool = false, wasInterruptedByMemoryWarning: Bool = false,
+        createdTasks: [GemmaCreatedTaskResult] = []
     ) {
         self.replyText = replyText
         self.usedCPUFallbackForVision = usedCPUFallbackForVision
         self.usedCPUBackendFallback = usedCPUBackendFallback
         self.wasInterruptedByMemoryWarning = wasInterruptedByMemoryWarning
+        self.createdTasks = createdTasks
+    }
+
+    /// Detects blank or raw tool-call/JSON replies that should be replaced with clean user confirmation.
+    public static func isDegradedReply(_ text: String) -> Bool {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        if trimmed.isEmpty { return true }
+        let lowered = trimmed.lowercased()
+        let rawPrefixes = [
+            "{", "[", "```json", "<tool_call", "<|call:",
+            "call:default_api", "call:create_task", "call:add_subtasks_to_task", "call:list_today_tasks"
+        ]
+        return rawPrefixes.contains { lowered.hasPrefix($0) }
+    }
+
+    /// Builds a concise, positive confirmation message listing tasks persisted during the turn.
+    public static func positiveConfirmationText(for tasks: [GemmaCreatedTaskResult]) -> String {
+        guard let first = tasks.first else { return "Orbitoa updated your tasks." }
+        if tasks.count == 1 {
+            return "Orbitoa added \(first.emoji) \"\(first.title)\" to your plan."
+        }
+        let titles = tasks.prefix(3).map { "\"\($0.title)\"" }.joined(separator: ", ")
+        let extra = tasks.count > 3 ? " and \(tasks.count - 3) more" : ""
+        return "Orbitoa added \(tasks.count) tasks to your plan: \(titles)\(extra)."
+    }
+
+    /// Builds a short positive status banner label for persisted tasks.
+    public static func positiveStatusSummary(for tasks: [GemmaCreatedTaskResult]) -> String {
+        guard let first = tasks.first else { return "Orbitoa updated your plan" }
+        if tasks.count == 1 { return "Added \"\(first.title)\"" }
+        return "Added \(tasks.count) tasks to your plan"
     }
 }
 
-/// Validates local model files before engine initialization and clears truncated files.
+/// Validates local model files before engine initialization and clears truncated or corrupted files.
 public enum GemmaModelFileValidator: Sendable {
     public static let defaultMinimumValidBytes: Int64 = 100_000_000
+    public static let supportedExtensions: Set<String> = ["litertlm", "task", "bin"]
+    private static let invalidHeaderPrefixes = ["<!doctype", "<html", "<?xml", "{\"error\""]
 
-    /// Verifies `modelURL` points to an existing non-truncated file, deleting corrupted artifacts.
+    /// Verifies `modelURL` points to a readable, valid model artifact, deleting corrupted files.
     public static func validatedCanonicalPath(
         for modelURL: URL, minimumBytes: Int64 = defaultMinimumValidBytes, fileManager: FileManager = .default
     ) throws -> String {
@@ -205,13 +261,27 @@ public enum GemmaModelFileValidator: Sendable {
         guard fileManager.fileExists(atPath: canonicalURL.path, isDirectory: &isDir), !isDir.boolValue else {
             throw GemmaPlannerEngineError.modelFileMissing(modelURL.path)
         }
+        let ext = canonicalURL.pathExtension.lowercased()
         let attributes = try? fileManager.attributesOfItem(atPath: canonicalURL.path)
         let fileSize = (attributes?[.size] as? NSNumber)?.int64Value ?? 0
-        if fileSize <= 0 || fileSize < max(1, minimumBytes) {
+        let hasValidExt = supportedExtensions.contains(ext)
+        let isReadable = fileManager.isReadableFile(atPath: canonicalURL.path)
+        if !hasValidExt || !isReadable || fileSize <= 0 || fileSize < max(1, minimumBytes) || hasInvalidHeader(at: canonicalURL) {
             try? fileManager.removeItem(at: canonicalURL)
             throw GemmaPlannerEngineError.modelFileCorrupted(canonicalURL.path)
         }
         return canonicalURL.path
+    }
+
+    private static func hasInvalidHeader(at url: URL) -> Bool {
+        guard let handle = try? FileHandle(forReadingFrom: url) else { return true }
+        defer { try? handle.close() }
+        guard let prefix = try? handle.read(upToCount: 64), !prefix.isEmpty else { return true }
+        guard let text = String(data: prefix, encoding: .utf8)?
+            .trimmingCharacters(in: .whitespacesAndNewlines).lowercased() else {
+            return false
+        }
+        return invalidHeaderPrefixes.contains { text.hasPrefix($0) }
     }
 }
 

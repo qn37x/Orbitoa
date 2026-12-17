@@ -159,3 +159,133 @@ public struct AICompanionPlanResult: Equatable, Sendable {
         self.orbMood = orbMood
     }
 }
+
+private struct PersistedProposedTaskDTO: Codable {
+    let id: UUID
+    let title: String
+    let emoji: String
+    let badgeColorRaw: String
+    let sectionRaw: String
+    let durationMinutes: Int
+    let suggestedStartTime: Date?
+    let subtasks: [String]
+    let isAccepted: Bool
+
+    init(from proposal: AICompanionProposedTask) {
+        self.id = proposal.id
+        self.title = proposal.title
+        self.emoji = proposal.emoji
+        self.badgeColorRaw = proposal.badgeColor.rawValue
+        self.sectionRaw = proposal.section.rawValue
+        self.durationMinutes = proposal.durationMinutes
+        self.suggestedStartTime = proposal.suggestedStartTime
+        self.subtasks = proposal.subtasks
+        self.isAccepted = proposal.isAccepted
+    }
+
+    func toProposedTask() -> AICompanionProposedTask {
+        AICompanionProposedTask(
+            id: id,
+            title: title,
+            emoji: emoji,
+            badgeColor: OrbitoaBadgeColor(rawValue: badgeColorRaw) ?? .lavender,
+            section: TimeOfDaySection(rawValue: sectionRaw) ?? .anytime,
+            durationMinutes: durationMinutes,
+            suggestedStartTime: suggestedStartTime,
+            subtasks: subtasks,
+            isAccepted: isAccepted
+        )
+    }
+}
+
+private struct PersistedReshuffleSlotDTO: Codable {
+    let taskID: UUID
+    let newStartTime: Date
+    let newSectionRaw: String
+    let movedToNextDay: Bool
+
+    init(from slot: TodayReshuffleSlot) {
+        self.taskID = slot.taskID
+        self.newStartTime = slot.newStartTime
+        self.newSectionRaw = slot.newSection.rawValue
+        self.movedToNextDay = slot.movedToNextDay
+    }
+
+    func toSlot() -> TodayReshuffleSlot {
+        TodayReshuffleSlot(
+            taskID: taskID,
+            newStartTime: newStartTime,
+            newSection: TimeOfDaySection(rawValue: newSectionRaw) ?? .anytime,
+            movedToNextDay: movedToNextDay
+        )
+    }
+}
+
+private struct PersistedMessageMetadataDTO: Codable {
+    let proposals: [PersistedProposedTaskDTO]
+    let reshuffleSlots: [PersistedReshuffleSlotDTO]?
+    let reshuffleApplied: Bool?
+}
+
+public extension AICompanionMessage {
+    /// Restores an `AICompanionMessage` from a persisted SwiftData `OrbitoaChatMessage`.
+    init(persisted: OrbitoaChatMessage) {
+        var decodedProposals: [AICompanionProposedTask] = []
+        var decodedAction: AICompanionSuggestedAction?
+        if let data = persisted.metadataJSON,
+           let dto = try? JSONDecoder().decode(PersistedMessageMetadataDTO.self, from: data) {
+            decodedProposals = dto.proposals.map { $0.toProposedTask() }
+            if let slots = dto.reshuffleSlots {
+                decodedAction = .reshuffleDay(
+                    slots: slots.map { $0.toSlot() },
+                    isApplied: dto.reshuffleApplied ?? false
+                )
+            }
+        }
+        self.init(
+            id: persisted.id,
+            role: persisted.role,
+            text: persisted.content,
+            timestamp: persisted.timestamp,
+            proposals: decodedProposals,
+            suggestedAction: decodedAction
+        )
+    }
+
+    /// Encodes optional proposal cards and suggested actions into JSON for SwiftData storage.
+    func encodeMetadata() -> Data? {
+        guard !proposals.isEmpty || suggestedAction != nil else { return nil }
+        var slotsDTO: [PersistedReshuffleSlotDTO]?
+        var applied: Bool?
+        if case .reshuffleDay(let slots, let isApplied) = suggestedAction {
+            slotsDTO = slots.map { PersistedReshuffleSlotDTO(from: $0) }
+            applied = isApplied
+        }
+        let dto = PersistedMessageMetadataDTO(
+            proposals: proposals.map { PersistedProposedTaskDTO(from: $0) },
+            reshuffleSlots: slotsDTO,
+            reshuffleApplied: applied
+        )
+        return try? JSONEncoder().encode(dto)
+    }
+
+    /// Creates a SwiftData `OrbitoaChatMessage` representation for persistence.
+    func makePersistedMessage(sortOrder: Int, session: OrbitoaChatSession? = nil) -> OrbitoaChatMessage {
+        OrbitoaChatMessage(
+            id: id,
+            role: role,
+            content: text,
+            timestamp: timestamp,
+            sortOrder: sortOrder,
+            metadataJSON: encodeMetadata(),
+            session: session
+        )
+    }
+}
+
+public extension OrbitoaChatMessage {
+    /// Converts this persisted message into an `AICompanionMessage` value for the chat transcript.
+    func toCompanionMessage() -> AICompanionMessage {
+        AICompanionMessage(persisted: self)
+    }
+}

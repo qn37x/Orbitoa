@@ -1,10 +1,9 @@
 import Foundation
 import SwiftUI
 
-/// Floating cosmic input bar with multiline brain-dump field, multimodal capture, and send action.
+/// Floating Liquid Glass input bar with multiline brain-dump field, multimodal capture, and send action.
 public struct AICompanionInputBar: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     @Binding public var draftText: String
     public let isListeningVoice: Bool
@@ -15,11 +14,11 @@ public struct AICompanionInputBar: View {
     public let isRecordingAudioClip: Bool
     public let audioCountdownSeconds: Int
     public let audioElapsedSeconds: Int?
-    public let attachedImageData: Data?
+    public let attachedImages: [AttachedImageItem]
     public let attachedAudioDurationSeconds: Int?
     public let onPickPhoto: (() -> Void)?
     public let onCaptureCamera: (() -> Void)?
-    public let onClearImage: (() -> Void)?
+    public let onRemoveImage: ((UUID) -> Void)?
     public let onClearAudio: (() -> Void)?
 
     public init(
@@ -32,11 +31,11 @@ public struct AICompanionInputBar: View {
         isRecordingAudioClip: Bool = false,
         audioCountdownSeconds: Int = GemmaAudioFormatSpec.maxClipDurationSeconds,
         audioElapsedSeconds: Int? = nil,
-        attachedImageData: Data? = nil,
+        attachedImages: [AttachedImageItem] = [],
         attachedAudioDurationSeconds: Int? = nil,
         onPickPhoto: (() -> Void)? = nil,
         onCaptureCamera: (() -> Void)? = nil,
-        onClearImage: (() -> Void)? = nil,
+        onRemoveImage: ((UUID) -> Void)? = nil,
         onClearAudio: (() -> Void)? = nil
     ) {
         _draftText = draftText
@@ -48,128 +47,80 @@ public struct AICompanionInputBar: View {
         self.isRecordingAudioClip = isRecordingAudioClip
         self.audioCountdownSeconds = audioCountdownSeconds
         self.audioElapsedSeconds = audioElapsedSeconds
-        self.attachedImageData = attachedImageData
+        self.attachedImages = attachedImages
         self.attachedAudioDurationSeconds = attachedAudioDurationSeconds
         self.onPickPhoto = onPickPhoto
         self.onCaptureCamera = onCaptureCamera
-        self.onClearImage = onClearImage
+        self.onRemoveImage = onRemoveImage
         self.onClearAudio = onClearAudio
+    }
+
+    public var isSendEnabled: Bool {
+        !isThinking && (canSend || isRecordingAudioClip)
     }
 
     public var body: some View {
         VStack(alignment: .leading, spacing: OrbitoaSpacing.xs) {
             if hasAttachments {
-                attachmentChipsRow
+                AICompanionAttachmentStripView(
+                    attachedImages: attachedImages,
+                    isRecordingAudioClip: isRecordingAudioClip,
+                    audioCountdownSeconds: audioCountdownSeconds,
+                    audioElapsedSeconds: audioElapsedSeconds,
+                    attachedAudioDurationSeconds: attachedAudioDurationSeconds,
+                    onRemoveImage: onRemoveImage,
+                    onClearAudio: onClearAudio
+                )
             }
 
-            HStack(alignment: .bottom, spacing: OrbitoaSpacing.xs) {
-                voiceButton
+            OrbitoaGlassEffectContainer(spacing: OrbitoaSpacing.xs) {
+                HStack(alignment: .bottom, spacing: OrbitoaSpacing.xs) {
+                    voiceButton
 
-                if onPickPhoto != nil {
-                    mediaPickerButton
+                    if onPickPhoto != nil {
+                        mediaPickerButton
+                    }
+
+                    draftTextField
+
+                    sendButton
                 }
-
-                draftTextField
-
-                sendButton
+                .padding(.horizontal, OrbitoaSpacing.xs)
+                .padding(.vertical, 6)
+                .orbitoaGlassSurface(cornerRadius: OrbitoaRadius.sheet)
             }
-            .padding(.horizontal, OrbitoaSpacing.xs)
-            .padding(.vertical, 6)
-            .background(inputBackground)
-            .overlay(
-                barShape.strokeBorder(Color.white.opacity(0.16), lineWidth: 1)
-            )
         }
     }
 }
 
 private extension AICompanionInputBar {
     var hasAttachments: Bool {
-        attachedImageData != nil || attachedAudioDurationSeconds != nil
+        !attachedImages.isEmpty || attachedAudioDurationSeconds != nil || isRecordingAudioClip
     }
 
     var isVoiceActive: Bool {
         isListeningVoice || isRecordingAudioClip
     }
 
-    var barShape: RoundedRectangle {
-        RoundedRectangle(cornerRadius: OrbitoaRadius.sheet, style: .continuous)
-    }
-
     var draftTextField: some View {
         TextField(
-            "Brain dump tasks, times, or ask for a reshuffle...",
+            "What are your plans for today?",
             text: $draftText,
             axis: .vertical
         )
         .font(OrbitoaTypography.cardSubtitle)
         .foregroundStyle(Color.white)
-        .tint(OrbitoaColor.hex("#D5C8F8"))
+        .tint(OrbitoaColor.warmCream)
         .lineLimit(1...4)
         .padding(.vertical, 10)
         .submitLabel(.send)
         .onSubmit {
-            if canSend {
+            if isSendEnabled {
                 onSend()
             }
         }
         .accessibilityLabel("Brain dump message")
         .accessibilityHint("Type tasks, times, or ask Orbitoa AI to reshuffle your day")
-    }
-
-    var attachmentChipsRow: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: OrbitoaSpacing.xs) {
-                if attachedImageData != nil {
-                    attachmentChip(
-                        icon: "photo.fill",
-                        label: "Photo attached",
-                        removeLabel: "Remove attached photo",
-                        onClear: onClearImage
-                    )
-                }
-                if let duration = attachedAudioDurationSeconds {
-                    attachmentChip(
-                        icon: "waveform",
-                        label: "Voice note • \(duration)s",
-                        removeLabel: "Remove attached audio clip",
-                        onClear: onClearAudio
-                    )
-                }
-            }
-        }
-    }
-
-    func attachmentChip(
-        icon: String,
-        label: String,
-        removeLabel: String,
-        onClear: (() -> Void)?
-    ) -> some View {
-        HStack(spacing: 6) {
-            Image(systemName: icon)
-                .font(.system(.caption, weight: .semibold))
-                .foregroundStyle(OrbitoaColor.hex("#D5C8F8"))
-                .accessibilityHidden(true)
-
-            Text(label)
-                .font(OrbitoaTypography.caption)
-                .foregroundStyle(Color.white)
-
-            if let onClear {
-                Button(action: onClear) {
-                    Image(systemName: "xmark.circle.fill")
-                        .font(.system(.caption, weight: .semibold))
-                        .foregroundStyle(Color.white.opacity(0.75))
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(removeLabel)
-            }
-        }
-        .padding(.horizontal, OrbitoaSpacing.sm)
-        .frame(minHeight: 36)
-        .background(OrbitoaColor.aiBubble, in: Capsule())
-        .overlay(Capsule().strokeBorder(Color.white.opacity(0.14), lineWidth: 1))
     }
 
     var voiceButton: some View {
@@ -182,14 +133,14 @@ private extension AICompanionInputBar {
                         .font(OrbitoaTypography.caption.monospacedDigit())
                 }
             }
-            .foregroundStyle(isVoiceActive ? OrbitoaColor.destructive : OrbitoaColor.hex("#D5C8F8"))
+            .foregroundStyle(isVoiceActive ? OrbitoaColor.destructive : OrbitoaColor.warmCream)
             .padding(.horizontal, isRecordingAudioClip ? OrbitoaSpacing.sm : 0)
             .frame(minWidth: 44, minHeight: 44)
             .background(
                 Capsule().fill(
                     isVoiceActive
                         ? OrbitoaColor.destructive.opacity(0.22)
-                        : Color.white.opacity(0.08)
+                        : OrbitoaColor.oledElevated
                 )
             )
             .scaleEffect(isVoiceActive && !reduceMotion ? 1.04 : 1.0)
@@ -222,51 +173,41 @@ private extension AICompanionInputBar {
             } label: {
                 mediaPickerIcon
             }
-            .accessibilityLabel("Attach photo")
-            .accessibilityHint("Choose a photo from library or capture with camera")
+            .accessibilityLabel("Attach photos")
+            .accessibilityHint("Choose up to \(GemmaCompanionService.maxAttachedImages) photos or capture with camera")
         } else if let onPickPhoto {
             Button(action: onPickPhoto) {
                 mediaPickerIcon
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("Attach photo")
-            .accessibilityHint("Choose a photo from your library")
+            .accessibilityLabel("Attach photos")
+            .accessibilityHint("Choose up to \(GemmaCompanionService.maxAttachedImages) photos from your library")
         }
     }
 
     var mediaPickerIcon: some View {
         Image(systemName: "photo.badge.plus")
             .font(.system(size: 17, weight: .semibold))
-            .foregroundStyle(OrbitoaColor.hex("#D5C8F8"))
+            .foregroundStyle(OrbitoaColor.warmCream)
             .frame(width: 44, height: 44)
-            .background(Circle().fill(Color.white.opacity(0.08)))
+            .background(Circle().fill(OrbitoaColor.oledElevated))
     }
 
     var sendButton: some View {
         Button(action: onSend) {
             Image(systemName: isThinking ? "hourglass" : "arrow.up")
                 .font(.system(size: 17, weight: .bold))
-                .foregroundStyle(Color.white)
+                .foregroundStyle(isSendEnabled ? OrbitoaColor.invertedInk : Color.white.opacity(0.5))
                 .frame(width: 44, height: 44)
                 .background(
                     Circle().fill(
-                        canSend ? OrbitoaColor.periwinkleAccent : Color.white.opacity(0.14)
+                        isSendEnabled ? OrbitoaColor.warmCream : OrbitoaColor.oledElevated
                     )
                 )
         }
         .buttonStyle(.plain)
-        .disabled(!canSend)
-        .accessibilityLabel("Send to Orbitoa AI")
+        .disabled(!isSendEnabled)
+        .accessibilityLabel(isRecordingAudioClip ? "Stop recording and send to Orbitoa AI" : "Send to Orbitoa AI")
         .accessibilityHint("Generates calm scheduled task proposals from your message")
-    }
-
-    @ViewBuilder
-    var inputBackground: some View {
-        if reduceTransparency {
-            barShape.fill(OrbitoaColor.hex("#241E38"))
-        } else {
-            barShape.fill(.ultraThinMaterial)
-                .overlay(barShape.fill(OrbitoaColor.aiBubble.opacity(0.55)))
-        }
     }
 }

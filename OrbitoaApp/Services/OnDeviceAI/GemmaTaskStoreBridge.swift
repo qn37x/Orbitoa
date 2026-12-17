@@ -151,6 +151,11 @@ public protocol GemmaTaskStoreServing: Sendable {
     func createTask(_ input: GemmaCreateTaskInput) async throws -> GemmaCreatedTaskResult
     func addSubtasks(taskID: String, steps: [String]) async throws -> GemmaAddedSubtasksResult
     func listTodayTasks() async throws -> [GemmaTodayTaskSummary]
+    func recordedCreatedTasks() async -> [GemmaCreatedTaskResult]
+}
+
+public extension GemmaTaskStoreServing {
+    func recordedCreatedTasks() async -> [GemmaCreatedTaskResult] { [] }
 }
 
 /// Actor registry holding the active `GemmaTaskStoreServing` instance for tool invocations.
@@ -277,7 +282,7 @@ public enum GemmaBadgeColorMapper: Sendable {
     }
 }
 
-/// Main-actor SwiftData implementation of `GemmaTaskStoreServing` keeping widget snapshots and trophies synced.
+/// Main-actor SwiftData implementation of `GemmaTaskStoreServing` keeping widget snapshots synced.
 @MainActor
 public final class SwiftDataGemmaTaskStore: GemmaTaskStoreServing {
     #if canImport(os)
@@ -291,6 +296,7 @@ public final class SwiftDataGemmaTaskStore: GemmaTaskStoreServing {
     private let sharedDefaults: OrbitoaSharedDefaults
     private let calendar: Calendar
     private let nowProvider: @Sendable () -> Date
+    public private(set) var createdTasks: [GemmaCreatedTaskResult] = []
 
     public init(
         modelContext: ModelContext,
@@ -327,16 +333,21 @@ public final class SwiftDataGemmaTaskStore: GemmaTaskStoreServing {
         )
         modelContext.insert(task)
         appendSubtasks(cleanedSteps(from: input.subtasks ?? []), startingOrder: 0, to: task)
-        incrementBrainDumperTrophy(at: now)
         try saveContext()
         syncWidgetSnapshots(forDay: startTime ?? now)
 
-        return GemmaCreatedTaskResult(
+        let created = GemmaCreatedTaskResult(
             taskID: task.id.uuidString, title: task.title, emoji: task.emoji,
             badgeColorHex: task.badgeColor.hexValue, durationMinutes: task.durationMinutes,
             scheduledStartISO: startTime.map { GemmaBadgeColorMapper.formatISO8601Date($0) },
             sectionRaw: task.sectionRaw, subtaskCount: task.subtasks.count
         )
+        createdTasks.append(created)
+        return created
+    }
+
+    public func recordedCreatedTasks() async -> [GemmaCreatedTaskResult] {
+        createdTasks
     }
 
     public func addSubtasks(taskID: String, steps: [String]) async throws -> GemmaAddedSubtasksResult {
@@ -410,17 +421,6 @@ public final class SwiftDataGemmaTaskStore: GemmaTaskStoreServing {
             Self.logger.error("Failed to save task context: \(error.localizedDescription)")
             #endif
             throw GemmaTaskToolError.persistenceFailed(error.localizedDescription)
-        }
-    }
-
-    private func incrementBrainDumperTrophy(at date: Date) {
-        let trophies = (try? modelContext.fetch(FetchDescriptor<TrophyRecord>())) ?? []
-        if let trophy = trophies.first(where: { $0.kind == .brainDumper }) {
-            trophy.incrementProgress(by: 1, at: date)
-        } else {
-            let trophy = TrophyRecord(kind: .brainDumper, progressCount: 0, isUnlocked: false)
-            modelContext.insert(trophy)
-            trophy.incrementProgress(by: 1, at: date)
         }
     }
 
