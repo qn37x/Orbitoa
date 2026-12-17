@@ -1,6 +1,6 @@
 import Foundation
 
-/// Top-level tabs in the Yolloa floating Liquid Glass navigation bar.
+/// Top-level tabs in the Yolloa native Liquid Glass tab bar.
 public enum AppTab: String, CaseIterable, Hashable, Sendable, Identifiable {
     case todo
     case today
@@ -25,11 +25,11 @@ public enum AppTab: String, CaseIterable, Hashable, Sendable, Identifiable {
     public var systemImage: String {
         switch self {
         case .todo:
-            return "checklist"
+            return "checkmark.square"
         case .today:
-            return "sun.max.fill"
+            return "calendar"
         case .focus:
-            return "timer"
+            return "circle.dashed"
         case .progress:
             return "chart.bar.fill"
         }

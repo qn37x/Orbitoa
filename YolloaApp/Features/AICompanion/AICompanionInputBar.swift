@@ -1,10 +1,9 @@
 import Foundation
 import SwiftUI
 
-/// Floating cosmic input bar with multiline brain-dump field, multimodal capture, and send action.
+/// Floating Liquid Glass input bar with multiline brain-dump field, multimodal capture, and send action.
 public struct AICompanionInputBar: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     @Binding public var draftText: String
     public let isListeningVoice: Bool
@@ -62,23 +61,22 @@ public struct AICompanionInputBar: View {
                 attachmentChipsRow
             }
 
-            HStack(alignment: .bottom, spacing: YolloaSpacing.xs) {
-                voiceButton
+            YolloaGlassEffectContainer(spacing: YolloaSpacing.xs) {
+                HStack(alignment: .bottom, spacing: YolloaSpacing.xs) {
+                    voiceButton
 
-                if onPickPhoto != nil {
-                    mediaPickerButton
+                    if onPickPhoto != nil {
+                        mediaPickerButton
+                    }
+
+                    draftTextField
+
+                    sendButton
                 }
-
-                draftTextField
-
-                sendButton
+                .padding(.horizontal, YolloaSpacing.xs)
+                .padding(.vertical, 6)
+                .yolloaGlassSurface(cornerRadius: YolloaRadius.sheet)
             }
-            .padding(.horizontal, YolloaSpacing.xs)
-            .padding(.vertical, 6)
-            .background(inputBackground)
-            .overlay(
-                barShape.strokeBorder(Color.white.opacity(0.16), lineWidth: 1)
-            )
         }
     }
 }
@@ -92,19 +90,15 @@ private extension AICompanionInputBar {
         isListeningVoice || isRecordingAudioClip
     }
 
-    var barShape: RoundedRectangle {
-        RoundedRectangle(cornerRadius: YolloaRadius.sheet, style: .continuous)
-    }
-
     var draftTextField: some View {
         TextField(
-            "Brain dump tasks, times, or ask for a reshuffle...",
+            "What are your plans for today?",
             text: $draftText,
             axis: .vertical
         )
         .font(YolloaTypography.cardSubtitle)
         .foregroundStyle(Color.white)
-        .tint(YolloaColor.hex("#D5C8F8"))
+        .tint(YolloaColor.warmCream)
         .lineLimit(1...4)
         .padding(.vertical, 10)
         .submitLabel(.send)
@@ -119,22 +113,24 @@ private extension AICompanionInputBar {
 
     var attachmentChipsRow: some View {
         ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: YolloaSpacing.xs) {
-                if attachedImageData != nil {
-                    attachmentChip(
-                        icon: "photo.fill",
-                        label: "Photo attached",
-                        removeLabel: "Remove attached photo",
-                        onClear: onClearImage
-                    )
-                }
-                if let duration = attachedAudioDurationSeconds {
-                    attachmentChip(
-                        icon: "waveform",
-                        label: "Voice note • \(duration)s",
-                        removeLabel: "Remove attached audio clip",
-                        onClear: onClearAudio
-                    )
+            YolloaGlassEffectContainer(spacing: YolloaSpacing.xs) {
+                HStack(spacing: YolloaSpacing.xs) {
+                    if attachedImageData != nil {
+                        attachmentChip(
+                            icon: "photo.fill",
+                            label: "Photo attached",
+                            removeLabel: "Remove attached photo",
+                            onClear: onClearImage
+                        )
+                    }
+                    if let duration = attachedAudioDurationSeconds {
+                        attachmentChip(
+                            icon: "waveform",
+                            label: "Voice note • \(duration)s",
+                            removeLabel: "Remove attached audio clip",
+                            onClear: onClearAudio
+                        )
+                    }
                 }
             }
         }
@@ -149,7 +145,7 @@ private extension AICompanionInputBar {
         HStack(spacing: 6) {
             Image(systemName: icon)
                 .font(.system(.caption, weight: .semibold))
-                .foregroundStyle(YolloaColor.hex("#D5C8F8"))
+                .foregroundStyle(YolloaColor.warmCream)
                 .accessibilityHidden(true)
 
             Text(label)
@@ -168,8 +164,7 @@ private extension AICompanionInputBar {
         }
         .padding(.horizontal, YolloaSpacing.sm)
         .frame(minHeight: 36)
-        .background(YolloaColor.aiBubble, in: Capsule())
-        .overlay(Capsule().strokeBorder(Color.white.opacity(0.14), lineWidth: 1))
+        .yolloaGlassCapsule()
     }
 
     var voiceButton: some View {
@@ -182,14 +177,14 @@ private extension AICompanionInputBar {
                         .font(YolloaTypography.caption.monospacedDigit())
                 }
             }
-            .foregroundStyle(isVoiceActive ? YolloaColor.destructive : YolloaColor.hex("#D5C8F8"))
+            .foregroundStyle(isVoiceActive ? YolloaColor.destructive : YolloaColor.warmCream)
             .padding(.horizontal, isRecordingAudioClip ? YolloaSpacing.sm : 0)
             .frame(minWidth: 44, minHeight: 44)
             .background(
                 Capsule().fill(
                     isVoiceActive
                         ? YolloaColor.destructive.opacity(0.22)
-                        : Color.white.opacity(0.08)
+                        : YolloaColor.oledElevated
                 )
             )
             .scaleEffect(isVoiceActive && !reduceMotion ? 1.04 : 1.0)
@@ -237,20 +232,20 @@ private extension AICompanionInputBar {
     var mediaPickerIcon: some View {
         Image(systemName: "photo.badge.plus")
             .font(.system(size: 17, weight: .semibold))
-            .foregroundStyle(YolloaColor.hex("#D5C8F8"))
+            .foregroundStyle(YolloaColor.warmCream)
             .frame(width: 44, height: 44)
-            .background(Circle().fill(Color.white.opacity(0.08)))
+            .background(Circle().fill(YolloaColor.oledElevated))
     }
 
     var sendButton: some View {
         Button(action: onSend) {
             Image(systemName: isThinking ? "hourglass" : "arrow.up")
                 .font(.system(size: 17, weight: .bold))
-                .foregroundStyle(Color.white)
+                .foregroundStyle(canSend ? YolloaColor.invertedInk : Color.white.opacity(0.5))
                 .frame(width: 44, height: 44)
                 .background(
                     Circle().fill(
-                        canSend ? YolloaColor.periwinkleAccent : Color.white.opacity(0.14)
+                        canSend ? YolloaColor.warmCream : YolloaColor.oledElevated
                     )
                 )
         }
@@ -258,15 +253,5 @@ private extension AICompanionInputBar {
         .disabled(!canSend)
         .accessibilityLabel("Send to Yolloa AI")
         .accessibilityHint("Generates calm scheduled task proposals from your message")
-    }
-
-    @ViewBuilder
-    var inputBackground: some View {
-        if reduceTransparency {
-            barShape.fill(YolloaColor.hex("#241E38"))
-        } else {
-            barShape.fill(.ultraThinMaterial)
-                .overlay(barShape.fill(YolloaColor.aiBubble.opacity(0.55)))
-        }
     }
 }

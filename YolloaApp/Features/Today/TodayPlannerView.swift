@@ -46,21 +46,12 @@ public struct TodayPlannerView: View {
     public var body: some View {
         VStack(spacing: YolloaSpacing.sm) {
             TodayPlannerHeaderView(
-                streakDays: streakDays,
                 dayTitle: viewModel.selectedDayTitle,
                 monthYearTitle: viewModel.selectedMonthYearTitle,
                 weekDays: viewModel.weekDays(),
-                sortOption: viewModel.sortOption,
-                showCompleted: viewModel.showCompleted,
                 onSelectDay: { viewModel.selectDate($0) },
                 onPreviousWeek: { viewModel.goToPreviousWeek() },
-                onNextWeek: { viewModel.goToNextWeek() },
-                onJumpToToday: { jumpToToday() },
-                onAddTask: onAddTask,
-                onSelectSort: { viewModel.sortOption = $0 },
-                onReshuffle: { performReshuffle() },
-                onToggleShowCompleted: { viewModel.showCompleted.toggle() },
-                onOpenSettings: onOpenSettings
+                onNextWeek: { viewModel.goToNextWeek() }
             )
             .padding(.horizontal, YolloaSpacing.md)
             .padding(.top, YolloaSpacing.xs)
@@ -73,6 +64,20 @@ public struct TodayPlannerView: View {
             plannerContent
         }
         .background(YolloaColor.canvas.ignoresSafeArea())
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            TodayPlannerToolbarContent(
+                streakDays: streakDays,
+                sortOption: viewModel.sortOption,
+                showCompleted: viewModel.showCompleted,
+                onJumpToToday: { jumpToToday() },
+                onAddTask: onAddTask,
+                onSelectSort: { viewModel.sortOption = $0 },
+                onReshuffle: { performReshuffle() },
+                onToggleShowCompleted: { viewModel.showCompleted.toggle() },
+                onOpenSettings: onOpenSettings
+            )
+        }
         .onAppear {
             viewModel.syncWidgetSnapshots(from: allTasks)
         }
@@ -226,7 +231,7 @@ public struct TodayPlannerView: View {
         HStack(spacing: YolloaSpacing.xs) {
             Image(systemName: "sparkles")
                 .font(.caption.weight(.bold))
-                .foregroundStyle(YolloaColor.periwinkleAccent)
+                .foregroundStyle(YolloaColor.warmCream)
                 .accessibilityHidden(true)
 
             Text(message)
@@ -248,7 +253,8 @@ public struct TodayPlannerView: View {
         }
         .padding(.leading, YolloaSpacing.md)
         .padding(.trailing, YolloaSpacing.xxs)
-        .background(YolloaColor.lavenderSurface, in: Capsule())
+        .background(YolloaColor.oledElevated, in: Capsule())
+        .overlay(Capsule().strokeBorder(YolloaColor.divider, lineWidth: 1))
     }
 
     private func jumpToToday() {

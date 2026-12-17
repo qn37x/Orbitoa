@@ -1,61 +1,32 @@
 import SwiftUI
 
-/// Top streak pill, overflow menu, editorial serif date row, and week strip for Today.
+/// Editorial date header and week strip for Today (top actions live in `TodayPlannerToolbarContent`).
 public struct TodayPlannerHeaderView: View {
-    public let streakDays: Int
     public let dayTitle: String
     public let monthYearTitle: String
     public let weekDays: [TodayWeekDay]
-    public let sortOption: TaskSortOption
-    public let showCompleted: Bool
     public let onSelectDay: (Date) -> Void
     public let onPreviousWeek: () -> Void
     public let onNextWeek: () -> Void
-    public let onJumpToToday: () -> Void
-    public let onAddTask: () -> Void
-    public let onSelectSort: (TaskSortOption) -> Void
-    public let onReshuffle: () -> Void
-    public let onToggleShowCompleted: () -> Void
-    public let onOpenSettings: () -> Void
 
     public init(
-        streakDays: Int,
         dayTitle: String,
         monthYearTitle: String,
         weekDays: [TodayWeekDay],
-        sortOption: TaskSortOption,
-        showCompleted: Bool,
         onSelectDay: @escaping (Date) -> Void,
         onPreviousWeek: @escaping () -> Void,
-        onNextWeek: @escaping () -> Void,
-        onJumpToToday: @escaping () -> Void,
-        onAddTask: @escaping () -> Void,
-        onSelectSort: @escaping (TaskSortOption) -> Void,
-        onReshuffle: @escaping () -> Void,
-        onToggleShowCompleted: @escaping () -> Void,
-        onOpenSettings: @escaping () -> Void
+        onNextWeek: @escaping () -> Void
     ) {
-        self.streakDays = streakDays
         self.dayTitle = dayTitle
         self.monthYearTitle = monthYearTitle
         self.weekDays = weekDays
-        self.sortOption = sortOption
-        self.showCompleted = showCompleted
         self.onSelectDay = onSelectDay
         self.onPreviousWeek = onPreviousWeek
         self.onNextWeek = onNextWeek
-        self.onJumpToToday = onJumpToToday
-        self.onAddTask = onAddTask
-        self.onSelectSort = onSelectSort
-        self.onReshuffle = onReshuffle
-        self.onToggleShowCompleted = onToggleShowCompleted
-        self.onOpenSettings = onOpenSettings
     }
 
     public var body: some View {
         VStack(alignment: .leading, spacing: YolloaSpacing.sm) {
-            topActionRow
-
             HStack(alignment: .firstTextBaseline) {
                 Text(dayTitle)
                     .font(YolloaTypography.displayTitle)
@@ -81,47 +52,67 @@ public struct TodayPlannerHeaderView: View {
             )
         }
     }
+}
 
-    private var topActionRow: some View {
-        HStack(spacing: YolloaSpacing.xs) {
+/// Native navigation bar toolbar items for the Today planner (streak pill, options menu, and add task).
+public struct TodayPlannerToolbarContent: ToolbarContent {
+    public let streakDays: Int
+    public let sortOption: TaskSortOption
+    public let showCompleted: Bool
+    public let onJumpToToday: () -> Void
+    public let onAddTask: () -> Void
+    public let onSelectSort: (TaskSortOption) -> Void
+    public let onReshuffle: () -> Void
+    public let onToggleShowCompleted: () -> Void
+    public let onOpenSettings: () -> Void
+
+    public init(
+        streakDays: Int,
+        sortOption: TaskSortOption,
+        showCompleted: Bool,
+        onJumpToToday: @escaping () -> Void,
+        onAddTask: @escaping () -> Void,
+        onSelectSort: @escaping (TaskSortOption) -> Void,
+        onReshuffle: @escaping () -> Void,
+        onToggleShowCompleted: @escaping () -> Void,
+        onOpenSettings: @escaping () -> Void
+    ) {
+        self.streakDays = streakDays
+        self.sortOption = sortOption
+        self.showCompleted = showCompleted
+        self.onJumpToToday = onJumpToToday
+        self.onAddTask = onAddTask
+        self.onSelectSort = onSelectSort
+        self.onReshuffle = onReshuffle
+        self.onToggleShowCompleted = onToggleShowCompleted
+        self.onOpenSettings = onOpenSettings
+    }
+
+    public var body: some ToolbarContent {
+        ToolbarItem(placement: .topBarLeading) {
             Button(action: onJumpToToday) {
-                HStack(spacing: 6) {
-                    Text("🎉")
-                        .font(.subheadline)
+                HStack(spacing: 5) {
+                    Image(systemName: "flame.fill")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(YolloaColor.warmCream)
                     Text("\(streakDays)")
                         .font(YolloaTypography.cardTitle)
                         .foregroundStyle(YolloaColor.primaryInk)
                         .monospacedDigit()
                 }
-                .padding(.horizontal, YolloaSpacing.sm)
-                .frame(minHeight: 44)
-                .background(YolloaColor.elevatedSurface, in: Capsule())
-                .overlay(
-                    Capsule()
-                        .strokeBorder(YolloaColor.divider, lineWidth: 1)
-                )
             }
-            .buttonStyle(.plain)
             .accessibilityLabel("Streak: \(streakDays) days")
             .accessibilityHint("Double tap to jump to today")
+        }
 
-            Spacer()
+        ToolbarItemGroup(placement: .topBarTrailing) {
+            overflowMenu
 
             Button(action: onAddTask) {
                 Image(systemName: "plus")
-                    .font(.system(size: 17, weight: .semibold))
-                    .foregroundStyle(YolloaColor.primaryInk)
-                    .frame(width: 44, height: 44)
-                    .background(YolloaColor.elevatedSurface, in: Circle())
-                    .overlay(
-                        Circle()
-                            .strokeBorder(YolloaColor.divider, lineWidth: 1)
-                    )
+                    .font(.system(size: 16, weight: .semibold))
             }
-            .buttonStyle(.plain)
             .accessibilityLabel("Add task")
-
-            overflowMenu
         }
     }
 
@@ -165,14 +156,7 @@ public struct TodayPlannerHeaderView: View {
             }
         } label: {
             Image(systemName: "ellipsis")
-                .font(.system(size: 17, weight: .semibold))
-                .foregroundStyle(YolloaColor.primaryInk)
-                .frame(width: 44, height: 44)
-                .background(YolloaColor.elevatedSurface, in: Circle())
-                .overlay(
-                    Circle()
-                        .strokeBorder(YolloaColor.divider, lineWidth: 1)
-                )
+                .font(.system(size: 16, weight: .semibold))
         }
         .accessibilityLabel("Planner options")
     }

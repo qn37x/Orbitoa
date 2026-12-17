@@ -4,10 +4,11 @@ import PhotosUI
 import SwiftData
 import SwiftUI
 
-/// Cosmic conversational AI companion turning messy brain dumps into calm scheduled plans.
+/// Pure-black OLED conversational AI companion turning messy brain dumps into calm scheduled plans.
 @MainActor
 public struct AICompanionView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
 
@@ -34,7 +35,7 @@ public struct AICompanionView: View {
 
     public var body: some View {
         let baseContent = ZStack {
-            cosmicBackground
+            oledBackground
 
             VStack(spacing: 0) {
                 headerBar
@@ -73,18 +74,18 @@ private extension AICompanionView {
         profiles.first?.use24HourClock ?? false
     }
 
-    var cosmicBackground: some View {
+    var oledBackground: some View {
         ZStack {
             YolloaColor.aiCanvas.ignoresSafeArea()
 
             RadialGradient(
                 colors: [
-                    YolloaColor.aiGlow.opacity(0.95),
+                    YolloaColor.aiGlow.opacity(0.65),
                     YolloaColor.aiCanvas.opacity(0.0)
                 ],
                 center: .top,
-                startRadius: 24,
-                endRadius: 420
+                startRadius: 20,
+                endRadius: 360
             )
             .ignoresSafeArea()
         }
@@ -108,42 +109,46 @@ private extension AICompanionView {
 
                 Text(headerSubtitle)
                     .font(YolloaTypography.caption)
-                    .foregroundStyle(Color.white.opacity(0.72))
+                    .foregroundStyle(YolloaColor.secondaryInk)
             }
 
             Spacer(minLength: YolloaSpacing.xs)
 
-            Button {
-                activeViewModel.clearConversation()
-            } label: {
-                Image(systemName: "arrow.counterclockwise")
-                    .font(.system(size: 16, weight: .semibold))
-                    .foregroundStyle(Color.white.opacity(0.85))
-                    .frame(width: 44, height: 44)
-                    .background(Color.white.opacity(0.1), in: Circle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Reset conversation")
-            .accessibilityHint("Starts a fresh Yolloa AI chat")
+            YolloaGlassEffectContainer(spacing: YolloaSpacing.xs) {
+                HStack(spacing: YolloaSpacing.xs) {
+                    Button {
+                        activeViewModel.clearConversation()
+                    } label: {
+                        Image(systemName: "arrow.counterclockwise")
+                            .font(.system(size: 16, weight: .semibold))
+                            .foregroundStyle(Color.white.opacity(0.9))
+                            .frame(width: 44, height: 44)
+                            .yolloaGlassCircle(isInteractive: true)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Reset conversation")
+                    .accessibilityHint("Starts a fresh Yolloa AI chat")
 
-            Button {
-                activeViewModel.cancelVoiceCapture()
-                activeViewModel.gemmaService.cancelActiveRecording()
-                if let onDismiss {
-                    onDismiss()
-                } else {
-                    dismiss()
+                    Button {
+                        activeViewModel.cancelVoiceCapture()
+                        activeViewModel.gemmaService.cancelActiveRecording()
+                        if let onDismiss {
+                            onDismiss()
+                        } else {
+                            dismiss()
+                        }
+                    } label: {
+                        Image(systemName: "xmark")
+                            .font(.system(size: 16, weight: .semibold))
+                            .foregroundStyle(Color.white.opacity(0.9))
+                            .frame(width: 44, height: 44)
+                            .yolloaGlassCircle(isInteractive: true)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Close Yolloa AI")
+                    .accessibilityHint("Dismisses the AI planning companion")
                 }
-            } label: {
-                Image(systemName: "xmark")
-                    .font(.system(size: 16, weight: .semibold))
-                    .foregroundStyle(Color.white.opacity(0.9))
-                    .frame(width: 44, height: 44)
-                    .background(Color.white.opacity(0.12), in: Circle())
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Close Yolloa AI")
-            .accessibilityHint("Dismisses the AI planning companion")
         }
     }
 
@@ -186,7 +191,14 @@ private extension AICompanionView {
         }
         .padding(.horizontal, YolloaSpacing.sm)
         .padding(.vertical, YolloaSpacing.xs)
-        .background(tint.opacity(0.18), in: RoundedRectangle(cornerRadius: YolloaRadius.sm, style: .continuous))
+        .background(
+            reduceTransparency ? YolloaColor.elevatedSurface : tint.opacity(0.18),
+            in: RoundedRectangle(cornerRadius: YolloaRadius.sm, style: .continuous)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: YolloaRadius.sm, style: .continuous)
+                .strokeBorder(tint.opacity(0.35), lineWidth: 1)
+        )
         .padding(.horizontal, YolloaSpacing.md)
         .padding(.bottom, YolloaSpacing.xs)
     }
@@ -241,34 +253,33 @@ private extension AICompanionView {
 
     var quickPromptsRow: some View {
         ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: YolloaSpacing.xs) {
-                ForEach(activeViewModel.quickPrompts) { prompt in
-                    Button {
-                        activeViewModel.sendQuickPrompt(prompt, existingTasks: existingTasks)
-                    } label: {
-                        HStack(spacing: 6) {
-                            Image(systemName: prompt.systemImage)
-                                .font(.system(.caption, weight: .semibold))
-                                .foregroundStyle(YolloaColor.hex("#D5C8F8"))
-                                .accessibilityHidden(true)
+            YolloaGlassEffectContainer(spacing: YolloaSpacing.xs) {
+                HStack(spacing: YolloaSpacing.xs) {
+                    ForEach(activeViewModel.quickPrompts) { prompt in
+                        Button {
+                            activeViewModel.sendQuickPrompt(prompt, existingTasks: existingTasks)
+                        } label: {
+                            HStack(spacing: 6) {
+                                Image(systemName: prompt.systemImage)
+                                    .font(.system(.caption, weight: .semibold))
+                                    .foregroundStyle(YolloaColor.warmCream)
+                                    .accessibilityHidden(true)
 
-                            Text(prompt.title)
-                                .font(YolloaTypography.caption)
-                                .foregroundStyle(Color.white)
+                                Text(prompt.title)
+                                    .font(YolloaTypography.caption)
+                                    .foregroundStyle(Color.white)
+                            }
+                            .padding(.horizontal, YolloaSpacing.sm)
+                            .frame(minHeight: 44)
+                            .yolloaGlassCapsule(isInteractive: true)
                         }
-                        .padding(.horizontal, YolloaSpacing.sm)
-                        .frame(minHeight: 44)
-                        .background(YolloaColor.aiBubble, in: Capsule())
-                        .overlay(
-                            Capsule().strokeBorder(Color.white.opacity(0.12), lineWidth: 1)
-                        )
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(prompt.title)
+                        .accessibilityHint("Sends the quick prompt to Yolloa AI")
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(prompt.title)
-                    .accessibilityHint("Sends the quick prompt to Yolloa AI")
                 }
+                .padding(.horizontal, YolloaSpacing.md)
             }
-            .padding(.horizontal, YolloaSpacing.md)
         }
     }
 
