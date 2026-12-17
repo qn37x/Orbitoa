@@ -413,7 +413,9 @@ private extension AICompanionViewModel {
 
     func incrementBrainDumperTrophy(by amount: Int, in context: ModelContext) {
         guard amount > 0 else { return }
-        let trophies = (try? context.fetch(FetchDescriptor<TrophyRecord>())) ?? []
+        var trophyDescriptor = FetchDescriptor<TrophyRecord>()
+        trophyDescriptor.fetchLimit = 20
+        let trophies = (try? context.fetch(trophyDescriptor)) ?? []
         if let trophy = trophies.first(where: { $0.kind == .brainDumper }) {
             trophy.incrementProgress(by: amount)
         } else {

@@ -1,6 +1,20 @@
 import Foundation
 import Observation
+#if canImport(os)
+import os
+#endif
 import SwiftData
+
+private enum TodayPlannerLog {
+    #if canImport(os)
+    private static let logger = Logger(subsystem: "com.orbitoa.app", category: "TodayPlannerViewModel")
+    #endif
+    static func error(_ message: String) {
+        #if canImport(os)
+        logger.error("\(message)")
+        #endif
+    }
+}
 
 /// Grouped section container rendered in the Today visual planner.
 public struct TodaySectionGroup: Identifiable {
@@ -19,6 +33,22 @@ public struct TodaySectionGroup: Identifiable {
 @Observable
 @MainActor
 public final class TodayPlannerViewModel {
+    private static let orderedSections: [TimeOfDaySection] = TimeOfDaySection.allCases.sorted {
+        $0.sortOrder < $1.sortOrder
+    }
+
+    private static let dayTitleFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.dateFormat = "EEEE"
+        return formatter
+    }()
+
+    private static let monthYearFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.dateFormat = "MMMM yyyy"
+        return formatter
+    }()
+
     public var selectedDate: Date
     public var sortOption: TaskSortOption
     public var collapsedSections: Set<TimeOfDaySection>
@@ -41,20 +71,14 @@ public final class TodayPlannerViewModel {
     }
 
     public var selectedDayTitle: String {
-        let formatter = DateFormatter()
-        formatter.calendar = calendar
-        formatter.timeZone = calendar.timeZone
-        formatter.locale = calendar.locale ?? Locale(identifier: "en_US_POSIX")
-        formatter.dateFormat = "EEEE"
+        let formatter = Self.dayTitleFormatter
+        configureFormatter(formatter)
         return formatter.string(from: selectedDate)
     }
 
     public var selectedMonthYearTitle: String {
-        let formatter = DateFormatter()
-        formatter.calendar = calendar
-        formatter.timeZone = calendar.timeZone
-        formatter.locale = calendar.locale ?? Locale(identifier: "en_US_POSIX")
-        formatter.dateFormat = "MMMM yyyy"
+        let formatter = Self.monthYearFormatter
+        configureFormatter(formatter)
         return formatter.string(from: selectedDate).uppercased()
     }
 
@@ -105,7 +129,7 @@ public final class TodayPlannerViewModel {
         }
     }
 
-    /// Filters, sorts, and groups tasks into ordered non-empty `TodaySectionGroup`s.
+    /// Filters, sorts, and groups tasks into ordered non-empty `TodaySectionGroup`s in a single O(N) pass.
     public func groupedTasks(from tasks: [OrbitoaTask]) -> [TodaySectionGroup] {
         let dayTasks = TodayReshuffleEngine.filterTasks(
             tasks,
@@ -113,17 +137,26 @@ public final class TodayPlannerViewModel {
             includeAnytime: true,
             calendar: calendar
         )
-        let visibleTasks = showCompleted ? dayTasks : dayTasks.filter { !$0.isCompleted }
-        let orderedSections = TimeOfDaySection.allCases.sorted { $0.sortOrder < $1.sortOrder }
+        var buckets: [TimeOfDaySection: [OrbitoaTask]] = [:]
+        buckets.reserveCapacity(Self.orderedSections.count)
 
-        return orderedSections.compactMap { section in
-            let matching = visibleTasks.filter { $0.section == section }
-            guard !matching.isEmpty else {
-                return nil
+        for task in dayTasks {
+            if !showCompleted && task.isCompleted {
+                continue
+            }
+            buckets[task.section, default: []].append(task)
+        }
+
+        var groups: [TodaySectionGroup] = []
+        groups.reserveCapacity(buckets.count)
+        for section in Self.orderedSections {
+            guard let matching = buckets[section], !matching.isEmpty else {
+                continue
             }
             let sorted = TodayReshuffleEngine.sortTasks(matching, by: sortOption)
-            return TodaySectionGroup(section: section, tasks: sorted)
+            groups.append(TodaySectionGroup(section: section, tasks: sorted))
         }
+        return groups
     }
 
     /// Toggles task completion and increments milestone trophies when completing a task.
@@ -132,7 +165,7 @@ public final class TodayPlannerViewModel {
         if task.isCompleted {
             incrementCompletionTrophies(for: task, in: context)
         }
-        try? context.save()
+        _ = saveContext(context, operation: "toggleCompletion")
     }
 
     /// Moves a task to another `TimeOfDaySection`, assigning or clearing schedule timestamps as needed.
@@ -143,14 +176,14 @@ public final class TodayPlannerViewModel {
     ) {
         if section == .anytime {
             task.reschedule(to: nil, startTime: nil, section: .anytime)
-            try? context.save()
+            _ = saveContext(context, operation: "moveTask")
             return
         }
 
         let dayStart = calendar.startOfDay(for: task.scheduledDate ?? selectedDate)
         let updatedStartTime = resolvedStartTime(for: task, in: section, on: dayStart)
         task.reschedule(to: dayStart, startTime: updatedStartTime, section: section)
-        try? context.save()
+        _ = saveContext(context, operation: "moveTask")
     }
 
     /// Schedules a task onto `date` and optional `startTime`, deriving the matching section.
@@ -176,7 +209,7 @@ public final class TodayPlannerViewModel {
             let fallbackSection: TimeOfDaySection = task.section == .anytime ? .anytime : task.section
             task.reschedule(to: dayStart, startTime: nil, section: fallbackSection)
         }
-        try? context.save()
+        _ = saveContext(context, operation: "scheduleTask")
     }
 
     /// Moves a task to the following calendar day while preserving its time of day if set.
@@ -212,8 +245,9 @@ public final class TodayPlannerViewModel {
         }
 
         if !slots.isEmpty {
-            try? context.save()
-            statusMessage = "Reshuffled \(slots.count) task\(slots.count == 1 ? "" : "s")"
+            if saveContext(context, operation: "reshuffleRemaining") {
+                statusMessage = "Reshuffled \(slots.count) task\(slots.count == 1 ? "" : "s")"
+            }
         } else {
             statusMessage = "No remaining timed tasks to reshuffle"
         }
@@ -235,6 +269,12 @@ public final class TodayPlannerViewModel {
         defaults.saveWidgetTasks(sorted.map { WidgetTaskSnapshot(task: $0) })
     }
 
+    private func configureFormatter(_ formatter: DateFormatter) {
+        formatter.calendar = calendar
+        formatter.timeZone = calendar.timeZone
+        formatter.locale = calendar.locale ?? Locale(identifier: "en_US_POSIX")
+    }
+
     private func resolvedStartTime(
         for task: OrbitoaTask,
         in section: TimeOfDaySection,
@@ -254,15 +294,31 @@ public final class TodayPlannerViewModel {
     }
 
     private func incrementCompletionTrophies(for task: OrbitoaTask, in context: ModelContext) {
-        guard let trophies = try? context.fetch(FetchDescriptor<TrophyRecord>()) else {
-            return
+        var descriptor = FetchDescriptor<TrophyRecord>()
+        descriptor.fetchLimit = 20
+        do {
+            let trophies = try context.fetch(descriptor)
+            if let ignition = trophies.first(where: { $0.kind == .ignition }) {
+                ignition.incrementProgress()
+            }
+            if task.section == .morning,
+               let earlyBird = trophies.first(where: { $0.kind == .earlyBird }) {
+                earlyBird.incrementProgress()
+            }
+        } catch {
+            TodayPlannerLog.error("Failed fetching trophies on completion: \(error.localizedDescription)")
         }
-        if let ignition = trophies.first(where: { $0.kind == .ignition }) {
-            ignition.incrementProgress()
-        }
-        if task.section == .morning,
-           let earlyBird = trophies.first(where: { $0.kind == .earlyBird }) {
-            earlyBird.incrementProgress()
+    }
+
+    @discardableResult
+    private func saveContext(_ context: ModelContext, operation: String) -> Bool {
+        do {
+            try context.save()
+            return true
+        } catch {
+            TodayPlannerLog.error("SwiftData save failed during \(operation): \(error.localizedDescription)")
+            statusMessage = "Couldn't save changes: \(error.localizedDescription)"
+            return false
         }
     }
 }

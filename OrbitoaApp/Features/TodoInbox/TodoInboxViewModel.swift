@@ -1,6 +1,20 @@
 import Foundation
 import Observation
+#if canImport(os)
+import os
+#endif
 import SwiftData
+
+private enum TodoInboxLog {
+    #if canImport(os)
+    private static let logger = Logger(subsystem: "com.orbitoa.app", category: "TodoInboxViewModel")
+    #endif
+    static func error(_ message: String) {
+        #if canImport(os)
+        logger.error("\(message)")
+        #endif
+    }
+}
 
 /// Editable draft payload for updating a `TaskList`.
 public struct TodoListDraft: Equatable, Sendable {
@@ -177,8 +191,18 @@ public final class TodoInboxViewModel {
         }
         let normalizedEmoji = TodoOrganizationEngine.normalizedNonEmpty(emoji) ?? "📋"
         let normalizedCategory = TodoOrganizationEngine.normalizedNonEmpty(category) ?? "General"
-        let existingLists = (try? context.fetch(FetchDescriptor<TaskList>())) ?? []
-        let nextOrder = (existingLists.map(\.sortOrder).max() ?? -1) + 1
+        var maxOrderDescriptor = FetchDescriptor<TaskList>(
+            sortBy: [SortDescriptor(\.sortOrder, order: .reverse)]
+        )
+        maxOrderDescriptor.fetchLimit = 1
+        let maxSortOrder: Int
+        do {
+            maxSortOrder = try context.fetch(maxOrderDescriptor).first?.sortOrder ?? -1
+        } catch {
+            TodoInboxLog.error("Failed fetching max list sortOrder: \(error.localizedDescription)")
+            maxSortOrder = -1
+        }
+        let nextOrder = maxSortOrder + 1
 
         let list = TaskList(
             name: validName,
@@ -226,9 +250,17 @@ public final class TodoInboxViewModel {
         reassignTasksTo destinationListID: UUID? = nil
     ) {
         let resolvedDestination = destinationListID == list.id ? nil : destinationListID
-        let allTasks = (try? context.fetch(FetchDescriptor<OrbitoaTask>())) ?? []
-        for task in allTasks where task.listID == list.id {
-            task.listID = resolvedDestination
+        let targetListID: UUID? = list.id
+        let matchingDescriptor = FetchDescriptor<OrbitoaTask>(
+            predicate: #Predicate<OrbitoaTask> { $0.listID == targetListID }
+        )
+        do {
+            let matchingTasks = try context.fetch(matchingDescriptor)
+            for task in matchingTasks {
+                task.listID = resolvedDestination
+            }
+        } catch {
+            TodoInboxLog.error("Failed fetching tasks for deleted list: \(error.localizedDescription)")
         }
 
         if criteria.selectedListID == list.id {
@@ -407,6 +439,7 @@ private extension TodoInboxViewModel {
             lastErrorMessage = nil
             return true
         } catch {
+            TodoInboxLog.error("SwiftData save failed: \(error.localizedDescription)")
             lastErrorMessage = error.localizedDescription
             return false
         }

@@ -1,5 +1,34 @@
 import Foundation
 
+/// Thread-safe cache for POSIX time-range `DateFormatter`s to avoid per-cell heap allocations.
+private final class TimeRangeFormatterCache: @unchecked Sendable {
+    static let shared = TimeRangeFormatterCache()
+
+    private let lock = NSLock()
+    private let formatter24Hour: DateFormatter
+    private let formatter12Hour: DateFormatter
+
+    private init() {
+        let posix = Locale(identifier: "en_US_POSIX")
+        let f24 = DateFormatter()
+        f24.locale = posix
+        f24.dateFormat = "HH:mm"
+        self.formatter24Hour = f24
+
+        let f12 = DateFormatter()
+        f12.locale = posix
+        f12.dateFormat = "h.mm a"
+        self.formatter12Hour = f12
+    }
+
+    func formatRange(start: Date, end: Date, use24Hour: Bool) -> String {
+        lock.withLock {
+            let formatter = use24Hour ? formatter24Hour : formatter12Hour
+            return "\(formatter.string(from: start)) → \(formatter.string(from: end))"
+        }
+    }
+}
+
 /// Represents a single day cell in the interactive 7-day Today week strip.
 public struct TodayWeekDay: Identifiable, Hashable, Sendable {
     public let date: Date
@@ -206,10 +235,11 @@ public enum TodayReshuffleEngine {
         }
 
         let endTime = startTime.addingTimeInterval(TimeInterval(clampedMinutes * 60))
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "en_US_POSIX")
-        formatter.dateFormat = use24Hour ? "HH:mm" : "h.mm a"
-        return "\(formatter.string(from: startTime)) → \(formatter.string(from: endTime))"
+        return TimeRangeFormatterCache.shared.formatRange(
+            start: startTime,
+            end: endTime,
+            use24Hour: use24Hour
+        )
     }
 
     private static func formatDuration(minutes: Int) -> String {
