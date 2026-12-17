@@ -4,10 +4,8 @@ import Foundation
 public enum AppRoute: Hashable, Sendable {
     case taskDetail(UUID)
     case routineDetail(UUID)
-    case lessonDetail(UUID)
     case calendarSettings
     case appSettings
-    case paywall
     case desktopCompanion
     case legalPrivacy
     case routinesLibrary
@@ -19,8 +17,6 @@ public enum AppSheet: Identifiable, Hashable, Sendable {
     case taskComposer(editingTaskID: UUID?)
     case aiCompanion
     case moodCheckIn
-    case paywall
-    case trophyDetail(UUID)
 
     public var id: String {
         switch self {
@@ -30,10 +26,6 @@ public enum AppSheet: Identifiable, Hashable, Sendable {
             return "aiCompanion"
         case .moodCheckIn:
             return "moodCheckIn"
-        case .paywall:
-            return "paywall"
-        case .trophyDetail(let trophyID):
-            return "trophyDetail-\(trophyID.uuidString)"
         }
     }
 }
@@ -65,8 +57,6 @@ public enum OrbitoaDeepLink: Equatable, Sendable {
             return .aiCompanion
         case "settings":
             return .route(.appSettings)
-        case "paywall":
-            return .route(.paywall)
         case "calendars":
             return .route(.calendarSettings)
         case "task":

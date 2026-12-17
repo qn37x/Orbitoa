@@ -273,104 +273,6 @@ public enum MoodKind: String, CaseIterable, Codable, Sendable, Identifiable {
     }
 }
 
-/// Milestone trophies unlocked through gentle consistency.
-public enum TrophyKind: String, CaseIterable, Codable, Sendable, Identifiable {
-    case ignition
-    case earlyBird
-    case deepDiver
-    case routineMaster
-    case mindfulWeek
-    case brainDumper
-    case calendarPro
-    case steadyFlame
-
-    public var id: String { rawValue }
-
-    public var title: String {
-        switch self {
-        case .ignition:
-            return "First Spark"
-        case .earlyBird:
-            return "Early Bird"
-        case .deepDiver:
-            return "Deep Diver"
-        case .routineMaster:
-            return "Routine Master"
-        case .mindfulWeek:
-            return "Mindful Week"
-        case .brainDumper:
-            return "Brain Dumper"
-        case .calendarPro:
-            return "Calendar Pro"
-        case .steadyFlame:
-            return "Steady Flame"
-        }
-    }
-
-    public var subtitle: String {
-        switch self {
-        case .ignition:
-            return "Complete your very first planned task"
-        case .earlyBird:
-            return "Finish 3 morning tasks before noon"
-        case .deepDiver:
-            return "Complete 5 guided focus sessions"
-        case .routineMaster:
-            return "Run 5 visual routines from start to finish"
-        case .mindfulWeek:
-            return "Log 7 gentle mood reflections"
-        case .brainDumper:
-            return "Capture 10 tasks into your anytime space"
-        case .calendarPro:
-            return "Connect an external calendar to your day"
-        case .steadyFlame:
-            return "Check in for 14 calm planning days"
-        }
-    }
-
-    public var unlockRequirement: Int {
-        switch self {
-        case .ignition:
-            return 1
-        case .earlyBird:
-            return 3
-        case .deepDiver:
-            return 5
-        case .routineMaster:
-            return 5
-        case .mindfulWeek:
-            return 7
-        case .brainDumper:
-            return 10
-        case .calendarPro:
-            return 1
-        case .steadyFlame:
-            return 14
-        }
-    }
-
-    public var gradientHexStops: [String] {
-        switch self {
-        case .ignition:
-            return ["#8B78FF", "#D5C8F8"]
-        case .earlyBird:
-            return ["#FFB36B", "#FFF2B2"]
-        case .deepDiver:
-            return ["#5B8CFF", "#D6ECFF"]
-        case .routineMaster:
-            return ["#47C983", "#D7F5EE"]
-        case .mindfulWeek:
-            return ["#E57399", "#FFE0E9"]
-        case .brainDumper:
-            return ["#9A89FF", "#EEECFB"]
-        case .calendarPro:
-            return ["#3AA89A", "#DCEFE0"]
-        case .steadyFlame:
-            return ["#FF7E5F", "#FFE6D4"]
-        }
-    }
-}
-
 /// Supported external calendar synchronization providers.
 public enum CalendarProvider: String, CaseIterable, Codable, Sendable, Identifiable {
     case appleEventKit
@@ -435,31 +337,6 @@ public enum PlanningStyle: String, CaseIterable, Codable, Sendable, Identifiable
             return "📝"
         case .hybridVisual:
             return "✨"
-        }
-    }
-}
-
-/// Subscription entitlement tiers supported by Orbitoa.
-public enum SubscriptionTier: String, CaseIterable, Codable, Sendable {
-    case free
-    case proMonthly
-    case proAnnual
-    case proLifetime
-
-    public var isPro: Bool {
-        self != .free
-    }
-
-    public var displayName: String {
-        switch self {
-        case .free:
-            return "Free"
-        case .proMonthly:
-            return "Pro Monthly"
-        case .proAnnual:
-            return "Pro Annual"
-        case .proLifetime:
-            return "Pro Lifetime"
         }
     }
 }

@@ -23,17 +23,10 @@ public struct OrbitoaRouteDestinationView: View {
             taskDetailDestination(for: taskID)
         case .routineDetail(let routineID):
             RoutineDetailView(routineID: routineID)
-        case .lessonDetail(let lessonID):
-            LearnArticleDetailView(lessonID: lessonID)
         case .calendarSettings:
             CalendarSettingsView()
         case .appSettings:
             appSettingsDestination
-        case .paywall:
-            PaywallView(
-                onOpenLegal: { coordinator.router.push(.legalPrivacy) },
-                onDismiss: { coordinator.router.pop() }
-            )
         case .desktopCompanion:
             DesktopCompanionView()
         case .legalPrivacy:
@@ -99,7 +92,6 @@ private extension OrbitoaRouteDestinationView {
         AppSettingsView(
             onOpenAccount: { coordinator.router.push(.accountManagement) },
             onOpenCalendars: { coordinator.router.push(.calendarSettings) },
-            onOpenPaywall: { coordinator.presentSheet(.paywall) },
             onOpenWidgets: { coordinator.openWidgetGuide() },
             onOpenDesktop: { coordinator.router.push(.desktopCompanion) },
             onOpenLegal: { coordinator.router.push(.legalPrivacy) },

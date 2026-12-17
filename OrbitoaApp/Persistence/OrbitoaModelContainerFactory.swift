@@ -21,9 +21,10 @@ public enum OrbitoaModelContainerFactory {
             RoutineStep.self,
             FocusSessionRecord.self,
             MoodReflection.self,
-            TrophyRecord.self,
             CalendarConnection.self,
-            UserProfile.self
+            UserProfile.self,
+            OrbitoaChatSession.self,
+            OrbitoaChatMessage.self
         ]
     }
 

@@ -4,7 +4,6 @@ import SwiftUI
 private enum RootModalDestination: Identifiable {
     case appSheet(AppSheet)
     case widgetGuide
-    case learnHub
 
     var id: String {
         switch self {
@@ -12,8 +11,6 @@ private enum RootModalDestination: Identifiable {
             return "sheet-\(sheet.id)"
         case .widgetGuide:
             return "widgetGuide"
-        case .learnHub:
-            return "learnHub"
         }
     }
 }
@@ -87,9 +84,6 @@ private extension OrbitoaRootContainerView {
                 if coordinator.isShowingWidgetGuide {
                     return .widgetGuide
                 }
-                if coordinator.isShowingLearnHub {
-                    return .learnHub
-                }
                 return nil
             },
             set: { newValue in
@@ -97,13 +91,10 @@ private extension OrbitoaRootContainerView {
                 case .none:
                     coordinator.router.dismissSheet()
                     coordinator.isShowingWidgetGuide = false
-                    coordinator.isShowingLearnHub = false
                 case .appSheet(let sheet):
                     coordinator.presentSheet(sheet)
                 case .widgetGuide:
                     coordinator.openWidgetGuide()
-                case .learnHub:
-                    coordinator.openLearnHub()
                 }
             }
         )
@@ -119,18 +110,12 @@ private extension OrbitoaRootContainerView {
             OrbitoaSheetDestinationView(sheet: sheet, coordinator: coordinator)
         case .widgetGuide:
             widgetGuideSheet(for: coordinator)
-        case .learnHub:
-            learnHubSheet(for: coordinator)
         }
     }
 
     func tabShell(using coordinator: OrbitoaRootCoordinator) -> some View {
         OrbitoaTabShellView(
             router: coordinator.router,
-            showProBanner: coordinator.shouldShowProBanner(for: activeProfile),
-            onTapPro: {
-                coordinator.presentSheet(.paywall)
-            },
             onTapAICompanion: {
                 coordinator.presentSheet(.aiCompanion)
             },
@@ -173,12 +158,6 @@ private extension OrbitoaRootContainerView {
                 ProgressHubView(
                     onOpenSettings: {
                         coordinator.router.push(.appSettings)
-                    },
-                    onOpenPaywall: {
-                        coordinator.presentSheet(.paywall)
-                    },
-                    onOpenLesson: { lessonID in
-                        coordinator.router.push(.lessonDetail(lessonID))
                     }
                 )
             }
@@ -193,21 +172,6 @@ private extension OrbitoaRootContainerView {
             ) {
                 coordinator.isShowingWidgetGuide = false
             }
-        }
-    }
-
-    func learnHubSheet(for coordinator: OrbitoaRootCoordinator) -> some View {
-        NavigationStack {
-            LearnHubView()
-                .toolbar {
-                    ToolbarItem(placement: .cancellationAction) {
-                        Button("Close") {
-                            coordinator.isShowingLearnHub = false
-                        }
-                        .frame(minWidth: 44, minHeight: 44)
-                        .accessibilityLabel("Close Learn Hub")
-                    }
-                }
         }
     }
 

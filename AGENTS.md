@@ -29,8 +29,8 @@ Never introduce any legacy or alternate app names.
 - `OrbitoaApp/`
   - `App/` — `@main` entry point (`OrbitoaApp.swift`), `Info.plist`, `OrbitoaApp.entitlements`
   - `DesignSystem/` — Theme colors, typography, tokens, reusable UI components (`OrbitoaDesignSystem`)
-  - `Features/` — Feature modules: `AICompanion`, `Auth`, `Calendars`, `FocusTimer`, `Learn`, `Onboarding`, `Paywall`, `Progress`, `Routines`, `Settings`, `TaskComposer`, `Today`, `TodoInbox`
-  - `Models/` — 10 SwiftData `@Model` entities and shared enums
+  - `Features/` — Feature modules: `AICompanion`, `Auth`, `Calendars`, `FocusTimer`, `Onboarding`, `Progress`, `Routines`, `Settings`, `TaskComposer`, `Today`, `TodoInbox`
+  - `Models/` — 9 SwiftData `@Model` entities and shared enums
   - `Navigation/` — `AppTab`, `AppRoute`, `AppRouter`, `OrbitoaTabShellView`
   - `Persistence/` — `OrbitoaPersistence.swift` (`OrbitoaAppGroup`, `WidgetTaskSnapshot`, `FocusActivitySnapshot`, `OrbitoaSharedDefaults`, `OrbitoaSeedStore`) and `OrbitoaModelContainerFactory.swift` (`OrbitoaModelStorageTier`, `OrbitoaModelContainerFactory`)
   - `RootWiring/` — `OrbitoaRootCoordinator`, `OrbitoaRootContainerView`, `OrbitoaRouteDestinationView`, `OrbitoaSheetDestinationView`

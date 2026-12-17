@@ -5,9 +5,6 @@ import SwiftUI
 public struct OrbitoaSheetDestinationView: View {
     @Environment(\.modelContext) private var modelContext
     @Query(sort: \OrbitoaTask.sortOrder) private var tasks: [OrbitoaTask]
-    @Query(sort: \FocusSessionRecord.startedAt, order: .reverse) private var sessions: [FocusSessionRecord]
-    @Query(sort: \MoodReflection.createdAt, order: .reverse) private var reflections: [MoodReflection]
-    @Query private var trophies: [TrophyRecord]
 
     public let sheet: AppSheet
     public let coordinator: OrbitoaRootCoordinator
@@ -40,18 +37,6 @@ public struct OrbitoaSheetDestinationView: View {
                     coordinator.router.dismissSheet()
                 }
             )
-        case .paywall:
-            PaywallView(
-                onOpenLegal: {
-                    coordinator.router.dismissSheet()
-                    coordinator.router.push(.legalPrivacy)
-                },
-                onDismiss: {
-                    coordinator.router.dismissSheet()
-                }
-            )
-        case .trophyDetail(let trophyID):
-            trophyDetailDestination(for: trophyID)
         }
     }
 }
@@ -68,62 +53,6 @@ private extension OrbitoaSheetDestinationView {
             }
             coordinator.syncWidgetTasks(from: snapshotSource)
             coordinator.router.dismissSheet()
-        }
-    }
-
-    @ViewBuilder
-    func trophyDetailDestination(for trophyID: UUID) -> some View {
-        if let trophy = trophies.first(where: { $0.id == trophyID }) {
-            let progressVM = ProgressViewModel()
-            let isReady = progressVM.isTrophyUnlockReady(
-                trophy,
-                tasks: tasks,
-                sessions: sessions,
-                reflections: reflections
-            )
-            let effectiveCount = progressVM.effectiveProgressCount(
-                for: trophy,
-                tasks: tasks,
-                sessions: sessions,
-                reflections: reflections
-            )
-            ProgressTrophyUnlockSheet(
-                trophy: trophy,
-                isUnlockReady: isReady,
-                effectiveProgressCount: effectiveCount,
-                onUnlock: {
-                    coordinator.unlockTrophy(trophy, in: modelContext)
-                },
-                onDismiss: {
-                    coordinator.router.dismissSheet()
-                }
-            )
-        } else {
-            missingTrophyView
-        }
-    }
-
-    var missingTrophyView: some View {
-        NavigationStack {
-            VStack(spacing: OrbitoaSpacing.md) {
-                OrbitoaOrbMascotView(mood: .thinking, size: 64)
-
-                Text("Trophy unavailable")
-                    .font(OrbitoaTypography.editorialHeadline)
-                    .foregroundStyle(OrbitoaColor.primaryInk)
-
-                Text("This milestone record could not be found.")
-                    .font(OrbitoaTypography.cardSubtitle)
-                    .foregroundStyle(OrbitoaColor.secondaryInk)
-                    .multilineTextAlignment(.center)
-
-                OrbitoaSecondaryButton(title: "Close") {
-                    coordinator.router.dismissSheet()
-                }
-            }
-            .padding(OrbitoaSpacing.xl)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(OrbitoaColor.canvas.ignoresSafeArea())
         }
     }
 }

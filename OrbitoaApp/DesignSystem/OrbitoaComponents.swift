@@ -38,7 +38,7 @@ public struct OrbitoaPrimaryButton: View {
             .frame(maxWidth: .infinity, minHeight: 56)
             .background(
                 Capsule()
-                    .fill(isEnabled ? OrbitoaColor.primaryInk : OrbitoaColor.tertiaryInk)
+                    .fill(isEnabled ? OrbitoaColor.warmCream : OrbitoaColor.tertiaryInk)
             )
         }
         .buttonStyle(.plain)
@@ -167,24 +167,25 @@ public struct OrbitoaSectionPillHeader: View {
             HStack(spacing: OrbitoaSpacing.xs) {
                 Image(systemName: systemImage)
                     .font(.system(.caption, weight: .bold))
-                    .foregroundStyle(OrbitoaColor.periwinkleAccent)
+                    .foregroundStyle(OrbitoaColor.warmCream)
                     .accessibilityHidden(true)
 
                 Text("\(title.uppercased()) (\(count))")
                     .font(OrbitoaTypography.sectionPill)
                     .tracking(0.8)
-                    .foregroundStyle(OrbitoaColor.secondaryInk)
+                    .foregroundStyle(OrbitoaColor.primaryInk)
 
-                Image(systemName: "chevron.right")
+                Image(systemName: "chevron.down")
                     .font(.system(.caption2, weight: .bold))
-                    .foregroundStyle(OrbitoaColor.tertiaryInk)
-                    .rotationEffect(.degrees(isExpanded ? 90 : 0))
+                    .foregroundStyle(OrbitoaColor.secondaryInk)
+                    .rotationEffect(.degrees(isExpanded ? 0 : -90))
                     .accessibilityHidden(true)
             }
             .padding(.horizontal, OrbitoaSpacing.sm)
             .padding(.vertical, OrbitoaSpacing.xs)
             .frame(minHeight: 44)
-            .background(OrbitoaColor.lavenderSurface, in: Capsule())
+            .background(OrbitoaColor.oledElevated, in: Capsule())
+            .overlay(Capsule().strokeBorder(OrbitoaColor.divider, lineWidth: 1))
         }
         .buttonStyle(.plain)
         .accessibilityLabel("\(title), \(count) items")
@@ -193,46 +194,7 @@ public struct OrbitoaSectionPillHeader: View {
     }
 }
 
-/// Editorial banner encouraging Pro upgrade.
-public struct OrbitoaSupportProBanner: View {
-    public let onTapPro: () -> Void
-
-    public init(onTapPro: @escaping () -> Void) {
-        self.onTapPro = onTapPro
-    }
-
-    public var body: some View {
-        HStack(spacing: OrbitoaSpacing.sm) {
-            Text("Your support allows us to exist 💜")
-                .font(OrbitoaTypography.caption)
-                .foregroundStyle(OrbitoaColor.primaryInk)
-                .lineLimit(2)
-
-            Spacer(minLength: OrbitoaSpacing.xs)
-
-            Button(action: onTapPro) {
-                Text("Get Pro")
-                    .font(OrbitoaTypography.caption)
-                    .fontWeight(.bold)
-                    .foregroundStyle(OrbitoaColor.invertedInk)
-                    .padding(.horizontal, OrbitoaSpacing.md)
-                    .frame(minHeight: 44)
-                    .background(OrbitoaColor.periwinkleAccent, in: Capsule())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Get Pro")
-            .accessibilityHint("Opens Orbitoa Pro subscription options")
-        }
-        .padding(.horizontal, OrbitoaSpacing.md)
-        .padding(.vertical, OrbitoaSpacing.xs)
-        .background(
-            OrbitoaColor.lavenderSurface,
-            in: RoundedRectangle(cornerRadius: OrbitoaRadius.card, style: .continuous)
-        )
-    }
-}
-
-/// Clamped `0...1` horizontal progress bar in Orbitoa periwinkle.
+/// Clamped `0...1` horizontal progress bar in Orbitoa warm cream accent.
 public struct OrbitoaProgressTrack: View {
     public let progress: Double
 
@@ -249,10 +211,10 @@ public struct OrbitoaProgressTrack: View {
         GeometryReader { proxy in
             ZStack(alignment: .leading) {
                 Capsule()
-                    .fill(OrbitoaColor.lavenderSurface)
+                    .fill(OrbitoaColor.oledElevated)
 
                 Capsule()
-                    .fill(OrbitoaColor.periwinkleAccent)
+                    .fill(OrbitoaColor.warmCream)
                     .frame(width: max(0, proxy.size.width * normalizedProgress))
             }
         }
