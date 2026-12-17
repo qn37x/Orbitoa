@@ -362,7 +362,7 @@ final class AICompanionMultimodalViewModelTests: GemmaTempTestCase {
         XCTAssertFalse(vm.isThinking)
         XCTAssertEqual(vm.draftText, "")
         XCTAssertEqual(vm.orbMood, .happy)
-        XCTAssertEqual(vm.statusMessage, "Yolloa updated your plan")
+        XCTAssertEqual(vm.statusMessage, "Added \"Deep Work\"")
         XCTAssertNil(vm.voiceErrorMessage)
         XCTAssertFalse(service.hasPendingMedia)
         XCTAssertEqual(vm.messages[1].text, "Organize my notes")

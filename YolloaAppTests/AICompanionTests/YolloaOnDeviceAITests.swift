@@ -30,8 +30,35 @@ private final class OnDeviceAITestTransport: ModelDownloadTransport, @unchecked 
 }
 
 private actor OnDeviceAITestRuntime: GemmaInferenceRuntime {
-    func initialize(configuration: GemmaRuntimeConfiguration, systemPrompt: String) async throws {}
-    func send(parts: [GemmaMessagePart]) async throws -> String { "Yolloa organized your day." }
+    private(set) var initializedConfigs: [GemmaRuntimeConfiguration] = []
+    var failWhenGPU = false
+    var replyText = "Yolloa organized your day."
+    var sendError: Error?
+    var onSend: (@Sendable () async throws -> Void)?
+
+    func configure(
+        failWhenGPU: Bool = false, replyText: String = "Yolloa organized your day.",
+        sendError: Error? = nil, onSend: (@Sendable () async throws -> Void)? = nil
+    ) {
+        self.failWhenGPU = failWhenGPU
+        self.replyText = replyText
+        self.sendError = sendError
+        self.onSend = onSend
+    }
+
+    func initialize(configuration: GemmaRuntimeConfiguration, systemPrompt: String) async throws {
+        initializedConfigs.append(configuration)
+        if failWhenGPU && (configuration.backend == .gpu || configuration.visionBackend == .gpu) {
+            throw NSError(domain: "LiteRTLM", code: -5, userInfo: [NSLocalizedDescriptionKey: "GPU init failed (status -5)"])
+        }
+    }
+
+    func send(parts: [GemmaMessagePart]) async throws -> String {
+        if let onSend { try await onSend() }
+        if let sendError { throw sendError }
+        return replyText
+    }
+
     func resetConversation(systemPrompt: String) async throws {}
     func close() async {}
 }
@@ -243,5 +270,150 @@ final class YolloaOnDeviceAITests: XCTestCase {
         _ = bar.body
         XCTAssertEqual(bar.audioElapsedSeconds, 65)
         XCTAssertEqual(GemmaAudioRecorder.formattedDuration(65), "1:05")
+    }
+}
+
+final class YolloaOnDeviceAIRecoveryAndHardeningTests: XCTestCase {
+    private var tempDirectories: [URL] = []
+
+    override func tearDown() {
+        tempDirectories.forEach { try? FileManager.default.removeItem(at: $0) }
+        tempDirectories = []
+        super.tearDown()
+    }
+
+    private func makeTempDirectory() throws -> URL {
+        let dir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("yolloa-recovery-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        tempDirectories.append(dir)
+        return dir
+    }
+
+    func testConciseYolloaSystemPromptAndZeroGemmaBranding() {
+        let prompt = GemmaPlannerPromptBuilder.systemPrompt
+        let lowered = prompt.lowercased()
+        XCTAssertTrue(lowered.contains("yolloa"))
+        XCTAssertTrue(lowered.contains("1 a 3 frases"))
+        XCTAssertTrue(lowered.contains("create_task"))
+        XCTAssertTrue(lowered.contains("list_today_tasks"))
+        XCTAssertTrue(lowered.contains("add_subtasks_to_task"))
+        XCTAssertFalse(lowered.contains("gemma"))
+        XCTAssertFalse(lowered.contains("gemma 4 2b"))
+        XCTAssertFalse(lowered.contains("2b"))
+        XCTAssertFalse(lowered.contains("litert"))
+    }
+
+    func testEngineFallbackAndRuntimeConfigurationHardening() async throws {
+        let tempDir = try makeTempDirectory()
+        let wrongExtURL = tempDir.appendingPathComponent("not-a-model.txt")
+        try Data(repeating: 0x41, count: 64).write(to: wrongExtURL)
+        XCTAssertThrowsError(
+            try GemmaModelFileValidator.validatedCanonicalPath(for: wrongExtURL, minimumBytes: 16)
+        ) { error in
+            guard case GemmaPlannerEngineError.modelFileCorrupted = error else {
+                return XCTFail("Expected modelFileCorrupted for invalid extension, got \(error)")
+            }
+        }
+        XCTAssertFalse(FileManager.default.fileExists(atPath: wrongExtURL.path))
+
+        let htmlURL = tempDir.appendingPathComponent("error-page.litertlm")
+        try Data("<!DOCTYPE html><html><body>401 Unauthorized</body></html>".utf8).write(to: htmlURL)
+        XCTAssertThrowsError(
+            try GemmaModelFileValidator.validatedCanonicalPath(for: htmlURL, minimumBytes: 16)
+        ) { error in
+            guard case GemmaPlannerEngineError.modelFileCorrupted = error else {
+                return XCTFail("Expected modelFileCorrupted for HTML payload, got \(error)")
+            }
+        }
+        XCTAssertFalse(FileManager.default.fileExists(atPath: htmlURL.path))
+
+        let blockerFile = tempDir.appendingPathComponent("file-not-dir")
+        try Data("x".utf8).write(to: blockerFile)
+        let blankCacheConfig = GemmaRuntimeConfiguration(
+            modelPath: "/tmp/model.litertlm", backend: .gpu, visionBackend: .gpu, audioBackend: .cpu,
+            maxNumTokens: 99_999, cacheDir: "   "
+        )
+        XCTAssertEqual(blankCacheConfig.maxNumTokens, GemmaRuntimeConfiguration.maximumSafeNumTokens)
+        XCTAssertTrue(blankCacheConfig.cacheDir.hasSuffix("/\(GemmaRuntimeConfiguration.engineCacheDirectoryName)"))
+
+        let invalidCacheConfig = GemmaRuntimeConfiguration(
+            modelPath: "/tmp/model.litertlm", backend: .cpu, visionBackend: .cpu, audioBackend: .cpu,
+            cacheDir: blockerFile.path
+        )
+        XCTAssertTrue(invalidCacheConfig.cacheDir.hasSuffix("/\(GemmaRuntimeConfiguration.engineCacheDirectoryName)"))
+
+        let validModelURL = tempDir.appendingPathComponent("gemma-4-E2B-it.litertlm")
+        try Data([0x4C, 0x54, 0x52, 0x54, 0x01, 0x02, 0x03, 0x04]).write(to: validModelURL)
+        let runtime = OnDeviceAITestRuntime()
+        await runtime.configure(failWhenGPU: true)
+        let caps = GemmaDeviceCapabilities(physicalMemoryBytes: 8 * 1024 * 1024 * 1024, isSimulator: false)
+        let engine = GemmaPlannerEngine(
+            runtime: runtime, capabilities: caps, taskToolRegistry: GemmaTaskToolRegistry(),
+            observeMemoryWarnings: false, minimumModelBytes: 4
+        )
+        try await engine.prepare(modelURL: validModelURL)
+        let usedCPUBackend = await engine.didFallbackToCPUBackend
+        let usedCPUVision = await engine.didFallbackToCPUVision
+        let attempts = await runtime.initializedConfigs
+        XCTAssertTrue(usedCPUBackend)
+        XCTAssertTrue(usedCPUVision)
+        XCTAssertEqual(attempts.map(\.backend), [.gpu, .gpu, .cpu])
+    }
+
+    @MainActor
+    func testTaskCreationRecoversFromEmptyDegradedAndPostToolErrors() async throws {
+        let modelDir = try makeTempDirectory()
+        let modelURL = try ModelStorageLocator.modelFileURL(baseDirectory: modelDir)
+        try Data([0x4C, 0x54, 0x52, 0x54, 0x01, 0x02, 0x03, 0x04]).write(to: modelURL)
+        let manager = ModelDownloadManager(
+            baseDirectory: modelDir, transport: OnDeviceAITestTransport(), minimumValidModelBytes: 4
+        )
+        let runtime = OnDeviceAITestRuntime()
+        let registry = GemmaTaskToolRegistry()
+        let caps = GemmaDeviceCapabilities(physicalMemoryBytes: 8 * 1024 * 1024 * 1024, isSimulator: false)
+        let engine = GemmaPlannerEngine(
+            runtime: runtime, capabilities: caps, taskToolRegistry: registry,
+            observeMemoryWarnings: false, minimumModelBytes: 4
+        )
+        let service = GemmaCompanionService(downloadManager: manager, engine: engine, deviceCapabilities: caps)
+        let container = try YolloaModelContainerFactory.makeContainer(inMemory: true)
+        let defaults = YolloaSharedDefaults(suiteName: "group.yolloa.recovery.\(UUID().uuidString)")
+        let viewModel = AICompanionViewModel(sharedDefaults: defaults, gemmaService: service)
+
+        await runtime.configure(replyText: "   \n ", sendError: nil, onSend: {
+            _ = try await GemmaToolExecutor.executeCreateTask(title: "Morning stretch", emoji: "🧘", registry: registry)
+        })
+        viewModel.draftText = "Add morning stretch"
+        await viewModel.submitMultimodalTurn(existingTasks: [], in: container.mainContext)
+        XCTAssertNil(viewModel.voiceErrorMessage)
+        XCTAssertEqual(viewModel.orbMood, .happy)
+        XCTAssertEqual(viewModel.statusMessage, "Added \"Morning stretch\"")
+        XCTAssertTrue(viewModel.messages.last?.text.contains("Morning stretch") == true)
+
+        await runtime.configure(replyText: "{\"tool\":\"create_task\"}", sendError: nil, onSend: {
+            _ = try await GemmaToolExecutor.executeCreateTask(title: "Buy fruit", emoji: "🍎", registry: registry)
+            _ = try await GemmaToolExecutor.executeCreateTask(title: "Email mentor", emoji: "✉️", registry: registry)
+        })
+        viewModel.draftText = "Buy fruit and email mentor"
+        await viewModel.submitMultimodalTurn(existingTasks: [], in: container.mainContext)
+        XCTAssertNil(viewModel.voiceErrorMessage)
+        XCTAssertEqual(viewModel.orbMood, .happy)
+        XCTAssertEqual(viewModel.statusMessage, "Added 2 tasks to your plan")
+        XCTAssertTrue(viewModel.messages.last?.text.contains("Buy fruit") == true)
+        XCTAssertTrue(viewModel.messages.last?.text.contains("Email mentor") == true)
+
+        let postToolError = NSError(domain: "LiteRTLM", code: -13, userInfo: [NSLocalizedDescriptionKey: "Post-tool error"])
+        await runtime.configure(replyText: "", sendError: postToolError, onSend: {
+            _ = try await GemmaToolExecutor.executeCreateTask(title: "Prepare slides", emoji: "📊", registry: registry)
+        })
+        viewModel.draftText = "Prepare slides"
+        await viewModel.submitMultimodalTurn(existingTasks: [], in: container.mainContext)
+        XCTAssertNil(viewModel.voiceErrorMessage)
+        XCTAssertEqual(viewModel.orbMood, .happy)
+        XCTAssertEqual(viewModel.statusMessage, "Added \"Prepare slides\"")
+        XCTAssertTrue(viewModel.messages.last?.text.contains("Prepare slides") == true)
+        let saved = try container.mainContext.fetch(FetchDescriptor<YolloaTask>())
+        XCTAssertEqual(saved.count, 4)
     }
 }
