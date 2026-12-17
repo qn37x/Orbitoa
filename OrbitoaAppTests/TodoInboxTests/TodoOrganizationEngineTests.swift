@@ -96,7 +96,7 @@ final class TodoOrganizationEngineFilterTests: XCTestCase {
         XCTAssertTrue(
             TodoOrganizationEngine.filterAndSort(
                 [],
-                criteria: TodoFilterCriteria(includeCompleted: true, searchQuery: "any")
+                criteria: TodoFilterCriteria(searchQuery: "any", includeCompleted: true)
             ).isEmpty
         )
 
@@ -191,7 +191,7 @@ final class TodoOrganizationEngineFilterTests: XCTestCase {
 
         let byCategory = TodoOrganizationEngine.filterAndSort(
             all,
-            criteria: TodoFilterCriteria(includeCompleted: true, searchQuery: "wellness")
+            criteria: TodoFilterCriteria(searchQuery: "wellness", includeCompleted: true)
         )
         XCTAssertEqual(byCategory.map(\.id), [task2.id])
 
@@ -203,7 +203,7 @@ final class TodoOrganizationEngineFilterTests: XCTestCase {
 
         let combinedMismatch = TodoOrganizationEngine.filterAndSort(
             all,
-            criteria: TodoFilterCriteria(selectedListID: listB, includeCompleted: true, searchQuery: "stretch")
+            criteria: TodoFilterCriteria(selectedListID: listB, searchQuery: "stretch", includeCompleted: true)
         )
         XCTAssertTrue(combinedMismatch.isEmpty)
     }

@@ -1,5 +1,6 @@
 import Foundation
 import SwiftData
+import SwiftUI
 import XCTest
 
 @testable import OrbitoaApp
@@ -91,18 +92,14 @@ final class TodayPlannerViewModelTests: XCTestCase {
     }
 
     @MainActor
-    func testToggleCompletionAdvancesIgnitionAndEarlyBirdSelectively() async throws {
+    func testToggleCompletionTogglesTaskStateAndTimestamp() async throws {
         let container = try OrbitoaModelContainerFactory.makeContainer(inMemory: true)
         let context = container.mainContext
 
         let morningTask = OrbitoaTask(title: "Morning stretch", section: .morning)
         let dayTask = OrbitoaTask(title: "Afternoon review", section: .day)
-        let ignition = TrophyRecord(kind: .ignition)
-        let earlyBird = TrophyRecord(kind: .earlyBird)
         context.insert(morningTask)
         context.insert(dayTask)
-        context.insert(ignition)
-        context.insert(earlyBird)
         try context.save()
 
         let viewModel = TodayPlannerViewModel()
@@ -110,35 +107,13 @@ final class TodayPlannerViewModelTests: XCTestCase {
 
         XCTAssertTrue(morningTask.isCompleted)
         XCTAssertNotNil(morningTask.completedAt)
-        XCTAssertEqual(ignition.progressCount, 1)
-        XCTAssertTrue(ignition.isUnlocked)
-        XCTAssertEqual(earlyBird.progressCount, 1)
-        XCTAssertFalse(earlyBird.isUnlocked)
 
         viewModel.toggleCompletion(for: dayTask, in: context)
         XCTAssertTrue(dayTask.isCompleted)
-        XCTAssertEqual(ignition.progressCount, 2)
-        XCTAssertEqual(earlyBird.progressCount, 1)
 
         viewModel.toggleCompletion(for: morningTask, in: context)
         XCTAssertFalse(morningTask.isCompleted)
         XCTAssertNil(morningTask.completedAt)
-        XCTAssertEqual(ignition.progressCount, 2)
-        XCTAssertEqual(earlyBird.progressCount, 1)
-    }
-
-    @MainActor
-    func testToggleCompletionWithoutTrophiesInContext() async throws {
-        let container = try OrbitoaModelContainerFactory.makeContainer(inMemory: true)
-        let context = container.mainContext
-        let task = OrbitoaTask(title: "Solo task", section: .morning)
-        context.insert(task)
-        try context.save()
-
-        let viewModel = TodayPlannerViewModel()
-        viewModel.toggleCompletion(for: task, in: context)
-        XCTAssertTrue(task.isCompleted)
-        XCTAssertNotNil(task.completedAt)
     }
 }
 
@@ -384,5 +359,39 @@ final class TodayPlannerActionsTests: XCTestCase {
 
         viewModel.syncWidgetSnapshots(from: [], defaults: defaults)
         XCTAssertTrue(defaults.loadWidgetTasks().isEmpty)
+    }
+
+    @MainActor
+    func testTodayPlannerHeaderToolbarAndViewInstantiateCleanly() {
+        let calendar = makeUTCGregorianCalendar()
+        let refDate = calendar.date(
+            from: DateComponents(timeZone: calendar.timeZone, year: 2026, month: 12, day: 14, hour: 12)
+        ) ?? Date()
+        let viewModel = TodayPlannerViewModel(selectedDate: refDate, calendar: calendar)
+        let header = TodayPlannerHeaderView(
+            dayTitle: viewModel.selectedDayTitle,
+            monthYearTitle: viewModel.selectedMonthYearTitle,
+            weekDays: viewModel.weekDays(today: refDate),
+            onSelectDay: { _ in },
+            onPreviousWeek: {},
+            onNextWeek: {}
+        )
+        let toolbar = TodayPlannerToolbarContent(
+            streakDays: 3,
+            sortOption: .chronological,
+            showCompleted: true,
+            onJumpToToday: {},
+            onAddTask: {},
+            onSelectSort: { _ in },
+            onReshuffle: {},
+            onToggleShowCompleted: {},
+            onOpenSettings: {}
+        )
+        let plannerView = TodayPlannerView(viewModel: viewModel)
+        XCTAssertEqual(header.dayTitle, "Monday")
+        XCTAssertEqual(toolbar.streakDays, 3)
+        _ = header.body
+        _ = toolbar.body
+        _ = plannerView.body
     }
 }

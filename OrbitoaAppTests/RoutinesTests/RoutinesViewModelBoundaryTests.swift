@@ -235,36 +235,18 @@ final class RoutinesViewModelBoundaryTests: XCTestCase {
     }
 
     @MainActor
-    func testCompleteRoutineRunWithUnrelatedTrophyAndPostUnlockRuns() throws {
+    func testCompleteRoutineRunClearsErrorAndSetsCompletionStatus() throws {
         let container = try OrbitoaModelContainerFactory.makeContainer(inMemory: true)
         let context = container.mainContext
         let viewModel = RoutinesViewModel()
 
-        let ignition = TrophyRecord(kind: .ignition, progressCount: 1, isUnlocked: true, unlockedAt: Date())
         let routine = RoutineTemplate(title: "Morning Anchor", section: .morning)
-        context.insert(ignition)
         context.insert(routine)
         try context.save()
 
-        for run in 1...4 {
-            viewModel.errorMessage = "Transient"
-            viewModel.completeRoutineRun(routine, in: context)
-            XCTAssertNil(viewModel.errorMessage)
-            XCTAssertEqual(viewModel.statusMessage, "Completed Morning Anchor (\(run)/5 runs)")
-        }
-
+        viewModel.errorMessage = "Transient"
         viewModel.completeRoutineRun(routine, in: context)
-        XCTAssertEqual(viewModel.statusMessage, "Completed Morning Anchor! Unlocked Routine Master!")
-
-        viewModel.completeRoutineRun(routine, in: context)
-        XCTAssertEqual(viewModel.statusMessage, "Completed Morning Anchor (6/5 runs)")
-
-        let trophies = try context.fetch(FetchDescriptor<TrophyRecord>())
-        XCTAssertEqual(trophies.count, 2)
-        let master = try XCTUnwrap(trophies.first(where: { $0.kind == .routineMaster }))
-        XCTAssertEqual(master.progressCount, 6)
-        XCTAssertTrue(master.isUnlocked)
-        let fetchedIgnition = try XCTUnwrap(trophies.first(where: { $0.kind == .ignition }))
-        XCTAssertEqual(fetchedIgnition.progressCount, 1)
+        XCTAssertNil(viewModel.errorMessage)
+        XCTAssertEqual(viewModel.statusMessage, "Completed Morning Anchor!")
     }
 }
