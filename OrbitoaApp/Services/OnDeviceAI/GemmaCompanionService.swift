@@ -39,6 +39,33 @@ public struct AttachedImageItem: Identifiable, Equatable, Sendable {
     }
 }
 
+/// Thread-safe handle cancelling any active image preprocessing task upon replacement or deallocation.
+private final class ImageProcessingTaskBox: @unchecked Sendable {
+    private let lock = NSLock()
+    private var task: Task<([AttachedImageItem], String?), Never>?
+
+    func replace(with newTask: Task<([AttachedImageItem], String?), Never>?) {
+        lock.withLock {
+            task?.cancel()
+            task = newTask
+        }
+    }
+
+    /// Drops the stored handle without cancelling it, but only when it still refers to `finished`.
+    func clear(ifCurrent finished: Task<([AttachedImageItem], String?), Never>) {
+        lock.withLock {
+            if task == finished { task = nil }
+        }
+    }
+
+    deinit {
+        lock.withLock {
+            task?.cancel()
+            task = nil
+        }
+    }
+}
+
 /// Main-actor service coordinating Gemma 4 model downloads, multimodal capture, and tool-enabled inference.
 @Observable
 @MainActor
@@ -56,7 +83,7 @@ public final class GemmaCompanionService {
     public private(set) var mediaErrorMessage: String?
     public private(set) var isProcessingImage = false
 
-    private var imageProcessingTask: Task<([AttachedImageItem], String?), Never>?
+    @ObservationIgnored private let imageProcessingTaskBox = ImageProcessingTaskBox()
 
     public var isModelReady: Bool {
         downloadManager.state.isReady
@@ -94,10 +121,6 @@ public final class GemmaCompanionService {
         }
     }
 
-    deinit {
-        imageProcessingTask?.cancel()
-    }
-
     /// Downscales and JPEG-encodes one raw image off the main actor, appending it up to `maxAttachedImages`.
     public func attachImage(
         rawData: Data,
@@ -118,7 +141,7 @@ public final class GemmaCompanionService {
             return
         }
 
-        imageProcessingTask?.cancel()
+        imageProcessingTaskBox.replace(with: nil)
         let batch = Array(rawImages.prefix(availableSlots))
         let thumbConfig = Self.thumbnailConfig
         isProcessingImage = true
@@ -149,10 +172,10 @@ public final class GemmaCompanionService {
             }
             return (items, firstError)
         }
-        imageProcessingTask = task
+        imageProcessingTaskBox.replace(with: task)
         let result = await task.value
         isProcessingImage = false
-        imageProcessingTask = nil
+        imageProcessingTaskBox.clear(ifCurrent: task)
 
         if !result.0.isEmpty {
             let slotsNow = remainingImageCapacity
@@ -172,8 +195,7 @@ public final class GemmaCompanionService {
 
     /// Removes all pending image attachments from the composer and cancels any in-flight decode.
     public func clearAttachedImages() {
-        imageProcessingTask?.cancel()
-        imageProcessingTask = nil
+        imageProcessingTaskBox.replace(with: nil)
         isProcessingImage = false
         attachedImages = []
     }
@@ -228,8 +250,7 @@ public final class GemmaCompanionService {
 
     /// Clears all pending media attachments and transient media errors.
     public func clearPendingMedia() {
-        imageProcessingTask?.cancel()
-        imageProcessingTask = nil
+        imageProcessingTaskBox.replace(with: nil)
         isProcessingImage = false
         attachedImages = []
         attachedAudioClips = []
