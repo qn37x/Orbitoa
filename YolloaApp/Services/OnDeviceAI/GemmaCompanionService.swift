@@ -2,16 +2,42 @@ import Foundation
 import Observation
 import SwiftData
 
+/// Identifiable processed image attachment ready for composer preview and multimodal inference.
+public struct AttachedImageItem: Identifiable, Equatable, Sendable {
+    public let id: UUID
+    public let data: Data
+    public let thumbnailData: Data
+    public let width: Int
+    public let height: Int
+
+    public init(
+        id: UUID = UUID(),
+        data: Data,
+        thumbnailData: Data? = nil,
+        width: Int = 0,
+        height: Int = 0
+    ) {
+        self.id = id
+        self.data = data
+        self.thumbnailData = thumbnailData ?? data
+        self.width = width
+        self.height = height
+    }
+}
+
 /// Main-actor service coordinating Gemma 4 model downloads, multimodal capture, and tool-enabled inference.
 @Observable
 @MainActor
 public final class GemmaCompanionService {
+    public static let maxAttachedImages = 12
+    private static let thumbnailConfig = GemmaImagePreprocessingConfig(maxDimension: 180, jpegQuality: 0.72)
+
     public let downloadManager: ModelDownloadManager
     public let audioRecorder: GemmaAudioRecorder
     public let engine: GemmaPlannerEngine
     public let deviceCapabilities: GemmaDeviceCapabilities
 
-    public private(set) var attachedImage: GemmaProcessedImage?
+    public private(set) var attachedImages: [AttachedImageItem] = []
     public private(set) var attachedAudioClips: [GemmaAudioClip] = []
     public private(set) var mediaErrorMessage: String?
     public private(set) var isProcessingImage = false
@@ -25,7 +51,11 @@ public final class GemmaCompanionService {
     }
 
     public var hasPendingMedia: Bool {
-        attachedImage != nil || !attachedAudioClips.isEmpty
+        !attachedImages.isEmpty || !attachedAudioClips.isEmpty
+    }
+
+    public var remainingImageCapacity: Int {
+        max(0, Self.maxAttachedImages - attachedImages.count)
     }
 
     public var attachedAudioDurationSeconds: Int {
@@ -48,28 +78,76 @@ public final class GemmaCompanionService {
         }
     }
 
-    /// Downscales and JPEG-encodes raw image bytes off the main actor, storing the processed image.
+    /// Downscales and JPEG-encodes one raw image off the main actor, appending it up to `maxAttachedImages`.
     public func attachImage(
         rawData: Data,
         config: GemmaImagePreprocessingConfig = .defaultConfig
     ) async {
+        await attachImages([rawData], config: config)
+    }
+
+    /// Downscales and JPEG-encodes multiple raw images off the main actor, appending up to `maxAttachedImages`.
+    public func attachImages(
+        _ rawImages: [Data],
+        config: GemmaImagePreprocessingConfig = .defaultConfig
+    ) async {
+        guard !rawImages.isEmpty else { return }
+        let availableSlots = remainingImageCapacity
+        guard availableSlots > 0 else {
+            mediaErrorMessage = "You can attach up to \(Self.maxAttachedImages) photos per message."
+            return
+        }
+
+        let batch = Array(rawImages.prefix(availableSlots))
+        let thumbConfig = Self.thumbnailConfig
         isProcessingImage = true
         mediaErrorMessage = nil
         defer { isProcessingImage = false }
 
-        do {
-            let processed = try await Task.detached(priority: .userInitiated) {
-                try GemmaImagePreprocessor.prepareImageData(rawData, config: config)
-            }.value
-            attachedImage = processed
-        } catch {
-            mediaErrorMessage = error.localizedDescription
+        let result = await Task.detached(priority: .userInitiated) {
+            var items: [AttachedImageItem] = []
+            items.reserveCapacity(batch.count)
+            var firstError: String?
+            for rawData in batch {
+                do {
+                    let processed = try GemmaImagePreprocessor.prepareImageData(rawData, config: config)
+                    let thumb = try? GemmaImagePreprocessor.prepareImageData(rawData, config: thumbConfig)
+                    items.append(
+                        AttachedImageItem(
+                            data: processed.data,
+                            thumbnailData: thumb?.data ?? processed.data,
+                            width: processed.width,
+                            height: processed.height
+                        )
+                    )
+                } catch {
+                    if firstError == nil {
+                        firstError = error.localizedDescription
+                    }
+                }
+            }
+            return (items, firstError)
+        }.value
+
+        if !result.0.isEmpty {
+            let slotsNow = remainingImageCapacity
+            if slotsNow > 0 {
+                attachedImages.append(contentsOf: result.0.prefix(slotsNow))
+            }
+        }
+        if let errorMessage = result.1, result.0.isEmpty {
+            mediaErrorMessage = errorMessage
         }
     }
 
-    /// Removes any pending image attachment from the composer.
-    public func clearAttachedImage() {
-        attachedImage = nil
+    /// Removes a single attached image by its stable identifier.
+    public func removeAttachedImage(id: UUID) {
+        attachedImages.removeAll { $0.id == id }
+    }
+
+    /// Removes all pending image attachments from the composer.
+    public func clearAttachedImages() {
+        attachedImages = []
     }
 
     /// Starts or stops the chunked audio recorder for short or long voice notes and stores captured WAV chunks.
@@ -94,6 +172,22 @@ public final class GemmaCompanionService {
         }
     }
 
+    /// Stops an active recording and returns finalized WAV chunks immediately without leaving stale pills behind.
+    public func stopRecordingAndFinalizeAudio() async -> [GemmaAudioClip] {
+        guard audioRecorder.isRecording else { return [] }
+        let clips = audioRecorder.stopRecording()
+        if clips.isEmpty {
+            if case .failed(let message) = audioRecorder.state {
+                mediaErrorMessage = message
+            } else {
+                mediaErrorMessage = GemmaAudioRecorderError.emptyRecording.localizedDescription
+            }
+        } else {
+            mediaErrorMessage = nil
+        }
+        return clips
+    }
+
     /// Cancels any active audio clip recording without attaching partial audio.
     public func cancelActiveRecording() {
         audioRecorder.cancelRecording()
@@ -106,26 +200,30 @@ public final class GemmaCompanionService {
 
     /// Clears all pending media attachments and transient media errors.
     public func clearPendingMedia() {
-        attachedImage = nil
+        attachedImages = []
         attachedAudioClips = []
         mediaErrorMessage = nil
     }
 
-    /// Sends pending media and text to `GemmaPlannerEngine` with a SwiftData-backed task store.
+    /// Sends pending (or pre-snapshotted) media and text to `GemmaPlannerEngine`, clearing pills immediately.
     public func sendTurn(
         text: String,
         modelContext: ModelContext,
         sharedDefaults: YolloaSharedDefaults,
         calendar: Calendar = .current,
-        referenceDate: Date = Date()
+        referenceDate: Date = Date(),
+        imagesOverride: [Data]? = nil,
+        audioClipsOverride: [GemmaAudioClip]? = nil
     ) async throws -> GemmaInferenceResponse {
         guard let modelURL = downloadManager.state.modelURL else {
             let expectedPath = (try? ModelStorageLocator.modelFileURL().path) ?? GemmaModelSpec.modelFileName
             throw GemmaPlannerEngineError.modelFileMissing(expectedPath)
         }
 
-        let images = attachedImage.map { [$0.data] } ?? []
-        let audioClips = attachedAudioClips
+        let images = imagesOverride ?? attachedImages.map(\.data)
+        let audioClips = audioClipsOverride ?? attachedAudioClips
+        clearPendingMedia()
+
         let request = GemmaMultimodalRequest(
             text: text,
             images: images,
@@ -139,9 +237,7 @@ public final class GemmaCompanionService {
         )
 
         do {
-            let response = try await engine.send(request, modelURL: modelURL, taskStore: store)
-            clearPendingMedia()
-            return response
+            return try await engine.send(request, modelURL: modelURL, taskStore: store)
         } catch let engineError as GemmaPlannerEngineError {
             switch engineError {
             case .modelFileCorrupted, .modelFileMissing:
