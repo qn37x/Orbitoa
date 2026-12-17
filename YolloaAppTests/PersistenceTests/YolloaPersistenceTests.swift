@@ -125,8 +125,8 @@ final class YolloaPersistenceTests: XCTestCase {
         XCTAssertNil(nilSuite.loadFocusSnapshot())
     }
 
-    func testSchemaTypesContainsAllTenModels() {
-        XCTAssertEqual(YolloaModelContainerFactory.schemaTypes.count, 10)
+    func testSchemaTypesContainsAllNineModels() {
+        XCTAssertEqual(YolloaModelContainerFactory.schemaTypes.count, 9)
     }
 
     @MainActor
@@ -140,14 +140,12 @@ final class YolloaPersistenceTests: XCTestCase {
         let tasks = try context.fetch(FetchDescriptor<YolloaTask>())
         let lists = try context.fetch(FetchDescriptor<TaskList>())
         let routines = try context.fetch(FetchDescriptor<RoutineTemplate>())
-        let trophies = try context.fetch(FetchDescriptor<TrophyRecord>())
         let calendars = try context.fetch(FetchDescriptor<CalendarConnection>())
         let profiles = try context.fetch(FetchDescriptor<UserProfile>())
 
         XCTAssertEqual(tasks.count, 6)
         XCTAssertEqual(lists.count, 3)
         XCTAssertEqual(routines.count, 3)
-        XCTAssertEqual(trophies.count, 8)
         XCTAssertEqual(calendars.count, 2)
         XCTAssertEqual(profiles.count, 1)
 
@@ -161,12 +159,6 @@ final class YolloaPersistenceTests: XCTestCase {
         ]
         XCTAssertEqual(Set(tasks.map(\.title)), expectedTitles)
 
-        let ignition = try XCTUnwrap(trophies.first(where: { $0.kind == .ignition }))
-        XCTAssertFalse(ignition.isUnlocked)
-        XCTAssertEqual(ignition.progressCount, 0)
-        XCTAssertTrue(ignition.incrementProgress())
-        XCTAssertTrue(ignition.isUnlocked)
-
         XCTAssertEqual(profiles.first?.currentStreakDays, 4)
         XCTAssertTrue(routines.allSatisfy { !$0.steps.isEmpty })
 
@@ -174,7 +166,6 @@ final class YolloaPersistenceTests: XCTestCase {
         XCTAssertEqual(try context.fetchCount(FetchDescriptor<YolloaTask>()), 6)
         XCTAssertEqual(try context.fetchCount(FetchDescriptor<TaskList>()), 3)
         XCTAssertEqual(try context.fetchCount(FetchDescriptor<RoutineTemplate>()), 3)
-        XCTAssertEqual(try context.fetchCount(FetchDescriptor<TrophyRecord>()), 8)
         XCTAssertEqual(try context.fetchCount(FetchDescriptor<CalendarConnection>()), 2)
         XCTAssertEqual(try context.fetchCount(FetchDescriptor<UserProfile>()), 1)
 
@@ -190,13 +181,11 @@ final class YolloaPersistenceTests: XCTestCase {
         XCTAssertEqual(try context.fetchCount(FetchDescriptor<RoutineStep>()), 0)
         XCTAssertEqual(try context.fetchCount(FetchDescriptor<FocusSessionRecord>()), 0)
         XCTAssertEqual(try context.fetchCount(FetchDescriptor<MoodReflection>()), 0)
-        XCTAssertEqual(try context.fetchCount(FetchDescriptor<TrophyRecord>()), 0)
         XCTAssertEqual(try context.fetchCount(FetchDescriptor<CalendarConnection>()), 0)
         XCTAssertEqual(try context.fetchCount(FetchDescriptor<UserProfile>()), 0)
 
         try YolloaSeedStore.seedIfNeeded(in: context, referenceDate: referenceDate)
         XCTAssertEqual(try context.fetchCount(FetchDescriptor<YolloaTask>()), 6)
-        XCTAssertEqual(try context.fetchCount(FetchDescriptor<TrophyRecord>()), 8)
     }
 
     @MainActor
@@ -273,7 +262,6 @@ final class YolloaPersistenceTests: XCTestCase {
         XCTAssertEqual(try context.fetchCount(FetchDescriptor<RoutineStep>()), 0)
         XCTAssertEqual(try context.fetchCount(FetchDescriptor<FocusSessionRecord>()), 0)
         XCTAssertEqual(try context.fetchCount(FetchDescriptor<MoodReflection>()), 0)
-        XCTAssertEqual(try context.fetchCount(FetchDescriptor<TrophyRecord>()), 0)
         XCTAssertEqual(try context.fetchCount(FetchDescriptor<CalendarConnection>()), 0)
         XCTAssertEqual(try context.fetchCount(FetchDescriptor<UserProfile>()), 0)
     }

@@ -21,7 +21,6 @@ public enum YolloaModelContainerFactory {
             RoutineStep.self,
             FocusSessionRecord.self,
             MoodReflection.self,
-            TrophyRecord.self,
             CalendarConnection.self,
             UserProfile.self
         ]

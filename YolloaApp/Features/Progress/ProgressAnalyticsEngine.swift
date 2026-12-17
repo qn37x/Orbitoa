@@ -1,14 +1,12 @@
 import Foundation
 
-/// Aggregated progress metrics computed from tasks, focus sessions, mood logs, trophies, and profile.
+/// Aggregated progress metrics computed from tasks, focus sessions, mood logs, and profile.
 public struct ProgressSummaryMetrics: Equatable, Sendable {
     public let completedTasksCount: Int
     public let totalTasksCount: Int
     public let completionRate: Double
     public let totalFocusMinutes: Int
     public let averageEnergyLevel: Double
-    public let unlockedTrophyCount: Int
-    public let totalTrophyCount: Int
     public let currentStreakDays: Int
 
     public init(
@@ -17,8 +15,6 @@ public struct ProgressSummaryMetrics: Equatable, Sendable {
         completionRate: Double = 0.0,
         totalFocusMinutes: Int = 0,
         averageEnergyLevel: Double = 0.0,
-        unlockedTrophyCount: Int = 0,
-        totalTrophyCount: Int = 0,
         currentStreakDays: Int = 0
     ) {
         self.completedTasksCount = max(0, completedTasksCount)
@@ -26,8 +22,6 @@ public struct ProgressSummaryMetrics: Equatable, Sendable {
         self.completionRate = min(max(completionRate, 0.0), 1.0)
         self.totalFocusMinutes = max(0, totalFocusMinutes)
         self.averageEnergyLevel = max(0.0, averageEnergyLevel)
-        self.unlockedTrophyCount = max(0, unlockedTrophyCount)
-        self.totalTrophyCount = max(0, totalTrophyCount)
         self.currentStreakDays = max(0, currentStreakDays)
     }
 }
@@ -54,7 +48,6 @@ public enum ProgressAnalyticsEngine {
         tasks: [YolloaTask],
         sessions: [FocusSessionRecord],
         reflections: [MoodReflection],
-        trophies: [TrophyRecord],
         profile: UserProfile?
     ) -> ProgressSummaryMetrics {
         let totalTasks = tasks.count
@@ -78,7 +71,6 @@ public enum ProgressAnalyticsEngine {
             averageEnergy = Double(energySum) / Double(reflections.count)
         }
 
-        let unlockedCount = trophies.filter(\.isUnlocked).count
         let streakDays = max(0, profile?.currentStreakDays ?? 0)
 
         return ProgressSummaryMetrics(
@@ -87,8 +79,6 @@ public enum ProgressAnalyticsEngine {
             completionRate: completionRate,
             totalFocusMinutes: totalFocusMinutes,
             averageEnergyLevel: averageEnergy,
-            unlockedTrophyCount: unlockedCount,
-            totalTrophyCount: trophies.count,
             currentStreakDays: streakDays
         )
     }

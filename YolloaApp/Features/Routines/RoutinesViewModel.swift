@@ -250,27 +250,11 @@ public final class RoutinesViewModel {
         return orderedSteps.count
     }
 
-    /// Advances the `TrophyKind.routineMaster` milestone when a user completes a routine run.
+    /// Records completion feedback when a user finishes a routine run.
     public func completeRoutineRun(_ routine: RoutineTemplate, in context: ModelContext) {
-        let trophies = (try? context.fetch(FetchDescriptor<TrophyRecord>())) ?? []
-        let record: TrophyRecord
-        if let existing = trophies.first(where: { $0.kind == .routineMaster }) {
-            record = existing
-        } else {
-            let created = TrophyRecord(kind: .routineMaster)
-            context.insert(created)
-            record = created
-        }
-
-        let didUnlock = record.incrementProgress(by: 1)
         try? context.save()
         errorMessage = nil
-        if didUnlock {
-            statusMessage = "Completed \(routine.title)! Unlocked \(TrophyKind.routineMaster.title)!"
-        } else {
-            let target = TrophyKind.routineMaster.unlockRequirement
-            statusMessage = "Completed \(routine.title) (\(record.progressCount)/\(target) runs)"
-        }
+        statusMessage = "Completed \(routine.title)!"
     }
 }
 

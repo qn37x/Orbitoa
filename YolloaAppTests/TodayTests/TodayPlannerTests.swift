@@ -91,18 +91,14 @@ final class TodayPlannerViewModelTests: XCTestCase {
     }
 
     @MainActor
-    func testToggleCompletionAdvancesIgnitionAndEarlyBirdSelectively() async throws {
+    func testToggleCompletionTogglesTaskStateAndTimestamp() async throws {
         let container = try YolloaModelContainerFactory.makeContainer(inMemory: true)
         let context = container.mainContext
 
         let morningTask = YolloaTask(title: "Morning stretch", section: .morning)
         let dayTask = YolloaTask(title: "Afternoon review", section: .day)
-        let ignition = TrophyRecord(kind: .ignition)
-        let earlyBird = TrophyRecord(kind: .earlyBird)
         context.insert(morningTask)
         context.insert(dayTask)
-        context.insert(ignition)
-        context.insert(earlyBird)
         try context.save()
 
         let viewModel = TodayPlannerViewModel()
@@ -110,35 +106,13 @@ final class TodayPlannerViewModelTests: XCTestCase {
 
         XCTAssertTrue(morningTask.isCompleted)
         XCTAssertNotNil(morningTask.completedAt)
-        XCTAssertEqual(ignition.progressCount, 1)
-        XCTAssertTrue(ignition.isUnlocked)
-        XCTAssertEqual(earlyBird.progressCount, 1)
-        XCTAssertFalse(earlyBird.isUnlocked)
 
         viewModel.toggleCompletion(for: dayTask, in: context)
         XCTAssertTrue(dayTask.isCompleted)
-        XCTAssertEqual(ignition.progressCount, 2)
-        XCTAssertEqual(earlyBird.progressCount, 1)
 
         viewModel.toggleCompletion(for: morningTask, in: context)
         XCTAssertFalse(morningTask.isCompleted)
         XCTAssertNil(morningTask.completedAt)
-        XCTAssertEqual(ignition.progressCount, 2)
-        XCTAssertEqual(earlyBird.progressCount, 1)
-    }
-
-    @MainActor
-    func testToggleCompletionWithoutTrophiesInContext() async throws {
-        let container = try YolloaModelContainerFactory.makeContainer(inMemory: true)
-        let context = container.mainContext
-        let task = YolloaTask(title: "Solo task", section: .morning)
-        context.insert(task)
-        try context.save()
-
-        let viewModel = TodayPlannerViewModel()
-        viewModel.toggleCompletion(for: task, in: context)
-        XCTAssertTrue(task.isCompleted)
-        XCTAssertNotNil(task.completedAt)
     }
 }
 

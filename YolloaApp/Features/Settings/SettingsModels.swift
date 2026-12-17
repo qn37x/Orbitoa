@@ -189,9 +189,9 @@ public enum LegalDocumentKind: String, CaseIterable, Sendable, Identifiable {
         case .privacyPolicy:
             return "Local-first storage, zero third-party ad trackers, and your choices."
         case .termsOfService:
-            return "Subscriptions, personal use license, and App Store billing terms."
+            return "Personal use license and local-first workspace terms."
         case .dataSafety:
-            return "How SwiftData, App Groups, EventKit, and StoreKit stay private."
+            return "How SwiftData, App Groups, and EventKit stay private."
         case .licenses:
             return "Apple frameworks and bundled open-source acknowledgments."
         }
@@ -264,18 +264,11 @@ private extension LegalDocumentKind {
                     + "productivity and wellbeing. It is not a medical or clinical diagnostic service."
             ),
             LegalDocumentSection(
-                id: "tos-billing",
-                heading: "Yolloa Pro & StoreKit 2 Billing",
-                body: "Monthly and Annual subscriptions are billed through your Apple ID and renew "
-                    + "automatically unless canceled at least 24 hours before the end of the current period. "
-                    + "Lifetime unlocks Pro features with a single non-consumable purchase.",
-                badgeText: "Apple Billing"
-            ),
-            LegalDocumentSection(
-                id: "tos-restore",
-                heading: "Managing & Restoring Plans",
-                body: "You can manage or cancel renewals in your App Store account settings and restore "
-                    + "active entitlements on any signed-in device from the Yolloa Pro screen."
+                id: "tos-local",
+                heading: "Local-First Ownership",
+                body: "All planning features run locally on your device without recurring subscriptions "
+                    + "or mandatory cloud accounts.",
+                badgeText: "On-Device"
             )
         ]
     }
@@ -295,12 +288,6 @@ private extension LegalDocumentKind {
                 body: "Desktop pairing uses short-lived 15-minute 6-character codes (`XXX-XXX`) that "
                     + "exclude ambiguous characters and expire automatically.",
                 badgeText: "15m Expiry"
-            ),
-            LegalDocumentSection(
-                id: "ds-iap",
-                heading: "Cryptographically Verified Purchases",
-                body: "StoreKit 2 verifies every transaction signature locally via Apple App Store "
-                    + "cryptographic verification before unlocking Pro tiers."
             )
         ]
     }
@@ -310,7 +297,7 @@ private extension LegalDocumentKind {
             LegalDocumentSection(
                 id: "lic-apple",
                 heading: "Apple System Frameworks",
-                body: "Built natively with Swift 6, SwiftUI, SwiftData, StoreKit 2, EventKit, "
+                body: "Built natively with Swift 6, SwiftUI, SwiftData, EventKit, "
                     + "WidgetKit, ActivityKit, AppIntents, Speech, and AuthenticationServices."
             ),
             LegalDocumentSection(

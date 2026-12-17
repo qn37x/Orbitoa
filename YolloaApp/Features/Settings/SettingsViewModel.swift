@@ -7,7 +7,6 @@ public struct LocalWorkspaceSummaryExport: Codable, Equatable, Sendable {
     public let schemaVersion: Int
     public let displayName: String
     public let planningStyle: String
-    public let subscriptionTier: String
     public let appearance: String
     public let currentStreakDays: Int
     public let longestStreakDays: Int
@@ -20,7 +19,6 @@ public struct LocalWorkspaceSummaryExport: Codable, Equatable, Sendable {
         schemaVersion: Int = 1,
         displayName: String,
         planningStyle: String,
-        subscriptionTier: String,
         appearance: String,
         currentStreakDays: Int,
         longestStreakDays: Int,
@@ -32,7 +30,6 @@ public struct LocalWorkspaceSummaryExport: Codable, Equatable, Sendable {
         self.schemaVersion = schemaVersion
         self.displayName = displayName
         self.planningStyle = planningStyle
-        self.subscriptionTier = subscriptionTier
         self.appearance = appearance
         self.currentStreakDays = currentStreakDays
         self.longestStreakDays = longestStreakDays
@@ -164,7 +161,7 @@ public final class SettingsViewModel {
         return true
     }
 
-    /// Produces a deterministic, non-secret JSON summary of counts, planning style, streak, and subscription tier.
+    /// Produces a deterministic, non-secret JSON summary of counts, planning style, and streak.
     public func exportLocalSummaryJSON(
         profile: UserProfile?,
         tasks: [YolloaTask],
@@ -173,7 +170,6 @@ public final class SettingsViewModel {
         let summary = LocalWorkspaceSummaryExport(
             displayName: profile?.displayName ?? "Yolloa Friend",
             planningStyle: (profile?.planningStyle ?? .hybridVisual).rawValue,
-            subscriptionTier: (profile?.subscriptionTier ?? .free).rawValue,
             appearance: AppAppearancePreference(
                 rawPreference: profile?.preferredAppearanceRaw ?? "system"
             ).rawValue,

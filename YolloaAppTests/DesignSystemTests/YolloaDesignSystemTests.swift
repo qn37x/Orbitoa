@@ -190,7 +190,6 @@ final class YolloaDesignSystemTests: XCTestCase {
             systemImage: "moon",
             isExpanded: false
         ) {}
-        let banner = YolloaSupportProBanner {}
         let trackNegative = YolloaProgressTrack(progress: -0.5)
         let trackOverflow = YolloaProgressTrack(progress: 1.5)
         let slider = SlideToUnlockBar(title: "Slide to start") {}
@@ -228,7 +227,6 @@ final class YolloaDesignSystemTests: XCTestCase {
         _ = badgeSystem.body
         _ = header.body
         _ = headerCollapsed.body
-        _ = banner.body
         _ = trackNegative.body
         _ = trackOverflow.body
         _ = slider.body

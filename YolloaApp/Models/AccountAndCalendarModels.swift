@@ -42,7 +42,7 @@ public final class CalendarConnection {
     }
 }
 
-/// Local user preferences, subscription entitlement, and gentle streak state.
+/// Local user preferences and gentle streak state.
 @Model
 public final class UserProfile {
     public var id: UUID
@@ -52,7 +52,6 @@ public final class UserProfile {
     public var authProvider: String
     public var hasCompletedOnboarding: Bool
     public var planningStyleRaw: String
-    public var subscriptionTierRaw: String
     public var currentStreakDays: Int
     public var longestStreakDays: Int
     public var notificationsEnabled: Bool
@@ -65,11 +64,6 @@ public final class UserProfile {
     public var planningStyle: PlanningStyle {
         get { PlanningStyle(rawValue: planningStyleRaw) ?? .hybridVisual }
         set { planningStyleRaw = newValue.rawValue }
-    }
-
-    public var subscriptionTier: SubscriptionTier {
-        get { SubscriptionTier(rawValue: subscriptionTierRaw) ?? .free }
-        set { subscriptionTierRaw = newValue.rawValue }
     }
 
     public var preferredSoundscape: SoundscapeKind {
@@ -85,7 +79,6 @@ public final class UserProfile {
         authProvider: String = "local",
         hasCompletedOnboarding: Bool = false,
         planningStyle: PlanningStyle = .hybridVisual,
-        subscriptionTier: SubscriptionTier = .free,
         currentStreakDays: Int = 0,
         longestStreakDays: Int = 0,
         notificationsEnabled: Bool = true,
@@ -103,7 +96,6 @@ public final class UserProfile {
         self.authProvider = authProvider
         self.hasCompletedOnboarding = hasCompletedOnboarding
         self.planningStyleRaw = planningStyle.rawValue
-        self.subscriptionTierRaw = subscriptionTier.rawValue
         self.currentStreakDays = clampedCurrent
         self.longestStreakDays = max(clampedCurrent, longestStreakDays)
         self.notificationsEnabled = notificationsEnabled

@@ -182,11 +182,10 @@ final class CalendarsConnectionBoundaryTests: XCTestCase {
         XCTAssertEqual(viewModel.errorMessage, CalendarClientError.permissionDenied.localizedDescription)
         XCTAssertFalse(viewModel.isBusy)
         XCTAssertTrue(try context.fetch(FetchDescriptor<CalendarConnection>()).isEmpty)
-        XCTAssertTrue(try context.fetch(FetchDescriptor<TrophyRecord>()).isEmpty)
     }
 
     @MainActor
-    func testUpsertPreservesFlagsAndTrophyUnlockHandlesExistingAndUnlockedRecords() async throws {
+    func testUpsertPreservesFlagsAcrossAppleAndGoogleReconnects() async throws {
         let container = try YolloaModelContainerFactory.makeContainer(inMemory: true)
         let context = container.mainContext
         let syncDate = Date(timeIntervalSince1970: 1_700_000_500)
@@ -202,9 +201,7 @@ final class CalendarsConnectionBoundaryTests: XCTestCase {
             isVisibleInTimeline: false,
             lastSyncedAt: earlierDate
         )
-        let lockedTrophy = TrophyRecord(kind: .calendarPro, progressCount: 0, isUnlocked: false)
         context.insert(existingConn)
-        context.insert(lockedTrophy)
         try context.save()
 
         let apple = ProbeAppleClient()
@@ -237,18 +234,9 @@ final class CalendarsConnectionBoundaryTests: XCTestCase {
         XCTAssertFalse(existingConn.isVisibleInTimeline)
         XCTAssertEqual(existingConn.lastSyncedAt, earlierDate)
 
-        let trophies = try context.fetch(FetchDescriptor<TrophyRecord>())
-        XCTAssertEqual(trophies.count, 1)
-        XCTAssertTrue(lockedTrophy.isUnlocked)
-        XCTAssertEqual(lockedTrophy.progressCount, 1)
-        XCTAssertEqual(lockedTrophy.unlockedAt, syncDate)
-
         let connected = await viewModel.connectGoogleCalendar(email: "alex@gmail.com", in: context)
         XCTAssertTrue(connected)
         XCTAssertEqual(try context.fetch(FetchDescriptor<CalendarConnection>()).count, 2)
-        XCTAssertEqual(try context.fetch(FetchDescriptor<TrophyRecord>()).count, 1)
-        XCTAssertEqual(lockedTrophy.progressCount, 1)
-        XCTAssertEqual(lockedTrophy.unlockedAt, syncDate)
     }
 
     @MainActor

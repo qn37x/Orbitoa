@@ -193,45 +193,6 @@ public struct YolloaSectionPillHeader: View {
     }
 }
 
-/// Editorial banner encouraging Pro upgrade.
-public struct YolloaSupportProBanner: View {
-    public let onTapPro: () -> Void
-
-    public init(onTapPro: @escaping () -> Void) {
-        self.onTapPro = onTapPro
-    }
-
-    public var body: some View {
-        HStack(spacing: YolloaSpacing.sm) {
-            Text("Your support allows us to exist 💜")
-                .font(YolloaTypography.caption)
-                .foregroundStyle(YolloaColor.primaryInk)
-                .lineLimit(2)
-
-            Spacer(minLength: YolloaSpacing.xs)
-
-            Button(action: onTapPro) {
-                Text("Get Pro")
-                    .font(YolloaTypography.caption)
-                    .fontWeight(.bold)
-                    .foregroundStyle(YolloaColor.invertedInk)
-                    .padding(.horizontal, YolloaSpacing.md)
-                    .frame(minHeight: 44)
-                    .background(YolloaColor.periwinkleAccent, in: Capsule())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Get Pro")
-            .accessibilityHint("Opens Yolloa Pro subscription options")
-        }
-        .padding(.horizontal, YolloaSpacing.md)
-        .padding(.vertical, YolloaSpacing.xs)
-        .background(
-            YolloaColor.lavenderSurface,
-            in: RoundedRectangle(cornerRadius: YolloaRadius.card, style: .continuous)
-        )
-    }
-}
-
 /// Clamped `0...1` horizontal progress bar in Yolloa periwinkle.
 public struct YolloaProgressTrack: View {
     public let progress: Double

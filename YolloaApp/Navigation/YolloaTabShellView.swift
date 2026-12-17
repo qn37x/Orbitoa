@@ -11,8 +11,6 @@ public struct YolloaTabShellView<
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Bindable private var router: AppRouter
 
-    private let showProBanner: Bool
-    private let onTapPro: (() -> Void)?
     private let onTapAICompanion: () -> Void
     private let todoContent: () -> TodoContent
     private let todayContent: () -> TodayContent
@@ -21,8 +19,6 @@ public struct YolloaTabShellView<
 
     public init(
         router: AppRouter,
-        showProBanner: Bool = false,
-        onTapPro: (() -> Void)? = nil,
         onTapAICompanion: @escaping () -> Void,
         @ViewBuilder todo: @escaping () -> TodoContent,
         @ViewBuilder today: @escaping () -> TodayContent,
@@ -30,8 +26,6 @@ public struct YolloaTabShellView<
         @ViewBuilder progress: @escaping () -> ProgressContent
     ) {
         self.router = router
-        self.showProBanner = showProBanner
-        self.onTapPro = onTapPro
         self.onTapAICompanion = onTapAICompanion
         self.todoContent = todo
         self.todayContent = today
@@ -45,11 +39,6 @@ public struct YolloaTabShellView<
             .background(YolloaColor.canvas.ignoresSafeArea())
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 VStack(spacing: YolloaSpacing.xs) {
-                    if showProBanner, let onTapPro {
-                        YolloaSupportProBanner(onTapPro: onTapPro)
-                            .padding(.horizontal, YolloaSpacing.md)
-                    }
-
                     floatingDock
                         .padding(.horizontal, YolloaSpacing.md)
                 }

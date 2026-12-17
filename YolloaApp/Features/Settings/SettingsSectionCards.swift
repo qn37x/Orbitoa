@@ -1,26 +1,23 @@
 import SwiftUI
 
-/// Account summary and Yolloa Pro upgrade card shown at the top of App Settings.
+/// Account summary card shown at the top of App Settings.
 public struct SettingsAccountProCard: View {
     public let profile: UserProfile?
     public let onOpenAccount: (() -> Void)?
-    public let onOpenPaywall: (() -> Void)?
 
     public init(
         profile: UserProfile?,
-        onOpenAccount: (() -> Void)? = nil,
-        onOpenPaywall: (() -> Void)? = nil
+        onOpenAccount: (() -> Void)? = nil
     ) {
         self.profile = profile
         self.onOpenAccount = onOpenAccount
-        self.onOpenPaywall = onOpenPaywall
     }
 
     public var body: some View {
         VStack(alignment: .leading, spacing: YolloaSpacing.md) {
             HStack(spacing: YolloaSpacing.md) {
                 YolloaOrbMascotView(
-                    mood: (profile?.subscriptionTier.isPro ?? false) ? .happy : .idle,
+                    mood: .idle,
                     size: 48
                 )
 
@@ -35,8 +32,6 @@ public struct SettingsAccountProCard: View {
                 }
 
                 Spacer(minLength: YolloaSpacing.xs)
-
-                tierBadge
             }
 
             if let onOpenAccount {
@@ -57,8 +52,6 @@ public struct SettingsAccountProCard: View {
                 }
                 .buttonStyle(.plain)
             }
-
-            proBannerRow
         }
         .padding(YolloaSpacing.md)
         .yolloaCardStyle()
@@ -74,50 +67,6 @@ public struct SettingsAccountProCard: View {
         return profile.isAuthenticated ? "Signed in locally" : "Guest • On-device only"
     }
 
-    private var tierBadge: some View {
-        let tier = profile?.subscriptionTier ?? .free
-        return Text(tier.displayName)
-            .font(YolloaTypography.caption)
-            .fontWeight(.bold)
-            .foregroundStyle(tier.isPro ? YolloaColor.invertedInk : YolloaColor.primaryInk)
-            .padding(.horizontal, YolloaSpacing.sm)
-            .padding(.vertical, 5)
-            .background(
-                tier.isPro ? YolloaColor.periwinkleAccent : YolloaColor.lavenderSurface,
-                in: Capsule()
-            )
-    }
-
-    @ViewBuilder
-    private var proBannerRow: some View {
-        let isPro = profile?.subscriptionTier.isPro ?? false
-        if !isPro {
-            if let onOpenPaywall {
-                YolloaSupportProBanner(onTapPro: onOpenPaywall)
-            } else {
-                NavigationLink {
-                    PaywallView()
-                } label: {
-                    proLinkCapsule(title: "Unlock Yolloa Pro 💜")
-                }
-                .buttonStyle(.plain)
-            }
-        } else if let onOpenPaywall {
-            Button(action: onOpenPaywall) {
-                proLinkCapsule(title: "View Yolloa Pro Plan")
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("View Yolloa Pro plan")
-        } else {
-            NavigationLink {
-                PaywallView()
-            } label: {
-                proLinkCapsule(title: "View Yolloa Pro Plan")
-            }
-            .buttonStyle(.plain)
-        }
-    }
-
     private func navButtonPillLabel(title: String, systemImage: String) -> some View {
         HStack(spacing: YolloaSpacing.xs) {
             Image(systemName: systemImage)
@@ -131,26 +80,6 @@ public struct SettingsAccountProCard: View {
         .frame(minHeight: 48)
         .background(Capsule().fill(YolloaColor.elevatedSurface))
         .overlay(Capsule().strokeBorder(YolloaColor.divider, lineWidth: 1.5))
-    }
-
-    private func proLinkCapsule(title: String) -> some View {
-        HStack {
-            Text(title)
-                .font(YolloaTypography.caption)
-                .fontWeight(.semibold)
-                .foregroundStyle(YolloaColor.primaryInk)
-            Spacer()
-            Image(systemName: "chevron.right")
-                .font(.system(.caption, weight: .bold))
-                .foregroundStyle(YolloaColor.periwinkleAccent)
-                .accessibilityHidden(true)
-        }
-        .padding(.horizontal, YolloaSpacing.md)
-        .frame(minHeight: 44)
-        .background(
-            YolloaColor.lavenderSurface,
-            in: RoundedRectangle(cornerRadius: YolloaRadius.sm, style: .continuous)
-        )
     }
 }
 

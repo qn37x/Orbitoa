@@ -1,32 +1,25 @@
 import SwiftData
 import SwiftUI
 
-/// Primary Progress tab dashboard uniting streaks, weekly analytics, moods, trophies, and Learn Hub.
+/// Primary Progress tab dashboard uniting streaks, weekly analytics, and mood reflections.
 public struct ProgressHubView: View {
     @Environment(\.modelContext) private var modelContext
     @Query(sort: \YolloaTask.createdAt, order: .reverse) private var tasks: [YolloaTask]
     @Query(sort: \FocusSessionRecord.startedAt, order: .reverse) private var sessions: [FocusSessionRecord]
     @Query(sort: \MoodReflection.createdAt, order: .reverse) private var reflections: [MoodReflection]
-    @Query private var trophies: [TrophyRecord]
     @Query private var profiles: [UserProfile]
 
     @State private var fallbackViewModel = ProgressViewModel()
     private let injectedViewModel: ProgressViewModel?
 
     private let onOpenSettings: () -> Void
-    private let onOpenPaywall: () -> Void
-    private let onOpenLesson: ((UUID) -> Void)?
 
     public init(
         viewModel: ProgressViewModel? = nil,
-        onOpenSettings: @escaping () -> Void = {},
-        onOpenPaywall: @escaping () -> Void = {},
-        onOpenLesson: ((UUID) -> Void)? = nil
+        onOpenSettings: @escaping () -> Void = {}
     ) {
         self.injectedViewModel = viewModel
         self.onOpenSettings = onOpenSettings
-        self.onOpenPaywall = onOpenPaywall
-        self.onOpenLesson = onOpenLesson
     }
 
     private var activeViewModel: ProgressViewModel {
@@ -37,13 +30,6 @@ public struct ProgressHubView: View {
         profiles.first
     }
 
-    private var sortedTrophies: [TrophyRecord] {
-        let order = Dictionary(uniqueKeysWithValues: TrophyKind.allCases.enumerated().map { ($1, $0) })
-        return trophies.sorted { lhs, rhs in
-            order[lhs.kind, default: 0] < order[rhs.kind, default: 0]
-        }
-    }
-
     private var refreshSignature: String {
         let taskKey = tasks.map { task in
             let completed = task.completedAt.map { String($0.timeIntervalSinceReferenceDate) } ?? "nil"
@@ -52,9 +38,8 @@ public struct ProgressHubView: View {
         }.joined()
         let sessionKey = sessions.map { "\($0.id.uuidString):\($0.elapsedSeconds):\($0.didComplete)" }.joined()
         let moodKey = reflections.map { "\($0.id.uuidString):\($0.moodRaw):\($0.energyLevel)" }.joined()
-        let trophyKey = trophies.map { "\($0.id.uuidString):\($0.progressCount):\($0.isUnlocked)" }.joined()
         let streak = activeProfile?.currentStreakDays ?? 0
-        return "\(taskKey)|\(sessionKey)|\(moodKey)|\(trophyKey)|\(streak)"
+        return "\(taskKey)|\(sessionKey)|\(moodKey)|\(streak)"
     }
 
     public var body: some View {
@@ -71,9 +56,6 @@ public struct ProgressHubView: View {
             .sheet(isPresented: $bindableViewModel.isShowingMoodSheet) {
                 moodCheckInSheet
             }
-            .sheet(item: $bindableViewModel.selectedTrophyForSheet) { trophy in
-                trophyUnlockSheet(for: trophy)
-            }
     }
 
     private var scrollContent: some View {
@@ -83,8 +65,7 @@ public struct ProgressHubView: View {
 
                 ProgressStreakHeroCard(
                     currentStreakDays: activeViewModel.summary.currentStreakDays,
-                    longestStreakDays: activeProfile?.longestStreakDays ?? activeViewModel.summary.currentStreakDays,
-                    onOpenPaywall: onOpenPaywall
+                    longestStreakDays: activeProfile?.longestStreakDays ?? activeViewModel.summary.currentStreakDays
                 )
 
                 ProgressWeeklyBarsCard(
@@ -96,18 +77,6 @@ public struct ProgressHubView: View {
 
                 summaryMetricsRow
                 moodReflectionsSection
-
-                ProgressTrophiesSection(
-                    trophies: sortedTrophies,
-                    tasks: tasks,
-                    sessions: sessions,
-                    reflections: reflections,
-                    viewModel: activeViewModel
-                ) { trophy in
-                    activeViewModel.selectedTrophyForSheet = trophy
-                }
-
-                ProgressLearnPreviewSection(onOpenLesson: onOpenLesson)
             }
             .padding(YolloaSpacing.md)
         }
@@ -126,33 +95,6 @@ public struct ProgressHubView: View {
             },
             onCancel: {
                 activeViewModel.isShowingMoodSheet = false
-            }
-        )
-    }
-
-    private func trophyUnlockSheet(for trophy: TrophyRecord) -> some View {
-        let ready = activeViewModel.isTrophyUnlockReady(
-            trophy,
-            tasks: tasks,
-            sessions: sessions,
-            reflections: reflections
-        )
-        let progressCount = activeViewModel.effectiveProgressCount(
-            for: trophy,
-            tasks: tasks,
-            sessions: sessions,
-            reflections: reflections
-        )
-        return ProgressTrophyUnlockSheet(
-            trophy: trophy,
-            isUnlockReady: ready,
-            effectiveProgressCount: progressCount,
-            onUnlock: {
-                activeViewModel.unlockTrophy(trophy, in: modelContext)
-                syncAnalytics()
-            },
-            onDismiss: {
-                activeViewModel.selectedTrophyForSheet = nil
             }
         )
     }
@@ -244,7 +186,7 @@ public struct ProgressHubView: View {
                     Text("No reflections yet")
                         .font(YolloaTypography.cardTitle)
                         .foregroundStyle(YolloaColor.primaryInk)
-                    Text("Capture how your energy feels to spot gentle patterns and grow Mindful Week.")
+                    Text("Capture how your energy feels to spot gentle patterns over time.")
                         .font(YolloaTypography.cardSubtitle)
                         .foregroundStyle(YolloaColor.secondaryInk)
                 }
@@ -264,7 +206,6 @@ public struct ProgressHubView: View {
             tasks: tasks,
             sessions: sessions,
             reflections: reflections,
-            trophies: trophies,
             profile: activeProfile
         )
     }

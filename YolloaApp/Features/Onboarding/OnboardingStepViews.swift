@@ -269,7 +269,7 @@ struct OnboardingStreakUnlockStepView: View {
                     Text(
                         hasUnlocked
                             ? "Your streak has started—day 1 is lit."
-                            : "Slide the purple pill below to earn your Ignition trophy."
+                            : "Slide the pill below to start your gentle streak."
                     )
                     .font(YolloaTypography.cardSubtitle)
                     .foregroundStyle(YolloaColor.secondaryInk)
@@ -288,10 +288,10 @@ struct OnboardingStreakUnlockStepView: View {
                 )
 
                 VStack(alignment: .leading, spacing: YolloaSpacing.xxs) {
-                    Text(TrophyKind.ignition.title)
+                    Text("First Spark")
                         .font(YolloaTypography.cardTitle)
                         .foregroundStyle(YolloaColor.primaryInk)
-                    Text(TrophyKind.ignition.subtitle)
+                    Text("Complete your very first planned task")
                         .font(YolloaTypography.caption)
                         .foregroundStyle(YolloaColor.secondaryInk)
                 }

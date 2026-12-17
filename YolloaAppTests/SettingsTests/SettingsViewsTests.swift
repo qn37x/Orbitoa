@@ -8,53 +8,7 @@ import XCTest
 
 @testable import YolloaApp
 
-final class SettingsPaywallViewsTests: XCTestCase {
-    @MainActor
-    func testPaywallViewsInstantiateAndLayoutCleanly() throws {
-        let container = try YolloaModelContainerFactory.makeContainer(inMemory: true)
-        let profile = UserProfile(displayName: "Alex", subscriptionTier: .proAnnual)
-        container.mainContext.insert(profile)
-        try container.mainContext.save()
-
-        let paywallViewModel = PaywallViewModel(initialTier: .proAnnual)
-        paywallViewModel.statusMessage = "Active plan synced."
-
-        var legalTapped = false
-        var dismissed = false
-
-        let paywallDefault = PaywallView().modelContainer(container)
-        let rawPaywallInjected = PaywallView(
-            viewModel: paywallViewModel,
-            onOpenLegal: { legalTapped = true },
-            onDismiss: { dismissed = true }
-        )
-        let paywallInjected = rawPaywallInjected.modelContainer(container)
-
-        let planCard = PaywallPlanCardView(
-            plan: PaywallPlanOption.defaultPlans[0],
-            isSelected: true,
-            isActivePlan: true
-        ) {}
-
-        let benefitsCard = PaywallBenefitsCard()
-        let errorBanner = PaywallFeedbackBanner(text: "Error banner", isError: true)
-        let okBanner = PaywallFeedbackBanner(text: "Success banner", isError: false)
-
-        #if canImport(UIKit)
-        hostAndLayout(NavigationStack { paywallDefault })
-        hostAndLayout(NavigationStack { paywallInjected })
-        hostAndLayout(planCard)
-        hostAndLayout(benefitsCard)
-        hostAndLayout(errorBanner)
-        hostAndLayout(okBanner)
-        #endif
-
-        rawPaywallInjected.onOpenLegal?()
-        rawPaywallInjected.onDismiss?()
-        XCTAssertTrue(legalTapped)
-        XCTAssertTrue(dismissed)
-    }
-
+final class SettingsViewsTests: XCTestCase {
     @MainActor
     func testAppSettingsAndSubViewsInstantiateAndLayoutCleanly() throws {
         let container = try YolloaModelContainerFactory.makeContainer(inMemory: true)
@@ -75,7 +29,6 @@ final class SettingsPaywallViewsTests: XCTestCase {
             viewModel: settingsViewModel,
             onOpenAccount: { callbackCount += 1 },
             onOpenCalendars: { callbackCount += 1 },
-            onOpenPaywall: { callbackCount += 1 },
             onOpenWidgets: { callbackCount += 1 },
             onOpenDesktop: { callbackCount += 1 },
             onOpenLegal: { callbackCount += 1 },
@@ -116,12 +69,11 @@ final class SettingsPaywallViewsTests: XCTestCase {
 
         rawWithCallbacks.onOpenAccount?()
         rawWithCallbacks.onOpenCalendars?()
-        rawWithCallbacks.onOpenPaywall?()
         rawWithCallbacks.onOpenWidgets?()
         rawWithCallbacks.onOpenDesktop?()
         rawWithCallbacks.onOpenLegal?()
         rawWithCallbacks.onReplayOnboarding?()
-        XCTAssertEqual(callbackCount, 7)
+        XCTAssertEqual(callbackCount, 6)
     }
 
     @MainActor
@@ -143,32 +95,14 @@ final class SettingsPaywallViewsTests: XCTestCase {
     }
 
     @MainActor
-    func testSettingsAndPaywallAlternateVisualStateBranches() throws {
+    func testSettingsAlternateVisualStateBranches() throws {
         let container = try YolloaModelContainerFactory.makeContainer(inMemory: true)
-        let paywallErrorVM = PaywallViewModel(initialTier: .free)
-        paywallErrorVM.errorMessage = "Purchase failed"
-
-        let customPlanNoBadges = PaywallPlanOption(
-            id: PaywallProductID.monthly.rawValue,
-            tier: .proMonthly,
-            title: "Monthly",
-            subtitle: "Flexible subtitle fallback",
-            displayPrice: "$7.99",
-            periodLabel: "/ month"
-        )
-        let unselectedCard = PaywallPlanCardView(
-            plan: customPlanNoBadges,
-            isSelected: false,
-            isActivePlan: false
-        ) {}
-
         let guestProfile = UserProfile(displayName: "Guest", isAuthenticated: false)
         let localAuthProfile = UserProfile(displayName: "Local", isAuthenticated: true)
         let emailAuthProfile = UserProfile(
             displayName: "Email",
             email: "alex@yolloa.app",
-            isAuthenticated: true,
-            subscriptionTier: .proLifetime
+            isAuthenticated: true
         )
         let expiredSession = DesktopPairingEngine.makeSession(
             seed: 88,
@@ -178,12 +112,9 @@ final class SettingsPaywallViewsTests: XCTestCase {
         expiredSettingsVM.errorMessage = "Code expired"
 
         #if canImport(UIKit)
-        hostAndLayout(NavigationStack { PaywallView(viewModel: paywallErrorVM).modelContainer(container) })
-        hostAndLayout(unselectedCard)
         hostAndLayout(NavigationStack { SettingsAccountProCard(profile: nil) })
         hostAndLayout(NavigationStack { SettingsAccountProCard(profile: guestProfile) })
         hostAndLayout(NavigationStack { SettingsAccountProCard(profile: localAuthProfile) })
-        hostAndLayout(NavigationStack { SettingsAccountProCard(profile: emailAuthProfile, onOpenPaywall: {}) })
         hostAndLayout(NavigationStack { SettingsAccountProCard(profile: emailAuthProfile) })
         hostAndLayout(
             SettingsNavRowCard(

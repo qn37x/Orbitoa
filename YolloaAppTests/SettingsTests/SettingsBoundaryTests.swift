@@ -199,7 +199,6 @@ final class SettingsBoundaryTests: XCTestCase {
         let decodedEmpty = try JSONDecoder().decode(LocalWorkspaceSummaryExport.self, from: emptyData)
         XCTAssertEqual(decodedEmpty.displayName, "Yolloa Friend")
         XCTAssertEqual(decodedEmpty.planningStyle, "hybridVisual")
-        XCTAssertEqual(decodedEmpty.subscriptionTier, "free")
         XCTAssertEqual(decodedEmpty.appearance, "system")
         XCTAssertEqual(decodedEmpty.totalTasks, 0)
         XCTAssertEqual(decodedEmpty.totalRoutines, 0)

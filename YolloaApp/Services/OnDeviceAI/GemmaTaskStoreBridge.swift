@@ -277,7 +277,7 @@ public enum GemmaBadgeColorMapper: Sendable {
     }
 }
 
-/// Main-actor SwiftData implementation of `GemmaTaskStoreServing` keeping widget snapshots and trophies synced.
+/// Main-actor SwiftData implementation of `GemmaTaskStoreServing` keeping widget snapshots synced.
 @MainActor
 public final class SwiftDataGemmaTaskStore: GemmaTaskStoreServing {
     #if canImport(os)
@@ -327,7 +327,6 @@ public final class SwiftDataGemmaTaskStore: GemmaTaskStoreServing {
         )
         modelContext.insert(task)
         appendSubtasks(cleanedSteps(from: input.subtasks ?? []), startingOrder: 0, to: task)
-        incrementBrainDumperTrophy(at: now)
         try saveContext()
         syncWidgetSnapshots(forDay: startTime ?? now)
 
@@ -410,17 +409,6 @@ public final class SwiftDataGemmaTaskStore: GemmaTaskStoreServing {
             Self.logger.error("Failed to save task context: \(error.localizedDescription)")
             #endif
             throw GemmaTaskToolError.persistenceFailed(error.localizedDescription)
-        }
-    }
-
-    private func incrementBrainDumperTrophy(at date: Date) {
-        let trophies = (try? modelContext.fetch(FetchDescriptor<TrophyRecord>())) ?? []
-        if let trophy = trophies.first(where: { $0.kind == .brainDumper }) {
-            trophy.incrementProgress(by: 1, at: date)
-        } else {
-            let trophy = TrophyRecord(kind: .brainDumper, progressCount: 0, isUnlocked: false)
-            modelContext.insert(trophy)
-            trophy.incrementProgress(by: 1, at: date)
         }
     }
 

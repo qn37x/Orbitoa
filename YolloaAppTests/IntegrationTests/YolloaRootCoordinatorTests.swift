@@ -91,10 +91,8 @@ final class YolloaRootCoordinatorTests: XCTestCase {
 
         let seededTasks = try container.mainContext.fetch(FetchDescriptor<YolloaTask>())
         let seededProfiles = try container.mainContext.fetch(FetchDescriptor<UserProfile>())
-        let seededTrophies = try container.mainContext.fetch(FetchDescriptor<TrophyRecord>())
         XCTAssertFalse(seededTasks.isEmpty)
         XCTAssertEqual(seededProfiles.count, 1)
-        XCTAssertEqual(seededTrophies.count, TrophyKind.allCases.count)
         XCTAssertFalse(harness.defaults.loadWidgetTasks().isEmpty)
 
         harness.coordinator.bootstrapIfNeeded(in: container.mainContext, referenceDate: anchor)
@@ -132,7 +130,6 @@ final class YolloaRootCoordinatorTests: XCTestCase {
         XCTAssertEqual(coordinator.router.navigationPath, [.taskDetail(task.id)])
 
         coordinator.isShowingWidgetGuide = true
-        coordinator.isShowingLearnHub = true
         coordinator.startFocus(for: task)
 
         XCTAssertEqual(coordinator.focusedTask?.id, task.id)
@@ -140,31 +137,26 @@ final class YolloaRootCoordinatorTests: XCTestCase {
         XCTAssertTrue(coordinator.router.navigationPath.isEmpty)
         XCTAssertNil(coordinator.router.activeSheet)
         XCTAssertFalse(coordinator.isShowingWidgetGuide)
-        XCTAssertFalse(coordinator.isShowingLearnHub)
     }
 
     @MainActor
-    func testShouldShowProBannerAndPreferredColorScheme() {
+    func testPreferredColorSchemeResolution() {
         let coordinator = makeCoordinator().coordinator
 
-        XCTAssertTrue(coordinator.shouldShowProBanner(for: nil))
         XCTAssertNil(coordinator.preferredColorScheme(for: nil))
 
-        let freeProfile = UserProfile(subscriptionTier: .free, preferredAppearanceRaw: "light")
-        XCTAssertTrue(coordinator.shouldShowProBanner(for: freeProfile))
-        XCTAssertEqual(coordinator.preferredColorScheme(for: freeProfile), .light)
+        let lightProfile = UserProfile(preferredAppearanceRaw: "light")
+        XCTAssertEqual(coordinator.preferredColorScheme(for: lightProfile), .light)
 
-        let proDarkProfile = UserProfile(subscriptionTier: .proAnnual, preferredAppearanceRaw: "dark")
-        XCTAssertFalse(coordinator.shouldShowProBanner(for: proDarkProfile))
-        XCTAssertEqual(coordinator.preferredColorScheme(for: proDarkProfile), .dark)
+        let darkProfile = UserProfile(preferredAppearanceRaw: "dark")
+        XCTAssertEqual(coordinator.preferredColorScheme(for: darkProfile), .dark)
 
-        let systemProfile = UserProfile(subscriptionTier: .proLifetime, preferredAppearanceRaw: "system")
-        XCTAssertFalse(coordinator.shouldShowProBanner(for: systemProfile))
+        let systemProfile = UserProfile(preferredAppearanceRaw: "system")
         XCTAssertNil(coordinator.preferredColorScheme(for: systemProfile))
     }
 
     @MainActor
-    func testRecordMoodCheckInAdvancesAndUnlocksMindfulWeek() throws {
+    func testRecordMoodCheckInPersistsReflection() throws {
         let container = try YolloaModelContainerFactory.makeContainer(inMemory: true)
         let coordinator = makeCoordinator().coordinator
         coordinator.recordMoodCheckIn(mood: .calm, energyLevel: 4, note: "  Steady focus today  ", in: container.mainContext)
@@ -174,34 +166,6 @@ final class YolloaRootCoordinatorTests: XCTestCase {
         XCTAssertEqual(reflections.first?.mood, .calm)
         XCTAssertEqual(reflections.first?.energyLevel, 4)
         XCTAssertEqual(reflections.first?.note, "Steady focus today")
-
-        let trophies = try container.mainContext.fetch(FetchDescriptor<TrophyRecord>())
-        let mindful = try XCTUnwrap(trophies.first(where: { $0.kind == .mindfulWeek }))
-        XCTAssertEqual(mindful.progressCount, 1)
-        XCTAssertFalse(mindful.isUnlocked)
-
-        mindful.progressCount = TrophyKind.mindfulWeek.unlockRequirement - 1
-        coordinator.recordMoodCheckIn(mood: .grateful, energyLevel: 5, note: "Great wrap up", in: container.mainContext)
-        XCTAssertEqual(mindful.progressCount, TrophyKind.mindfulWeek.unlockRequirement)
-        XCTAssertTrue(mindful.isUnlocked)
-        XCTAssertNotNil(mindful.unlockedAt)
-    }
-
-    @MainActor
-    func testUnlockTrophyMarksUnlockedAndIsIdempotent() throws {
-        let container = try YolloaModelContainerFactory.makeContainer(inMemory: true)
-        let coordinator = makeCoordinator().coordinator
-        let trophy = TrophyRecord(kind: .ignition, progressCount: 0, isUnlocked: false)
-        container.mainContext.insert(trophy)
-        try container.mainContext.save()
-
-        coordinator.unlockTrophy(trophy, in: container.mainContext)
-        XCTAssertTrue(trophy.isUnlocked)
-        XCTAssertGreaterThanOrEqual(trophy.progressCount, TrophyKind.ignition.unlockRequirement)
-        let firstUnlockedAt = try XCTUnwrap(trophy.unlockedAt)
-
-        coordinator.unlockTrophy(trophy, in: container.mainContext)
-        XCTAssertEqual(trophy.unlockedAt, firstUnlockedAt)
     }
 
     @MainActor
@@ -215,9 +179,8 @@ final class YolloaRootCoordinatorTests: XCTestCase {
         container.mainContext.insert(task)
         coordinator.focusedTask = task
         coordinator.router.push(.appSettings)
-        coordinator.router.present(.paywall)
+        coordinator.router.present(.moodCheckIn)
         coordinator.isShowingWidgetGuide = true
-        coordinator.isShowingLearnHub = true
 
         coordinator.handleAccountDeleted(in: container.mainContext)
 
@@ -225,7 +188,6 @@ final class YolloaRootCoordinatorTests: XCTestCase {
         XCTAssertNil(coordinator.router.activeSheet)
         XCTAssertNil(coordinator.focusedTask)
         XCTAssertFalse(coordinator.isShowingWidgetGuide)
-        XCTAssertFalse(coordinator.isShowingLearnHub)
         XCTAssertTrue(coordinator.router.isShowingOnboarding)
         XCTAssertTrue(harness.defaults.loadWidgetTasks().isEmpty)
         XCTAssertGreaterThanOrEqual(harness.reloader.reloadAllCount, 2)
@@ -261,29 +223,19 @@ final class YolloaRootCoordinatorTests: XCTestCase {
         XCTAssertTrue(coordinator.router.isShowingOnboarding)
         XCTAssertNil(coordinator.router.activeSheet)
         XCTAssertFalse(coordinator.isShowingWidgetGuide)
-        XCTAssertFalse(coordinator.isShowingLearnHub)
 
-        coordinator.presentSheet(.paywall)
-        XCTAssertEqual(coordinator.router.activeSheet, .paywall)
+        coordinator.presentSheet(.moodCheckIn)
+        XCTAssertEqual(coordinator.router.activeSheet, .moodCheckIn)
         XCTAssertFalse(coordinator.router.isShowingOnboarding)
         XCTAssertFalse(coordinator.isShowingWidgetGuide)
-        XCTAssertFalse(coordinator.isShowingLearnHub)
 
         coordinator.openWidgetGuide()
         XCTAssertTrue(coordinator.isShowingWidgetGuide)
         XCTAssertNil(coordinator.router.activeSheet)
-        XCTAssertFalse(coordinator.isShowingLearnHub)
-        XCTAssertFalse(coordinator.router.isShowingOnboarding)
-
-        coordinator.openLearnHub()
-        XCTAssertTrue(coordinator.isShowingLearnHub)
-        XCTAssertNil(coordinator.router.activeSheet)
-        XCTAssertFalse(coordinator.isShowingWidgetGuide)
         XCTAssertFalse(coordinator.router.isShowingOnboarding)
 
         coordinator.openTaskComposer()
         XCTAssertEqual(coordinator.router.activeSheet, .taskComposer(editingTaskID: nil))
-        XCTAssertFalse(coordinator.isShowingLearnHub)
         XCTAssertFalse(coordinator.isShowingWidgetGuide)
         XCTAssertFalse(coordinator.router.isShowingOnboarding)
 
@@ -295,10 +247,5 @@ final class YolloaRootCoordinatorTests: XCTestCase {
         XCTAssertTrue(coordinator.handleIncomingURL(try XCTUnwrap(URL(string: "yolloa://widgets"))))
         XCTAssertFalse(coordinator.router.isShowingOnboarding)
         XCTAssertTrue(coordinator.isShowingWidgetGuide)
-
-        coordinator.replayOnboarding()
-        XCTAssertTrue(coordinator.handleIncomingURL(try XCTUnwrap(URL(string: "yolloa://learn"))))
-        XCTAssertFalse(coordinator.router.isShowingOnboarding)
-        XCTAssertTrue(coordinator.isShowingLearnHub)
     }
 }

@@ -126,12 +126,9 @@ public final class TodayPlannerViewModel {
         }
     }
 
-    /// Toggles task completion and increments milestone trophies when completing a task.
+    /// Toggles task completion and persists the updated state.
     public func toggleCompletion(for task: YolloaTask, in context: ModelContext) {
         task.toggleCompleted()
-        if task.isCompleted {
-            incrementCompletionTrophies(for: task, in: context)
-        }
         try? context.save()
     }
 
@@ -251,18 +248,5 @@ public final class TodayPlannerViewModel {
             return nil
         }
         return calendar.date(bySettingHour: defaultHour, minute: 0, second: 0, of: dayStart)
-    }
-
-    private func incrementCompletionTrophies(for task: YolloaTask, in context: ModelContext) {
-        guard let trophies = try? context.fetch(FetchDescriptor<TrophyRecord>()) else {
-            return
-        }
-        if let ignition = trophies.first(where: { $0.kind == .ignition }) {
-            ignition.incrementProgress()
-        }
-        if task.section == .morning,
-           let earlyBird = trophies.first(where: { $0.kind == .earlyBird }) {
-            earlyBird.incrementProgress()
-        }
     }
 }

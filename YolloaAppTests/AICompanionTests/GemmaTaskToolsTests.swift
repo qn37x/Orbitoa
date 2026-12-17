@@ -114,7 +114,7 @@ final class GemmaTaskBridgeTests: XCTestCase {
     }
 
     @MainActor
-    func testSwiftDataStoreCreateTaskPersistsSubtasksTrophyAndWidgets() async throws {
+    func testSwiftDataStoreCreateTaskPersistsSubtasksAndWidgets() async throws {
         let container = try YolloaModelContainerFactory.makeContainer(inMemory: true)
         let context = container.mainContext
         let defaults = YolloaSharedDefaults(suiteName: suiteName)
@@ -122,7 +122,6 @@ final class GemmaTaskBridgeTests: XCTestCase {
         let store = SwiftDataGemmaTaskStore(
             modelContext: context, sharedDefaults: defaults, calendar: utcCalendar, nowProvider: { anchor }
         )
-        context.insert(TrophyRecord(kind: .ignition, progressCount: 2))
 
         let created = try await store.createTask(GemmaCreateTaskInput(
             title: "  Deep sprint  ", emoji: "🧠", colorHex: "#D8EBFE", durationMinutes: 0,
@@ -158,9 +157,6 @@ final class GemmaTaskBridgeTests: XCTestCase {
         let deepSprint = try XCTUnwrap(persistedTasks.first(where: { $0.id.uuidString == created.taskID }))
         XCTAssertEqual(deepSprint.subtasks.map(\.title).sorted(), ["Draft outline", "Open brief"])
 
-        let brainTrophies = try context.fetch(FetchDescriptor<TrophyRecord>()).filter { $0.kind == .brainDumper }
-        XCTAssertEqual(brainTrophies.count, 1)
-        XCTAssertEqual(brainTrophies.first?.progressCount, 3)
         XCTAssertEqual(defaults.loadWidgetTasks().map(\.title), ["Deep sprint", "Wind down", "Anytime default"])
 
         do {

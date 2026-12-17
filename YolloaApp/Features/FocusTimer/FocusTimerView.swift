@@ -121,8 +121,7 @@ private extension FocusTimerView {
         if let record = viewModel.lastCompletedRecord {
             FocusCompletionView(
                 record: record,
-                badgeColor: viewModel.state.badgeColor,
-                didUnlockDeepDiver: viewModel.didNewlyUnlockDeepDiver
+                badgeColor: viewModel.state.badgeColor
             ) {
                 viewModel.reset()
             }

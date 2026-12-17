@@ -33,7 +33,6 @@ final class YolloaDeepLinkAndWiringTests: XCTestCase {
             ("yolloa://progress", .core(.tab(.progress))),
             ("yolloa://ai", .core(.aiCompanion)),
             ("yolloa://settings", .core(.route(.appSettings))),
-            ("yolloa://paywall", .core(.route(.paywall))),
             ("yolloa://calendars", .core(.route(.calendarSettings))),
             ("yolloa://task/\(sampleID.uuidString)", .core(.task(sampleID))),
             ("YOLLOA://ROUTINES", .core(.route(.routinesLibrary))),
@@ -41,10 +40,8 @@ final class YolloaDeepLinkAndWiringTests: XCTestCase {
             ("yolloa://desktop", .core(.route(.desktopCompanion))),
             ("yolloa://legal", .core(.route(.legalPrivacy))),
             ("yolloa://account", .core(.route(.accountManagement))),
-            ("yolloa://learn", .learnHub),
             ("yolloa://onboarding", .onboarding),
-            ("yolloa://routine/\(sampleID.uuidString)", .core(.route(.routineDetail(sampleID)))),
-            ("yolloa://lesson/\(sampleID.uuidString)", .core(.route(.lessonDetail(sampleID))))
+            ("yolloa://routine/\(sampleID.uuidString)", .core(.route(.routineDetail(sampleID))))
         ]
 
         for (rawURL, expected) in cases {
@@ -72,7 +69,10 @@ final class YolloaDeepLinkAndWiringTests: XCTestCase {
             "yolloa://routine/extra/\(validID.uuidString)",
             "yolloa://lesson",
             "yolloa://lesson/invalid-uuid",
-            "yolloa://lesson/extra/\(validID.uuidString)"
+            "yolloa://lesson/extra/\(validID.uuidString)",
+            "yolloa://paywall",
+            "yolloa://learn",
+            "yolloa://lesson/\(validID.uuidString)"
         ]
 
         for rawURL in invalidURLs {
@@ -89,15 +89,10 @@ final class YolloaDeepLinkAndWiringTests: XCTestCase {
 
         XCTAssertTrue(coordinator.handleIncomingURL(try XCTUnwrap(URL(string: "yolloa://widgets"))))
         XCTAssertTrue(coordinator.isShowingWidgetGuide)
-        XCTAssertFalse(coordinator.isShowingLearnHub)
-
-        XCTAssertTrue(coordinator.handleIncomingURL(try XCTUnwrap(URL(string: "yolloa://learn"))))
-        XCTAssertTrue(coordinator.isShowingLearnHub)
-        XCTAssertFalse(coordinator.isShowingWidgetGuide)
 
         XCTAssertTrue(coordinator.handleIncomingURL(try XCTUnwrap(URL(string: "yolloa://onboarding"))))
         XCTAssertTrue(coordinator.router.isShowingOnboarding)
-        XCTAssertFalse(coordinator.isShowingLearnHub)
+        XCTAssertFalse(coordinator.isShowingWidgetGuide)
 
         XCTAssertTrue(coordinator.handleIncomingURL(try XCTUnwrap(URL(string: "yolloa://routines"))))
         XCTAssertEqual(coordinator.router.navigationPath.last, .routinesLibrary)
@@ -105,10 +100,6 @@ final class YolloaDeepLinkAndWiringTests: XCTestCase {
         let routineURL = try XCTUnwrap(URL(string: "yolloa://routine/\(sampleID.uuidString)"))
         XCTAssertTrue(coordinator.handleIncomingURL(routineURL))
         XCTAssertEqual(coordinator.router.navigationPath.last, .routineDetail(sampleID))
-
-        let lessonURL = try XCTUnwrap(URL(string: "yolloa://lesson/\(sampleID.uuidString)"))
-        XCTAssertTrue(coordinator.handleIncomingURL(lessonURL))
-        XCTAssertEqual(coordinator.router.navigationPath.last, .lessonDetail(sampleID))
 
         XCTAssertTrue(coordinator.handleIncomingURL(try XCTUnwrap(URL(string: "yolloa://desktop"))))
         XCTAssertEqual(coordinator.router.navigationPath.last, .desktopCompanion)
@@ -151,10 +142,6 @@ final class YolloaDeepLinkAndWiringTests: XCTestCase {
         hostAndLayout(YolloaRootContainerView(coordinator: coordinator).modelContainer(container))
 
         coordinator.isShowingWidgetGuide = false
-        coordinator.isShowingLearnHub = true
-        hostAndLayout(YolloaRootContainerView(coordinator: coordinator).modelContainer(container))
-
-        coordinator.isShowingLearnHub = false
         coordinator.router.isShowingOnboarding = true
         hostAndLayout(YolloaRootContainerView(coordinator: coordinator).modelContainer(container))
         #endif
@@ -175,16 +162,13 @@ final class YolloaDeepLinkAndWiringTests: XCTestCase {
         let routine = try XCTUnwrap(
             try container.mainContext.fetch(FetchDescriptor<RoutineTemplate>()).first
         )
-        let lesson = try XCTUnwrap(LearnCatalog.allLessons.first)
 
         let allRoutes: [AppRoute] = [
             .taskDetail(task.id),
             .taskDetail(UUID()),
             .routineDetail(routine.id),
-            .lessonDetail(lesson.id),
             .calendarSettings,
             .appSettings,
-            .paywall,
             .desktopCompanion,
             .legalPrivacy,
             .routinesLibrary,
@@ -208,11 +192,11 @@ final class YolloaDeepLinkAndWiringTests: XCTestCase {
         hostAndLayout(emptyAccount)
         #endif
 
-        XCTAssertEqual(allRoutes.count, 11)
+        XCTAssertEqual(allRoutes.count, 9)
     }
 
     @MainActor
-    func testSheetDestinationViewHostsAllFiveAppSheets() throws {
+    func testSheetDestinationViewHostsAllAppSheets() throws {
         let container = try YolloaModelContainerFactory.makeContainer(inMemory: true)
         let defaults = YolloaSharedDefaults(suiteName: suiteName)
         let coordinator = YolloaRootCoordinator(sharedDefaults: defaults)
@@ -221,18 +205,12 @@ final class YolloaDeepLinkAndWiringTests: XCTestCase {
         let task = try XCTUnwrap(
             try container.mainContext.fetch(FetchDescriptor<YolloaTask>()).first
         )
-        let trophy = try XCTUnwrap(
-            try container.mainContext.fetch(FetchDescriptor<TrophyRecord>()).first
-        )
 
         let allSheets: [AppSheet] = [
             .taskComposer(editingTaskID: nil),
             .taskComposer(editingTaskID: task.id),
             .aiCompanion,
-            .moodCheckIn,
-            .paywall,
-            .trophyDetail(trophy.id),
-            .trophyDetail(UUID())
+            .moodCheckIn
         ]
 
         #if canImport(UIKit)
@@ -243,7 +221,7 @@ final class YolloaDeepLinkAndWiringTests: XCTestCase {
         }
         #endif
 
-        XCTAssertEqual(allSheets.count, 7)
+        XCTAssertEqual(allSheets.count, 4)
     }
 
     #if canImport(UIKit)

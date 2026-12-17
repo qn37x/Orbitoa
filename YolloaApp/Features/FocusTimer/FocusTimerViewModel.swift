@@ -29,7 +29,6 @@ public final class FocusTimerViewModel {
     public private(set) var state: FocusTimerState
     public private(set) var sessionStartedAt: Date?
     public private(set) var lastCompletedRecord: FocusSessionRecord?
-    public private(set) var didNewlyUnlockDeepDiver = false
     public private(set) var taskTimeRangeText: String?
     public private(set) var linkedTask: YolloaTask?
 
@@ -204,7 +203,7 @@ public final class FocusTimerViewModel {
         persistSnapshot()
     }
 
-    /// Persists a completed `FocusSessionRecord`, optionally marks the linked task done, and updates trophies.
+    /// Persists a completed `FocusSessionRecord` and optionally marks the linked task done.
     @discardableResult
     public func finishSession(in context: ModelContext, markTaskComplete: Bool) -> FocusSessionRecord {
         stopLoopAndAudio()
@@ -233,7 +232,6 @@ public final class FocusTimerViewModel {
             task.toggleCompleted(at: completionDate)
         }
 
-        didNewlyUnlockDeepDiver = incrementDeepDiverTrophy(in: context, at: completionDate)
         try? context.save()
 
         lastCompletedRecord = record
@@ -287,7 +285,6 @@ private extension FocusTimerViewModel {
     func resetSessionTracking() {
         sessionStartedAt = nil
         lastCompletedRecord = nil
-        didNewlyUnlockDeepDiver = false
         isShowingCompletionSummary = false
     }
 
@@ -314,14 +311,6 @@ private extension FocusTimerViewModel {
             }
         )
         return try? context.fetch(descriptor).first
-    }
-
-    func incrementDeepDiverTrophy(in context: ModelContext, at date: Date) -> Bool {
-        let trophies = (try? context.fetch(FetchDescriptor<TrophyRecord>())) ?? []
-        guard let deepDiver = trophies.first(where: { $0.kind == .deepDiver }) else {
-            return false
-        }
-        return deepDiver.incrementProgress(by: 1, at: date)
     }
 
     static func makeTaskState(for task: YolloaTask, soundscape: SoundscapeKind) -> FocusTimerState {

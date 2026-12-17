@@ -87,7 +87,7 @@ final class CalendarsViewModelTests: XCTestCase {
     }
 
     @MainActor
-    func testConnectAppleCalendarGrantedPersistsFeedsPreventsDuplicatesAndUnlocksTrophy() async throws {
+    func testConnectAppleCalendarGrantedPersistsFeedsAndPreventsDuplicates() async throws {
         let container = try YolloaModelContainerFactory.makeContainer(inMemory: true)
         let context = container.mainContext
         let appleMock = MockAppleCalendarClient()
@@ -118,10 +118,6 @@ final class CalendarsViewModelTests: XCTestCase {
         let connections = try context.fetch(FetchDescriptor<CalendarConnection>())
         XCTAssertEqual(connections.count, 2)
 
-        let trophies = try context.fetch(FetchDescriptor<TrophyRecord>())
-        let calendarPro = try XCTUnwrap(trophies.first(where: { $0.kind == .calendarPro }))
-        XCTAssertTrue(calendarPro.isUnlocked)
-
         appleMock.calendarsResult = .success([
             ExternalCalendarDescriptor(
                 id: "apple-1", provider: .appleEventKit, accountEmail: "alex@icloud.com",
@@ -151,7 +147,6 @@ final class CalendarsViewModelTests: XCTestCase {
         XCTAssertEqual(viewModel.appleStatus, .denied)
         XCTAssertNotNil(viewModel.errorMessage)
         XCTAssertTrue(try context.fetch(FetchDescriptor<CalendarConnection>()).isEmpty)
-        XCTAssertTrue(try context.fetch(FetchDescriptor<TrophyRecord>()).isEmpty)
 
         appleMock.accessResult = .failure(CalendarClientError.providerUnavailable)
         await viewModel.connectAppleCalendar(in: context)
@@ -183,9 +178,6 @@ final class CalendarsViewModelTests: XCTestCase {
 
         let saved = try context.fetch(FetchDescriptor<CalendarConnection>())
         XCTAssertEqual(saved.count, 3)
-
-        let trophies = try context.fetch(FetchDescriptor<TrophyRecord>())
-        XCTAssertEqual(trophies.first(where: { $0.kind == .calendarPro })?.isUnlocked, true)
 
         let secondResult = await viewModel.connectGoogleCalendar(email: "alex@gmail.com", in: context)
         XCTAssertTrue(secondResult)

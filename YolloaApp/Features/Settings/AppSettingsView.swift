@@ -17,7 +17,6 @@ public struct AppSettingsView: View {
 
     public let onOpenAccount: (() -> Void)?
     public let onOpenCalendars: (() -> Void)?
-    public let onOpenPaywall: (() -> Void)?
     public let onOpenWidgets: (() -> Void)?
     public let onOpenDesktop: (() -> Void)?
     public let onOpenLegal: (() -> Void)?
@@ -27,7 +26,6 @@ public struct AppSettingsView: View {
         viewModel: SettingsViewModel? = nil,
         onOpenAccount: (() -> Void)? = nil,
         onOpenCalendars: (() -> Void)? = nil,
-        onOpenPaywall: (() -> Void)? = nil,
         onOpenWidgets: (() -> Void)? = nil,
         onOpenDesktop: (() -> Void)? = nil,
         onOpenLegal: (() -> Void)? = nil,
@@ -36,7 +34,6 @@ public struct AppSettingsView: View {
         self.injectedViewModel = viewModel
         self.onOpenAccount = onOpenAccount
         self.onOpenCalendars = onOpenCalendars
-        self.onOpenPaywall = onOpenPaywall
         self.onOpenWidgets = onOpenWidgets
         self.onOpenDesktop = onOpenDesktop
         self.onOpenLegal = onOpenLegal
@@ -58,7 +55,7 @@ public struct AppSettingsView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: YolloaSpacing.lg) {
                 feedbackBanner
-                accountAndProSection
+                accountSection
                 preferencesSection
                 integrationsSection
                 supportAndLegalSection
@@ -102,13 +99,12 @@ private extension AppSettingsView {
         }
     }
 
-    var accountAndProSection: some View {
+    var accountSection: some View {
         VStack(alignment: .leading, spacing: YolloaSpacing.xs) {
-            sectionHeader("ACCOUNT & SUBSCRIPTION")
+            sectionHeader("ACCOUNT")
             SettingsAccountProCard(
                 profile: profiles.first,
-                onOpenAccount: onOpenAccount,
-                onOpenPaywall: onOpenPaywall
+                onOpenAccount: onOpenAccount
             )
         }
     }
@@ -202,7 +198,7 @@ private extension AppSettingsView {
             navDestinationRow(
                 card: SettingsNavRowCard(
                     title: "Privacy, Terms & Data Safety",
-                    subtitle: "Local-first storage details, StoreKit billing, and licenses",
+                    subtitle: "Local-first storage details, privacy terms, and licenses",
                     systemImage: "hand.raised.fill",
                     badgeColor: .sage
                 ),

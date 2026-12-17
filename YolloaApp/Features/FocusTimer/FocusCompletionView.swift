@@ -4,18 +4,15 @@ import SwiftUI
 public struct FocusCompletionView: View {
     public let record: FocusSessionRecord
     public let badgeColor: YolloaBadgeColor
-    public let didUnlockDeepDiver: Bool
     public let onDone: () -> Void
 
     public init(
         record: FocusSessionRecord,
         badgeColor: YolloaBadgeColor = .cream,
-        didUnlockDeepDiver: Bool = false,
         onDone: @escaping () -> Void
     ) {
         self.record = record
         self.badgeColor = badgeColor
-        self.didUnlockDeepDiver = didUnlockDeepDiver
         self.onDone = onDone
     }
 
@@ -38,10 +35,6 @@ public struct FocusCompletionView: View {
                 }
 
                 summaryCard
-
-                if didUnlockDeepDiver {
-                    trophyBanner
-                }
             }
             .padding(YolloaSpacing.xl)
             .frame(maxWidth: .infinity)
@@ -94,33 +87,6 @@ public struct FocusCompletionView: View {
         }
         .padding(YolloaSpacing.md)
         .yolloaCardStyle()
-        .accessibilityElement(children: .combine)
-    }
-
-    private var trophyBanner: some View {
-        HStack(spacing: YolloaSpacing.sm) {
-            Image(systemName: "trophy.fill")
-                .font(.system(size: 18, weight: .semibold))
-                .foregroundStyle(YolloaColor.periwinkleAccent)
-                .accessibilityHidden(true)
-
-            VStack(alignment: .leading, spacing: 2) {
-                Text("Deep Diver Unlocked")
-                    .font(YolloaTypography.cardTitle)
-                    .foregroundStyle(YolloaColor.primaryInk)
-
-                Text(TrophyKind.deepDiver.subtitle)
-                    .font(YolloaTypography.caption)
-                    .foregroundStyle(YolloaColor.secondaryInk)
-            }
-
-            Spacer()
-        }
-        .padding(YolloaSpacing.md)
-        .background(
-            YolloaColor.lavenderSurface,
-            in: RoundedRectangle(cornerRadius: YolloaRadius.card, style: .continuous)
-        )
         .accessibilityElement(children: .combine)
     }
 

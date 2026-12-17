@@ -170,13 +170,11 @@ final class OnboardingAndAuthTests: XCTestCase {
     }
 
     @MainActor
-    func testSkipAndIgnitionTrophyUnlockPersistence() async throws {
+    func testSkipAndStreakUnlockPersistence() async throws {
         let container = try YolloaModelContainerFactory.makeContainer(inMemory: true)
         let context = container.mainContext
         let profile = UserProfile(hasCompletedOnboarding: false, currentStreakDays: 0)
-        let ignition = TrophyRecord(kind: .ignition, progressCount: 0, isUnlocked: false)
         context.insert(profile)
-        context.insert(ignition)
         try context.save()
 
         let client = MockOnboardingNotificationClient(shouldGrant: true)
@@ -200,8 +198,6 @@ final class OnboardingAndAuthTests: XCTestCase {
         XCTAssertTrue(profile.notificationsEnabled)
         XCTAssertEqual(profile.currentStreakDays, 1)
         XCTAssertEqual(profile.longestStreakDays, 1)
-        XCTAssertTrue(ignition.isUnlocked)
-        XCTAssertEqual(ignition.progressCount, 1)
 
         let createdTasks = try context.fetch(FetchDescriptor<YolloaTask>())
         XCTAssertEqual(createdTasks.count, viewModel.selectedChipIDs.count)
@@ -231,7 +227,5 @@ final class OnboardingAndAuthTests: XCTestCase {
         XCTAssertTrue(profile.hasCompletedOnboarding)
         XCTAssertFalse(profile.notificationsEnabled)
         XCTAssertEqual(profile.currentStreakDays, 0)
-        let trophies = try context.fetch(FetchDescriptor<TrophyRecord>())
-        XCTAssertTrue(trophies.isEmpty)
     }
 }

@@ -92,7 +92,6 @@ public final class AICompanionViewModel {
         let createdTask = insertTask(from: proposal, in: context)
         messages[messageIndex].proposals[proposalIndex].isAccepted = true
 
-        incrementBrainDumperTrophy(by: 1, in: context)
         persistAndSync(
             context: context,
             syncDay: proposal.suggestedStartTime ?? Date(),
@@ -126,7 +125,6 @@ public final class AICompanionViewModel {
             return 0
         }
 
-        incrementBrainDumperTrophy(by: insertedCount, in: context)
         let noun = insertedCount == 1 ? "task" : "tasks"
         persistAndSync(
             context: context,
@@ -409,18 +407,6 @@ private extension AICompanionViewModel {
             task.subtasks.append(subtask)
         }
         return task
-    }
-
-    func incrementBrainDumperTrophy(by amount: Int, in context: ModelContext) {
-        guard amount > 0 else { return }
-        let trophies = (try? context.fetch(FetchDescriptor<TrophyRecord>())) ?? []
-        if let trophy = trophies.first(where: { $0.kind == .brainDumper }) {
-            trophy.incrementProgress(by: amount)
-        } else {
-            let trophy = TrophyRecord(kind: .brainDumper, progressCount: 0, isUnlocked: false)
-            context.insert(trophy)
-            trophy.incrementProgress(by: amount)
-        }
     }
 
     func persistAndSync(context: ModelContext, syncDay: Date, successText: String) {

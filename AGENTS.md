@@ -29,8 +29,8 @@ Never introduce any legacy or alternate app names.
 - `YolloaApp/`
   - `App/` — `@main` entry point (`YolloaApp.swift`), `Info.plist`, `YolloaApp.entitlements`
   - `DesignSystem/` — Theme colors, typography, tokens, reusable UI components (`YolloaDesignSystem`)
-  - `Features/` — Feature modules: `AICompanion`, `Auth`, `Calendars`, `FocusTimer`, `Learn`, `Onboarding`, `Paywall`, `Progress`, `Routines`, `Settings`, `TaskComposer`, `Today`, `TodoInbox`
-  - `Models/` — 10 SwiftData `@Model` entities and shared enums
+  - `Features/` — Feature modules: `AICompanion`, `Auth`, `Calendars`, `FocusTimer`, `Onboarding`, `Progress`, `Routines`, `Settings`, `TaskComposer`, `Today`, `TodoInbox`
+  - `Models/` — 9 SwiftData `@Model` entities and shared enums
   - `Navigation/` — `AppTab`, `AppRoute`, `AppRouter`, `YolloaTabShellView`
   - `Persistence/` — `YolloaPersistence.swift` (`YolloaAppGroup`, `WidgetTaskSnapshot`, `FocusActivitySnapshot`, `YolloaSharedDefaults`, `YolloaSeedStore`) and `YolloaModelContainerFactory.swift` (`YolloaModelStorageTier`, `YolloaModelContainerFactory`)
   - `RootWiring/` — `YolloaRootCoordinator`, `YolloaRootContainerView`, `YolloaRouteDestinationView`, `YolloaSheetDestinationView`

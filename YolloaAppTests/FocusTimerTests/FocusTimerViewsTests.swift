@@ -79,8 +79,7 @@ final class FocusTimerViewsTests: XCTestCase {
         )
         let completionView = FocusCompletionView(
             record: record,
-            badgeColor: .cream,
-            didUnlockDeepDiver: true
+            badgeColor: .cream
         ) {}
         _ = completionView.body
     }

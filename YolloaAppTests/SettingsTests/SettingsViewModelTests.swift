@@ -53,7 +53,6 @@ final class SettingsViewModelTests: XCTestCase {
             displayName: "Alex",
             email: "alex@private.example",
             planningStyle: .flexibleTodos,
-            subscriptionTier: .proAnnual,
             currentStreakDays: 6,
             longestStreakDays: 11,
             preferredAppearanceRaw: "light"
@@ -83,7 +82,6 @@ final class SettingsViewModelTests: XCTestCase {
         XCTAssertEqual(decoded.schemaVersion, 1)
         XCTAssertEqual(decoded.displayName, "Alex")
         XCTAssertEqual(decoded.planningStyle, "flexibleTodos")
-        XCTAssertEqual(decoded.subscriptionTier, "proAnnual")
         XCTAssertEqual(decoded.appearance, "light")
         XCTAssertEqual(decoded.currentStreakDays, 6)
         XCTAssertEqual(decoded.longestStreakDays, 11)
@@ -99,7 +97,7 @@ final class SettingsViewModelTests: XCTestCase {
         let context = container.mainContext
 
         let customTask = YolloaTask(title: "Custom Temporary Task")
-        let customProfile = UserProfile(displayName: "Custom User", subscriptionTier: .proMonthly)
+        let customProfile = UserProfile(displayName: "Custom User")
         context.insert(customTask)
         context.insert(customProfile)
         try context.save()
@@ -121,7 +119,6 @@ final class SettingsViewModelTests: XCTestCase {
         XCTAssertEqual(tasks.count, 6)
         XCTAssertEqual(profiles.count, 1)
         XCTAssertEqual(profiles.first?.displayName, "Alex")
-        XCTAssertEqual(profiles.first?.subscriptionTier, .free)
         XCTAssertEqual(routines.count, 3)
         XCTAssertEqual(calendars.count, 2)
     }

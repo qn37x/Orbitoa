@@ -170,7 +170,6 @@ public enum YolloaSeedStore {
         let lists = try seedListsIfNeeded(in: context, referenceDate: referenceDate)
         try seedTasksIfNeeded(in: context, referenceDate: referenceDate, lists: lists)
         try seedRoutinesIfNeeded(in: context)
-        try seedTrophiesIfNeeded(in: context)
         try seedCalendarsIfNeeded(in: context, referenceDate: referenceDate)
         try seedProfileIfNeeded(in: context, referenceDate: referenceDate)
         try context.save()
@@ -186,7 +185,6 @@ public enum YolloaSeedStore {
         try context.delete(model: RoutineTemplate.self)
         try context.delete(model: FocusSessionRecord.self)
         try context.delete(model: MoodReflection.self)
-        try context.delete(model: TrophyRecord.self)
         try context.delete(model: CalendarConnection.self)
         try context.delete(model: UserProfile.self)
         try context.save()
@@ -399,14 +397,6 @@ private extension YolloaSeedStore {
     }
 
     @MainActor
-    static func seedTrophiesIfNeeded(in context: ModelContext) throws {
-        guard try context.fetchCount(FetchDescriptor<TrophyRecord>()) == 0 else {
-            return
-        }
-        TrophyKind.allCases.forEach { context.insert(TrophyRecord(kind: $0, progressCount: 0, isUnlocked: false)) }
-    }
-
-    @MainActor
     static func seedCalendarsIfNeeded(in context: ModelContext, referenceDate: Date) throws {
         guard try context.fetchCount(FetchDescriptor<CalendarConnection>()) == 0 else {
             return
@@ -442,7 +432,6 @@ private extension YolloaSeedStore {
             email: "alex@yolloa.demo",
             hasCompletedOnboarding: true,
             planningStyle: .hybridVisual,
-            subscriptionTier: .free,
             currentStreakDays: 4,
             longestStreakDays: 4,
             preferredSoundscape: .lofiBeats,

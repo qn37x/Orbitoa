@@ -82,8 +82,6 @@ final class CalendarsCustomFeedBoundaryTests: XCTestCase {
         XCTAssertEqual(googleFeed?.accountEmail, "personal@gmail.com")
         XCTAssertEqual(googleFeed?.colorHex, "#47C983")
 
-        let trophies = try context.fetch(FetchDescriptor<TrophyRecord>())
-        XCTAssertEqual(trophies.first(where: { $0.kind == .calendarPro })?.isUnlocked, true)
     }
 
     @MainActor

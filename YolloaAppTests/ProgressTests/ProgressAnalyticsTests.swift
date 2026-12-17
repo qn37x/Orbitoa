@@ -3,7 +3,7 @@ import XCTest
 
 @testable import YolloaApp
 
-final class ProgressAndLearnTests: XCTestCase {
+final class ProgressAnalyticsTests: XCTestCase {
     func testAnalyticsEngineEmptyInputsGuardDivisionsByZeroAndClamping() {
         let defaultMetrics = ProgressSummaryMetrics()
         XCTAssertEqual(defaultMetrics.completedTasksCount, 0)
@@ -11,8 +11,6 @@ final class ProgressAndLearnTests: XCTestCase {
         XCTAssertEqual(defaultMetrics.completionRate, 0.0, accuracy: 0.0001)
         XCTAssertEqual(defaultMetrics.totalFocusMinutes, 0)
         XCTAssertEqual(defaultMetrics.averageEnergyLevel, 0.0, accuracy: 0.0001)
-        XCTAssertEqual(defaultMetrics.unlockedTrophyCount, 0)
-        XCTAssertEqual(defaultMetrics.totalTrophyCount, 0)
         XCTAssertEqual(defaultMetrics.currentStreakDays, 0)
 
         let clampedLow = ProgressSummaryMetrics(
@@ -21,8 +19,6 @@ final class ProgressAndLearnTests: XCTestCase {
             completionRate: -0.5,
             totalFocusMinutes: -10,
             averageEnergyLevel: -1.5,
-            unlockedTrophyCount: -1,
-            totalTrophyCount: -3,
             currentStreakDays: -4
         )
         XCTAssertEqual(clampedLow.completedTasksCount, 0)
@@ -30,8 +26,6 @@ final class ProgressAndLearnTests: XCTestCase {
         XCTAssertEqual(clampedLow.completionRate, 0.0, accuracy: 0.0001)
         XCTAssertEqual(clampedLow.totalFocusMinutes, 0)
         XCTAssertEqual(clampedLow.averageEnergyLevel, 0.0, accuracy: 0.0001)
-        XCTAssertEqual(clampedLow.unlockedTrophyCount, 0)
-        XCTAssertEqual(clampedLow.totalTrophyCount, 0)
         XCTAssertEqual(clampedLow.currentStreakDays, 0)
 
         let clampedHigh = ProgressSummaryMetrics(completionRate: 1.8)
@@ -45,7 +39,6 @@ final class ProgressAndLearnTests: XCTestCase {
             tasks: [],
             sessions: [],
             reflections: [],
-            trophies: [],
             profile: nil
         )
         XCTAssertEqual(emptyMetrics, ProgressSummaryMetrics())
@@ -72,7 +65,6 @@ final class ProgressAndLearnTests: XCTestCase {
             tasks: zeroDoneTasks,
             sessions: [FocusSessionRecord(taskTitle: "Sub-min", elapsedSeconds: 59, didComplete: true)],
             reflections: [MoodReflection(mood: .overwhelmed, energyLevel: 2, createdAt: referenceDate)],
-            trophies: [TrophyRecord(kind: .ignition, isUnlocked: false)],
             profile: UserProfile(currentStreakDays: 0)
         )
         XCTAssertEqual(zeroDoneMetrics.completedTasksCount, 0)
@@ -80,8 +72,6 @@ final class ProgressAndLearnTests: XCTestCase {
         XCTAssertEqual(zeroDoneMetrics.completionRate, 0.0, accuracy: 0.0001)
         XCTAssertEqual(zeroDoneMetrics.totalFocusMinutes, 0)
         XCTAssertEqual(zeroDoneMetrics.averageEnergyLevel, 2.0, accuracy: 0.0001)
-        XCTAssertEqual(zeroDoneMetrics.unlockedTrophyCount, 0)
-        XCTAssertEqual(zeroDoneMetrics.totalTrophyCount, 1)
         XCTAssertEqual(zeroDoneMetrics.currentStreakDays, 0)
 
         let negativeStreakProfile = UserProfile(currentStreakDays: 1)
@@ -105,10 +95,6 @@ final class ProgressAndLearnTests: XCTestCase {
                 FocusSessionRecord(taskTitle: "Deep", elapsedSeconds: 1500, didComplete: true)
             ],
             reflections: [lowEnergy, highEnergy],
-            trophies: [
-                TrophyRecord(kind: .ignition, isUnlocked: true),
-                TrophyRecord(kind: .earlyBird, isUnlocked: true)
-            ],
             profile: negativeStreakProfile
         )
         XCTAssertEqual(fullMetrics.completedTasksCount, 2)
@@ -116,8 +102,6 @@ final class ProgressAndLearnTests: XCTestCase {
         XCTAssertEqual(fullMetrics.completionRate, 1.0, accuracy: 0.0001)
         XCTAssertEqual(fullMetrics.totalFocusMinutes, 26)
         XCTAssertEqual(fullMetrics.averageEnergyLevel, 3.0, accuracy: 0.0001)
-        XCTAssertEqual(fullMetrics.unlockedTrophyCount, 2)
-        XCTAssertEqual(fullMetrics.totalTrophyCount, 2)
         XCTAssertEqual(fullMetrics.currentStreakDays, 0)
     }
 
@@ -138,15 +122,10 @@ final class ProgressAndLearnTests: XCTestCase {
             MoodReflection(mood: .calm, energyLevel: 3),
             MoodReflection(mood: .focused, energyLevel: 4)
         ]
-        let trophies = [
-            TrophyRecord(kind: .ignition, isUnlocked: true),
-            TrophyRecord(kind: .deepDiver, isUnlocked: false)
-        ]
         let partialMetrics = ProgressAnalyticsEngine.computeSummary(
             tasks: tasks,
             sessions: sessions,
             reflections: reflections,
-            trophies: trophies,
             profile: UserProfile(displayName: "Alex", currentStreakDays: 6, longestStreakDays: 10)
         )
         XCTAssertEqual(partialMetrics.completedTasksCount, 3)
@@ -154,8 +133,6 @@ final class ProgressAndLearnTests: XCTestCase {
         XCTAssertEqual(partialMetrics.completionRate, 0.75, accuracy: 0.0001)
         XCTAssertEqual(partialMetrics.totalFocusMinutes, 28)
         XCTAssertEqual(partialMetrics.averageEnergyLevel, 3.5, accuracy: 0.0001)
-        XCTAssertEqual(partialMetrics.unlockedTrophyCount, 1)
-        XCTAssertEqual(partialMetrics.totalTrophyCount, 2)
         XCTAssertEqual(partialMetrics.currentStreakDays, 6)
     }
 

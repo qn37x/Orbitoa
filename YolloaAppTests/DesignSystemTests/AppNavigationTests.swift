@@ -21,8 +21,6 @@ final class AppNavigationTests: XCTestCase {
     func testAppSheetIdentifiersAreUnique() {
         let taskID = UUID()
         let otherTaskID = UUID()
-        let trophyID = UUID()
-        let otherTrophyID = UUID()
 
         XCTAssertEqual(AppSheet.taskComposer(editingTaskID: nil).id, "taskComposer-new")
         XCTAssertEqual(
@@ -31,27 +29,16 @@ final class AppNavigationTests: XCTestCase {
         )
         XCTAssertEqual(AppSheet.aiCompanion.id, "aiCompanion")
         XCTAssertEqual(AppSheet.moodCheckIn.id, "moodCheckIn")
-        XCTAssertEqual(AppSheet.paywall.id, "paywall")
-        XCTAssertEqual(
-            AppSheet.trophyDetail(trophyID).id,
-            "trophyDetail-\(trophyID.uuidString)"
-        )
         XCTAssertNotEqual(
             AppSheet.taskComposer(editingTaskID: taskID).id,
             AppSheet.taskComposer(editingTaskID: otherTaskID).id
-        )
-        XCTAssertNotEqual(
-            AppSheet.trophyDetail(trophyID).id,
-            AppSheet.trophyDetail(otherTrophyID).id
         )
 
         let sheets: [AppSheet] = [
             .taskComposer(editingTaskID: nil),
             .taskComposer(editingTaskID: taskID),
             .aiCompanion,
-            .moodCheckIn,
-            .paywall,
-            .trophyDetail(trophyID)
+            .moodCheckIn
         ]
 
         let ids = Set(sheets.map(\.id))
@@ -72,8 +59,6 @@ final class AppNavigationTests: XCTestCase {
             ("YOLLOA://AI", .aiCompanion),
             ("yolloa://settings", .route(.appSettings)),
             ("yolloa://SETTINGS", .route(.appSettings)),
-            ("yolloa://paywall", .route(.paywall)),
-            ("yolloa://Paywall", .route(.paywall)),
             ("yolloa://calendars", .route(.calendarSettings)),
             ("yolloa://CALENDARS", .route(.calendarSettings)),
             ("yolloa://task/\(taskID.uuidString)", .task(taskID)),
@@ -100,7 +85,9 @@ final class AppNavigationTests: XCTestCase {
             "yolloa://task",
             "yolloa://task/",
             "yolloa://task/not-a-valid-uuid",
-            "yolloa://task/extra/\(validID.uuidString)"
+            "yolloa://task/extra/\(validID.uuidString)",
+            "yolloa://paywall",
+            "yolloa://Paywall"
         ]
 
         for urlString in invalidURLs {
@@ -120,12 +107,12 @@ final class AppNavigationTests: XCTestCase {
         let customRouter = AppRouter(
             selectedTab: .focus,
             navigationPath: [.appSettings],
-            activeSheet: .paywall,
+            activeSheet: .moodCheckIn,
             isShowingOnboarding: true
         )
         XCTAssertEqual(customRouter.selectedTab, .focus)
         XCTAssertEqual(customRouter.navigationPath, [.appSettings])
-        XCTAssertEqual(customRouter.activeSheet, .paywall)
+        XCTAssertEqual(customRouter.activeSheet, .moodCheckIn)
         XCTAssertTrue(customRouter.isShowingOnboarding)
 
         router.pop()
@@ -150,8 +137,8 @@ final class AppNavigationTests: XCTestCase {
         router.present(.aiCompanion)
         XCTAssertEqual(router.activeSheet, .aiCompanion)
 
-        router.present(.paywall)
-        XCTAssertEqual(router.activeSheet, .paywall)
+        router.present(.moodCheckIn)
+        XCTAssertEqual(router.activeSheet, .moodCheckIn)
 
         router.dismissSheet()
         XCTAssertNil(router.activeSheet)
@@ -184,46 +171,35 @@ final class AppNavigationTests: XCTestCase {
         XCTAssertNil(router.activeSheet)
 
         router.present(.moodCheckIn)
-        let paywallURL = try XCTUnwrap(URL(string: "yolloa://paywall"))
-        XCTAssertTrue(router.handleDeepLink(paywallURL))
+        let settingsURL = try XCTUnwrap(URL(string: "yolloa://settings"))
+        XCTAssertTrue(router.handleDeepLink(settingsURL))
         XCTAssertEqual(router.selectedTab, .today)
-        XCTAssertEqual(router.navigationPath, [.taskDetail(taskID), .paywall])
+        XCTAssertEqual(router.navigationPath, [.taskDetail(taskID), .appSettings])
         XCTAssertNil(router.activeSheet)
 
         router.present(.aiCompanion)
         let invalidURL = try XCTUnwrap(URL(string: "https://example.com/today"))
         XCTAssertFalse(router.handleDeepLink(invalidURL))
+        let removedPaywallURL = try XCTUnwrap(URL(string: "yolloa://paywall"))
+        XCTAssertFalse(router.handleDeepLink(removedPaywallURL))
         XCTAssertEqual(router.selectedTab, .today)
-        XCTAssertEqual(router.navigationPath, [.taskDetail(taskID), .paywall])
+        XCTAssertEqual(router.navigationPath, [.taskDetail(taskID), .appSettings])
         XCTAssertEqual(router.activeSheet, .aiCompanion)
     }
 
     @MainActor
-    func testTabShellViewInstantiatesAcrossTabsAndBannerStates() async {
+    func testTabShellViewInstantiatesAcrossTabs() async {
         for tab in AppTab.allCases {
             let router = AppRouter(selectedTab: tab)
-            let shellWithBanner = YolloaTabShellView(
+            let shell = YolloaTabShellView(
                 router: router,
-                showProBanner: true,
-                onTapPro: {},
                 onTapAICompanion: {},
                 todo: { Text("Todo") },
                 today: { Text("Today") },
                 focus: { Text("Focus") },
                 progress: { Text("Progress") }
             )
-            let shellWithoutBanner = YolloaTabShellView(
-                router: router,
-                showProBanner: false,
-                onTapPro: nil,
-                onTapAICompanion: {},
-                todo: { Text("Todo") },
-                today: { Text("Today") },
-                focus: { Text("Focus") },
-                progress: { Text("Progress") }
-            )
-            _ = shellWithBanner.body
-            _ = shellWithoutBanner.body
+            _ = shell.body
             XCTAssertEqual(router.selectedTab, tab)
         }
     }

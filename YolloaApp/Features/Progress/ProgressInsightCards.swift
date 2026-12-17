@@ -4,7 +4,6 @@ import SwiftUI
 struct ProgressStreakHeroCard: View {
     let currentStreakDays: Int
     let longestStreakDays: Int
-    let onOpenPaywall: () -> Void
 
     var body: some View {
         HStack(spacing: YolloaSpacing.md) {
@@ -34,18 +33,6 @@ struct ProgressStreakHeroCard: View {
             }
 
             Spacer(minLength: YolloaSpacing.xs)
-
-            Button(action: onOpenPaywall) {
-                Text("Pro")
-                    .font(YolloaTypography.sectionPill)
-                    .foregroundStyle(YolloaColor.periwinkleAccent)
-                    .padding(.horizontal, YolloaSpacing.sm)
-                    .frame(minWidth: 44, minHeight: 44)
-                    .background(YolloaColor.lavenderSurface, in: Capsule())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Yolloa Pro")
-            .accessibilityHint("Opens Yolloa Pro options")
         }
         .padding(YolloaSpacing.md)
         .yolloaCardStyle()

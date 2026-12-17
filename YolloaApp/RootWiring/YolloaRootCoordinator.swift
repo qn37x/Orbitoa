@@ -7,7 +7,6 @@ import SwiftUI
 public enum YolloaRootDeepLinkAction: Equatable, Sendable {
     case core(YolloaDeepLink)
     case widgetGuide
-    case learnHub
     case onboarding
 }
 
@@ -35,8 +34,6 @@ public enum YolloaRootDeepLinkResolver: Sendable {
             return .core(.route(.legalPrivacy))
         case "account":
             return .core(.route(.accountManagement))
-        case "learn":
-            return .learnHub
         case "onboarding":
             return .onboarding
         case "routine":
@@ -44,11 +41,6 @@ public enum YolloaRootDeepLinkResolver: Sendable {
                 return nil
             }
             return .core(.route(.routineDetail(routineID)))
-        case "lesson":
-            guard let lessonID = extractUUID(from: url) else {
-                return nil
-            }
-            return .core(.route(.lessonDetail(lessonID)))
         default:
             return nil
         }
@@ -69,7 +61,6 @@ public final class YolloaRootCoordinator {
     public var router: AppRouter
     public var focusedTask: YolloaTask?
     public var isShowingWidgetGuide: Bool
-    public var isShowingLearnHub: Bool
     public private(set) var hasBootstrapped: Bool
     public private(set) var bootstrapErrorMessage: String?
     public let sharedDefaults: YolloaSharedDefaults
@@ -79,14 +70,12 @@ public final class YolloaRootCoordinator {
         router: AppRouter? = nil,
         focusedTask: YolloaTask? = nil,
         isShowingWidgetGuide: Bool = false,
-        isShowingLearnHub: Bool = false,
         sharedDefaults: YolloaSharedDefaults = YolloaSharedDefaults(),
         liveActivityManager: YolloaLiveActivityManager? = nil
     ) {
         self.router = router ?? AppRouter()
         self.focusedTask = focusedTask
         self.isShowingWidgetGuide = isShowingWidgetGuide
-        self.isShowingLearnHub = isShowingLearnHub
         self.hasBootstrapped = false
         self.bootstrapErrorMessage = nil
         self.sharedDefaults = sharedDefaults
@@ -135,7 +124,6 @@ public final class YolloaRootCoordinator {
         router.popToRoot()
         router.dismissSheet()
         isShowingWidgetGuide = false
-        isShowingLearnHub = false
         router.isShowingOnboarding = false
     }
 
@@ -147,7 +135,6 @@ public final class YolloaRootCoordinator {
     /// Presents a modal `AppSheet` while clearing any conflicting sheets or onboarding covers.
     public func presentSheet(_ sheet: AppSheet) {
         isShowingWidgetGuide = false
-        isShowingLearnHub = false
         router.isShowingOnboarding = false
         router.present(sheet)
     }
@@ -160,24 +147,14 @@ public final class YolloaRootCoordinator {
     /// Opens the interactive Widget Gallery guide while dismissing conflicting modals.
     public func openWidgetGuide() {
         router.dismissSheet()
-        isShowingLearnHub = false
         router.isShowingOnboarding = false
         isShowingWidgetGuide = true
-    }
-
-    /// Opens the Learn Hub sheet while dismissing conflicting modals.
-    public func openLearnHub() {
-        router.dismissSheet()
-        isShowingWidgetGuide = false
-        router.isShowingOnboarding = false
-        isShowingLearnHub = true
     }
 
     /// Replays onboarding full-screen cover while dismissing all active modal sheets.
     public func replayOnboarding() {
         router.dismissSheet()
         isShowingWidgetGuide = false
-        isShowingLearnHub = false
         router.isShowingOnboarding = true
     }
 
@@ -193,8 +170,6 @@ public final class YolloaRootCoordinator {
             applyCoreDeepLink(deepLink)
         case .widgetGuide:
             openWidgetGuide()
-        case .learnHub:
-            openLearnHub()
         case .onboarding:
             replayOnboarding()
         }
@@ -206,12 +181,7 @@ public final class YolloaRootCoordinator {
         AppAppearancePreference(rawPreference: profile?.preferredAppearanceRaw ?? "system").colorScheme
     }
 
-    /// Returns `true` when the user is on the free tier and should see the gentle Pro banner.
-    public func shouldShowProBanner(for profile: UserProfile?) -> Bool {
-        !(profile?.subscriptionTier.isPro ?? false)
-    }
-
-    /// Records a mood reflection, advances `TrophyKind.mindfulWeek`, and persists the context.
+    /// Records a mood reflection and persists the context.
     public func recordMoodCheckIn(
         mood: MoodKind,
         energyLevel: Int,
@@ -227,29 +197,6 @@ public final class YolloaRootCoordinator {
         context.insert(reflection)
 
         do {
-            let trophies = try context.fetch(FetchDescriptor<TrophyRecord>())
-            if let mindfulTrophy = trophies.first(where: { $0.kind == .mindfulWeek }) {
-                mindfulTrophy.incrementProgress(by: 1)
-            } else {
-                let created = TrophyRecord(kind: .mindfulWeek, progressCount: 0, isUnlocked: false)
-                context.insert(created)
-                created.incrementProgress(by: 1)
-            }
-            try context.save()
-        } catch {
-            bootstrapErrorMessage = error.localizedDescription
-        }
-    }
-
-    /// Unlocks a milestone trophy and persists the updated state.
-    public func unlockTrophy(_ trophy: TrophyRecord, in context: ModelContext) {
-        guard !trophy.isUnlocked else {
-            return
-        }
-        trophy.progressCount = max(trophy.progressCount, trophy.kind.unlockRequirement)
-        trophy.isUnlocked = true
-        trophy.unlockedAt = trophy.unlockedAt ?? Date()
-        do {
             try context.save()
         } catch {
             bootstrapErrorMessage = error.localizedDescription
@@ -261,7 +208,6 @@ public final class YolloaRootCoordinator {
         router.popToRoot()
         router.dismissSheet()
         isShowingWidgetGuide = false
-        isShowingLearnHub = false
         focusedTask = nil
 
         let existingProfiles = (try? context.fetch(FetchDescriptor<UserProfile>())) ?? []
@@ -298,7 +244,6 @@ public final class YolloaRootCoordinator {
 
     private func applyCoreDeepLink(_ deepLink: YolloaDeepLink) {
         isShowingWidgetGuide = false
-        isShowingLearnHub = false
         router.isShowingOnboarding = false
 
         switch deepLink {

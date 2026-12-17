@@ -238,7 +238,7 @@ final class RoutinesViewModelTests: XCTestCase {
     }
 
     @MainActor
-    func testCompleteRoutineRunAdvancesAndUnlocksRoutineMasterTrophy() throws {
+    func testCompleteRoutineRunSetsStatusMessage() throws {
         let container = try YolloaModelContainerFactory.makeContainer(inMemory: true)
         let context = container.mainContext
         let viewModel = RoutinesViewModel()
@@ -246,20 +246,8 @@ final class RoutinesViewModelTests: XCTestCase {
         context.insert(routine)
         try context.save()
 
-        for run in 1...4 {
-            viewModel.completeRoutineRun(routine, in: context)
-            let trophies = try context.fetch(FetchDescriptor<TrophyRecord>())
-            let master = try XCTUnwrap(trophies.first(where: { $0.kind == .routineMaster }))
-            XCTAssertEqual(master.progressCount, run)
-            XCTAssertFalse(master.isUnlocked)
-        }
-
         viewModel.completeRoutineRun(routine, in: context)
-        let trophies = try context.fetch(FetchDescriptor<TrophyRecord>())
-        let master = try XCTUnwrap(trophies.first(where: { $0.kind == .routineMaster }))
-        XCTAssertEqual(master.progressCount, 5)
-        XCTAssertTrue(master.isUnlocked)
-        XCTAssertNotNil(master.unlockedAt)
-        XCTAssertTrue(viewModel.statusMessage?.contains("Unlocked Routine Master") == true)
+        XCTAssertNil(viewModel.errorMessage)
+        XCTAssertEqual(viewModel.statusMessage, "Completed Study Sprint!")
     }
 }
