@@ -18,7 +18,7 @@ public struct AICompanionView: View {
     @State private var isShowingPhotoPicker = false
     @State private var isShowingCameraSheet = false
     #if canImport(PhotosUI)
-    @State private var selectedPhotoItem: PhotosPickerItem?
+    @State private var selectedPhotoItems: [PhotosPickerItem] = []
     #endif
 
     private let injectedViewModel: AICompanionViewModel?
@@ -304,12 +304,12 @@ private extension AICompanionView {
             isRecordingAudioClip: service.audioRecorder.isRecording,
             audioCountdownSeconds: service.audioRecorder.remainingSeconds,
             audioElapsedSeconds: service.audioRecorder.elapsedSeconds,
-            attachedImageData: service.attachedImage?.data,
+            attachedImages: service.attachedImages,
             attachedAudioDurationSeconds: service.attachedAudioClips.isEmpty
                 ? nil : service.attachedAudioDurationSeconds,
             onPickPhoto: { isShowingPhotoPicker = true },
             onCaptureCamera: cameraCaptureAction,
-            onClearImage: { service.clearAttachedImage() },
+            onRemoveImage: { id in service.removeAttachedImage(id: id) },
             onClearAudio: { service.clearAttachedAudio() }
         )
         .padding(.horizontal, YolloaSpacing.md)
@@ -354,15 +354,24 @@ private extension AICompanionView {
         content
             .photosPicker(
                 isPresented: $isShowingPhotoPicker,
-                selection: $selectedPhotoItem,
+                selection: $selectedPhotoItems,
+                maxSelectionCount: GemmaCompanionService.maxAttachedImages,
+                selectionBehavior: .ordered,
                 matching: .images
             )
-            .onChange(of: selectedPhotoItem) { _, newItem in
-                guard let newItem else { return }
-                selectedPhotoItem = nil
+            .onChange(of: selectedPhotoItems) { _, newItems in
+                guard !newItems.isEmpty else { return }
+                selectedPhotoItems = []
                 Task {
-                    if let data = try? await newItem.loadTransferable(type: Data.self) {
-                        await activeViewModel.gemmaService.attachImage(rawData: data)
+                    var loadedData: [Data] = []
+                    loadedData.reserveCapacity(newItems.count)
+                    for item in newItems {
+                        if let data = try? await item.loadTransferable(type: Data.self) {
+                            loadedData.append(data)
+                        }
+                    }
+                    if !loadedData.isEmpty {
+                        await activeViewModel.gemmaService.attachImages(loadedData)
                     }
                 }
             }

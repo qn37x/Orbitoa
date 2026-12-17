@@ -15,11 +15,11 @@ public struct AICompanionInputBar: View {
     public let isRecordingAudioClip: Bool
     public let audioCountdownSeconds: Int
     public let audioElapsedSeconds: Int?
-    public let attachedImageData: Data?
+    public let attachedImages: [AttachedImageItem]
     public let attachedAudioDurationSeconds: Int?
     public let onPickPhoto: (() -> Void)?
     public let onCaptureCamera: (() -> Void)?
-    public let onClearImage: (() -> Void)?
+    public let onRemoveImage: ((UUID) -> Void)?
     public let onClearAudio: (() -> Void)?
 
     public init(
@@ -32,11 +32,11 @@ public struct AICompanionInputBar: View {
         isRecordingAudioClip: Bool = false,
         audioCountdownSeconds: Int = GemmaAudioFormatSpec.maxClipDurationSeconds,
         audioElapsedSeconds: Int? = nil,
-        attachedImageData: Data? = nil,
+        attachedImages: [AttachedImageItem] = [],
         attachedAudioDurationSeconds: Int? = nil,
         onPickPhoto: (() -> Void)? = nil,
         onCaptureCamera: (() -> Void)? = nil,
-        onClearImage: (() -> Void)? = nil,
+        onRemoveImage: ((UUID) -> Void)? = nil,
         onClearAudio: (() -> Void)? = nil
     ) {
         _draftText = draftText
@@ -48,18 +48,30 @@ public struct AICompanionInputBar: View {
         self.isRecordingAudioClip = isRecordingAudioClip
         self.audioCountdownSeconds = audioCountdownSeconds
         self.audioElapsedSeconds = audioElapsedSeconds
-        self.attachedImageData = attachedImageData
+        self.attachedImages = attachedImages
         self.attachedAudioDurationSeconds = attachedAudioDurationSeconds
         self.onPickPhoto = onPickPhoto
         self.onCaptureCamera = onCaptureCamera
-        self.onClearImage = onClearImage
+        self.onRemoveImage = onRemoveImage
         self.onClearAudio = onClearAudio
+    }
+
+    public var isSendEnabled: Bool {
+        !isThinking && (canSend || isRecordingAudioClip)
     }
 
     public var body: some View {
         VStack(alignment: .leading, spacing: YolloaSpacing.xs) {
             if hasAttachments {
-                attachmentChipsRow
+                AICompanionAttachmentStripView(
+                    attachedImages: attachedImages,
+                    isRecordingAudioClip: isRecordingAudioClip,
+                    audioCountdownSeconds: audioCountdownSeconds,
+                    audioElapsedSeconds: audioElapsedSeconds,
+                    attachedAudioDurationSeconds: attachedAudioDurationSeconds,
+                    onRemoveImage: onRemoveImage,
+                    onClearAudio: onClearAudio
+                )
             }
 
             HStack(alignment: .bottom, spacing: YolloaSpacing.xs) {
@@ -77,7 +89,10 @@ public struct AICompanionInputBar: View {
             .padding(.vertical, 6)
             .background(inputBackground)
             .overlay(
-                barShape.strokeBorder(Color.white.opacity(0.16), lineWidth: 1)
+                barShape.strokeBorder(
+                    isRecordingAudioClip ? YolloaColor.destructive.opacity(0.45) : Color.white.opacity(0.16),
+                    lineWidth: 1
+                )
             )
         }
     }
@@ -85,7 +100,7 @@ public struct AICompanionInputBar: View {
 
 private extension AICompanionInputBar {
     var hasAttachments: Bool {
-        attachedImageData != nil || attachedAudioDurationSeconds != nil
+        !attachedImages.isEmpty || attachedAudioDurationSeconds != nil || isRecordingAudioClip
     }
 
     var isVoiceActive: Bool {
@@ -109,67 +124,12 @@ private extension AICompanionInputBar {
         .padding(.vertical, 10)
         .submitLabel(.send)
         .onSubmit {
-            if canSend {
+            if isSendEnabled {
                 onSend()
             }
         }
         .accessibilityLabel("Brain dump message")
         .accessibilityHint("Type tasks, times, or ask Yolloa AI to reshuffle your day")
-    }
-
-    var attachmentChipsRow: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: YolloaSpacing.xs) {
-                if attachedImageData != nil {
-                    attachmentChip(
-                        icon: "photo.fill",
-                        label: "Photo attached",
-                        removeLabel: "Remove attached photo",
-                        onClear: onClearImage
-                    )
-                }
-                if let duration = attachedAudioDurationSeconds {
-                    attachmentChip(
-                        icon: "waveform",
-                        label: "Voice note • \(duration)s",
-                        removeLabel: "Remove attached audio clip",
-                        onClear: onClearAudio
-                    )
-                }
-            }
-        }
-    }
-
-    func attachmentChip(
-        icon: String,
-        label: String,
-        removeLabel: String,
-        onClear: (() -> Void)?
-    ) -> some View {
-        HStack(spacing: 6) {
-            Image(systemName: icon)
-                .font(.system(.caption, weight: .semibold))
-                .foregroundStyle(YolloaColor.hex("#D5C8F8"))
-                .accessibilityHidden(true)
-
-            Text(label)
-                .font(YolloaTypography.caption)
-                .foregroundStyle(Color.white)
-
-            if let onClear {
-                Button(action: onClear) {
-                    Image(systemName: "xmark.circle.fill")
-                        .font(.system(.caption, weight: .semibold))
-                        .foregroundStyle(Color.white.opacity(0.75))
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(removeLabel)
-            }
-        }
-        .padding(.horizontal, YolloaSpacing.sm)
-        .frame(minHeight: 36)
-        .background(YolloaColor.aiBubble, in: Capsule())
-        .overlay(Capsule().strokeBorder(Color.white.opacity(0.14), lineWidth: 1))
     }
 
     var voiceButton: some View {
@@ -222,15 +182,15 @@ private extension AICompanionInputBar {
             } label: {
                 mediaPickerIcon
             }
-            .accessibilityLabel("Attach photo")
-            .accessibilityHint("Choose a photo from library or capture with camera")
+            .accessibilityLabel("Attach photos")
+            .accessibilityHint("Choose up to \(GemmaCompanionService.maxAttachedImages) photos or capture with camera")
         } else if let onPickPhoto {
             Button(action: onPickPhoto) {
                 mediaPickerIcon
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("Attach photo")
-            .accessibilityHint("Choose a photo from your library")
+            .accessibilityLabel("Attach photos")
+            .accessibilityHint("Choose up to \(GemmaCompanionService.maxAttachedImages) photos from your library")
         }
     }
 
@@ -250,13 +210,13 @@ private extension AICompanionInputBar {
                 .frame(width: 44, height: 44)
                 .background(
                     Circle().fill(
-                        canSend ? YolloaColor.periwinkleAccent : Color.white.opacity(0.14)
+                        isSendEnabled ? YolloaColor.periwinkleAccent : Color.white.opacity(0.14)
                     )
                 )
         }
         .buttonStyle(.plain)
-        .disabled(!canSend)
-        .accessibilityLabel("Send to Yolloa AI")
+        .disabled(!isSendEnabled)
+        .accessibilityLabel(isRecordingAudioClip ? "Stop recording and send to Yolloa AI" : "Send to Yolloa AI")
         .accessibilityHint("Generates calm scheduled task proposals from your message")
     }
 

@@ -30,6 +30,7 @@ public final class AICompanionViewModel {
         !isThinking && (
             !draftText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
                 || gemmaService.hasPendingMedia
+                || gemmaService.audioRecorder.isRecording
         )
     }
 
@@ -89,12 +90,14 @@ public final class AICompanionViewModel {
         }
 
         let proposal = messages[messageIndex].proposals[proposalIndex]
-        let createdTask = insertTask(from: proposal, in: context)
+        let createdTask = AICompanionTaskPersistence.insertTask(from: proposal, calendar: calendar, in: context)
         messages[messageIndex].proposals[proposalIndex].isAccepted = true
 
-        incrementBrainDumperTrophy(by: 1, in: context)
-        persistAndSync(
+        AICompanionTaskPersistence.incrementBrainDumperTrophy(by: 1, in: context)
+        statusMessage = AICompanionTaskPersistence.persistAndSync(
             context: context,
+            sharedDefaults: sharedDefaults,
+            calendar: calendar,
             syncDay: proposal.suggestedStartTime ?? Date(),
             successText: "Added \"\(proposal.title)\" to your day"
         )
@@ -114,7 +117,7 @@ public final class AICompanionViewModel {
         for proposalIndex in messages[messageIndex].proposals.indices {
             let proposal = messages[messageIndex].proposals[proposalIndex]
             guard !proposal.isAccepted else { continue }
-            _ = insertTask(from: proposal, in: context)
+            _ = AICompanionTaskPersistence.insertTask(from: proposal, calendar: calendar, in: context)
             messages[messageIndex].proposals[proposalIndex].isAccepted = true
             insertedCount += 1
             if syncDay == nil {
@@ -126,10 +129,12 @@ public final class AICompanionViewModel {
             return 0
         }
 
-        incrementBrainDumperTrophy(by: insertedCount, in: context)
+        AICompanionTaskPersistence.incrementBrainDumperTrophy(by: insertedCount, in: context)
         let noun = insertedCount == 1 ? "task" : "tasks"
-        persistAndSync(
+        statusMessage = AICompanionTaskPersistence.persistAndSync(
             context: context,
+            sharedDefaults: sharedDefaults,
+            calendar: calendar,
             syncDay: syncDay ?? Date(),
             successText: "Added \(insertedCount) \(noun) to Today"
         )
@@ -170,8 +175,10 @@ public final class AICompanionViewModel {
         }
 
         let noun = updatedCount == 1 ? "task" : "tasks"
-        persistAndSync(
+        statusMessage = AICompanionTaskPersistence.persistAndSync(
             context: context,
+            sharedDefaults: sharedDefaults,
+            calendar: calendar,
             syncDay: anchor,
             successText: "Reshuffled \(updatedCount) \(noun) gently"
         )
@@ -211,15 +218,25 @@ public final class AICompanionViewModel {
 }
 
 public extension AICompanionViewModel {
-    /// Submits text and any attached image/audio to Yolloa on-device AI when ready, or falls back deterministically.
+    /// Submits text, images, and audio (stopping any active recording first), clearing pills immediately on send.
     func submitMultimodalTurn(
         existingTasks: [YolloaTask],
         in context: ModelContext,
         referenceDate: Date = Date()
     ) async {
         guard !isThinking else { return }
+
+        var snapshottedAudio = gemmaService.attachedAudioClips
+        if gemmaService.audioRecorder.isRecording {
+            let finalizedClips = await gemmaService.stopRecordingAndFinalizeAudio()
+            if !finalizedClips.isEmpty {
+                snapshottedAudio = finalizedClips
+            }
+        }
+
         let trimmed = draftText.trimmingCharacters(in: .whitespacesAndNewlines)
-        let hasMedia = gemmaService.hasPendingMedia
+        let snapshottedImages = gemmaService.attachedImages.map(\.data)
+        let hasMedia = !snapshottedImages.isEmpty || !snapshottedAudio.isEmpty
         guard !trimmed.isEmpty || hasMedia else { return }
 
         guard gemmaService.isModelReady else {
@@ -231,10 +248,15 @@ public extension AICompanionViewModel {
             return
         }
 
+        let userLabel = AICompanionTaskPersistence.makeMultimodalUserLabel(
+            trimmedText: trimmed,
+            imageCount: snapshottedImages.count,
+            audioClips: snapshottedAudio
+        )
         draftText = ""
+        gemmaService.clearPendingMedia()
         voiceErrorMessage = nil
         statusMessage = nil
-        let userLabel = makeMultimodalUserLabel(trimmedText: trimmed)
         messages.append(AICompanionMessage(role: .user, text: userLabel, timestamp: referenceDate))
         isThinking = true
         orbMood = .thinking
@@ -245,7 +267,9 @@ public extension AICompanionViewModel {
                 modelContext: context,
                 sharedDefaults: sharedDefaults,
                 calendar: calendar,
-                referenceDate: referenceDate
+                referenceDate: referenceDate,
+                imagesOverride: snapshottedImages,
+                audioClipsOverride: snapshottedAudio
             )
             let cleanedReply = response.replyText.trimmingCharacters(in: .whitespacesAndNewlines)
             let replyText = cleanedReply.isEmpty ? "Yolloa updated your tasks." : response.replyText
@@ -263,6 +287,7 @@ public extension AICompanionViewModel {
             }
         }
     }
+
     /// Launches voice capture in a tracked task so view dismissal can cancel cleanly.
     func beginVoiceCapture() {
         guard !isListeningVoice, voiceCaptureTask == nil else { return }
@@ -328,19 +353,6 @@ public extension AICompanionViewModel {
 }
 
 private extension AICompanionViewModel {
-    func makeMultimodalUserLabel(trimmedText: String) -> String {
-        if !trimmedText.isEmpty { return trimmedText }
-        let hasImage = gemmaService.attachedImage != nil
-        let hasAudio = !gemmaService.attachedAudioClips.isEmpty
-        if hasImage && hasAudio {
-            return "Attached photo & voice note (\(gemmaService.attachedAudioDurationSeconds)s)"
-        }
-        if hasAudio {
-            return "Voice note (\(gemmaService.attachedAudioDurationSeconds)s)"
-        }
-        return "Attached photo"
-    }
-
     static func makeWelcomeMessage(at date: Date = Date()) -> AICompanionMessage {
         let greeting = "Hi, I'm Yolloa AI. Drop a messy brain dump, ask me to break down a task, "
             + "or tell me if you're behind schedule."
@@ -386,63 +398,6 @@ private extension AICompanionViewModel {
         messages.append(replyMessage)
         isThinking = false
         orbMood = plan.orbMood
-    }
-
-    func insertTask(from proposal: AICompanionProposedTask, in context: ModelContext) -> YolloaTask {
-        let scheduledDay = proposal.suggestedStartTime.map { calendar.startOfDay(for: $0) }
-        let task = YolloaTask(
-            title: proposal.title,
-            emoji: proposal.emoji,
-            badgeColor: proposal.badgeColor,
-            section: proposal.section,
-            scheduledDate: scheduledDay,
-            startTime: proposal.suggestedStartTime,
-            durationMinutes: proposal.durationMinutes
-        )
-        context.insert(task)
-
-        for (index, step) in proposal.subtasks.enumerated() {
-            let cleanStep = step.trimmingCharacters(in: .whitespacesAndNewlines)
-            guard !cleanStep.isEmpty else { continue }
-            let subtask = SubTask(title: cleanStep, isCompleted: false, sortOrder: index)
-            context.insert(subtask)
-            task.subtasks.append(subtask)
-        }
-        return task
-    }
-
-    func incrementBrainDumperTrophy(by amount: Int, in context: ModelContext) {
-        guard amount > 0 else { return }
-        let trophies = (try? context.fetch(FetchDescriptor<TrophyRecord>())) ?? []
-        if let trophy = trophies.first(where: { $0.kind == .brainDumper }) {
-            trophy.incrementProgress(by: amount)
-        } else {
-            let trophy = TrophyRecord(kind: .brainDumper, progressCount: 0, isUnlocked: false)
-            context.insert(trophy)
-            trophy.incrementProgress(by: amount)
-        }
-    }
-
-    func persistAndSync(context: ModelContext, syncDay: Date, successText: String) {
-        do {
-            try context.save()
-            syncWidgetSnapshots(in: context, forDay: syncDay)
-            statusMessage = successText
-        } catch {
-            statusMessage = error.localizedDescription
-        }
-    }
-
-    func syncWidgetSnapshots(in context: ModelContext, forDay day: Date) {
-        let allTasks = (try? context.fetch(FetchDescriptor<YolloaTask>())) ?? []
-        let filtered = TodayReshuffleEngine.filterTasks(
-            allTasks,
-            forDay: day,
-            includeAnytime: true,
-            calendar: calendar
-        )
-        let sorted = TodayReshuffleEngine.sortTasks(filtered, by: .chronological)
-        sharedDefaults.saveWidgetTasks(sorted.map { WidgetTaskSnapshot(task: $0) })
     }
 
     func makeVoiceSpeechTask() -> Task<String, Error> {
