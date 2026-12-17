@@ -38,7 +38,7 @@ public struct YolloaPrimaryButton: View {
             .frame(maxWidth: .infinity, minHeight: 56)
             .background(
                 Capsule()
-                    .fill(isEnabled ? YolloaColor.primaryInk : YolloaColor.tertiaryInk)
+                    .fill(isEnabled ? YolloaColor.warmCream : YolloaColor.tertiaryInk)
             )
         }
         .buttonStyle(.plain)
@@ -167,24 +167,25 @@ public struct YolloaSectionPillHeader: View {
             HStack(spacing: YolloaSpacing.xs) {
                 Image(systemName: systemImage)
                     .font(.system(.caption, weight: .bold))
-                    .foregroundStyle(YolloaColor.periwinkleAccent)
+                    .foregroundStyle(YolloaColor.warmCream)
                     .accessibilityHidden(true)
 
                 Text("\(title.uppercased()) (\(count))")
                     .font(YolloaTypography.sectionPill)
                     .tracking(0.8)
-                    .foregroundStyle(YolloaColor.secondaryInk)
+                    .foregroundStyle(YolloaColor.primaryInk)
 
-                Image(systemName: "chevron.right")
+                Image(systemName: "chevron.down")
                     .font(.system(.caption2, weight: .bold))
-                    .foregroundStyle(YolloaColor.tertiaryInk)
-                    .rotationEffect(.degrees(isExpanded ? 90 : 0))
+                    .foregroundStyle(YolloaColor.secondaryInk)
+                    .rotationEffect(.degrees(isExpanded ? 0 : -90))
                     .accessibilityHidden(true)
             }
             .padding(.horizontal, YolloaSpacing.sm)
             .padding(.vertical, YolloaSpacing.xs)
             .frame(minHeight: 44)
-            .background(YolloaColor.lavenderSurface, in: Capsule())
+            .background(YolloaColor.oledElevated, in: Capsule())
+            .overlay(Capsule().strokeBorder(YolloaColor.divider, lineWidth: 1))
         }
         .buttonStyle(.plain)
         .accessibilityLabel("\(title), \(count) items")
@@ -203,7 +204,7 @@ public struct YolloaSupportProBanner: View {
 
     public var body: some View {
         HStack(spacing: YolloaSpacing.sm) {
-            Text("Your support allows us to exist 💜")
+            Text("Your support allows us to exist")
                 .font(YolloaTypography.caption)
                 .foregroundStyle(YolloaColor.primaryInk)
                 .lineLimit(2)
@@ -217,7 +218,7 @@ public struct YolloaSupportProBanner: View {
                     .foregroundStyle(YolloaColor.invertedInk)
                     .padding(.horizontal, YolloaSpacing.md)
                     .frame(minHeight: 44)
-                    .background(YolloaColor.periwinkleAccent, in: Capsule())
+                    .background(YolloaColor.warmCream, in: Capsule())
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Get Pro")
@@ -226,13 +227,17 @@ public struct YolloaSupportProBanner: View {
         .padding(.horizontal, YolloaSpacing.md)
         .padding(.vertical, YolloaSpacing.xs)
         .background(
-            YolloaColor.lavenderSurface,
+            YolloaColor.elevatedSurface,
             in: RoundedRectangle(cornerRadius: YolloaRadius.card, style: .continuous)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: YolloaRadius.card, style: .continuous)
+                .strokeBorder(YolloaColor.divider, lineWidth: 1)
         )
     }
 }
 
-/// Clamped `0...1` horizontal progress bar in Yolloa periwinkle.
+/// Clamped `0...1` horizontal progress bar in Yolloa warm cream accent.
 public struct YolloaProgressTrack: View {
     public let progress: Double
 
@@ -249,10 +254,10 @@ public struct YolloaProgressTrack: View {
         GeometryReader { proxy in
             ZStack(alignment: .leading) {
                 Capsule()
-                    .fill(YolloaColor.lavenderSurface)
+                    .fill(YolloaColor.oledElevated)
 
                 Capsule()
-                    .fill(YolloaColor.periwinkleAccent)
+                    .fill(YolloaColor.warmCream)
                     .frame(width: max(0, proxy.size.width * normalizedProgress))
             }
         }
