@@ -1,4 +1,7 @@
 import SwiftUI
+#if canImport(UIKit)
+import UIKit
+#endif
 import XCTest
 
 @testable import OrbitoaApp
@@ -190,7 +193,6 @@ final class OrbitoaDesignSystemTests: XCTestCase {
             systemImage: "moon",
             isExpanded: false
         ) {}
-        let banner = OrbitoaSupportProBanner {}
         let trackNegative = OrbitoaProgressTrack(progress: -0.5)
         let trackOverflow = OrbitoaProgressTrack(progress: 1.5)
         let slider = SlideToUnlockBar(title: "Slide to start") {}
@@ -228,11 +230,60 @@ final class OrbitoaDesignSystemTests: XCTestCase {
         _ = badgeSystem.body
         _ = header.body
         _ = headerCollapsed.body
-        _ = banner.body
         _ = trackNegative.body
         _ = trackOverflow.body
         _ = slider.body
         _ = cardStyled
         _ = glassStyled
+    }
+
+    #if canImport(UIKit)
+    func testOLEDDarkModeSurfacesHavePureNeutralBlackAndGrayTones() {
+        let darkTraits = UITraitCollection(userInterfaceStyle: .dark)
+        let darkCanvas = UIColor(OrbitoaColor.canvas).resolvedColor(with: darkTraits)
+        let darkElevated = UIColor(OrbitoaColor.elevatedSurface).resolvedColor(with: darkTraits)
+        let darkPill = UIColor(OrbitoaColor.oledElevated).resolvedColor(with: darkTraits)
+        let darkAICanvas = UIColor(OrbitoaColor.aiCanvas).resolvedColor(with: darkTraits)
+
+        var red: CGFloat = 0
+        var green: CGFloat = 0
+        var blue: CGFloat = 0
+        var alpha: CGFloat = 0
+        XCTAssertTrue(darkCanvas.getRed(&red, green: &green, blue: &blue, alpha: &alpha))
+        XCTAssertEqual(red, 0.0, accuracy: 0.005)
+        XCTAssertEqual(green, 0.0, accuracy: 0.005)
+        XCTAssertEqual(blue, 0.0, accuracy: 0.005)
+
+        XCTAssertTrue(darkAICanvas.getRed(&red, green: &green, blue: &blue, alpha: &alpha))
+        XCTAssertEqual(red, 0.0, accuracy: 0.005)
+        XCTAssertEqual(green, 0.0, accuracy: 0.005)
+        XCTAssertEqual(blue, 0.0, accuracy: 0.005)
+
+        XCTAssertTrue(darkElevated.getRed(&red, green: &green, blue: &blue, alpha: &alpha))
+        XCTAssertEqual(red, green, accuracy: 0.005)
+        XCTAssertEqual(green, blue, accuracy: 0.005)
+        XCTAssertEqual(red, 0x14 / 255.0, accuracy: 0.01)
+
+        XCTAssertTrue(darkPill.getRed(&red, green: &green, blue: &blue, alpha: &alpha))
+        XCTAssertEqual(red, green, accuracy: 0.005)
+        XCTAssertEqual(green, blue, accuracy: 0.005)
+        XCTAssertEqual(red, 0x1F / 255.0, accuracy: 0.01)
+    }
+    #endif
+
+    @MainActor
+    func testLiquidGlassModifiersAndContainerInstantiateCleanly() {
+        let interactiveSurface = OrbitoaGlassSurfaceModifier(cornerRadius: OrbitoaRadius.sheet, isInteractive: true)
+        let capsuleModifier = OrbitoaGlassShapeModifier(shape: Capsule(), isInteractive: true)
+        let circleModifier = OrbitoaGlassShapeModifier(shape: Circle(), isInteractive: false)
+        let container = OrbitoaGlassEffectContainer(spacing: OrbitoaSpacing.sm) {
+            Text("Pill").orbitoaGlassCapsule(isInteractive: true)
+            Image(systemName: "plus").orbitoaGlassCircle(isInteractive: true)
+        }
+        XCTAssertTrue(interactiveSurface.isInteractive)
+        XCTAssertTrue(capsuleModifier.isInteractive)
+        XCTAssertFalse(circleModifier.isInteractive)
+        XCTAssertEqual(container.spacing, OrbitoaSpacing.sm)
+        _ = container.body
     }
 }

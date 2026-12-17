@@ -135,14 +135,12 @@ final class FocusTimerViewModelTests: XCTestCase {
     }
 
     @MainActor
-    func testViewModelFinishSessionPersistsRecordMarksTaskAndTrophy() async throws {
+    func testViewModelFinishSessionPersistsRecordAndMarksTask() async throws {
         let container = try OrbitoaModelContainerFactory.makeContainer(inMemory: true)
         let context = container.mainContext
         let defaults = makeDefaults()
         let task = OrbitoaTask(title: "Laundry", emoji: "🧺", badgeColor: .cream, durationMinutes: 25)
-        let deepDiver = TrophyRecord(kind: .deepDiver, progressCount: 4, isUnlocked: false)
         context.insert(task)
-        context.insert(deepDiver)
         try context.save()
 
         let startDate = Date(timeIntervalSince1970: 1_700_050_000)
@@ -167,9 +165,6 @@ final class FocusTimerViewModelTests: XCTestCase {
         XCTAssertNotNil(record.completedAt)
         XCTAssertTrue(task.isCompleted)
         XCTAssertNotNil(task.completedAt)
-        XCTAssertEqual(deepDiver.progressCount, 5)
-        XCTAssertTrue(deepDiver.isUnlocked)
-        XCTAssertTrue(viewModel.didNewlyUnlockDeepDiver)
         XCTAssertTrue(viewModel.isShowingCompletionSummary)
         let savedRecords = try context.fetch(FetchDescriptor<FocusSessionRecord>())
         XCTAssertEqual(savedRecords.count, 1)
@@ -183,13 +178,11 @@ final class FocusTimerViewModelTests: XCTestCase {
         viewModel.configure(for: secondTask)
         let secondRecord = viewModel.finishSession(in: context, markTaskComplete: false)
         XCTAssertFalse(secondTask.isCompleted)
-        XCTAssertFalse(viewModel.didNewlyUnlockDeepDiver)
-        XCTAssertEqual(deepDiver.progressCount, 6)
         XCTAssertEqual(secondRecord.taskID, secondTask.id)
     }
 
     @MainActor
-    func testViewModelFinishSessionResolvesTaskIDAndMissingTrophy() async throws {
+    func testViewModelFinishSessionResolvesTaskIDAndClosesPickers() async throws {
         let container = try OrbitoaModelContainerFactory.makeContainer(inMemory: true)
         let context = container.mainContext
         let task = OrbitoaTask(title: "Write notes", emoji: "📝", durationMinutes: 10)
@@ -205,7 +198,6 @@ final class FocusTimerViewModelTests: XCTestCase {
         viewModel.isPresetPickerPresented = true
         let record = viewModel.finishSession(in: context, markTaskComplete: true)
         XCTAssertTrue(task.isCompleted)
-        XCTAssertFalse(viewModel.didNewlyUnlockDeepDiver)
         XCTAssertFalse(viewModel.isSoundscapePickerPresented)
         XCTAssertFalse(viewModel.isPresetPickerPresented)
         XCTAssertEqual(record.startedAt, doneDate.addingTimeInterval(-20))

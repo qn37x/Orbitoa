@@ -91,7 +91,7 @@ final class CalendarsSyncWorkflowBoundaryTests: XCTestCase {
         )
         context.insert(googleOne)
         context.insert(googleTwo)
-        context.insert(OrbitoaTask(title: "Manual", sortOrder: 5, scheduledDate: dayStart, startTime: tenAM))
+        context.insert(OrbitoaTask(title: "Manual", scheduledDate: dayStart, startTime: tenAM, sortOrder: 5))
         try context.save()
 
         google.eventsByEmail["one@gmail.com"] = .success([

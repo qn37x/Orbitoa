@@ -172,17 +172,17 @@ final class GemmaCompanionServiceTests: GemmaTempTestCase {
         await service.attachImage(rawData: Data("bad-image".utf8))
         XCTAssertFalse(service.isProcessingImage)
         XCTAssertNotNil(service.mediaErrorMessage)
-        XCTAssertNil(service.attachedImage)
+        XCTAssertTrue(service.attachedImages.isEmpty)
         XCTAssertFalse(service.hasPendingMedia)
         #if canImport(CoreGraphics) && canImport(ImageIO) && canImport(UniformTypeIdentifiers)
         await service.attachImage(rawData: try GemmaKit.pngData(width: 1600, height: 800))
         XCTAssertFalse(service.isProcessingImage)
         XCTAssertNil(service.mediaErrorMessage)
-        XCTAssertEqual(service.attachedImage?.width, 1024)
-        XCTAssertEqual(service.attachedImage?.height, 512)
+        XCTAssertEqual(service.attachedImages.first?.width, 1024)
+        XCTAssertEqual(service.attachedImages.first?.height, 512)
         XCTAssertTrue(service.hasPendingMedia)
-        service.clearAttachedImage()
-        XCTAssertNil(service.attachedImage)
+        service.clearAttachedImages()
+        XCTAssertTrue(service.attachedImages.isEmpty)
         XCTAssertFalse(service.hasPendingMedia)
         #endif
         service.audioRecorder.onAutoStop?([GemmaKit.clip(1.0)])
@@ -279,7 +279,11 @@ final class GemmaCompanionServiceTests: GemmaTempTestCase {
                 text: "Sort day", modelContext: container.mainContext, sharedDefaults: defaults
             )
             XCTFail("Expected inference failure")
-        } catch { XCTAssertTrue(service.hasPendingMedia) }
+        } catch { XCTAssertFalse(service.hasPendingMedia) }
+        await GemmaKit.record(service)
+        #if canImport(CoreGraphics) && canImport(ImageIO) && canImport(UniformTypeIdentifiers)
+        await service.attachImage(rawData: try GemmaKit.pngData(width: 200, height: 100))
+        #endif
         await runtime.configure(sendError: nil, reply: "All tasks scheduled.")
         let res = try await service.sendTurn(
             text: "Sort day", modelContext: container.mainContext, sharedDefaults: defaults
@@ -362,7 +366,7 @@ final class AICompanionMultimodalViewModelTests: GemmaTempTestCase {
         XCTAssertFalse(vm.isThinking)
         XCTAssertEqual(vm.draftText, "")
         XCTAssertEqual(vm.orbMood, .happy)
-        XCTAssertEqual(vm.statusMessage, "Orbitoa updated your plan")
+        XCTAssertEqual(vm.statusMessage, "Added \"Deep Work\"")
         XCTAssertNil(vm.voiceErrorMessage)
         XCTAssertFalse(service.hasPendingMedia)
         XCTAssertEqual(vm.messages[1].text, "Organize my notes")
@@ -381,7 +385,7 @@ final class AICompanionMultimodalViewModelTests: GemmaTempTestCase {
         XCTAssertEqual(vm.orbMood, .idle)
         XCTAssertNil(vm.statusMessage)
         XCTAssertEqual(vm.voiceErrorMessage, err.localizedDescription)
-        XCTAssertTrue(service.hasPendingMedia)
+        XCTAssertFalse(service.hasPendingMedia)
         await service.toggleAudioRecording()
         vm.draftText = "Leftover"
         vm.clearConversation()
@@ -457,12 +461,12 @@ final class GemmaCompanionBannerAndInputBarViewTests: XCTestCase {
         let recordingBar = AICompanionInputBar(
             draftText: binding, isListeningVoice: false, isThinking: false, canSend: true,
             onToggleVoice: {}, onSend: {}, isRecordingAudioClip: true, audioCountdownSeconds: 18,
-            attachedImageData: Data([0xFF, 0xD8, 0xFF]), attachedAudioDurationSeconds: 12,
-            onPickPhoto: {}, onCaptureCamera: {}, onClearImage: {}, onClearAudio: {}
+            attachedImages: [AttachedImageItem(data: Data([0xFF, 0xD8, 0xFF]))], attachedAudioDurationSeconds: 12,
+            onPickPhoto: {}, onCaptureCamera: {}, onRemoveImage: { _ in }, onClearAudio: {}
         )
         let defaultBar = AICompanionInputBar(
             draftText: binding, isListeningVoice: true, isThinking: true, canSend: false,
-            onToggleVoice: {}, onSend: {}, attachedImageData: Data([0xFF])
+            onToggleVoice: {}, onSend: {}, attachedImages: [AttachedImageItem(data: Data([0xFF]))]
         )
         let audioBar = AICompanionInputBar(
             draftText: binding, isListeningVoice: false, isThinking: false, canSend: true,

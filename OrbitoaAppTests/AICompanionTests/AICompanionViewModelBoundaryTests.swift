@@ -86,53 +86,6 @@ final class AICompanionViewModelBoundaryTests: XCTestCase {
     }
 
     @MainActor
-    func testBrainDumperTrophyUpdatesExistingRecordAndUnlocksAtTen() throws {
-        let container = try OrbitoaModelContainerFactory.makeContainer(inMemory: true)
-        let context = container.mainContext
-        let existingTrophy = TrophyRecord(kind: .brainDumper, progressCount: 8, isUnlocked: false)
-        context.insert(existingTrophy)
-        try context.save()
-
-        let viewModel = AICompanionViewModel(
-            voiceClient: MockTaskVoiceCaptureClient(),
-            sharedDefaults: OrbitoaSharedDefaults(suiteName: suiteName),
-            calendar: utcCalendar
-        )
-        let anchor = try makeDate(hour: 10, minute: 0)
-
-        viewModel.draftText = "Pay bills, Call dentist"
-        viewModel.sendDraft(existingTasks: [], referenceDate: anchor)
-        let assistantMsg = try XCTUnwrap(viewModel.messages.last)
-
-        let first = viewModel.acceptProposal(
-            messageID: assistantMsg.id,
-            proposalID: assistantMsg.proposals[0].id,
-            in: context
-        )
-        XCTAssertNotNil(first)
-        XCTAssertEqual(viewModel.statusMessage, "Added \"\(assistantMsg.proposals[0].title)\" to your day")
-
-        let afterNine = try context.fetch(FetchDescriptor<TrophyRecord>())
-        XCTAssertEqual(afterNine.count, 1)
-        XCTAssertEqual(afterNine.first?.progressCount, 9)
-        XCTAssertFalse(afterNine.first?.isUnlocked ?? true)
-        XCTAssertNil(afterNine.first?.unlockedAt)
-
-        let second = viewModel.acceptProposal(
-            messageID: assistantMsg.id,
-            proposalID: assistantMsg.proposals[1].id,
-            in: context
-        )
-        XCTAssertNotNil(second)
-
-        let afterTen = try context.fetch(FetchDescriptor<TrophyRecord>())
-        XCTAssertEqual(afterTen.count, 1)
-        XCTAssertEqual(afterTen.first?.progressCount, 10)
-        XCTAssertTrue(afterTen.first?.isUnlocked ?? false)
-        XCTAssertNotNil(afterTen.first?.unlockedAt)
-    }
-
-    @MainActor
     func testReshufflePluralStatusDuplicateTasksAndUnknownMessageID() throws {
         let container = try OrbitoaModelContainerFactory.makeContainer(inMemory: true)
         let context = container.mainContext

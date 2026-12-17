@@ -126,14 +126,15 @@ final class GemmaPlannerConfigAndRequestTests: XCTestCase {
         XCTAssertTrue(resolvedCache.hasSuffix(GemmaRuntimeConfiguration.engineCacheDirectoryName))
         XCTAssertTrue(FileManager.default.fileExists(atPath: resolvedCache))
 
+        let customSimCache = tempCacheRoot.appendingPathComponent("custom-cache").path
         let simConfig = GemmaRuntimeConfiguration.resolve(
-            modelPath: "/tmp/model.litertlm", isSimulator: true, cacheDir: "/tmp/cache"
+            modelPath: "/tmp/model.litertlm", isSimulator: true, cacheDir: customSimCache
         )
         XCTAssertEqual(simConfig.backend, .cpu)
         XCTAssertEqual(simConfig.visionBackend, .cpu)
         XCTAssertEqual(simConfig.audioBackend, .cpu)
         XCTAssertEqual(simConfig.maxNumTokens, GemmaRuntimeConfiguration.defaultMaxNumTokens)
-        XCTAssertEqual(simConfig.cacheDir, "/tmp/cache")
+        XCTAssertEqual(simConfig.cacheDir, customSimCache)
         XCTAssertFalse(simConfig.enableThinking)
 
         let clampedConfig = GemmaRuntimeConfiguration(

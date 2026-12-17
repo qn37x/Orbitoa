@@ -9,6 +9,10 @@ final class AppNavigationTests: XCTestCase {
         XCTAssertEqual(Set(AppTab.allCases.map(\.title)).count, AppTab.allCases.count)
         XCTAssertEqual(Set(AppTab.allCases.map(\.systemImage)).count, AppTab.allCases.count)
         XCTAssertEqual(Set(AppTab.allCases.map(\.accessibilityLabel)).count, AppTab.allCases.count)
+        XCTAssertEqual(AppTab.todo.systemImage, "checkmark.square")
+        XCTAssertEqual(AppTab.today.systemImage, "calendar")
+        XCTAssertEqual(AppTab.focus.systemImage, "circle.dashed")
+        XCTAssertEqual(AppTab.progress.systemImage, "chart.bar.fill")
 
         for tab in AppTab.allCases {
             XCTAssertEqual(tab.id, tab.rawValue)
@@ -21,8 +25,6 @@ final class AppNavigationTests: XCTestCase {
     func testAppSheetIdentifiersAreUnique() {
         let taskID = UUID()
         let otherTaskID = UUID()
-        let trophyID = UUID()
-        let otherTrophyID = UUID()
 
         XCTAssertEqual(AppSheet.taskComposer(editingTaskID: nil).id, "taskComposer-new")
         XCTAssertEqual(
@@ -31,27 +33,16 @@ final class AppNavigationTests: XCTestCase {
         )
         XCTAssertEqual(AppSheet.aiCompanion.id, "aiCompanion")
         XCTAssertEqual(AppSheet.moodCheckIn.id, "moodCheckIn")
-        XCTAssertEqual(AppSheet.paywall.id, "paywall")
-        XCTAssertEqual(
-            AppSheet.trophyDetail(trophyID).id,
-            "trophyDetail-\(trophyID.uuidString)"
-        )
         XCTAssertNotEqual(
             AppSheet.taskComposer(editingTaskID: taskID).id,
             AppSheet.taskComposer(editingTaskID: otherTaskID).id
-        )
-        XCTAssertNotEqual(
-            AppSheet.trophyDetail(trophyID).id,
-            AppSheet.trophyDetail(otherTrophyID).id
         )
 
         let sheets: [AppSheet] = [
             .taskComposer(editingTaskID: nil),
             .taskComposer(editingTaskID: taskID),
             .aiCompanion,
-            .moodCheckIn,
-            .paywall,
-            .trophyDetail(trophyID)
+            .moodCheckIn
         ]
 
         let ids = Set(sheets.map(\.id))
@@ -63,7 +54,7 @@ final class AppNavigationTests: XCTestCase {
         let cases: [(String, OrbitoaDeepLink)] = [
             ("orbitoa://today", .tab(.today)),
             ("ORBITOA://TODAY", .tab(.today)),
-            ("OrBiToA://ToDo", .tab(.todo)),
+            ("orbitoa://ToDo", .tab(.todo)),
             ("orbitoa://focus", .tab(.focus)),
             ("orbitoa://Focus", .tab(.focus)),
             ("orbitoa://progress", .tab(.progress)),
@@ -72,8 +63,6 @@ final class AppNavigationTests: XCTestCase {
             ("ORBITOA://AI", .aiCompanion),
             ("orbitoa://settings", .route(.appSettings)),
             ("orbitoa://SETTINGS", .route(.appSettings)),
-            ("orbitoa://paywall", .route(.paywall)),
-            ("orbitoa://Paywall", .route(.paywall)),
             ("orbitoa://calendars", .route(.calendarSettings)),
             ("orbitoa://CALENDARS", .route(.calendarSettings)),
             ("orbitoa://task/\(taskID.uuidString)", .task(taskID)),
@@ -100,7 +89,9 @@ final class AppNavigationTests: XCTestCase {
             "orbitoa://task",
             "orbitoa://task/",
             "orbitoa://task/not-a-valid-uuid",
-            "orbitoa://task/extra/\(validID.uuidString)"
+            "orbitoa://task/extra/\(validID.uuidString)",
+            "orbitoa://paywall",
+            "orbitoa://Paywall"
         ]
 
         for urlString in invalidURLs {
@@ -120,12 +111,12 @@ final class AppNavigationTests: XCTestCase {
         let customRouter = AppRouter(
             selectedTab: .focus,
             navigationPath: [.appSettings],
-            activeSheet: .paywall,
+            activeSheet: .moodCheckIn,
             isShowingOnboarding: true
         )
         XCTAssertEqual(customRouter.selectedTab, .focus)
         XCTAssertEqual(customRouter.navigationPath, [.appSettings])
-        XCTAssertEqual(customRouter.activeSheet, .paywall)
+        XCTAssertEqual(customRouter.activeSheet, .moodCheckIn)
         XCTAssertTrue(customRouter.isShowingOnboarding)
 
         router.pop()
@@ -150,8 +141,8 @@ final class AppNavigationTests: XCTestCase {
         router.present(.aiCompanion)
         XCTAssertEqual(router.activeSheet, .aiCompanion)
 
-        router.present(.paywall)
-        XCTAssertEqual(router.activeSheet, .paywall)
+        router.present(.moodCheckIn)
+        XCTAssertEqual(router.activeSheet, .moodCheckIn)
 
         router.dismissSheet()
         XCTAssertNil(router.activeSheet)
@@ -184,46 +175,35 @@ final class AppNavigationTests: XCTestCase {
         XCTAssertNil(router.activeSheet)
 
         router.present(.moodCheckIn)
-        let paywallURL = try XCTUnwrap(URL(string: "orbitoa://paywall"))
-        XCTAssertTrue(router.handleDeepLink(paywallURL))
+        let settingsURL = try XCTUnwrap(URL(string: "orbitoa://settings"))
+        XCTAssertTrue(router.handleDeepLink(settingsURL))
         XCTAssertEqual(router.selectedTab, .today)
-        XCTAssertEqual(router.navigationPath, [.taskDetail(taskID), .paywall])
+        XCTAssertEqual(router.navigationPath, [.taskDetail(taskID), .appSettings])
         XCTAssertNil(router.activeSheet)
 
         router.present(.aiCompanion)
         let invalidURL = try XCTUnwrap(URL(string: "https://example.com/today"))
         XCTAssertFalse(router.handleDeepLink(invalidURL))
+        let removedPaywallURL = try XCTUnwrap(URL(string: "orbitoa://paywall"))
+        XCTAssertFalse(router.handleDeepLink(removedPaywallURL))
         XCTAssertEqual(router.selectedTab, .today)
-        XCTAssertEqual(router.navigationPath, [.taskDetail(taskID), .paywall])
+        XCTAssertEqual(router.navigationPath, [.taskDetail(taskID), .appSettings])
         XCTAssertEqual(router.activeSheet, .aiCompanion)
     }
 
     @MainActor
-    func testTabShellViewInstantiatesAcrossTabsAndBannerStates() async {
+    func testTabShellViewInstantiatesAcrossTabs() async {
         for tab in AppTab.allCases {
             let router = AppRouter(selectedTab: tab)
-            let shellWithBanner = OrbitoaTabShellView(
+            let shell = OrbitoaTabShellView(
                 router: router,
-                showProBanner: true,
-                onTapPro: {},
                 onTapAICompanion: {},
                 todo: { Text("Todo") },
                 today: { Text("Today") },
                 focus: { Text("Focus") },
                 progress: { Text("Progress") }
             )
-            let shellWithoutBanner = OrbitoaTabShellView(
-                router: router,
-                showProBanner: false,
-                onTapPro: nil,
-                onTapAICompanion: {},
-                todo: { Text("Todo") },
-                today: { Text("Today") },
-                focus: { Text("Focus") },
-                progress: { Text("Progress") }
-            )
-            _ = shellWithBanner.body
-            _ = shellWithoutBanner.body
+            _ = shell.body
             XCTAssertEqual(router.selectedTab, tab)
         }
     }

@@ -70,7 +70,7 @@ final class AICompanionViewModelTests: XCTestCase {
     }
 
     @MainActor
-    func testAcceptSingleAndAllProposalsPersistsTasksSubtasksTrophyAndWidgets() throws {
+    func testAcceptSingleAndAllProposalsPersistsTasksSubtasksAndWidgets() throws {
         let container = try OrbitoaModelContainerFactory.makeContainer(inMemory: true)
         let context = container.mainContext
         let defaults = OrbitoaSharedDefaults(suiteName: suiteName)
@@ -111,11 +111,6 @@ final class AICompanionViewModelTests: XCTestCase {
 
         let savedTasks = try context.fetch(FetchDescriptor<OrbitoaTask>())
         XCTAssertEqual(savedTasks.count, 3)
-
-        let trophies = try context.fetch(FetchDescriptor<TrophyRecord>())
-        let brainDumper = try XCTUnwrap(trophies.first(where: { $0.kind == .brainDumper }))
-        XCTAssertEqual(brainDumper.progressCount, 3)
-        XCTAssertFalse(brainDumper.isUnlocked)
 
         let snapshots = defaults.loadWidgetTasks()
         XCTAssertEqual(snapshots.count, 3)
