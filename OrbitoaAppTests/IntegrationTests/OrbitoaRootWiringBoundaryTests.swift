@@ -113,9 +113,8 @@ final class OrbitoaRootCoordinatorBoundaryTests: XCTestCase {
 
         coordinator.router.push(.appSettings)
         coordinator.router.push(.taskDetail(task.id))
-        coordinator.router.present(.paywall)
+        coordinator.router.present(.moodCheckIn)
         coordinator.isShowingWidgetGuide = true
-        coordinator.isShowingLearnHub = true
 
         coordinator.startFocus(for: task)
 
@@ -124,14 +123,11 @@ final class OrbitoaRootCoordinatorBoundaryTests: XCTestCase {
         XCTAssertTrue(coordinator.router.navigationPath.isEmpty)
         XCTAssertNil(coordinator.router.activeSheet)
         XCTAssertFalse(coordinator.isShowingWidgetGuide)
-        XCTAssertFalse(coordinator.isShowingLearnHub)
 
-        let proMonthlyProfile = UserProfile(
-            subscriptionTier: .proMonthly,
+        let invalidAppearanceProfile = UserProfile(
             preferredAppearanceRaw: "invalid"
         )
-        XCTAssertFalse(coordinator.shouldShowProBanner(for: proMonthlyProfile))
-        XCTAssertNil(coordinator.preferredColorScheme(for: proMonthlyProfile))
+        XCTAssertNil(coordinator.preferredColorScheme(for: invalidAppearanceProfile))
 
         let uppercaseAppearance = UserProfile(preferredAppearanceRaw: "DARK")
         XCTAssertNil(coordinator.preferredColorScheme(for: uppercaseAppearance))
@@ -141,12 +137,8 @@ final class OrbitoaRootCoordinatorBoundaryTests: XCTestCase {
     }
 
     @MainActor
-    func testRecordMoodCheckInEnergyClampingTrimmingAndThresholdBoundaries() throws {
+    func testRecordMoodCheckInEnergyClampingAndTrimming() throws {
         let container = try OrbitoaModelContainerFactory.makeContainer(inMemory: true)
-        let preexisting = TrophyRecord(kind: .mindfulWeek, progressCount: 0, isUnlocked: false)
-        container.mainContext.insert(preexisting)
-        try container.mainContext.save()
-
         let coordinator = makeCoordinator().coordinator
         let inputs: [MoodInputCase] = [
             MoodInputCase(rawEnergy: 0, rawNote: "  \n\t  ", expectedEnergy: 1, expectedNote: ""),
@@ -157,30 +149,17 @@ final class OrbitoaRootCoordinatorBoundaryTests: XCTestCase {
             MoodInputCase(rawEnergy: 42, rawNote: "Clamped high", expectedEnergy: 5, expectedNote: "Clamped high")
         ]
 
-        for (index, item) in inputs.enumerated() {
+        for item in inputs {
             coordinator.recordMoodCheckIn(
                 mood: .calm,
                 energyLevel: item.rawEnergy,
                 note: item.rawNote,
                 in: container.mainContext
             )
-            XCTAssertEqual(preexisting.progressCount, index + 1)
-            XCTAssertFalse(preexisting.isUnlocked)
-            XCTAssertNil(preexisting.unlockedAt)
         }
 
-        coordinator.recordMoodCheckIn(mood: .grateful, energyLevel: 4, note: "Day 7", in: container.mainContext)
-        XCTAssertEqual(preexisting.progressCount, 7)
-        XCTAssertTrue(preexisting.isUnlocked)
-        let unlockedDate = try XCTUnwrap(preexisting.unlockedAt)
-
-        coordinator.recordMoodCheckIn(mood: .calm, energyLevel: 3, note: "Day 8", in: container.mainContext)
-        XCTAssertEqual(preexisting.progressCount, 8)
-        XCTAssertTrue(preexisting.isUnlocked)
-        XCTAssertEqual(preexisting.unlockedAt, unlockedDate)
-
         let reflections = try container.mainContext.fetch(FetchDescriptor<MoodReflection>())
-        XCTAssertEqual(reflections.count, 8)
+        XCTAssertEqual(reflections.count, inputs.count)
 
         let byNote = Dictionary(
             reflections.map { ($0.note, $0) },
@@ -191,49 +170,6 @@ final class OrbitoaRootCoordinatorBoundaryTests: XCTestCase {
             XCTAssertEqual(stored.energyLevel, item.expectedEnergy)
             XCTAssertEqual(stored.mood, .calm)
         }
-
-        let day7 = try XCTUnwrap(byNote["Day 7"])
-        XCTAssertEqual(day7.mood, .grateful)
-        XCTAssertEqual(day7.energyLevel, 4)
-
-        let day8 = try XCTUnwrap(byNote["Day 8"])
-        XCTAssertEqual(day8.mood, .calm)
-        XCTAssertEqual(day8.energyLevel, 3)
-    }
-
-    @MainActor
-    func testUnlockTrophyBoundariesAndAlreadyUnlockedGuard() throws {
-        let container = try OrbitoaModelContainerFactory.makeContainer(inMemory: true)
-        let coordinator = makeCoordinator().coordinator
-
-        let underTarget = TrophyRecord(kind: .deepDiver, progressCount: 2, isUnlocked: false)
-        let overTarget = TrophyRecord(kind: .routineMaster, progressCount: 12, isUnlocked: false)
-        let fixedDate = Date(timeIntervalSince1970: 1_650_000_000)
-        let alreadyUnlocked = TrophyRecord(
-            kind: .steadyFlame,
-            progressCount: 3,
-            isUnlocked: true,
-            unlockedAt: fixedDate
-        )
-        container.mainContext.insert(underTarget)
-        container.mainContext.insert(overTarget)
-        container.mainContext.insert(alreadyUnlocked)
-        try container.mainContext.save()
-
-        coordinator.unlockTrophy(underTarget, in: container.mainContext)
-        XCTAssertTrue(underTarget.isUnlocked)
-        XCTAssertEqual(underTarget.progressCount, TrophyKind.deepDiver.unlockRequirement)
-        XCTAssertNotNil(underTarget.unlockedAt)
-
-        coordinator.unlockTrophy(overTarget, in: container.mainContext)
-        XCTAssertTrue(overTarget.isUnlocked)
-        XCTAssertEqual(overTarget.progressCount, 12)
-        XCTAssertNotNil(overTarget.unlockedAt)
-
-        coordinator.unlockTrophy(alreadyUnlocked, in: container.mainContext)
-        XCTAssertTrue(alreadyUnlocked.isUnlocked)
-        XCTAssertEqual(alreadyUnlocked.progressCount, 3)
-        XCTAssertEqual(alreadyUnlocked.unlockedAt, fixedDate)
     }
 
     @MainActor
@@ -273,7 +209,6 @@ final class OrbitoaRootCoordinatorBoundaryTests: XCTestCase {
         coordinator.router.present(.moodCheckIn)
         coordinator.focusedTask = earlierTask
         coordinator.isShowingWidgetGuide = true
-        coordinator.isShowingLearnHub = true
 
         coordinator.handleAccountDeleted(in: container.mainContext)
 
@@ -284,7 +219,6 @@ final class OrbitoaRootCoordinatorBoundaryTests: XCTestCase {
         XCTAssertNil(coordinator.router.activeSheet)
         XCTAssertNil(coordinator.focusedTask)
         XCTAssertFalse(coordinator.isShowingWidgetGuide)
-        XCTAssertFalse(coordinator.isShowingLearnHub)
         XCTAssertTrue(coordinator.router.isShowingOnboarding)
         XCTAssertTrue(harness.defaults.loadWidgetTasks().isEmpty)
         XCTAssertEqual(harness.reloader.reloadAllCount, 2)

@@ -112,7 +112,7 @@ final class OnboardingBoundaryTests: XCTestCase {
     }
 
     @MainActor
-    func testCompleteOnboardingCreatesIgnitionTrophyAndPreservesExistingStreak() async throws {
+    func testCompleteOnboardingPreservesExistingStreakAndAppliesInitialStreak() async throws {
         let container = try OrbitoaModelContainerFactory.makeContainer(inMemory: true)
         let context = container.mainContext
         let profile = UserProfile(hasCompletedOnboarding: false, currentStreakDays: 3, longestStreakDays: 3)
@@ -128,44 +128,18 @@ final class OnboardingBoundaryTests: XCTestCase {
         XCTAssertFalse(profile.notificationsEnabled)
         XCTAssertEqual(profile.currentStreakDays, 3)
 
-        let trophies = try context.fetch(FetchDescriptor<TrophyRecord>())
-        XCTAssertEqual(trophies.count, 1)
-        let createdTrophy = try XCTUnwrap(trophies.first)
-        XCTAssertEqual(createdTrophy.kind, .ignition)
-        XCTAssertTrue(createdTrophy.isUnlocked)
-        XCTAssertEqual(createdTrophy.progressCount, 1)
-        XCTAssertEqual(createdTrophy.unlockedAt, refDate)
-    }
-
-    @MainActor
-    func testCompleteOnboardingRespectsLockedAndAlreadyUnlockedIgnitionTrophies() async throws {
-        let container = try OrbitoaModelContainerFactory.makeContainer(inMemory: true)
-        let context = container.mainContext
-        let oldDate = Date(timeIntervalSince1970: 1_700_000_000)
-        let newDate = Date(timeIntervalSince1970: 1_750_000_000)
-
-        let profileLocked = UserProfile(hasCompletedOnboarding: false, currentStreakDays: 0)
-        let lockedIgnition = TrophyRecord(kind: .ignition, progressCount: 0, isUnlocked: false)
-        context.insert(profileLocked)
-        context.insert(lockedIgnition)
+        let profileZero = UserProfile(hasCompletedOnboarding: false, currentStreakDays: 0)
+        context.insert(profileZero)
         try context.save()
 
         let noUnlockVM = OnboardingViewModel(notificationClient: MockOnboardingNotificationClient())
-        try noUnlockVM.completeOnboarding(in: context, profile: profileLocked, referenceDate: newDate)
-        XCTAssertFalse(lockedIgnition.isUnlocked)
-        XCTAssertEqual(lockedIgnition.progressCount, 0)
-        XCTAssertNil(lockedIgnition.unlockedAt)
-        XCTAssertEqual(profileLocked.currentStreakDays, 0)
+        try noUnlockVM.completeOnboarding(in: context, profile: profileZero, referenceDate: refDate)
+        XCTAssertEqual(profileZero.currentStreakDays, 0)
 
-        lockedIgnition.isUnlocked = true
-        lockedIgnition.progressCount = 2
-        lockedIgnition.unlockedAt = oldDate
         let unlockVM = OnboardingViewModel(notificationClient: MockOnboardingNotificationClient())
         unlockVM.unlockFirstStreak()
-        try unlockVM.completeOnboarding(in: context, profile: profileLocked, referenceDate: newDate)
-        XCTAssertEqual(lockedIgnition.progressCount, 2)
-        XCTAssertEqual(lockedIgnition.unlockedAt, oldDate)
-        XCTAssertEqual(profileLocked.currentStreakDays, 1)
+        try unlockVM.completeOnboarding(in: context, profile: profileZero, referenceDate: refDate)
+        XCTAssertEqual(profileZero.currentStreakDays, 1)
     }
 
     @MainActor

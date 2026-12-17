@@ -65,7 +65,7 @@ final class OrbitoaModelsTests: XCTestCase {
         }
     }
 
-    func testSoundscapeMoodTrophyCalendarPlanningAndSubscriptionEnums() {
+    func testSoundscapeMoodCalendarAndPlanningEnums() {
         XCTAssertEqual(SoundscapeKind.allCases.count, 6)
         for soundscape in SoundscapeKind.allCases {
             XCTAssertEqual(soundscape.id, soundscape.rawValue)
@@ -83,16 +83,6 @@ final class OrbitoaModelsTests: XCTestCase {
             XCTAssertFalse(mood.badgeColor.hexValue.isEmpty)
         }
 
-        XCTAssertEqual(TrophyKind.allCases.count, 8)
-        for trophy in TrophyKind.allCases {
-            XCTAssertEqual(trophy.id, trophy.rawValue)
-            XCTAssertFalse(trophy.title.isEmpty)
-            XCTAssertFalse(trophy.subtitle.isEmpty)
-            XCTAssertGreaterThanOrEqual(trophy.unlockRequirement, 1)
-            XCTAssertEqual(trophy.gradientHexStops.count, 2)
-            XCTAssertTrue(trophy.gradientHexStops.allSatisfy { $0.hasPrefix("#") })
-        }
-
         XCTAssertEqual(CalendarProvider.allCases.count, 2)
         for provider in CalendarProvider.allCases {
             XCTAssertEqual(provider.id, provider.rawValue)
@@ -108,13 +98,6 @@ final class OrbitoaModelsTests: XCTestCase {
             XCTAssertFalse(style.emoji.isEmpty)
         }
 
-        XCTAssertFalse(SubscriptionTier.free.isPro)
-        XCTAssertTrue(SubscriptionTier.proMonthly.isPro)
-        XCTAssertTrue(SubscriptionTier.proAnnual.isPro)
-        XCTAssertTrue(SubscriptionTier.proLifetime.isPro)
-        for tier in SubscriptionTier.allCases {
-            XCTAssertFalse(tier.displayName.isEmpty)
-        }
     }
 
     func testOrbitoaTaskDurationClampingFormattingAndComputedProperties() {

@@ -189,7 +189,6 @@ final class AuthBoundaryTests: XCTestCase {
         XCTAssertNil(vm.errorMessage)
         XCTAssertEqual(vm.statusMessage, "Signed out.")
         XCTAssertGreaterThan(try context.fetchCount(FetchDescriptor<OrbitoaTask>()), 0)
-        XCTAssertGreaterThan(try context.fetchCount(FetchDescriptor<TrophyRecord>()), 0)
 
         vm.emailInput = "stale@orbitoa.app"
         vm.passwordInput = "stale"

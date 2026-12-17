@@ -33,7 +33,6 @@ final class OrbitoaDeepLinkAndWiringTests: XCTestCase {
             ("orbitoa://progress", .core(.tab(.progress))),
             ("orbitoa://ai", .core(.aiCompanion)),
             ("orbitoa://settings", .core(.route(.appSettings))),
-            ("orbitoa://paywall", .core(.route(.paywall))),
             ("orbitoa://calendars", .core(.route(.calendarSettings))),
             ("orbitoa://task/\(sampleID.uuidString)", .core(.task(sampleID))),
             ("ORBITOA://ROUTINES", .core(.route(.routinesLibrary))),
@@ -41,10 +40,8 @@ final class OrbitoaDeepLinkAndWiringTests: XCTestCase {
             ("orbitoa://desktop", .core(.route(.desktopCompanion))),
             ("orbitoa://legal", .core(.route(.legalPrivacy))),
             ("orbitoa://account", .core(.route(.accountManagement))),
-            ("orbitoa://learn", .learnHub),
             ("orbitoa://onboarding", .onboarding),
-            ("orbitoa://routine/\(sampleID.uuidString)", .core(.route(.routineDetail(sampleID)))),
-            ("orbitoa://lesson/\(sampleID.uuidString)", .core(.route(.lessonDetail(sampleID))))
+            ("orbitoa://routine/\(sampleID.uuidString)", .core(.route(.routineDetail(sampleID))))
         ]
 
         for (rawURL, expected) in cases {
@@ -72,7 +69,10 @@ final class OrbitoaDeepLinkAndWiringTests: XCTestCase {
             "orbitoa://routine/extra/\(validID.uuidString)",
             "orbitoa://lesson",
             "orbitoa://lesson/invalid-uuid",
-            "orbitoa://lesson/extra/\(validID.uuidString)"
+            "orbitoa://lesson/extra/\(validID.uuidString)",
+            "orbitoa://paywall",
+            "orbitoa://learn",
+            "orbitoa://lesson/\(validID.uuidString)"
         ]
 
         for rawURL in invalidURLs {
@@ -89,15 +89,10 @@ final class OrbitoaDeepLinkAndWiringTests: XCTestCase {
 
         XCTAssertTrue(coordinator.handleIncomingURL(try XCTUnwrap(URL(string: "orbitoa://widgets"))))
         XCTAssertTrue(coordinator.isShowingWidgetGuide)
-        XCTAssertFalse(coordinator.isShowingLearnHub)
-
-        XCTAssertTrue(coordinator.handleIncomingURL(try XCTUnwrap(URL(string: "orbitoa://learn"))))
-        XCTAssertTrue(coordinator.isShowingLearnHub)
-        XCTAssertFalse(coordinator.isShowingWidgetGuide)
 
         XCTAssertTrue(coordinator.handleIncomingURL(try XCTUnwrap(URL(string: "orbitoa://onboarding"))))
         XCTAssertTrue(coordinator.router.isShowingOnboarding)
-        XCTAssertFalse(coordinator.isShowingLearnHub)
+        XCTAssertFalse(coordinator.isShowingWidgetGuide)
 
         XCTAssertTrue(coordinator.handleIncomingURL(try XCTUnwrap(URL(string: "orbitoa://routines"))))
         XCTAssertEqual(coordinator.router.navigationPath.last, .routinesLibrary)
@@ -105,10 +100,6 @@ final class OrbitoaDeepLinkAndWiringTests: XCTestCase {
         let routineURL = try XCTUnwrap(URL(string: "orbitoa://routine/\(sampleID.uuidString)"))
         XCTAssertTrue(coordinator.handleIncomingURL(routineURL))
         XCTAssertEqual(coordinator.router.navigationPath.last, .routineDetail(sampleID))
-
-        let lessonURL = try XCTUnwrap(URL(string: "orbitoa://lesson/\(sampleID.uuidString)"))
-        XCTAssertTrue(coordinator.handleIncomingURL(lessonURL))
-        XCTAssertEqual(coordinator.router.navigationPath.last, .lessonDetail(sampleID))
 
         XCTAssertTrue(coordinator.handleIncomingURL(try XCTUnwrap(URL(string: "orbitoa://desktop"))))
         XCTAssertEqual(coordinator.router.navigationPath.last, .desktopCompanion)
@@ -151,10 +142,6 @@ final class OrbitoaDeepLinkAndWiringTests: XCTestCase {
         hostAndLayout(OrbitoaRootContainerView(coordinator: coordinator).modelContainer(container))
 
         coordinator.isShowingWidgetGuide = false
-        coordinator.isShowingLearnHub = true
-        hostAndLayout(OrbitoaRootContainerView(coordinator: coordinator).modelContainer(container))
-
-        coordinator.isShowingLearnHub = false
         coordinator.router.isShowingOnboarding = true
         hostAndLayout(OrbitoaRootContainerView(coordinator: coordinator).modelContainer(container))
         #endif
@@ -175,16 +162,13 @@ final class OrbitoaDeepLinkAndWiringTests: XCTestCase {
         let routine = try XCTUnwrap(
             try container.mainContext.fetch(FetchDescriptor<RoutineTemplate>()).first
         )
-        let lesson = try XCTUnwrap(LearnCatalog.allLessons.first)
 
         let allRoutes: [AppRoute] = [
             .taskDetail(task.id),
             .taskDetail(UUID()),
             .routineDetail(routine.id),
-            .lessonDetail(lesson.id),
             .calendarSettings,
             .appSettings,
-            .paywall,
             .desktopCompanion,
             .legalPrivacy,
             .routinesLibrary,
@@ -208,11 +192,11 @@ final class OrbitoaDeepLinkAndWiringTests: XCTestCase {
         hostAndLayout(emptyAccount)
         #endif
 
-        XCTAssertEqual(allRoutes.count, 11)
+        XCTAssertEqual(allRoutes.count, 9)
     }
 
     @MainActor
-    func testSheetDestinationViewHostsAllFiveAppSheets() throws {
+    func testSheetDestinationViewHostsAllAppSheets() throws {
         let container = try OrbitoaModelContainerFactory.makeContainer(inMemory: true)
         let defaults = OrbitoaSharedDefaults(suiteName: suiteName)
         let coordinator = OrbitoaRootCoordinator(sharedDefaults: defaults)
@@ -221,18 +205,12 @@ final class OrbitoaDeepLinkAndWiringTests: XCTestCase {
         let task = try XCTUnwrap(
             try container.mainContext.fetch(FetchDescriptor<OrbitoaTask>()).first
         )
-        let trophy = try XCTUnwrap(
-            try container.mainContext.fetch(FetchDescriptor<TrophyRecord>()).first
-        )
 
         let allSheets: [AppSheet] = [
             .taskComposer(editingTaskID: nil),
             .taskComposer(editingTaskID: task.id),
             .aiCompanion,
-            .moodCheckIn,
-            .paywall,
-            .trophyDetail(trophy.id),
-            .trophyDetail(UUID())
+            .moodCheckIn
         ]
 
         #if canImport(UIKit)
@@ -243,7 +221,7 @@ final class OrbitoaDeepLinkAndWiringTests: XCTestCase {
         }
         #endif
 
-        XCTAssertEqual(allSheets.count, 7)
+        XCTAssertEqual(allSheets.count, 4)
     }
 
     #if canImport(UIKit)

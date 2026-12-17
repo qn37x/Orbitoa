@@ -187,7 +187,6 @@ final class AuthValidationAndAccountTests: XCTestCase {
         XCTAssertEqual(try context.fetchCount(FetchDescriptor<OrbitoaTask>()), 0)
         XCTAssertEqual(try context.fetchCount(FetchDescriptor<RoutineTemplate>()), 0)
         XCTAssertEqual(try context.fetchCount(FetchDescriptor<UserProfile>()), 0)
-        XCTAssertEqual(try context.fetchCount(FetchDescriptor<TrophyRecord>()), 0)
     }
 
     @MainActor
