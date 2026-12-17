@@ -4,7 +4,6 @@ import SwiftUI
 struct ProgressStreakHeroCard: View {
     let currentStreakDays: Int
     let longestStreakDays: Int
-    let onOpenPaywall: () -> Void
 
     var body: some View {
         HStack(spacing: OrbitoaSpacing.md) {
@@ -34,18 +33,6 @@ struct ProgressStreakHeroCard: View {
             }
 
             Spacer(minLength: OrbitoaSpacing.xs)
-
-            Button(action: onOpenPaywall) {
-                Text("Pro")
-                    .font(OrbitoaTypography.sectionPill)
-                    .foregroundStyle(OrbitoaColor.periwinkleAccent)
-                    .padding(.horizontal, OrbitoaSpacing.sm)
-                    .frame(minWidth: 44, minHeight: 44)
-                    .background(OrbitoaColor.lavenderSurface, in: Capsule())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Orbitoa Pro")
-            .accessibilityHint("Opens Orbitoa Pro options")
         }
         .padding(OrbitoaSpacing.md)
         .orbitoaCardStyle()

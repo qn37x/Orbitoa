@@ -84,7 +84,6 @@ public final class CalendarsViewModel {
             let descriptors = try await appleClient.fetchCalendars()
             discoveredAppleCalendars = descriptors
             upsertConnections(from: descriptors, in: context)
-            unlockCalendarProTrophy(in: context, at: now())
             try context.save()
 
             if descriptors.isEmpty {
@@ -124,7 +123,6 @@ public final class CalendarsViewModel {
             let descriptors = try await googleClient.connectAccount(email: normalizedEmail)
             discoveredGoogleCalendars = descriptors
             upsertConnections(from: descriptors, in: context)
-            unlockCalendarProTrophy(in: context, at: now())
             try context.save()
 
             googleEmailInput = normalizedEmail
@@ -184,7 +182,6 @@ public final class CalendarsViewModel {
             lastSyncedAt: nil
         )
         context.insert(connection)
-        unlockCalendarProTrophy(in: context, at: now())
 
         do {
             try context.save()

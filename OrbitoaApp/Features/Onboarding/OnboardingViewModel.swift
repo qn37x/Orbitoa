@@ -125,7 +125,7 @@ public final class OnboardingViewModel {
         hasUnlockedFirstStreak = true
     }
 
-    /// Persists onboarding preferences, selected routine tasks, and Ignition trophy progress.
+    /// Persists onboarding preferences, selected routine tasks, and initial streak state.
     public func completeOnboarding(
         in context: ModelContext,
         profile: UserProfile,
@@ -136,38 +136,19 @@ public final class OnboardingViewModel {
         profile.hasCompletedOnboarding = true
 
         if hasUnlockedFirstStreak {
-            try applyStreakAndIgnitionReward(in: context, profile: profile, referenceDate: referenceDate)
+            applyStreakReward(profile: profile)
         }
 
         try persistSelectedRoutineTasks(in: context, referenceDate: referenceDate)
         try context.save()
     }
 
-    private func applyStreakAndIgnitionReward(
-        in context: ModelContext,
-        profile: UserProfile,
-        referenceDate: Date
-    ) throws {
+    private func applyStreakReward(profile: UserProfile) {
         if !didApplyStreakReward {
             if profile.currentStreakDays == 0 {
                 profile.recordStreakDay()
             }
             didApplyStreakReward = true
-        }
-
-        let trophies = try context.fetch(FetchDescriptor<TrophyRecord>())
-        if let ignition = trophies.first(where: { $0.kind == .ignition }) {
-            if !ignition.isUnlocked {
-                ignition.incrementProgress(by: 1, at: referenceDate)
-            }
-        } else {
-            let ignition = TrophyRecord(
-                kind: .ignition,
-                progressCount: 1,
-                isUnlocked: true,
-                unlockedAt: referenceDate
-            )
-            context.insert(ignition)
         }
     }
 

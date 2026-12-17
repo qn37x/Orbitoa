@@ -159,12 +159,9 @@ public final class TodayPlannerViewModel {
         return groups
     }
 
-    /// Toggles task completion and increments milestone trophies when completing a task.
+    /// Toggles task completion and persists the updated state.
     public func toggleCompletion(for task: OrbitoaTask, in context: ModelContext) {
         task.toggleCompleted()
-        if task.isCompleted {
-            incrementCompletionTrophies(for: task, in: context)
-        }
         _ = saveContext(context, operation: "toggleCompletion")
     }
 
@@ -291,23 +288,6 @@ public final class TodayPlannerViewModel {
             return nil
         }
         return calendar.date(bySettingHour: defaultHour, minute: 0, second: 0, of: dayStart)
-    }
-
-    private func incrementCompletionTrophies(for task: OrbitoaTask, in context: ModelContext) {
-        var descriptor = FetchDescriptor<TrophyRecord>()
-        descriptor.fetchLimit = 20
-        do {
-            let trophies = try context.fetch(descriptor)
-            if let ignition = trophies.first(where: { $0.kind == .ignition }) {
-                ignition.incrementProgress()
-            }
-            if task.section == .morning,
-               let earlyBird = trophies.first(where: { $0.kind == .earlyBird }) {
-                earlyBird.incrementProgress()
-            }
-        } catch {
-            TodayPlannerLog.error("Failed fetching trophies on completion: \(error.localizedDescription)")
-        }
     }
 
     @discardableResult

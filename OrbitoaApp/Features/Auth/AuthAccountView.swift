@@ -68,7 +68,7 @@ public struct AuthAccountView: View {
             }
             Button("Keep my data", role: .cancel) {}
         } message: {
-            Text("This permanently erases your local profile, tasks, routines, and trophy progress.")
+            Text("This permanently erases your local profile, tasks, routines, and progress.")
         }
     }
 

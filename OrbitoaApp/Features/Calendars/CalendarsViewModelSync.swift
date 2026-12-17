@@ -194,19 +194,6 @@ extension CalendarsViewModel {
         sharedDefaults.saveWidgetTasks(sorted.map { WidgetTaskSnapshot(task: $0) })
     }
 
-    func unlockCalendarProTrophy(in context: ModelContext, at date: Date) {
-        let trophies = (try? context.fetch(FetchDescriptor<TrophyRecord>())) ?? []
-        if let trophy = trophies.first(where: { $0.kind == .calendarPro }) {
-            if !trophy.isUnlocked {
-                trophy.incrementProgress(by: 1, at: date)
-            }
-        } else {
-            let trophy = TrophyRecord(kind: .calendarPro, progressCount: 0, isUnlocked: false)
-            context.insert(trophy)
-            trophy.incrementProgress(by: 1, at: date)
-        }
-    }
-
     func formatSyncStatus(_ summary: CalendarSyncSummary) -> String {
         if summary.importedCount == 0 && summary.updatedCount == 0 {
             return "Timeline is up to date (\(summary.skippedCount) unchanged)."

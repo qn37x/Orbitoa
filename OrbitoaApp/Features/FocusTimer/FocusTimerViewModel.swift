@@ -66,7 +66,6 @@ public final class FocusTimerViewModel {
     public private(set) var displayTaskID: UUID?
     public private(set) var sessionStartedAt: Date?
     public private(set) var lastCompletedRecord: FocusSessionRecord?
-    public private(set) var didNewlyUnlockDeepDiver = false
     public private(set) var taskTimeRangeText: String?
     public private(set) var linkedTask: OrbitoaTask?
     public private(set) var persistenceErrorMessage: String?
@@ -249,7 +248,7 @@ public final class FocusTimerViewModel {
         persistSnapshot()
     }
 
-    /// Persists a completed `FocusSessionRecord`, optionally marks the linked task done, and updates trophies.
+    /// Persists a completed `FocusSessionRecord` and optionally marks the linked task done.
     @discardableResult
     public func finishSession(in context: ModelContext, markTaskComplete: Bool) -> FocusSessionRecord {
         stopLoopAndAudio()
@@ -278,7 +277,6 @@ public final class FocusTimerViewModel {
             task.toggleCompleted(at: completionDate)
         }
 
-        didNewlyUnlockDeepDiver = incrementDeepDiverTrophy(in: context, at: completionDate)
         do {
             try context.save()
             persistenceErrorMessage = nil
@@ -338,7 +336,6 @@ private extension FocusTimerViewModel {
     func resetSessionTracking() {
         sessionStartedAt = nil
         lastCompletedRecord = nil
-        didNewlyUnlockDeepDiver = false
         isShowingCompletionSummary = false
     }
 
@@ -371,22 +368,6 @@ private extension FocusTimerViewModel {
             FocusTimerLog.error("Failed resolving linked focus task: \(error.localizedDescription)")
             return nil
         }
-    }
-
-    func incrementDeepDiverTrophy(in context: ModelContext, at date: Date) -> Bool {
-        var descriptor = FetchDescriptor<TrophyRecord>()
-        descriptor.fetchLimit = 20
-        let trophies: [TrophyRecord]
-        do {
-            trophies = try context.fetch(descriptor)
-        } catch {
-            FocusTimerLog.error("Failed fetching trophies in focus timer: \(error.localizedDescription)")
-            return false
-        }
-        guard let deepDiver = trophies.first(where: { $0.kind == .deepDiver }) else {
-            return false
-        }
-        return deepDiver.incrementProgress(by: 1, at: date)
     }
 
     static func makeTaskState(for task: OrbitoaTask, soundscape: SoundscapeKind) -> FocusTimerState {

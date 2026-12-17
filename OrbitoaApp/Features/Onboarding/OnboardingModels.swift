@@ -51,7 +51,7 @@ public enum OnboardingStep: Int, CaseIterable, Codable, Sendable, Identifiable {
         case .notifications:
             return "Gentle nudges before transitions help you shift gears calmly."
         case .streakUnlock:
-            return "Slide below to light your First Spark trophy and begin your gentle streak."
+            return "Slide below to light your first spark and begin your gentle streak."
         case .account:
             return "Back up your routines and sync across devices, or keep everything local as a guest."
         }

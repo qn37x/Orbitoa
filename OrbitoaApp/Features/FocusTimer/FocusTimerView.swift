@@ -222,8 +222,7 @@ private extension FocusTimerView {
         if let record = viewModel.lastCompletedRecord {
             FocusCompletionView(
                 record: record,
-                badgeColor: viewModel.state.badgeColor,
-                didUnlockDeepDiver: viewModel.didNewlyUnlockDeepDiver
+                badgeColor: viewModel.state.badgeColor
             ) {
                 viewModel.reset()
             }
@@ -242,7 +241,7 @@ private extension FocusTimerView {
                         .lineLimit(2)
                         .minimumScaleFactor(0.85)
 
-                    FocusEqualizerView(isAnimating: viewModel.displayPhase == .running && viewModel.displaySoundscape != .none)
+                    FocusEqualizerView(isAnimating: viewModel.isSoundscapeActive)
                 }
                 .padding(.horizontal, OrbitoaSpacing.md)
                 .frame(minHeight: 44)

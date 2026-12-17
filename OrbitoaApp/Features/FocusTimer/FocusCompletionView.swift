@@ -4,18 +4,15 @@ import SwiftUI
 public struct FocusCompletionView: View {
     public let record: FocusSessionRecord
     public let badgeColor: OrbitoaBadgeColor
-    public let didUnlockDeepDiver: Bool
     public let onDone: () -> Void
 
     public init(
         record: FocusSessionRecord,
         badgeColor: OrbitoaBadgeColor = .cream,
-        didUnlockDeepDiver: Bool = false,
         onDone: @escaping () -> Void
     ) {
         self.record = record
         self.badgeColor = badgeColor
-        self.didUnlockDeepDiver = didUnlockDeepDiver
         self.onDone = onDone
     }
 
@@ -38,10 +35,6 @@ public struct FocusCompletionView: View {
                 }
 
                 summaryCard
-
-                if didUnlockDeepDiver {
-                    trophyBanner
-                }
             }
             .padding(OrbitoaSpacing.xl)
             .frame(maxWidth: .infinity)
@@ -94,33 +87,6 @@ public struct FocusCompletionView: View {
         }
         .padding(OrbitoaSpacing.md)
         .orbitoaCardStyle()
-        .accessibilityElement(children: .combine)
-    }
-
-    private var trophyBanner: some View {
-        HStack(spacing: OrbitoaSpacing.sm) {
-            Image(systemName: "trophy.fill")
-                .font(.system(size: 18, weight: .semibold))
-                .foregroundStyle(OrbitoaColor.periwinkleAccent)
-                .accessibilityHidden(true)
-
-            VStack(alignment: .leading, spacing: 2) {
-                Text("Deep Diver Unlocked")
-                    .font(OrbitoaTypography.cardTitle)
-                    .foregroundStyle(OrbitoaColor.primaryInk)
-
-                Text(TrophyKind.deepDiver.subtitle)
-                    .font(OrbitoaTypography.caption)
-                    .foregroundStyle(OrbitoaColor.secondaryInk)
-            }
-
-            Spacer()
-        }
-        .padding(OrbitoaSpacing.md)
-        .background(
-            OrbitoaColor.lavenderSurface,
-            in: RoundedRectangle(cornerRadius: OrbitoaRadius.card, style: .continuous)
-        )
         .accessibilityElement(children: .combine)
     }
 

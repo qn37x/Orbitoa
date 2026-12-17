@@ -46,21 +46,12 @@ public struct TodayPlannerView: View {
     public var body: some View {
         VStack(spacing: OrbitoaSpacing.sm) {
             TodayPlannerHeaderView(
-                streakDays: streakDays,
                 dayTitle: viewModel.selectedDayTitle,
                 monthYearTitle: viewModel.selectedMonthYearTitle,
                 weekDays: viewModel.weekDays(),
-                sortOption: viewModel.sortOption,
-                showCompleted: viewModel.showCompleted,
                 onSelectDay: { viewModel.selectDate($0) },
                 onPreviousWeek: { viewModel.goToPreviousWeek() },
-                onNextWeek: { viewModel.goToNextWeek() },
-                onJumpToToday: { jumpToToday() },
-                onAddTask: onAddTask,
-                onSelectSort: { viewModel.sortOption = $0 },
-                onReshuffle: { performReshuffle() },
-                onToggleShowCompleted: { viewModel.showCompleted.toggle() },
-                onOpenSettings: onOpenSettings
+                onNextWeek: { viewModel.goToNextWeek() }
             )
             .padding(.horizontal, OrbitoaSpacing.md)
             .padding(.top, OrbitoaSpacing.xs)
@@ -73,6 +64,20 @@ public struct TodayPlannerView: View {
             plannerContent
         }
         .background(OrbitoaColor.canvas.ignoresSafeArea())
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            TodayPlannerToolbarContent(
+                streakDays: streakDays,
+                sortOption: viewModel.sortOption,
+                showCompleted: viewModel.showCompleted,
+                onJumpToToday: { jumpToToday() },
+                onAddTask: onAddTask,
+                onSelectSort: { viewModel.sortOption = $0 },
+                onReshuffle: { performReshuffle() },
+                onToggleShowCompleted: { viewModel.showCompleted.toggle() },
+                onOpenSettings: onOpenSettings
+            )
+        }
         .onAppear {
             viewModel.syncWidgetSnapshots(from: allTasks)
         }
@@ -226,7 +231,7 @@ public struct TodayPlannerView: View {
         HStack(spacing: OrbitoaSpacing.xs) {
             Image(systemName: "sparkles")
                 .font(.caption.weight(.bold))
-                .foregroundStyle(OrbitoaColor.periwinkleAccent)
+                .foregroundStyle(OrbitoaColor.warmCream)
                 .accessibilityHidden(true)
 
             Text(message)
@@ -248,7 +253,8 @@ public struct TodayPlannerView: View {
         }
         .padding(.leading, OrbitoaSpacing.md)
         .padding(.trailing, OrbitoaSpacing.xxs)
-        .background(OrbitoaColor.lavenderSurface, in: Capsule())
+        .background(OrbitoaColor.oledElevated, in: Capsule())
+        .overlay(Capsule().strokeBorder(OrbitoaColor.divider, lineWidth: 1))
     }
 
     private func jumpToToday() {
