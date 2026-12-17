@@ -1,7 +1,7 @@
 import Foundation
 import XCTest
 
-@testable import YolloaApp
+@testable import OrbitoaApp
 
 final class AICompanionSplittingBoundaryTests: XCTestCase {
     private var utcCalendar: Calendar {
@@ -171,7 +171,7 @@ final class AICompanionSchedulingBoundaryTests: XCTestCase {
     func testBusyIntervalFiltersAndTouchingBoundaries() throws {
         let anchor = try makeDate(hour: 10, minute: 0)
         let dayStart = utcCalendar.startOfDay(for: anchor)
-        let completedTask = YolloaTask(
+        let completedTask = OrbitoaTask(
             title: "Done task",
             section: .morning,
             scheduledDate: dayStart,
@@ -179,8 +179,8 @@ final class AICompanionSchedulingBoundaryTests: XCTestCase {
             durationMinutes: 60,
             isCompleted: true
         )
-        let unscheduledTask = YolloaTask(title: "Anytime", section: .anytime, durationMinutes: 60)
-        let nextDayTask = YolloaTask(
+        let unscheduledTask = OrbitoaTask(title: "Anytime", section: .anytime, durationMinutes: 60)
+        let nextDayTask = OrbitoaTask(
             title: "Tomorrow",
             section: .morning,
             scheduledDate: try makeDate(day: 16, hour: 0, minute: 0),
@@ -196,7 +196,7 @@ final class AICompanionSchedulingBoundaryTests: XCTestCase {
         )
         XCTAssertEqual(clearResult.proposals.first?.suggestedStartTime, anchor)
 
-        let zeroBlocker = YolloaTask(
+        let zeroBlocker = OrbitoaTask(
             title: "Ping",
             section: .morning,
             scheduledDate: dayStart,
@@ -211,14 +211,14 @@ final class AICompanionSchedulingBoundaryTests: XCTestCase {
         )
         XCTAssertEqual(afterZero.proposals.first?.suggestedStartTime, try makeDate(hour: 10, minute: 6))
 
-        let blockTen = YolloaTask(
+        let blockTen = OrbitoaTask(
             title: "Standup",
             section: .morning,
             scheduledDate: dayStart,
             startTime: anchor,
             durationMinutes: 30
         )
-        let blockEleven = YolloaTask(
+        let blockEleven = OrbitoaTask(
             title: "Sync",
             section: .morning,
             scheduledDate: dayStart,
@@ -261,14 +261,14 @@ final class AICompanionSchedulingBoundaryTests: XCTestCase {
     func testReshuffleReplyTextPluralizationAndRolloverCounts() throws {
         let anchor = try makeDate(hour: 15, minute: 0)
         let dayStart = utcCalendar.startOfDay(for: anchor)
-        let shortA = YolloaTask(
+        let shortA = OrbitoaTask(
             title: "Task A",
             section: .morning,
             scheduledDate: dayStart,
             startTime: try makeDate(hour: 9, minute: 0),
             durationMinutes: 30
         )
-        let shortB = YolloaTask(
+        let shortB = OrbitoaTask(
             title: "Task B",
             section: .day,
             scheduledDate: dayStart,
@@ -293,14 +293,14 @@ final class AICompanionSchedulingBoundaryTests: XCTestCase {
         XCTAssertTrue(twoToday.replyText.contains("2 remaining tasks"))
         XCTAssertFalse(twoToday.replyText.contains("tomorrow morning"))
 
-        let longA = YolloaTask(
+        let longA = OrbitoaTask(
             title: "Long A",
             section: .day,
             scheduledDate: dayStart,
             startTime: try makeDate(hour: 13, minute: 0),
             durationMinutes: 450
         )
-        let longB = YolloaTask(
+        let longB = OrbitoaTask(
             title: "Long B",
             section: .evening,
             scheduledDate: dayStart,

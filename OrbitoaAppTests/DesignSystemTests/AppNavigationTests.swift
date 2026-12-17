@@ -1,7 +1,7 @@
 import SwiftUI
 import XCTest
 
-@testable import YolloaApp
+@testable import OrbitoaApp
 
 final class AppNavigationTests: XCTestCase {
     func testAppTabMetadataIsComplete() {
@@ -60,52 +60,52 @@ final class AppNavigationTests: XCTestCase {
 
     func testDeepLinkParsingValidURLs() throws {
         let taskID = UUID()
-        let cases: [(String, YolloaDeepLink)] = [
-            ("yolloa://today", .tab(.today)),
-            ("YOLLOA://TODAY", .tab(.today)),
-            ("YoLlOa://ToDo", .tab(.todo)),
-            ("yolloa://focus", .tab(.focus)),
-            ("yolloa://Focus", .tab(.focus)),
-            ("yolloa://progress", .tab(.progress)),
-            ("yolloa://PROGRESS", .tab(.progress)),
-            ("yolloa://ai", .aiCompanion),
-            ("YOLLOA://AI", .aiCompanion),
-            ("yolloa://settings", .route(.appSettings)),
-            ("yolloa://SETTINGS", .route(.appSettings)),
-            ("yolloa://paywall", .route(.paywall)),
-            ("yolloa://Paywall", .route(.paywall)),
-            ("yolloa://calendars", .route(.calendarSettings)),
-            ("yolloa://CALENDARS", .route(.calendarSettings)),
-            ("yolloa://task/\(taskID.uuidString)", .task(taskID)),
-            ("YOLLOA://TASK/\(taskID.uuidString.lowercased())", .task(taskID)),
-            ("yolloa://task/\(taskID.uuidString)/edit", .task(taskID))
+        let cases: [(String, OrbitoaDeepLink)] = [
+            ("orbitoa://today", .tab(.today)),
+            ("ORBITOA://TODAY", .tab(.today)),
+            ("OrBiToA://ToDo", .tab(.todo)),
+            ("orbitoa://focus", .tab(.focus)),
+            ("orbitoa://Focus", .tab(.focus)),
+            ("orbitoa://progress", .tab(.progress)),
+            ("orbitoa://PROGRESS", .tab(.progress)),
+            ("orbitoa://ai", .aiCompanion),
+            ("ORBITOA://AI", .aiCompanion),
+            ("orbitoa://settings", .route(.appSettings)),
+            ("orbitoa://SETTINGS", .route(.appSettings)),
+            ("orbitoa://paywall", .route(.paywall)),
+            ("orbitoa://Paywall", .route(.paywall)),
+            ("orbitoa://calendars", .route(.calendarSettings)),
+            ("orbitoa://CALENDARS", .route(.calendarSettings)),
+            ("orbitoa://task/\(taskID.uuidString)", .task(taskID)),
+            ("ORBITOA://TASK/\(taskID.uuidString.lowercased())", .task(taskID)),
+            ("orbitoa://task/\(taskID.uuidString)/edit", .task(taskID))
         ]
 
         for (urlString, expected) in cases {
             let url = try XCTUnwrap(URL(string: urlString))
-            XCTAssertEqual(YolloaDeepLink.parse(url), expected, "Failed parsing \(urlString)")
+            XCTAssertEqual(OrbitoaDeepLink.parse(url), expected, "Failed parsing \(urlString)")
         }
     }
 
     func testDeepLinkParsingRejectsInvalidURLs() throws {
         let validID = UUID()
         let invalidURLs = [
-            "https://yolloa.app/today",
+            "https://orbitoa.app/today",
             "http://today",
-            "yolloaapp://today",
+            "orbitoaapp://today",
             "today",
-            "yolloa://",
-            "yolloa:///today",
-            "yolloa://unknown-route",
-            "yolloa://task",
-            "yolloa://task/",
-            "yolloa://task/not-a-valid-uuid",
-            "yolloa://task/extra/\(validID.uuidString)"
+            "orbitoa://",
+            "orbitoa:///today",
+            "orbitoa://unknown-route",
+            "orbitoa://task",
+            "orbitoa://task/",
+            "orbitoa://task/not-a-valid-uuid",
+            "orbitoa://task/extra/\(validID.uuidString)"
         ]
 
         for urlString in invalidURLs {
             let url = try XCTUnwrap(URL(string: urlString))
-            XCTAssertNil(YolloaDeepLink.parse(url), "Expected nil for \(urlString)")
+            XCTAssertNil(OrbitoaDeepLink.parse(url), "Expected nil for \(urlString)")
         }
     }
 
@@ -163,28 +163,28 @@ final class AppNavigationTests: XCTestCase {
         router.push(.appSettings)
         router.present(.moodCheckIn)
 
-        let focusURL = try XCTUnwrap(URL(string: "yolloa://focus"))
+        let focusURL = try XCTUnwrap(URL(string: "orbitoa://focus"))
         XCTAssertTrue(router.handleDeepLink(focusURL))
         XCTAssertEqual(router.selectedTab, .focus)
         XCTAssertTrue(router.navigationPath.isEmpty)
         XCTAssertNil(router.activeSheet)
 
         router.push(.routinesLibrary)
-        let aiURL = try XCTUnwrap(URL(string: "yolloa://ai"))
+        let aiURL = try XCTUnwrap(URL(string: "orbitoa://ai"))
         XCTAssertTrue(router.handleDeepLink(aiURL))
         XCTAssertEqual(router.selectedTab, .focus)
         XCTAssertEqual(router.navigationPath, [.routinesLibrary])
         XCTAssertEqual(router.activeSheet, .aiCompanion)
 
         let taskID = UUID()
-        let taskURL = try XCTUnwrap(URL(string: "yolloa://task/\(taskID.uuidString)"))
+        let taskURL = try XCTUnwrap(URL(string: "orbitoa://task/\(taskID.uuidString)"))
         XCTAssertTrue(router.handleDeepLink(taskURL))
         XCTAssertEqual(router.selectedTab, .today)
         XCTAssertEqual(router.navigationPath, [.taskDetail(taskID)])
         XCTAssertNil(router.activeSheet)
 
         router.present(.moodCheckIn)
-        let paywallURL = try XCTUnwrap(URL(string: "yolloa://paywall"))
+        let paywallURL = try XCTUnwrap(URL(string: "orbitoa://paywall"))
         XCTAssertTrue(router.handleDeepLink(paywallURL))
         XCTAssertEqual(router.selectedTab, .today)
         XCTAssertEqual(router.navigationPath, [.taskDetail(taskID), .paywall])
@@ -202,7 +202,7 @@ final class AppNavigationTests: XCTestCase {
     func testTabShellViewInstantiatesAcrossTabsAndBannerStates() async {
         for tab in AppTab.allCases {
             let router = AppRouter(selectedTab: tab)
-            let shellWithBanner = YolloaTabShellView(
+            let shellWithBanner = OrbitoaTabShellView(
                 router: router,
                 showProBanner: true,
                 onTapPro: {},
@@ -212,7 +212,7 @@ final class AppNavigationTests: XCTestCase {
                 focus: { Text("Focus") },
                 progress: { Text("Progress") }
             )
-            let shellWithoutBanner = YolloaTabShellView(
+            let shellWithoutBanner = OrbitoaTabShellView(
                 router: router,
                 showProBanner: false,
                 onTapPro: nil,

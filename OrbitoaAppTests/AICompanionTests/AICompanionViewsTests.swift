@@ -3,12 +3,12 @@ import SwiftData
 import SwiftUI
 import XCTest
 
-@testable import YolloaApp
+@testable import OrbitoaApp
 
 final class AICompanionViewsTests: XCTestCase {
     @MainActor
     func testCompanionMainViewAndProposalCardsInstantiate() throws {
-        _ = try YolloaModelContainerFactory.makeContainer(inMemory: true)
+        _ = try OrbitoaModelContainerFactory.makeContainer(inMemory: true)
 
         let defaultView = AICompanionView()
         _ = defaultView.body

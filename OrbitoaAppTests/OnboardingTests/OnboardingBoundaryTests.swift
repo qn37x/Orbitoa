@@ -2,7 +2,7 @@ import Foundation
 import SwiftData
 import XCTest
 
-@testable import YolloaApp
+@testable import OrbitoaApp
 
 final class OnboardingBoundaryTests: XCTestCase {
     @MainActor
@@ -113,7 +113,7 @@ final class OnboardingBoundaryTests: XCTestCase {
 
     @MainActor
     func testCompleteOnboardingCreatesIgnitionTrophyAndPreservesExistingStreak() async throws {
-        let container = try YolloaModelContainerFactory.makeContainer(inMemory: true)
+        let container = try OrbitoaModelContainerFactory.makeContainer(inMemory: true)
         let context = container.mainContext
         let profile = UserProfile(hasCompletedOnboarding: false, currentStreakDays: 3, longestStreakDays: 3)
         context.insert(profile)
@@ -139,7 +139,7 @@ final class OnboardingBoundaryTests: XCTestCase {
 
     @MainActor
     func testCompleteOnboardingRespectsLockedAndAlreadyUnlockedIgnitionTrophies() async throws {
-        let container = try YolloaModelContainerFactory.makeContainer(inMemory: true)
+        let container = try OrbitoaModelContainerFactory.makeContainer(inMemory: true)
         let context = container.mainContext
         let oldDate = Date(timeIntervalSince1970: 1_700_000_000)
         let newDate = Date(timeIntervalSince1970: 1_750_000_000)
@@ -170,10 +170,10 @@ final class OnboardingBoundaryTests: XCTestCase {
 
     @MainActor
     func testPersistSelectedRoutineTasksSchedulingAndCaseInsensitiveDedupe() async throws {
-        let container = try YolloaModelContainerFactory.makeContainer(inMemory: true)
+        let container = try OrbitoaModelContainerFactory.makeContainer(inMemory: true)
         let context = container.mainContext
         let profile = UserProfile(hasCompletedOnboarding: false)
-        let existingTask = YolloaTask(title: "MORNING TEA", section: .morning)
+        let existingTask = OrbitoaTask(title: "MORNING TEA", section: .morning)
         context.insert(profile)
         context.insert(existingTask)
         try context.save()
@@ -201,7 +201,7 @@ final class OnboardingBoundaryTests: XCTestCase {
         let refDate = Date(timeIntervalSince1970: 1_750_000_000)
         try vm.completeOnboarding(in: context, profile: profile, referenceDate: refDate)
 
-        let tasks = try context.fetch(FetchDescriptor<YolloaTask>(sortBy: [SortDescriptor(\.sortOrder)]))
+        let tasks = try context.fetch(FetchDescriptor<OrbitoaTask>(sortBy: [SortDescriptor(\.sortOrder)]))
         XCTAssertEqual(tasks.count, 4)
 
         let anytimeTask = try XCTUnwrap(tasks.first(where: { $0.title == "Anytime note" }))

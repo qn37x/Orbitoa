@@ -2,7 +2,7 @@ import Foundation
 import SwiftUI
 import XCTest
 
-@testable import YolloaApp
+@testable import OrbitoaApp
 
 private enum MockActivityError: LocalizedError {
     case missingEntitlement
@@ -12,18 +12,18 @@ private enum MockActivityError: LocalizedError {
     }
 }
 
-private final class MockLiveActivityController: YolloaLiveActivityControlling, @unchecked Sendable {
+private final class MockLiveActivityController: OrbitoaLiveActivityControlling, @unchecked Sendable {
     private let lock = NSLock()
     var areActivitiesEnabled = true
     var activeActivityCount = 0
     var startError: Error?
     var startedCount = 0
-    var updatedStates: [YolloaFocusActivityAttributes.ContentState] = []
+    var updatedStates: [OrbitoaFocusActivityAttributes.ContentState] = []
     var endCallCount = 0
 
     func startActivity(
-        attributes: YolloaFocusActivityAttributes,
-        state: YolloaFocusActivityAttributes.ContentState
+        attributes: OrbitoaFocusActivityAttributes,
+        state: OrbitoaFocusActivityAttributes.ContentState
     ) throws -> String? {
         lock.lock()
         defer { lock.unlock() }
@@ -35,13 +35,13 @@ private final class MockLiveActivityController: YolloaLiveActivityControlling, @
         return "mock-activity-\(startedCount)"
     }
 
-    func updateActiveActivities(state: YolloaFocusActivityAttributes.ContentState) async {
+    func updateActiveActivities(state: OrbitoaFocusActivityAttributes.ContentState) async {
         lock.lock()
         updatedStates.append(state)
         lock.unlock()
     }
 
-    func endActiveActivities(finalState: YolloaFocusActivityAttributes.ContentState?) async {
+    func endActiveActivities(finalState: OrbitoaFocusActivityAttributes.ContentState?) async {
         lock.lock()
         endCallCount += 1
         activeActivityCount = 0
@@ -52,7 +52,7 @@ private final class MockLiveActivityController: YolloaLiveActivityControlling, @
     }
 }
 
-private final class MockWidgetReloader: YolloaWidgetReloading, @unchecked Sendable {
+private final class MockWidgetReloader: OrbitoaWidgetReloading, @unchecked Sendable {
     private let lock = NSLock()
     var reloadAllCount = 0
     var reloadedKinds: [String] = []
@@ -70,19 +70,19 @@ private final class MockWidgetReloader: YolloaWidgetReloading, @unchecked Sendab
     }
 }
 
-final class YolloaLiveActivityAndGalleryTests: XCTestCase {
+final class OrbitoaLiveActivityAndGalleryTests: XCTestCase {
     private static func makeSuiteName() -> String {
-        "group.com.yolloa.liveactivitytests.\(UUID().uuidString)"
+        "group.com.orbitoa.liveactivitytests.\(UUID().uuidString)"
     }
 
     @MainActor
     func testLiveActivityManagerStartUpdateAndCompletionLifecycle() async {
         let suiteName = Self.makeSuiteName()
         defer { UserDefaults(suiteName: suiteName)?.removePersistentDomain(forName: suiteName) }
-        let store = YolloaSharedDefaults(suiteName: suiteName)
+        let store = OrbitoaSharedDefaults(suiteName: suiteName)
         let controller = MockLiveActivityController()
         let reloader = MockWidgetReloader()
-        let manager = YolloaLiveActivityManager(
+        let manager = OrbitoaLiveActivityManager(
             sharedDefaults: store,
             activityController: controller,
             widgetReloader: reloader
@@ -146,11 +146,11 @@ final class YolloaLiveActivityAndGalleryTests: XCTestCase {
     func testLiveActivityManagerHandlesDisabledAndSimulatorEntitlementErrors() async {
         let suiteName = Self.makeSuiteName()
         defer { UserDefaults(suiteName: suiteName)?.removePersistentDomain(forName: suiteName) }
-        let store = YolloaSharedDefaults(suiteName: suiteName)
+        let store = OrbitoaSharedDefaults(suiteName: suiteName)
         let controller = MockLiveActivityController()
         controller.areActivitiesEnabled = false
         let reloader = MockWidgetReloader()
-        let manager = YolloaLiveActivityManager(
+        let manager = OrbitoaLiveActivityManager(
             sharedDefaults: store,
             activityController: controller,
             widgetReloader: reloader
@@ -193,7 +193,7 @@ final class YolloaLiveActivityAndGalleryTests: XCTestCase {
     func testWidgetGallerySnapshotModelGuideViewAndIntentsSmoke() {
         let suiteName = Self.makeSuiteName()
         defer { UserDefaults(suiteName: suiteName)?.removePersistentDomain(forName: suiteName) }
-        let store = YolloaSharedDefaults(suiteName: suiteName)
+        let store = OrbitoaSharedDefaults(suiteName: suiteName)
 
         let fallbackModel = WidgetGallerySnapshotModel.load(from: store)
         XCTAssertTrue(fallbackModel.isShowingSamplePreview)
@@ -220,7 +220,7 @@ final class YolloaLiveActivityAndGalleryTests: XCTestCase {
         XCTAssertEqual(liveModel.nextIncompleteTask?.title, "Ship widgets")
 
         let reloader = MockWidgetReloader()
-        let manager = YolloaLiveActivityManager(
+        let manager = OrbitoaLiveActivityManager(
             sharedDefaults: store,
             activityController: MockLiveActivityController(),
             widgetReloader: reloader
@@ -234,14 +234,14 @@ final class YolloaLiveActivityAndGalleryTests: XCTestCase {
         XCTAssertEqual(WidgetPreviewFamily.allCases.count, 4)
 
         #if canImport(AppIntents)
-        let completeIntent = YolloaCompleteNextTaskIntent()
-        let focusIntent = YolloaStartQuickFocusIntent(minutes: 25, focusTitle: "Calm sprint")
-        let openIntent = YolloaOpenTodayIntent()
+        let completeIntent = OrbitoaCompleteNextTaskIntent()
+        let focusIntent = OrbitoaStartQuickFocusIntent(minutes: 25, focusTitle: "Calm sprint")
+        let openIntent = OrbitoaOpenTodayIntent()
         XCTAssertEqual(focusIntent.minutes, 25)
         XCTAssertEqual(focusIntent.focusTitle, "Calm sprint")
-        XCTAssertTrue(YolloaOpenTodayIntent.openAppWhenRun)
-        XCTAssertFalse(YolloaCompleteNextTaskIntent.openAppWhenRun)
-        XCTAssertEqual(YolloaAppShortcuts.appShortcuts.count, 3)
+        XCTAssertTrue(OrbitoaOpenTodayIntent.openAppWhenRun)
+        XCTAssertFalse(OrbitoaCompleteNextTaskIntent.openAppWhenRun)
+        XCTAssertEqual(OrbitoaAppShortcuts.appShortcuts.count, 3)
         _ = completeIntent
         _ = openIntent
         #endif

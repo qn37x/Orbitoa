@@ -1,7 +1,7 @@
 import Foundation
 import XCTest
 
-@testable import YolloaApp
+@testable import OrbitoaApp
 
 private final class MockModelDownloadTransport: ModelDownloadTransport, @unchecked Sendable {
     struct StartInvocation: Equatable { let sourceURL: URL; let resumeData: Data?; let destinationURL: URL }
@@ -144,7 +144,7 @@ final class ModelDownloadManagerTests: TempDirTestCase {
     func testGemmaModelSpecErrorsAndStorageLocator() throws {
         XCTAssertEqual(GemmaModelSpec.modelFileName, "gemma-4-E2B-it.litertlm")
         XCTAssertEqual(GemmaModelSpec.resumeFileName, "gemma-4-E2B-it.litertlm.resume")
-        XCTAssertEqual(GemmaModelSpec.modelsDirectoryName, "YolloaModels")
+        XCTAssertEqual(GemmaModelSpec.modelsDirectoryName, "OrbitoaModels")
         XCTAssertEqual(GemmaModelSpec.huggingFaceRepo, "litert-community/gemma-4-E2B-it-litert-lm")
         XCTAssertEqual(GemmaModelSpec.expectedApproximateBytes, 2_600_000_000)
         XCTAssertEqual(GemmaModelSpec.minimumValidModelBytes, 100_000_000)
@@ -153,23 +153,23 @@ final class ModelDownloadManagerTests: TempDirTestCase {
             "https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm/resolve/main/gemma-4-E2B-it.litertlm"
         )
         let errCases = [
-            ErrorCase(error: .insecureURL, expectedDescription: "Yolloa needs a secure connection to get ready."),
+            ErrorCase(error: .insecureURL, expectedDescription: "Orbitoa needs a secure connection to get ready."),
             ErrorCase(
                 error: .invalidHTTPStatus(503),
-                expectedDescription: "Yolloa couldn't be reached right now. Please try again in a moment."
+                expectedDescription: "Orbitoa couldn't be reached right now. Please try again in a moment."
             ),
             ErrorCase(
                 error: .emptyDownloadedFile,
-                expectedDescription: "Yolloa's setup file came through empty. Please try again."
+                expectedDescription: "Orbitoa's setup file came through empty. Please try again."
             ),
             ErrorCase(
                 error: .corruptedDownloadedFile,
-                expectedDescription: "Yolloa's setup file looked incomplete and was cleared. Please download again."
+                expectedDescription: "Orbitoa's setup file looked incomplete and was cleared. Please download again."
             ),
-            ErrorCase(error: .storageUnavailable, expectedDescription: "Yolloa couldn't access storage on your device."),
+            ErrorCase(error: .storageUnavailable, expectedDescription: "Orbitoa couldn't access storage on your device."),
             ErrorCase(
                 error: .transferFailed("HTTP 503 LiteRT Gemma Model"),
-                expectedDescription: "Yolloa paused while getting ready. Check your connection and try again."
+                expectedDescription: "Orbitoa paused while getting ready. Check your connection and try again."
             )
         ]
         for item in errCases {
@@ -183,7 +183,7 @@ final class ModelDownloadManagerTests: TempDirTestCase {
         let dirURL = try ModelStorageLocator.modelsDirectoryURL(baseDirectory: baseDir)
         let modelURL = try ModelStorageLocator.modelFileURL(baseDirectory: baseDir)
         let resumeURL = try ModelStorageLocator.resumeDataFileURL(baseDirectory: baseDir)
-        XCTAssertEqual(dirURL.lastPathComponent, "YolloaModels")
+        XCTAssertEqual(dirURL.lastPathComponent, "OrbitoaModels")
         XCTAssertEqual(modelURL.lastPathComponent, "gemma-4-E2B-it.litertlm")
         XCTAssertEqual(resumeURL.lastPathComponent, "gemma-4-E2B-it.litertlm.resume")
         XCTAssertEqual(ModelStorageLocator.fileSizeBytes(at: dirURL, fileManager: .default), 0)
@@ -192,7 +192,7 @@ final class ModelDownloadManagerTests: TempDirTestCase {
         try ModelStorageLocator.markExcludedFromBackup(modelURL)
         XCTAssertEqual(try modelURL.resourceValues(forKeys: [.isExcludedFromBackupKey]).isExcludedFromBackup, true)
         let defaultDir = try ModelStorageLocator.modelsDirectoryURL()
-        XCTAssertEqual(Array(defaultDir.pathComponents.suffix(2)), ["Application Support", "YolloaModels"])
+        XCTAssertEqual(Array(defaultDir.pathComponents.suffix(2)), ["Application Support", "OrbitoaModels"])
         XCTAssertEqual(try defaultDir.resourceValues(forKeys: [.isExcludedFromBackupKey]).isExcludedFromBackup, true)
     }
 
@@ -459,15 +459,15 @@ final class URLSessionModelDownloadTransportTests: TempDirTestCase {
     @MainActor
     func testBackgroundConfigurationAndCoordinatorEvents() throws {
         XCTAssertEqual(
-            URLSessionModelDownloadTransport.backgroundSessionIdentifier(bundleIdentifier: "com.alt.yolloa"),
-            "com.alt.yolloa.model-download"
+            URLSessionModelDownloadTransport.backgroundSessionIdentifier(bundleIdentifier: "com.alt.orbitoa"),
+            "com.alt.orbitoa.model-download"
         )
         XCTAssertEqual(
             URLSessionModelDownloadTransport.backgroundSessionIdentifier(bundleIdentifier: "  "),
-            "com.yolloa.app.model-download"
+            "com.orbitoa.app.model-download"
         )
-        let config = URLSessionModelDownloadTransport.makeBackgroundConfiguration(bundleIdentifier: "com.alt.yolloa")
-        XCTAssertEqual(config.identifier, "com.alt.yolloa.model-download")
+        let config = URLSessionModelDownloadTransport.makeBackgroundConfiguration(bundleIdentifier: "com.alt.orbitoa")
+        XCTAssertEqual(config.identifier, "com.alt.orbitoa.model-download")
         XCTAssertFalse(config.isDiscretionary); XCTAssertTrue(config.sessionSendsLaunchEvents)
         let coordinator = BackgroundDownloadSessionCoordinator()
         var firstCalls = 0; var secondCalls = 0

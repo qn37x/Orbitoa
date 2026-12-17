@@ -12,7 +12,7 @@ import UniformTypeIdentifiers
 #endif
 import XCTest
 
-@testable import YolloaApp
+@testable import OrbitoaApp
 
 private final class GemmaMockTransport: ModelDownloadTransport, @unchecked Sendable {
     func startDownload(
@@ -118,7 +118,7 @@ private enum GemmaKit {
     static func viewModel(service: GemmaCompanionService, suite: String) -> AICompanionViewModel {
         AICompanionViewModel(
             voiceClient: MockTaskVoiceCaptureClient(),
-            sharedDefaults: YolloaSharedDefaults(suiteName: "group.yolloa.\(suite).\(UUID().uuidString)"),
+            sharedDefaults: OrbitoaSharedDefaults(suiteName: "group.orbitoa.\(suite).\(UUID().uuidString)"),
             gemmaService: service
         )
     }
@@ -252,8 +252,8 @@ final class GemmaCompanionServiceTests: GemmaTempTestCase {
 
     @MainActor
     func testSendTurnNotReadyReadySuccessAndFailurePreservation() async throws {
-        let container = try YolloaModelContainerFactory.makeContainer(inMemory: true)
-        let defaults = YolloaSharedDefaults(suiteName: "group.yolloa.gemmasvc.\(UUID().uuidString)")
+        let container = try OrbitoaModelContainerFactory.makeContainer(inMemory: true)
+        let defaults = OrbitoaSharedDefaults(suiteName: "group.orbitoa.gemmasvc.\(UUID().uuidString)")
         let runtime = GemmaMockRuntime()
         let engine = GemmaKit.engine(runtime: runtime)
         let notReady = try GemmaKit.service(dir: try makeDir(), wavSec: 1.0, engine: engine)
@@ -313,7 +313,7 @@ final class GemmaCompanionServiceTests: GemmaTempTestCase {
 final class AICompanionMultimodalViewModelTests: GemmaTempTestCase {
     @MainActor
     func testSubmitMultimodalTurnFallbackWhenModelNotReady() async throws {
-        let container = try YolloaModelContainerFactory.makeContainer(inMemory: true)
+        let container = try OrbitoaModelContainerFactory.makeContainer(inMemory: true)
         let service = try GemmaKit.service(dir: try makeDir(), wavSec: 1.0)
         let vm = GemmaKit.viewModel(service: service, suite: "vmfallback")
         XCTAssertFalse(vm.canSendCurrentInput)
@@ -337,7 +337,7 @@ final class AICompanionMultimodalViewModelTests: GemmaTempTestCase {
         vm.draftText = "Wait for model"
         XCTAssertTrue(vm.canSendCurrentInput)
         await vm.submitMultimodalTurn(existingTasks: [], in: container.mainContext)
-        XCTAssertEqual(vm.statusMessage, "Get Yolloa ready above so I can listen to voice notes and view your photos.")
+        XCTAssertEqual(vm.statusMessage, "Get Orbitoa ready above so I can listen to voice notes and view your photos.")
         XCTAssertEqual(vm.messages.count, 3)
         XCTAssertEqual(vm.draftText, "Wait for model")
         XCTAssertFalse(vm.isThinking)
@@ -346,7 +346,7 @@ final class AICompanionMultimodalViewModelTests: GemmaTempTestCase {
 
     @MainActor
     func testSubmitMultimodalTurnReadySuccessBlankReplyFailureAndClear() async throws {
-        let container = try YolloaModelContainerFactory.makeContainer(inMemory: true)
+        let container = try OrbitoaModelContainerFactory.makeContainer(inMemory: true)
         let runtime = GemmaMockRuntime()
         let registry = GemmaTaskToolRegistry()
         let engine = GemmaKit.engine(runtime: runtime, registry: registry)
@@ -362,17 +362,17 @@ final class AICompanionMultimodalViewModelTests: GemmaTempTestCase {
         XCTAssertFalse(vm.isThinking)
         XCTAssertEqual(vm.draftText, "")
         XCTAssertEqual(vm.orbMood, .happy)
-        XCTAssertEqual(vm.statusMessage, "Yolloa updated your plan")
+        XCTAssertEqual(vm.statusMessage, "Orbitoa updated your plan")
         XCTAssertNil(vm.voiceErrorMessage)
         XCTAssertFalse(service.hasPendingMedia)
         XCTAssertEqual(vm.messages[1].text, "Organize my notes")
         XCTAssertEqual(vm.messages[2].text, "Added deep work block.")
-        let savedTasks = try container.mainContext.fetch(FetchDescriptor<YolloaTask>())
+        let savedTasks = try container.mainContext.fetch(FetchDescriptor<OrbitoaTask>())
         XCTAssertEqual(savedTasks.first?.title, "Deep Work")
         await runtime.configure(reply: "   \n ", onSend: nil)
         vm.draftText = "Check"
         await vm.submitMultimodalTurn(existingTasks: savedTasks, in: container.mainContext)
-        XCTAssertEqual(vm.messages.last?.text, "Yolloa updated your tasks.")
+        XCTAssertEqual(vm.messages.last?.text, "Orbitoa updated your tasks.")
         let err = GemmaPlannerEngineError.inferenceFailed("Thermal limit")
         await runtime.configure(sendError: err)
         await GemmaKit.record(service)
@@ -400,7 +400,7 @@ final class AICompanionMultimodalViewModelTests: GemmaTempTestCase {
 
     @MainActor
     func testSubmitMultimodalMediaOnlyUserBubbleLabels() async throws {
-        let container = try YolloaModelContainerFactory.makeContainer(inMemory: true)
+        let container = try OrbitoaModelContainerFactory.makeContainer(inMemory: true)
         let service = try GemmaKit.service(dir: try makeDir(), ready: true, wavSec: 2.0, engine: GemmaKit.engine())
         let vm = GemmaKit.viewModel(service: service, suite: "vmlabels")
         await GemmaKit.record(service)
@@ -475,7 +475,7 @@ final class GemmaCompanionBannerAndInputBarViewTests: XCTestCase {
         XCTAssertEqual(recordingBar.audioCountdownSeconds, 18)
         XCTAssertEqual(defaultBar.audioCountdownSeconds, GemmaAudioFormatSpec.maxClipDurationSeconds)
         XCTAssertFalse(defaultBar.isRecordingAudioClip)
-        _ = try YolloaModelContainerFactory.makeContainer(inMemory: true)
+        _ = try OrbitoaModelContainerFactory.makeContainer(inMemory: true)
         let vm = AICompanionViewModel()
         let view = AICompanionView(viewModel: vm, onDismiss: {})
         vm.statusMessage = "Ready"

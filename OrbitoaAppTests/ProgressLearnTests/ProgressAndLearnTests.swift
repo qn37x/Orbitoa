@@ -1,7 +1,7 @@
 import Foundation
 import XCTest
 
-@testable import YolloaApp
+@testable import OrbitoaApp
 
 final class ProgressAndLearnTests: XCTestCase {
     func testAnalyticsEngineEmptyInputsGuardDivisionsByZeroAndClamping() {
@@ -65,8 +65,8 @@ final class ProgressAndLearnTests: XCTestCase {
     func testAnalyticsEngineComputeSummaryZeroAndFullWithClampedInputs() {
         let referenceDate = Date(timeIntervalSince1970: 1_700_000_000)
         let zeroDoneTasks = [
-            YolloaTask(title: "Open 1", isCompleted: false),
-            YolloaTask(title: "Open 2", isCompleted: false)
+            OrbitoaTask(title: "Open 1", isCompleted: false),
+            OrbitoaTask(title: "Open 2", isCompleted: false)
         ]
         let zeroDoneMetrics = ProgressAnalyticsEngine.computeSummary(
             tasks: zeroDoneTasks,
@@ -94,8 +94,8 @@ final class ProgressAndLearnTests: XCTestCase {
         highEnergy.energyLevel = 9
 
         let fullTasks = [
-            YolloaTask(title: "Done 1", isCompleted: true, completedAt: referenceDate),
-            YolloaTask(title: "Done 2", isCompleted: true, completedAt: referenceDate)
+            OrbitoaTask(title: "Done 1", isCompleted: true, completedAt: referenceDate),
+            OrbitoaTask(title: "Done 2", isCompleted: true, completedAt: referenceDate)
         ]
         let fullMetrics = ProgressAnalyticsEngine.computeSummary(
             tasks: fullTasks,
@@ -124,10 +124,10 @@ final class ProgressAndLearnTests: XCTestCase {
     func testAnalyticsEngineComputeSummaryPartialAndMixedCollections() {
         let referenceDate = Date(timeIntervalSince1970: 1_700_000_000)
         let tasks = [
-            YolloaTask(title: "Done 1", isCompleted: true, completedAt: referenceDate),
-            YolloaTask(title: "Done 2", isCompleted: true, completedAt: referenceDate),
-            YolloaTask(title: "Open", isCompleted: false),
-            YolloaTask(title: "Done 3", isCompleted: true)
+            OrbitoaTask(title: "Done 1", isCompleted: true, completedAt: referenceDate),
+            OrbitoaTask(title: "Done 2", isCompleted: true, completedAt: referenceDate),
+            OrbitoaTask(title: "Open", isCompleted: false),
+            OrbitoaTask(title: "Done 3", isCompleted: true)
         ]
         let sessions = [
             FocusSessionRecord(taskTitle: "A", elapsedSeconds: 1500, didComplete: true),
@@ -169,25 +169,25 @@ final class ProgressAndLearnTests: XCTestCase {
         let tomorrow = calendar.date(byAdding: .day, value: 1, to: referenceDay) ?? referenceDay
 
         let tasks = [
-            YolloaTask(title: "Today 1", isCompleted: true, completedAt: referenceDay.addingTimeInterval(60)),
-            YolloaTask(title: "Today 2", isCompleted: true, completedAt: referenceDay.addingTimeInterval(23 * 3600)),
-            YolloaTask(
+            OrbitoaTask(title: "Today 1", isCompleted: true, completedAt: referenceDay.addingTimeInterval(60)),
+            OrbitoaTask(title: "Today 2", isCompleted: true, completedAt: referenceDay.addingTimeInterval(23 * 3600)),
+            OrbitoaTask(
                 title: "CompletedAt Overrides Scheduled",
                 scheduledDate: twoDaysAgo,
                 isCompleted: true,
                 completedAt: referenceDay.addingTimeInterval(3600)
             ),
-            YolloaTask(
+            OrbitoaTask(
                 title: "Today Incomplete",
                 scheduledDate: twoDaysAgo,
                 isCompleted: false,
                 completedAt: referenceDay
             ),
-            YolloaTask(title: "Two Days Ago Scheduled", scheduledDate: twoDaysAgo, isCompleted: true),
-            YolloaTask(title: "Six Days Ago", isCompleted: true, completedAt: sixDaysAgo),
-            YolloaTask(title: "Too Old", isCompleted: true, completedAt: sevenDaysAgo),
-            YolloaTask(title: "Future", isCompleted: true, completedAt: tomorrow),
-            YolloaTask(title: "No Date", isCompleted: true)
+            OrbitoaTask(title: "Two Days Ago Scheduled", scheduledDate: twoDaysAgo, isCompleted: true),
+            OrbitoaTask(title: "Six Days Ago", isCompleted: true, completedAt: sixDaysAgo),
+            OrbitoaTask(title: "Too Old", isCompleted: true, completedAt: sevenDaysAgo),
+            OrbitoaTask(title: "Future", isCompleted: true, completedAt: tomorrow),
+            OrbitoaTask(title: "No Date", isCompleted: true)
         ]
 
         let stats = ProgressAnalyticsEngine.weeklyCompletionCounts(

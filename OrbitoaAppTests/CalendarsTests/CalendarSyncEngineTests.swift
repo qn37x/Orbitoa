@@ -2,7 +2,7 @@ import Foundation
 import SwiftData
 import XCTest
 
-@testable import YolloaApp
+@testable import OrbitoaApp
 
 final class CalendarSyncEngineTests: XCTestCase {
     private var utcCalendar: Calendar {
@@ -176,12 +176,12 @@ final class CalendarSyncEngineTests: XCTestCase {
             provider: .googleCalendar, id: "google-work", title: "Work Studio", isEnabled: true, isVisible: true
         )
 
-        let unchanged = YolloaTask(
+        let unchanged = OrbitoaTask(
             title: "Standup", notes: "Daily", emoji: "🗓️", badgeColor: .mint, section: .morning,
             scheduledDate: dayStart, startTime: morningStart, durationMinutes: 30,
             categoryName: "Work Studio", calendarEventIdentifier: "google:g-unchanged"
         )
-        let modified = YolloaTask(
+        let modified = OrbitoaTask(
             title: "Old Title", notes: "", emoji: "📅", badgeColor: .lavender, section: .day,
             scheduledDate: dayStart, startTime: afternoonStart, durationMinutes: 30,
             categoryName: "Personal", calendarEventIdentifier: "apple:a-updated"

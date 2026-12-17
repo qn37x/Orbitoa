@@ -13,7 +13,7 @@ import UniformTypeIdentifiers
 #endif
 import XCTest
 
-@testable import YolloaApp
+@testable import OrbitoaApp
 
 private final class LockedBox<Value>: @unchecked Sendable {
     private let lock = NSLock()

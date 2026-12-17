@@ -2,7 +2,7 @@ import Foundation
 import SwiftUI
 import XCTest
 
-@testable import YolloaApp
+@testable import OrbitoaApp
 
 private enum MutationTestError: LocalizedError {
     case entitlementDenied
@@ -12,19 +12,19 @@ private enum MutationTestError: LocalizedError {
     }
 }
 
-private final class StubLiveActivityController: YolloaLiveActivityControlling, @unchecked Sendable {
+private final class StubLiveActivityController: OrbitoaLiveActivityControlling, @unchecked Sendable {
     private let lock = NSLock()
     var areActivitiesEnabled = true
     var activeActivityCount = 0
     var startError: Error?
-    var startedAttributes: [YolloaFocusActivityAttributes] = []
-    var startedStates: [YolloaFocusActivityAttributes.ContentState] = []
-    var updatedStates: [YolloaFocusActivityAttributes.ContentState] = []
-    var endedFinalStates: [YolloaFocusActivityAttributes.ContentState?] = []
+    var startedAttributes: [OrbitoaFocusActivityAttributes] = []
+    var startedStates: [OrbitoaFocusActivityAttributes.ContentState] = []
+    var updatedStates: [OrbitoaFocusActivityAttributes.ContentState] = []
+    var endedFinalStates: [OrbitoaFocusActivityAttributes.ContentState?] = []
 
     func startActivity(
-        attributes: YolloaFocusActivityAttributes,
-        state: YolloaFocusActivityAttributes.ContentState
+        attributes: OrbitoaFocusActivityAttributes,
+        state: OrbitoaFocusActivityAttributes.ContentState
     ) throws -> String? {
         lock.lock()
         defer { lock.unlock() }
@@ -37,13 +37,13 @@ private final class StubLiveActivityController: YolloaLiveActivityControlling, @
         return "stub-activity-\(startedAttributes.count)"
     }
 
-    func updateActiveActivities(state: YolloaFocusActivityAttributes.ContentState) async {
+    func updateActiveActivities(state: OrbitoaFocusActivityAttributes.ContentState) async {
         lock.lock()
         updatedStates.append(state)
         lock.unlock()
     }
 
-    func endActiveActivities(finalState: YolloaFocusActivityAttributes.ContentState?) async {
+    func endActiveActivities(finalState: OrbitoaFocusActivityAttributes.ContentState?) async {
         lock.lock()
         endedFinalStates.append(finalState)
         activeActivityCount = 0
@@ -51,7 +51,7 @@ private final class StubLiveActivityController: YolloaLiveActivityControlling, @
     }
 }
 
-private final class StubWidgetReloader: YolloaWidgetReloading, @unchecked Sendable {
+private final class StubWidgetReloader: OrbitoaWidgetReloading, @unchecked Sendable {
     private let lock = NSLock()
     var reloadAllCount = 0
 
@@ -66,19 +66,19 @@ private final class StubWidgetReloader: YolloaWidgetReloading, @unchecked Sendab
     }
 }
 
-final class YolloaLiveActivityAndStoreMutationTests: XCTestCase {
+final class OrbitoaLiveActivityAndStoreMutationTests: XCTestCase {
     private static func makeSuiteName() -> String {
-        "group.com.yolloa.livemutation.\(UUID().uuidString)"
+        "group.com.orbitoa.livemutation.\(UUID().uuidString)"
     }
 
     @MainActor
     func testMakeAttributesContentStateAndEndWhenInactive() async {
         let suiteName = Self.makeSuiteName()
         defer { UserDefaults(suiteName: suiteName)?.removePersistentDomain(forName: suiteName) }
-        let store = YolloaSharedDefaults(suiteName: suiteName)
+        let store = OrbitoaSharedDefaults(suiteName: suiteName)
         let controller = StubLiveActivityController()
         let reloader = StubWidgetReloader()
-        let manager = YolloaLiveActivityManager(
+        let manager = OrbitoaLiveActivityManager(
             sharedDefaults: store,
             activityController: controller,
             widgetReloader: reloader
@@ -95,17 +95,17 @@ final class YolloaLiveActivityAndStoreMutationTests: XCTestCase {
             soundscape: .brownNoise,
             updatedAt: now
         )
-        let customAttr = YolloaLiveActivityManager.makeAttributes(
+        let customAttr = OrbitoaLiveActivityManager.makeAttributes(
             from: snapshot,
-            badgeColorHex: YolloaBadgeColor.mint.hexValue
+            badgeColorHex: OrbitoaBadgeColor.mint.hexValue
         )
         XCTAssertEqual(customAttr.taskID, snapshot.taskID)
         XCTAssertEqual(customAttr.badgeColorHex, "#D7F5EE")
 
-        let defaultAttr = YolloaLiveActivityManager.makeAttributes(from: snapshot)
+        let defaultAttr = OrbitoaLiveActivityManager.makeAttributes(from: snapshot)
         XCTAssertEqual(defaultAttr.badgeColorHex, "#E8E2FF")
 
-        let pausedState = YolloaLiveActivityManager.makeContentState(from: snapshot, referenceDate: now)
+        let pausedState = OrbitoaLiveActivityManager.makeContentState(from: snapshot, referenceDate: now)
         XCTAssertFalse(pausedState.isRunning)
         XCTAssertEqual(pausedState.soundscapeName, "Brown Noise")
         XCTAssertNil(pausedState.targetEndDate)
@@ -126,9 +126,9 @@ final class YolloaLiveActivityAndStoreMutationTests: XCTestCase {
     func testLiveActivityPausedAndZeroRemainingRunningBranches() async {
         let suiteName = Self.makeSuiteName()
         defer { UserDefaults(suiteName: suiteName)?.removePersistentDomain(forName: suiteName) }
-        let store = YolloaSharedDefaults(suiteName: suiteName)
+        let store = OrbitoaSharedDefaults(suiteName: suiteName)
         let controller = StubLiveActivityController()
-        let manager = YolloaLiveActivityManager(
+        let manager = OrbitoaLiveActivityManager(
             sharedDefaults: store,
             activityController: controller,
             widgetReloader: StubWidgetReloader()
@@ -147,7 +147,7 @@ final class YolloaLiveActivityAndStoreMutationTests: XCTestCase {
 
         await manager.syncFocusSnapshot(
             pausedStart,
-            badgeColorHex: YolloaBadgeColor.peach.hexValue,
+            badgeColorHex: OrbitoaBadgeColor.peach.hexValue,
             referenceDate: now
         )
         XCTAssertEqual(controller.startedAttributes.count, 1)
@@ -194,10 +194,10 @@ final class YolloaLiveActivityAndStoreMutationTests: XCTestCase {
     func testLiveActivityExistingCountOnlyAndErrorRecovery() async {
         let suiteName = Self.makeSuiteName()
         defer { UserDefaults(suiteName: suiteName)?.removePersistentDomain(forName: suiteName) }
-        let store = YolloaSharedDefaults(suiteName: suiteName)
+        let store = OrbitoaSharedDefaults(suiteName: suiteName)
         let controller = StubLiveActivityController()
         let reloader = StubWidgetReloader()
-        let manager = YolloaLiveActivityManager(
+        let manager = OrbitoaLiveActivityManager(
             sharedDefaults: store,
             activityController: controller,
             widgetReloader: reloader

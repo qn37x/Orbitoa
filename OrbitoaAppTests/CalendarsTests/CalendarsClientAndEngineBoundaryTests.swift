@@ -1,7 +1,7 @@
 import Foundation
 import XCTest
 
-@testable import YolloaApp
+@testable import OrbitoaApp
 
 final class CalendarsClientAndEngineBoundaryTests: XCTestCase {
     func testClientDefaultsErrorDescriptionsAndEventIdentifiers() {
@@ -198,7 +198,7 @@ final class CalendarsClientAndEngineBoundaryTests: XCTestCase {
     }
 
     func testBadgeColorCoversAllPaletteMatchesHueBucketsAndDeltaThreshold() {
-        for badge in YolloaBadgeColor.allCases {
+        for badge in OrbitoaBadgeColor.allCases {
             XCTAssertEqual(
                 CalendarSyncEngine.badgeColor(for: .appleEventKit, colorHex: badge.hexValue.lowercased()),
                 badge

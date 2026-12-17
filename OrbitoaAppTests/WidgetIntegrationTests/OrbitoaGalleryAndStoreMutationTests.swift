@@ -2,18 +2,18 @@ import Foundation
 import SwiftUI
 import XCTest
 
-@testable import YolloaApp
+@testable import OrbitoaApp
 
-final class YolloaGalleryAndStoreMutationTests: XCTestCase {
+final class OrbitoaGalleryAndStoreMutationTests: XCTestCase {
     private static func makeSuiteName() -> String {
-        "group.com.yolloa.gallerystore.\(UUID().uuidString)"
+        "group.com.orbitoa.gallerystore.\(UUID().uuidString)"
     }
 
     @MainActor
     func testGalleryModelMatrixPreviewCardsAndFamilyMetadata() {
         let suiteName = Self.makeSuiteName()
         defer { UserDefaults(suiteName: suiteName)?.removePersistentDomain(forName: suiteName) }
-        let store = YolloaSharedDefaults(suiteName: suiteName)
+        let store = OrbitoaSharedDefaults(suiteName: suiteName)
         let emptyModel = WidgetGallerySnapshotModel(
             tasks: [],
             focus: WidgetGallerySnapshotModel.sampleFocus,
@@ -75,7 +75,7 @@ final class YolloaGalleryAndStoreMutationTests: XCTestCase {
     func testSharedDefaultsAllEnumsCorruptRecoveryAndDeepLinks() throws {
         let suiteName = Self.makeSuiteName()
         defer { UserDefaults(suiteName: suiteName)?.removePersistentDomain(forName: suiteName) }
-        let store = YolloaSharedDefaults(suiteName: suiteName)
+        let store = OrbitoaSharedDefaults(suiteName: suiteName)
         let now = Date(timeIntervalSince1970: 1_700_006_000)
 
         let tasks = TimeOfDaySection.allCases.enumerated().map { index, section in
@@ -109,7 +109,7 @@ final class YolloaGalleryAndStoreMutationTests: XCTestCase {
         }
 
         let rawDefaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
-        let taskData = try XCTUnwrap(rawDefaults.data(forKey: YolloaAppGroup.snapshotKey))
+        let taskData = try XCTUnwrap(rawDefaults.data(forKey: OrbitoaAppGroup.snapshotKey))
         let taskArray = try XCTUnwrap(JSONSerialization.jsonObject(with: taskData) as? [[String: Any]])
         XCTAssertNil(taskArray.first?["startTime"])
 
@@ -124,12 +124,12 @@ final class YolloaGalleryAndStoreMutationTests: XCTestCase {
             updatedAt: now
         )
         store.saveFocusSnapshot(nilTaskFocus)
-        let focusData = try XCTUnwrap(rawDefaults.data(forKey: YolloaAppGroup.focusStateKey))
+        let focusData = try XCTUnwrap(rawDefaults.data(forKey: OrbitoaAppGroup.focusStateKey))
         let focusDict = try XCTUnwrap(JSONSerialization.jsonObject(with: focusData) as? [String: Any])
         XCTAssertNil(focusDict["taskID"])
 
-        rawDefaults.set(Data("corrupt-json".utf8), forKey: YolloaAppGroup.snapshotKey)
-        rawDefaults.set(Data("corrupt-json".utf8), forKey: YolloaAppGroup.focusStateKey)
+        rawDefaults.set(Data("corrupt-json".utf8), forKey: OrbitoaAppGroup.snapshotKey)
+        rawDefaults.set(Data("corrupt-json".utf8), forKey: OrbitoaAppGroup.focusStateKey)
         XCTAssertTrue(store.loadWidgetTasks().isEmpty)
         XCTAssertNil(store.loadFocusSnapshot())
 
@@ -139,9 +139,9 @@ final class YolloaGalleryAndStoreMutationTests: XCTestCase {
         XCTAssertNil(store.loadFocusSnapshot())
 
         let taskUUID = UUID()
-        let taskURL = try XCTUnwrap(URL(string: "yolloa://task/\(taskUUID.uuidString)"))
-        let invalidURL = try XCTUnwrap(URL(string: "https://yolloa.app/today"))
-        XCTAssertEqual(YolloaDeepLink.parse(taskURL), .task(taskUUID))
-        XCTAssertNil(YolloaDeepLink.parse(invalidURL))
+        let taskURL = try XCTUnwrap(URL(string: "orbitoa://task/\(taskUUID.uuidString)"))
+        let invalidURL = try XCTUnwrap(URL(string: "https://orbitoa.app/today"))
+        XCTAssertEqual(OrbitoaDeepLink.parse(taskURL), .task(taskUUID))
+        XCTAssertNil(OrbitoaDeepLink.parse(invalidURL))
     }
 }

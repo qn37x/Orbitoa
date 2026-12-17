@@ -3,14 +3,14 @@ import SwiftData
 import SwiftUI
 import XCTest
 
-@testable import YolloaApp
+@testable import OrbitoaApp
 
 final class FocusTimerViewsTests: XCTestCase {
     private var suiteName: String = ""
 
     override func setUp() {
         super.setUp()
-        suiteName = "group.com.yolloa.focusviewtests.\(UUID().uuidString)"
+        suiteName = "group.com.orbitoa.focusviewtests.\(UUID().uuidString)"
     }
 
     override func tearDown() {
@@ -23,10 +23,10 @@ final class FocusTimerViewsTests: XCTestCase {
 
     @MainActor
     func testFocusViewsInstantiateCleanlyAcrossStates() async throws {
-        _ = try YolloaModelContainerFactory.makeContainer(inMemory: true)
-        let defaults = YolloaSharedDefaults(suiteName: suiteName)
+        _ = try OrbitoaModelContainerFactory.makeContainer(inMemory: true)
+        let defaults = OrbitoaSharedDefaults(suiteName: suiteName)
         let viewModel = FocusTimerViewModel(sharedDefaults: defaults)
-        let task = YolloaTask(title: "Laundry", emoji: "🧺", badgeColor: .cream, durationMinutes: 30)
+        let task = OrbitoaTask(title: "Laundry", emoji: "🧺", badgeColor: .cream, durationMinutes: 30)
 
         let timerView = FocusTimerView(viewModel: viewModel, initialTask: task)
         XCTAssertEqual(viewModel.state.taskTitle, "Laundry")
@@ -87,10 +87,10 @@ final class FocusTimerViewsTests: XCTestCase {
 
     @MainActor
     func testInitialTaskInitializerSetsStateImmediatelyWithoutClobberingPresets() {
-        let defaults = YolloaSharedDefaults(suiteName: suiteName)
+        let defaults = OrbitoaSharedDefaults(suiteName: suiteName)
         let spy = FocusViewSoundscapeSpy()
         let startTime = Date(timeIntervalSince1970: 1_700_000_000)
-        let task = YolloaTask(
+        let task = OrbitoaTask(
             title: "Deep Study",
             emoji: "📚",
             badgeColor: .lavender,

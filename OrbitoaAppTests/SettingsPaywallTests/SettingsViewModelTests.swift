@@ -2,12 +2,12 @@ import Foundation
 import SwiftData
 import XCTest
 
-@testable import YolloaApp
+@testable import OrbitoaApp
 
 final class SettingsViewModelTests: XCTestCase {
     @MainActor
     func testDisplayNameAndPreferenceMutationsPersist() throws {
-        let container = try YolloaModelContainerFactory.makeContainer(inMemory: true)
+        let container = try OrbitoaModelContainerFactory.makeContainer(inMemory: true)
         let context = container.mainContext
         let profile = UserProfile(displayName: "Alex", planningStyle: .hybridVisual)
         context.insert(profile)
@@ -59,9 +59,9 @@ final class SettingsViewModelTests: XCTestCase {
             preferredAppearanceRaw: "light"
         )
         let tasks = [
-            YolloaTask(title: "One", isCompleted: true),
-            YolloaTask(title: "Two", isCompleted: false),
-            YolloaTask(title: "Three", isCompleted: true)
+            OrbitoaTask(title: "One", isCompleted: true),
+            OrbitoaTask(title: "Two", isCompleted: false),
+            OrbitoaTask(title: "Three", isCompleted: true)
         ]
         let routines = [
             RoutineTemplate(title: "Morning", isActive: true),
@@ -95,10 +95,10 @@ final class SettingsViewModelTests: XCTestCase {
 
     @MainActor
     func testResetDemoWorkspaceClearsCustomEntitiesAndReseeds() throws {
-        let container = try YolloaModelContainerFactory.makeContainer(inMemory: true)
+        let container = try OrbitoaModelContainerFactory.makeContainer(inMemory: true)
         let context = container.mainContext
 
-        let customTask = YolloaTask(title: "Custom Temporary Task")
+        let customTask = OrbitoaTask(title: "Custom Temporary Task")
         let customProfile = UserProfile(displayName: "Custom User", subscriptionTier: .proMonthly)
         context.insert(customTask)
         context.insert(customProfile)
@@ -112,7 +112,7 @@ final class SettingsViewModelTests: XCTestCase {
         XCTAssertTrue(didReset)
         XCTAssertNil(viewModel.errorMessage)
 
-        let tasks = try context.fetch(FetchDescriptor<YolloaTask>())
+        let tasks = try context.fetch(FetchDescriptor<OrbitoaTask>())
         let profiles = try context.fetch(FetchDescriptor<UserProfile>())
         let routines = try context.fetch(FetchDescriptor<RoutineTemplate>())
         let calendars = try context.fetch(FetchDescriptor<CalendarConnection>())

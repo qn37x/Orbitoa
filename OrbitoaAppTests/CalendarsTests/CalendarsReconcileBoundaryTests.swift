@@ -2,7 +2,7 @@ import Foundation
 import SwiftData
 import XCTest
 
-@testable import YolloaApp
+@testable import OrbitoaApp
 
 final class CalendarsReconcileBoundaryTests: XCTestCase {
     private var utcCalendar: Calendar {
@@ -98,8 +98,8 @@ final class CalendarsReconcileBoundaryTests: XCTestCase {
         )
 
         let baselineTasks = [
-            YolloaTask(title: "Manual", calendarEventIdentifier: nil),
-            YolloaTask(title: "Empty", calendarEventIdentifier: ""),
+            OrbitoaTask(title: "Manual", calendarEventIdentifier: nil),
+            OrbitoaTask(title: "Empty", calendarEventIdentifier: ""),
             makeReconcileTask(key: "apple:same", dayStart: dayStart, startTime: nineAM),
             makeReconcileTask(key: "apple:same", title: "Stale Dup", dayStart: dayStart, startTime: nineAM),
             makeReconcileTask(key: "apple:chg-title", dayStart: dayStart, startTime: nineAM),
@@ -167,13 +167,13 @@ final class CalendarsReconcileBoundaryTests: XCTestCase {
     private func makeReconcileTask(
         key: String,
         title: String = "Sync",
-        badgeColor: YolloaBadgeColor = .lavender,
+        badgeColor: OrbitoaBadgeColor = .lavender,
         section: TimeOfDaySection = .morning,
         categoryName: String = "Personal",
         dayStart: Date,
         startTime: Date
-    ) -> YolloaTask {
-        YolloaTask(
+    ) -> OrbitoaTask {
+        OrbitoaTask(
             title: title, notes: "Notes", emoji: "📅", badgeColor: badgeColor,
             section: section, scheduledDate: dayStart, startTime: startTime,
             durationMinutes: 30, categoryName: categoryName, calendarEventIdentifier: key

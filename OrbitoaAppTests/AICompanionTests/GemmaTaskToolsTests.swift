@@ -5,12 +5,12 @@ import XCTest
 #if canImport(LiteRTLM)
 @preconcurrency import LiteRTLM
 #endif
-@testable import YolloaApp
+@testable import OrbitoaApp
 
 final class GemmaTaskBridgeTests: XCTestCase {
     private struct ColorMappingCase {
         let hex: String
-        let expected: YolloaBadgeColor
+        let expected: OrbitoaBadgeColor
     }
 
     private var suiteName = ""
@@ -23,7 +23,7 @@ final class GemmaTaskBridgeTests: XCTestCase {
 
     override func setUp() {
         super.setUp()
-        suiteName = "group.com.yolloa.gemmatools.\(UUID().uuidString)"
+        suiteName = "group.com.orbitoa.gemmatools.\(UUID().uuidString)"
     }
 
     override func tearDown() {
@@ -115,9 +115,9 @@ final class GemmaTaskBridgeTests: XCTestCase {
 
     @MainActor
     func testSwiftDataStoreCreateTaskPersistsSubtasksTrophyAndWidgets() async throws {
-        let container = try YolloaModelContainerFactory.makeContainer(inMemory: true)
+        let container = try OrbitoaModelContainerFactory.makeContainer(inMemory: true)
         let context = container.mainContext
-        let defaults = YolloaSharedDefaults(suiteName: suiteName)
+        let defaults = OrbitoaSharedDefaults(suiteName: suiteName)
         let anchor = try XCTUnwrap(utcCalendar.date(from: DateComponents(year: 2026, month: 5, day: 12, hour: 8)))
         let store = SwiftDataGemmaTaskStore(
             modelContext: context, sharedDefaults: defaults, calendar: utcCalendar, nowProvider: { anchor }
@@ -130,7 +130,7 @@ final class GemmaTaskBridgeTests: XCTestCase {
         ))
         XCTAssertEqual(created.title, "Deep sprint")
         XCTAssertEqual(created.emoji, "🧠")
-        XCTAssertEqual(created.badgeColorHex, YolloaBadgeColor.sky.hexValue)
+        XCTAssertEqual(created.badgeColorHex, OrbitoaBadgeColor.sky.hexValue)
         XCTAssertEqual(created.durationMinutes, 1)
         XCTAssertEqual(created.scheduledStartISO, "2026-05-12T09:30:00Z")
         XCTAssertEqual(created.sectionRaw, TimeOfDaySection.morning.rawValue)
@@ -143,7 +143,7 @@ final class GemmaTaskBridgeTests: XCTestCase {
             title: "Wind down", emoji: "  ", durationMinutes: -5, scheduledStartISO: "2026-05-12T19:00:00Z"
         ))
         XCTAssertEqual(evening.emoji, "✅")
-        XCTAssertEqual(evening.badgeColorHex, YolloaBadgeColor.lavender.hexValue)
+        XCTAssertEqual(evening.badgeColorHex, OrbitoaBadgeColor.lavender.hexValue)
         XCTAssertEqual(evening.durationMinutes, 1)
         XCTAssertEqual(evening.sectionRaw, TimeOfDaySection.evening.rawValue)
 
@@ -153,7 +153,7 @@ final class GemmaTaskBridgeTests: XCTestCase {
         XCTAssertNil(defaultsOnly.scheduledStartISO)
         XCTAssertNil(defaultsOnly.dictionaryRepresentation["scheduledStartISO"])
 
-        let persistedTasks = try context.fetch(FetchDescriptor<YolloaTask>())
+        let persistedTasks = try context.fetch(FetchDescriptor<OrbitoaTask>())
         XCTAssertEqual(persistedTasks.count, 3)
         let deepSprint = try XCTUnwrap(persistedTasks.first(where: { $0.id.uuidString == created.taskID }))
         XCTAssertEqual(deepSprint.subtasks.map(\.title).sorted(), ["Draft outline", "Open brief"])
@@ -168,15 +168,15 @@ final class GemmaTaskBridgeTests: XCTestCase {
             XCTFail("Expected emptyTitle error")
         } catch let error as GemmaTaskToolError {
             XCTAssertEqual(error, .emptyTitle)
-            XCTAssertEqual(error.errorDescription, "Please give your task a title so Yolloa can add it.")
+            XCTAssertEqual(error.errorDescription, "Please give your task a title so Orbitoa can add it.")
         }
     }
 
     @MainActor
     func testSwiftDataStoreAddSubtasksAndListTodayTasks() async throws {
-        let container = try YolloaModelContainerFactory.makeContainer(inMemory: true)
+        let container = try OrbitoaModelContainerFactory.makeContainer(inMemory: true)
         let context = container.mainContext
-        let defaults = YolloaSharedDefaults(suiteName: suiteName)
+        let defaults = OrbitoaSharedDefaults(suiteName: suiteName)
         let today = try XCTUnwrap(utcCalendar.date(from: DateComponents(year: 2026, month: 5, day: 12, hour: 8)))
         let yesterday = try XCTUnwrap(utcCalendar.date(byAdding: .day, value: -1, to: today))
         let store = SwiftDataGemmaTaskStore(
@@ -193,7 +193,7 @@ final class GemmaTaskBridgeTests: XCTestCase {
         let anytime = try await store.createTask(
             GemmaCreateTaskInput(title: "Inbox cleanup", durationMinutes: 15)
         )
-        let otherDayTask = YolloaTask(
+        let otherDayTask = OrbitoaTask(
             title: "Yesterday task", section: .day,
             scheduledDate: utcCalendar.startOfDay(for: yesterday), startTime: yesterday, durationMinutes: 20
         )
@@ -208,7 +208,7 @@ final class GemmaTaskBridgeTests: XCTestCase {
         XCTAssertEqual(anytimeAdded.addedCount, 1)
         XCTAssertEqual(anytimeAdded.totalSubtaskCount, 1)
 
-        let allTasks = try context.fetch(FetchDescriptor<YolloaTask>())
+        let allTasks = try context.fetch(FetchDescriptor<OrbitoaTask>())
         let updatedMorning = try XCTUnwrap(allTasks.first(where: { $0.id.uuidString == morning.taskID }))
         XCTAssertEqual(updatedMorning.subtasks.map(\.sortOrder).sorted(), [0, 1, 2])
         let updatedAnytime = try XCTUnwrap(allTasks.first(where: { $0.id.uuidString == anytime.taskID }))
@@ -236,7 +236,7 @@ final class GemmaTaskBridgeTests: XCTestCase {
             XCTFail("Expected invalidTaskID")
         } catch let error as GemmaTaskToolError {
             XCTAssertEqual(error, .invalidTaskID("not-a-uuid"))
-            XCTAssertEqual(error.errorDescription, "Yolloa couldn't recognize that task.")
+            XCTAssertEqual(error.errorDescription, "Orbitoa couldn't recognize that task.")
         }
 
         let missingID = UUID().uuidString
@@ -245,7 +245,7 @@ final class GemmaTaskBridgeTests: XCTestCase {
             XCTFail("Expected taskNotFound")
         } catch let error as GemmaTaskToolError {
             XCTAssertEqual(error, .taskNotFound(missingID))
-            XCTAssertEqual(error.errorDescription, "Yolloa couldn't find that task in your plan.")
+            XCTAssertEqual(error.errorDescription, "Orbitoa couldn't find that task in your plan.")
         }
 
         do {
@@ -253,11 +253,11 @@ final class GemmaTaskBridgeTests: XCTestCase {
             XCTFail("Expected emptySteps")
         } catch let error as GemmaTaskToolError {
             XCTAssertEqual(error, .emptySteps)
-            XCTAssertEqual(error.errorDescription, "Add at least one step so Yolloa can break this task down.")
+            XCTAssertEqual(error.errorDescription, "Add at least one step so Orbitoa can break this task down.")
         }
         XCTAssertEqual(
             GemmaTaskToolError.persistenceFailed("disk full").errorDescription,
-            "Yolloa couldn't save your task changes right now. Please try again."
+            "Orbitoa couldn't save your task changes right now. Please try again."
         )
     }
 }
@@ -273,7 +273,7 @@ final class GemmaTaskToolCatalogTests: XCTestCase {
 
     override func setUp() {
         super.setUp()
-        suiteName = "group.com.yolloa.gemmatools.catalog.\(UUID().uuidString)"
+        suiteName = "group.com.orbitoa.gemmatools.catalog.\(UUID().uuidString)"
     }
 
     override func tearDown() {
@@ -290,11 +290,11 @@ final class GemmaTaskToolCatalogTests: XCTestCase {
             XCTFail("Expected noActiveTaskStore")
         } catch let error as GemmaTaskToolError {
             XCTAssertEqual(error, .noActiveTaskStore)
-            XCTAssertEqual(error.errorDescription, "Yolloa couldn't connect to your task list right now.")
+            XCTAssertEqual(error.errorDescription, "Orbitoa couldn't connect to your task list right now.")
         }
 
-        let container = try YolloaModelContainerFactory.makeContainer(inMemory: true)
-        let defaults = YolloaSharedDefaults(suiteName: suiteName)
+        let container = try OrbitoaModelContainerFactory.makeContainer(inMemory: true)
+        let defaults = OrbitoaSharedDefaults(suiteName: suiteName)
         let storeA = SwiftDataGemmaTaskStore(
             modelContext: container.mainContext, sharedDefaults: defaults, calendar: utcCalendar
         )
@@ -332,7 +332,7 @@ final class GemmaTaskToolCatalogTests: XCTestCase {
         let prompt = GemmaPlannerPromptBuilder.systemPrompt
         XCTAssertFalse(prompt.isEmpty)
         XCTAssertFalse(prompt.contains("<|think|>"))
-        XCTAssertTrue(prompt.contains("Yolloa"))
+        XCTAssertTrue(prompt.contains("Orbitoa"))
         XCTAssertFalse(prompt.localizedCaseInsensitiveContains("gemma"))
         XCTAssertFalse(prompt.localizedCaseInsensitiveContains("litert"))
         XCTAssertFalse(prompt.localizedCaseInsensitiveContains("2b"))
@@ -403,11 +403,11 @@ final class GemmaTaskToolCatalogTests: XCTestCase {
 
     @MainActor
     func testToolExecutorEndToEndAgainstSwiftData() async throws {
-        let container = try YolloaModelContainerFactory.makeContainer(inMemory: true)
+        let container = try OrbitoaModelContainerFactory.makeContainer(inMemory: true)
         let anchor = try XCTUnwrap(utcCalendar.date(from: DateComponents(year: 2026, month: 5, day: 12, hour: 8)))
         let store = SwiftDataGemmaTaskStore(
             modelContext: container.mainContext,
-            sharedDefaults: YolloaSharedDefaults(suiteName: suiteName),
+            sharedDefaults: OrbitoaSharedDefaults(suiteName: suiteName),
             calendar: utcCalendar,
             nowProvider: { anchor }
         )
@@ -449,10 +449,10 @@ final class GemmaTaskToolCatalogTests: XCTestCase {
     #if canImport(LiteRTLM)
     @MainActor
     func testLiteRTLMToolManagerSchemaAndExecutionEndToEnd() async throws {
-        let container = try YolloaModelContainerFactory.makeContainer(inMemory: true)
+        let container = try OrbitoaModelContainerFactory.makeContainer(inMemory: true)
         let anchor = try XCTUnwrap(utcCalendar.date(from: DateComponents(year: 2026, month: 5, day: 12, hour: 8)))
         let store = SwiftDataGemmaTaskStore(
-            modelContext: container.mainContext, sharedDefaults: YolloaSharedDefaults(suiteName: suiteName),
+            modelContext: container.mainContext, sharedDefaults: OrbitoaSharedDefaults(suiteName: suiteName),
             calendar: utcCalendar, nowProvider: { anchor }
         )
 

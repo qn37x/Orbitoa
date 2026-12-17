@@ -3,9 +3,9 @@ import SwiftData
 import SwiftUI
 import XCTest
 
-@testable import YolloaApp
+@testable import OrbitoaApp
 
-private final class BoundaryWidgetReloader: YolloaWidgetReloading, @unchecked Sendable {
+private final class BoundaryWidgetReloader: OrbitoaWidgetReloading, @unchecked Sendable {
     private let lock = NSLock()
     var reloadAllCount = 0
 
@@ -22,25 +22,25 @@ private final class BoundaryWidgetReloader: YolloaWidgetReloading, @unchecked Se
     }
 }
 
-private final class BoundaryLiveActivityController: YolloaLiveActivityControlling, @unchecked Sendable {
+private final class BoundaryLiveActivityController: OrbitoaLiveActivityControlling, @unchecked Sendable {
     var areActivitiesEnabled: Bool { true }
     var activeActivityCount: Int { 0 }
 
     func startActivity(
-        attributes: YolloaFocusActivityAttributes,
-        state: YolloaFocusActivityAttributes.ContentState
+        attributes: OrbitoaFocusActivityAttributes,
+        state: OrbitoaFocusActivityAttributes.ContentState
     ) throws -> String? {
         nil
     }
 
-    func updateActiveActivities(state: YolloaFocusActivityAttributes.ContentState) async {}
+    func updateActiveActivities(state: OrbitoaFocusActivityAttributes.ContentState) async {}
 
-    func endActiveActivities(finalState: YolloaFocusActivityAttributes.ContentState?) async {}
+    func endActiveActivities(finalState: OrbitoaFocusActivityAttributes.ContentState?) async {}
 }
 
 private struct BoundaryCoordinatorHarness {
-    let coordinator: YolloaRootCoordinator
-    let defaults: YolloaSharedDefaults
+    let coordinator: OrbitoaRootCoordinator
+    let defaults: OrbitoaSharedDefaults
     let reloader: BoundaryWidgetReloader
 }
 
@@ -51,12 +51,12 @@ private struct MoodInputCase {
     let expectedNote: String
 }
 
-final class YolloaRootCoordinatorBoundaryTests: XCTestCase {
+final class OrbitoaRootCoordinatorBoundaryTests: XCTestCase {
     private var suiteName: String = ""
 
     override func setUp() {
         super.setUp()
-        suiteName = "group.com.yolloa.boundary.\(UUID().uuidString)"
+        suiteName = "group.com.orbitoa.boundary.\(UUID().uuidString)"
     }
 
     override func tearDown() {
@@ -69,14 +69,14 @@ final class YolloaRootCoordinatorBoundaryTests: XCTestCase {
 
     @MainActor
     private func makeCoordinator() -> BoundaryCoordinatorHarness {
-        let defaults = YolloaSharedDefaults(suiteName: suiteName)
+        let defaults = OrbitoaSharedDefaults(suiteName: suiteName)
         let reloader = BoundaryWidgetReloader()
-        let manager = YolloaLiveActivityManager(
+        let manager = OrbitoaLiveActivityManager(
             sharedDefaults: defaults,
             activityController: BoundaryLiveActivityController(),
             widgetReloader: reloader
         )
-        let coordinator = YolloaRootCoordinator(
+        let coordinator = OrbitoaRootCoordinator(
             sharedDefaults: defaults,
             liveActivityManager: manager
         )
@@ -85,7 +85,7 @@ final class YolloaRootCoordinatorBoundaryTests: XCTestCase {
 
     @MainActor
     func testBootstrapGuardPreservesStateAndPreexistingCompletedProfile() throws {
-        let container = try YolloaModelContainerFactory.makeContainer(inMemory: true)
+        let container = try OrbitoaModelContainerFactory.makeContainer(inMemory: true)
         let completed = UserProfile(displayName: "Returning", hasCompletedOnboarding: true)
         container.mainContext.insert(completed)
         try container.mainContext.save()
@@ -109,7 +109,7 @@ final class YolloaRootCoordinatorBoundaryTests: XCTestCase {
     @MainActor
     func testStartFocusPopsMultipleRoutesAndBannerAndAppearanceVariants() {
         let coordinator = makeCoordinator().coordinator
-        let task = YolloaTask(title: "Deep writing", emoji: "✍️", durationMinutes: 35)
+        let task = OrbitoaTask(title: "Deep writing", emoji: "✍️", durationMinutes: 35)
 
         coordinator.router.push(.appSettings)
         coordinator.router.push(.taskDetail(task.id))
@@ -142,7 +142,7 @@ final class YolloaRootCoordinatorBoundaryTests: XCTestCase {
 
     @MainActor
     func testRecordMoodCheckInEnergyClampingTrimmingAndThresholdBoundaries() throws {
-        let container = try YolloaModelContainerFactory.makeContainer(inMemory: true)
+        let container = try OrbitoaModelContainerFactory.makeContainer(inMemory: true)
         let preexisting = TrophyRecord(kind: .mindfulWeek, progressCount: 0, isUnlocked: false)
         container.mainContext.insert(preexisting)
         try container.mainContext.save()
@@ -203,7 +203,7 @@ final class YolloaRootCoordinatorBoundaryTests: XCTestCase {
 
     @MainActor
     func testUnlockTrophyBoundariesAndAlreadyUnlockedGuard() throws {
-        let container = try YolloaModelContainerFactory.makeContainer(inMemory: true)
+        let container = try OrbitoaModelContainerFactory.makeContainer(inMemory: true)
         let coordinator = makeCoordinator().coordinator
 
         let underTarget = TrophyRecord(kind: .deepDiver, progressCount: 2, isUnlocked: false)
@@ -238,7 +238,7 @@ final class YolloaRootCoordinatorBoundaryTests: XCTestCase {
 
     @MainActor
     func testSyncWidgetTasksChronologicalOrderingAndAccountDeletionMultipleProfiles() throws {
-        let container = try YolloaModelContainerFactory.makeContainer(inMemory: true)
+        let container = try OrbitoaModelContainerFactory.makeContainer(inMemory: true)
         let harness = makeCoordinator()
         let coordinator = harness.coordinator
 
@@ -248,10 +248,10 @@ final class YolloaRootCoordinatorBoundaryTests: XCTestCase {
         let later = baseDay.addingTimeInterval(3_600)
         let tomorrow = calendar.date(byAdding: .day, value: 1, to: baseDay) ?? baseDay
 
-        let anytimeTask = YolloaTask(title: "Anytime", section: .anytime)
-        let laterTask = YolloaTask(title: "Later", section: .day, scheduledDate: baseDay, startTime: later)
-        let earlierTask = YolloaTask(title: "Earlier", section: .morning, scheduledDate: baseDay, startTime: earlier)
-        let tomorrowTask = YolloaTask(title: "Tomorrow", section: .morning, scheduledDate: tomorrow, startTime: tomorrow)
+        let anytimeTask = OrbitoaTask(title: "Anytime", section: .anytime)
+        let laterTask = OrbitoaTask(title: "Later", section: .day, scheduledDate: baseDay, startTime: later)
+        let earlierTask = OrbitoaTask(title: "Earlier", section: .morning, scheduledDate: baseDay, startTime: earlier)
+        let tomorrowTask = OrbitoaTask(title: "Tomorrow", section: .morning, scheduledDate: tomorrow, startTime: tomorrow)
 
         coordinator.syncWidgetTasks(
             from: [anytimeTask, laterTask, tomorrowTask, earlierTask],

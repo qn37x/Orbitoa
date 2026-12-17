@@ -1,7 +1,7 @@
 import Foundation
 import XCTest
 
-@testable import YolloaApp
+@testable import OrbitoaApp
 
 final class TodoOrganizationEngineFilterTests: XCTestCase {
     func testFilterCriteriaDefaultsAndEquatableBoundaries() {
@@ -50,8 +50,8 @@ final class TodoOrganizationEngineFilterTests: XCTestCase {
         XCTAssertTrue(TodoOrganizationEngine.extractCategories(from: [], lists: []).isEmpty)
 
         let blankList = TaskList(name: "Misc", category: "  \n\t ")
-        let blankTask = YolloaTask(title: "Unfiled", categoryName: "   ")
-        let nilTask = YolloaTask(title: "NoCat", categoryName: nil)
+        let blankTask = OrbitoaTask(title: "Unfiled", categoryName: "   ")
+        let nilTask = OrbitoaTask(title: "NoCat", categoryName: nil)
         XCTAssertTrue(
             TodoOrganizationEngine.extractCategories(
                 from: [blankTask, nilTask],
@@ -61,10 +61,10 @@ final class TodoOrganizationEngineFilterTests: XCTestCase {
 
         let workList = TaskList(name: "Work", category: "  Work ")
         let alphaList = TaskList(name: "Alpha", category: "alpha")
-        let lifeTask = YolloaTask(title: "Bills", categoryName: "Life")
-        let dupWorkTask = YolloaTask(title: "Draft", categoryName: "WORK")
-        let focusTask = YolloaTask(title: "Study", categoryName: "  deep focus ")
-        let dupFocusTask = YolloaTask(title: "Read", categoryName: "Deep Focus")
+        let lifeTask = OrbitoaTask(title: "Bills", categoryName: "Life")
+        let dupWorkTask = OrbitoaTask(title: "Draft", categoryName: "WORK")
+        let focusTask = OrbitoaTask(title: "Study", categoryName: "  deep focus ")
+        let dupFocusTask = OrbitoaTask(title: "Read", categoryName: "Deep Focus")
 
         let categories = TodoOrganizationEngine.extractCategories(
             from: [lifeTask, dupWorkTask, focusTask, dupFocusTask, blankTask, nilTask],
@@ -79,10 +79,10 @@ final class TodoOrganizationEngineFilterTests: XCTestCase {
         XCTAssertEqual(TodoOrganizationEngine.taskCount(for: listA, in: []), 0)
 
         let tasks = [
-            YolloaTask(title: "A1", isCompleted: false, listID: listA),
-            YolloaTask(title: "A2", isCompleted: true, listID: listA),
-            YolloaTask(title: "B1", isCompleted: false, listID: listB),
-            YolloaTask(title: "None", isCompleted: false, listID: nil)
+            OrbitoaTask(title: "A1", isCompleted: false, listID: listA),
+            OrbitoaTask(title: "A2", isCompleted: true, listID: listA),
+            OrbitoaTask(title: "B1", isCompleted: false, listID: listB),
+            OrbitoaTask(title: "None", isCompleted: false, listID: nil)
         ]
 
         XCTAssertEqual(TodoOrganizationEngine.taskCount(for: listA, in: tasks), 1)
@@ -102,10 +102,10 @@ final class TodoOrganizationEngineFilterTests: XCTestCase {
 
         let listA = UUID()
         let listB = UUID()
-        let task1 = YolloaTask(title: "Pay bill", listID: listA, categoryName: "Finance")
-        let task2 = YolloaTask(title: "Stretch", isCompleted: true, listID: listA, categoryName: "Wellness")
-        let task3 = YolloaTask(title: "Planning", listID: listB, categoryName: "  finance ")
-        let task4 = YolloaTask(title: "Walk dog", listID: nil, categoryName: "   ")
+        let task1 = OrbitoaTask(title: "Pay bill", listID: listA, categoryName: "Finance")
+        let task2 = OrbitoaTask(title: "Stretch", isCompleted: true, listID: listA, categoryName: "Wellness")
+        let task3 = OrbitoaTask(title: "Planning", listID: listB, categoryName: "  finance ")
+        let task4 = OrbitoaTask(title: "Walk dog", listID: nil, categoryName: "   ")
         let all = [task1, task2, task3, task4]
 
         let defaultVisible = TodoOrganizationEngine.filterAndSort(all, criteria: TodoFilterCriteria())
@@ -150,20 +150,20 @@ final class TodoOrganizationEngineFilterTests: XCTestCase {
 
     func testFilterAndSortSearchQueryBranches() {
         let listB = UUID()
-        let task1 = YolloaTask(
+        let task1 = OrbitoaTask(
             title: "Pay electricity bill",
             notes: "Check autopay portal",
             categoryName: "Finance"
         )
         task1.subtasks = [SubTask(title: "Download receipt PDF", parentTask: task1)]
 
-        let task2 = YolloaTask(
+        let task2 = OrbitoaTask(
             title: "Morning stretch",
             notes: "Ten calm minutes",
             isCompleted: true,
             categoryName: "Wellness"
         )
-        let task3 = YolloaTask(
+        let task3 = OrbitoaTask(
             title: "Sprint planning",
             notes: "Prepare backlog notes",
             listID: listB,
@@ -212,7 +212,7 @@ final class TodoOrganizationEngineFilterTests: XCTestCase {
 final class TodoOrganizationEngineSortTests: XCTestCase {
     func testSortOptionsPriorityDurationAlphabeticalAndChronological() {
         let base = Date(timeIntervalSince1970: 1_700_000_000)
-        let earlyStartLateSchedule = YolloaTask(
+        let earlyStartLateSchedule = OrbitoaTask(
             title: "Alpha",
             priority: .low,
             scheduledDate: base.addingTimeInterval(7200),
@@ -221,7 +221,7 @@ final class TodoOrganizationEngineSortTests: XCTestCase {
             sortOrder: 2,
             createdAt: base.addingTimeInterval(20)
         )
-        let dateOnlyScheduled = YolloaTask(
+        let dateOnlyScheduled = OrbitoaTask(
             title: "beta",
             priority: .high,
             scheduledDate: base.addingTimeInterval(1800),
@@ -230,7 +230,7 @@ final class TodoOrganizationEngineSortTests: XCTestCase {
             sortOrder: 1,
             createdAt: base.addingTimeInterval(10)
         )
-        let unscheduled = YolloaTask(
+        let unscheduled = OrbitoaTask(
             title: "Gamma",
             priority: .medium,
             scheduledDate: nil,
@@ -271,21 +271,21 @@ final class TodoOrganizationEngineSortTests: XCTestCase {
         let idLow = UUID(uuidString: "00000000-0000-0000-0000-000000000001") ?? UUID()
         let idHigh = UUID(uuidString: "00000000-0000-0000-0000-000000000002") ?? UUID()
 
-        let samePriorityEarly = YolloaTask(
+        let samePriorityEarly = OrbitoaTask(
             title: "B-Early",
             priority: .high,
             startTime: base,
             durationMinutes: 30,
             createdAt: base.addingTimeInterval(100)
         )
-        let samePriorityLate = YolloaTask(
+        let samePriorityLate = OrbitoaTask(
             title: "A-Late",
             priority: .high,
             startTime: base.addingTimeInterval(600),
             durationMinutes: 30,
             createdAt: base
         )
-        let samePriorityUnscheduled = YolloaTask(
+        let samePriorityUnscheduled = OrbitoaTask(
             title: "C-Unscheduled",
             priority: .high,
             durationMinutes: 30,
@@ -304,12 +304,12 @@ final class TodoOrganizationEngineSortTests: XCTestCase {
         )
         XCTAssertEqual(durationTies.map(\.title), ["B-Early", "A-Late", "C-Unscheduled"])
 
-        let sameTitleEarlierCreated = YolloaTask(
+        let sameTitleEarlierCreated = OrbitoaTask(
             title: "task",
             startTime: base.addingTimeInterval(900),
             createdAt: base
         )
-        let sameTitleLaterCreated = YolloaTask(
+        let sameTitleLaterCreated = OrbitoaTask(
             title: "Task",
             startTime: base,
             createdAt: base.addingTimeInterval(50)
@@ -320,13 +320,13 @@ final class TodoOrganizationEngineSortTests: XCTestCase {
         )
         XCTAssertEqual(alphaTie.map(\.id), [sameTitleEarlierCreated.id, sameTitleLaterCreated.id])
 
-        let tieCreated = YolloaTask(title: "Zed", sortOrder: 5, createdAt: base)
-        let tieOrderLow = YolloaTask(title: "Zed", sortOrder: 1, createdAt: base.addingTimeInterval(10))
-        let tieOrderHigh = YolloaTask(title: "Alpha", sortOrder: 2, createdAt: base.addingTimeInterval(10))
-        let tieTitleA = YolloaTask(id: idHigh, title: "Beta", sortOrder: 3, createdAt: base.addingTimeInterval(10))
-        let tieTitleB = YolloaTask(id: idLow, title: "Gamma", sortOrder: 3, createdAt: base.addingTimeInterval(10))
-        let tieIdLow = YolloaTask(id: idLow, title: "Same", sortOrder: 4, createdAt: base.addingTimeInterval(10))
-        let tieIdHigh = YolloaTask(id: idHigh, title: "same", sortOrder: 4, createdAt: base.addingTimeInterval(10))
+        let tieCreated = OrbitoaTask(title: "Zed", sortOrder: 5, createdAt: base)
+        let tieOrderLow = OrbitoaTask(title: "Zed", sortOrder: 1, createdAt: base.addingTimeInterval(10))
+        let tieOrderHigh = OrbitoaTask(title: "Alpha", sortOrder: 2, createdAt: base.addingTimeInterval(10))
+        let tieTitleA = OrbitoaTask(id: idHigh, title: "Beta", sortOrder: 3, createdAt: base.addingTimeInterval(10))
+        let tieTitleB = OrbitoaTask(id: idLow, title: "Gamma", sortOrder: 3, createdAt: base.addingTimeInterval(10))
+        let tieIdLow = OrbitoaTask(id: idLow, title: "Same", sortOrder: 4, createdAt: base.addingTimeInterval(10))
+        let tieIdHigh = OrbitoaTask(id: idHigh, title: "same", sortOrder: 4, createdAt: base.addingTimeInterval(10))
 
         let fullCascade = TodoOrganizationEngine.filterAndSort(
             [tieIdHigh, tieTitleB, tieOrderHigh, tieCreated, tieIdLow, tieTitleA, tieOrderLow],

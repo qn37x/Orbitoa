@@ -3,7 +3,7 @@ import SwiftData
 import SwiftUI
 import XCTest
 
-@testable import YolloaApp
+@testable import OrbitoaApp
 
 private final class OnDeviceAITestTransport: ModelDownloadTransport, @unchecked Sendable {
     private let lock = NSLock()
@@ -31,12 +31,12 @@ private final class OnDeviceAITestTransport: ModelDownloadTransport, @unchecked 
 
 private actor OnDeviceAITestRuntime: GemmaInferenceRuntime {
     func initialize(configuration: GemmaRuntimeConfiguration, systemPrompt: String) async throws {}
-    func send(parts: [GemmaMessagePart]) async throws -> String { "Yolloa organized your day." }
+    func send(parts: [GemmaMessagePart]) async throws -> String { "Orbitoa organized your day." }
     func resetConversation(systemPrompt: String) async throws {}
     func close() async {}
 }
 
-final class YolloaOnDeviceAITests: XCTestCase {
+final class OrbitoaOnDeviceAITests: XCTestCase {
     private var tempDirectories: [URL] = []
 
     override func tearDown() {
@@ -47,7 +47,7 @@ final class YolloaOnDeviceAITests: XCTestCase {
 
     private func makeTempDirectory() throws -> URL {
         let dir = FileManager.default.temporaryDirectory
-            .appendingPathComponent("yolloa-ondevice-\(UUID().uuidString)", isDirectory: true)
+            .appendingPathComponent("orbitoa-ondevice-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         tempDirectories.append(dir)
         return dir
@@ -79,8 +79,8 @@ final class YolloaOnDeviceAITests: XCTestCase {
             taskToolRegistry: GemmaTaskToolRegistry(), observeMemoryWarnings: false, minimumModelBytes: 1024
         )
         let service = GemmaCompanionService(downloadManager: manager, engine: engine, deviceCapabilities: caps)
-        let container = try YolloaModelContainerFactory.makeContainer(inMemory: true)
-        let defaults = YolloaSharedDefaults(suiteName: "group.yolloa.test.\(UUID().uuidString)")
+        let container = try OrbitoaModelContainerFactory.makeContainer(inMemory: true)
+        let defaults = OrbitoaSharedDefaults(suiteName: "group.orbitoa.test.\(UUID().uuidString)")
 
         do {
             _ = try await service.sendTurn(text: "Plan", modelContext: container.mainContext, sharedDefaults: defaults)
@@ -110,12 +110,12 @@ final class YolloaOnDeviceAITests: XCTestCase {
         )
         XCTAssertTrue(customCachePath.hasSuffix("/\(GemmaRuntimeConfiguration.engineCacheDirectoryName)"))
         XCTAssertTrue(FileManager.default.fileExists(atPath: customCachePath))
-        XCTAssertFalse(customCachePath.contains("group.com.yolloa.shared"))
+        XCTAssertFalse(customCachePath.contains("group.com.orbitoa.shared"))
 
         let defaultCachePath = GemmaRuntimeConfiguration.resolveEngineCacheDirectory()
-        XCTAssertTrue(defaultCachePath.hasSuffix("/YolloaEngineCache"))
+        XCTAssertTrue(defaultCachePath.hasSuffix("/OrbitoaEngineCache"))
         XCTAssertTrue(FileManager.default.fileExists(atPath: defaultCachePath))
-        XCTAssertFalse(defaultCachePath.contains("group.com.yolloa.shared"))
+        XCTAssertFalse(defaultCachePath.contains("group.com.orbitoa.shared"))
 
         let resolved = GemmaRuntimeConfiguration.resolve(modelPath: "/tmp/model.litertlm", isSimulator: false)
         XCTAssertEqual(resolved.cacheDir, defaultCachePath)
@@ -160,8 +160,8 @@ final class YolloaOnDeviceAITests: XCTestCase {
 
     @MainActor
     func testBackgroundURLSessionConfigResumeDataAndCoordinator() async throws {
-        let config = URLSessionModelDownloadTransport.makeBackgroundConfiguration(bundleIdentifier: "com.yolloa.test")
-        XCTAssertEqual(config.identifier, "com.yolloa.test.model-download")
+        let config = URLSessionModelDownloadTransport.makeBackgroundConfiguration(bundleIdentifier: "com.orbitoa.test")
+        XCTAssertEqual(config.identifier, "com.orbitoa.test.model-download")
         XCTAssertFalse(config.isDiscretionary)
         XCTAssertTrue(config.sessionSendsLaunchEvents)
 
@@ -192,10 +192,10 @@ final class YolloaOnDeviceAITests: XCTestCase {
 
         let coordinator = BackgroundDownloadSessionCoordinator()
         var handlerCount = 0
-        coordinator.handleEvents(for: "com.yolloa.test.model-download") { handlerCount += 1 }
+        coordinator.handleEvents(for: "com.orbitoa.test.model-download") { handlerCount += 1 }
         XCTAssertEqual(coordinator.pendingHandlerCount, 1)
         XCTAssertEqual(handlerCount, 0)
-        coordinator.finishEvents(for: "com.yolloa.test.model-download")
+        coordinator.finishEvents(for: "com.orbitoa.test.model-download")
         XCTAssertEqual(coordinator.pendingHandlerCount, 0)
         XCTAssertEqual(handlerCount, 1)
     }

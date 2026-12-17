@@ -1,14 +1,14 @@
 import Foundation
 import XCTest
 
-@testable import YolloaApp
+@testable import OrbitoaApp
 
-final class YolloaWidgetIntegrationTests: XCTestCase {
+final class OrbitoaWidgetIntegrationTests: XCTestCase {
     private var suiteName: String = ""
 
     override func setUp() {
         super.setUp()
-        suiteName = "group.com.yolloa.widgettests.\(UUID().uuidString)"
+        suiteName = "group.com.orbitoa.widgettests.\(UUID().uuidString)"
     }
 
     override func tearDown() {
@@ -20,37 +20,37 @@ final class YolloaWidgetIntegrationTests: XCTestCase {
     }
 
     func testFocusActivityFormatterProgressAndCountdownBoundaries() {
-        XCTAssertEqual(YolloaFocusActivityFormatter.clampedProgress(remainingSeconds: 100, totalSeconds: 0), 0.0)
-        XCTAssertEqual(YolloaFocusActivityFormatter.clampedProgress(remainingSeconds: 100, totalSeconds: -5), 0.0)
-        XCTAssertEqual(YolloaFocusActivityFormatter.clampedProgress(remainingSeconds: 1_500, totalSeconds: 1_500), 0.0)
-        XCTAssertEqual(YolloaFocusActivityFormatter.clampedProgress(remainingSeconds: 2_000, totalSeconds: 1_500), 0.0)
+        XCTAssertEqual(OrbitoaFocusActivityFormatter.clampedProgress(remainingSeconds: 100, totalSeconds: 0), 0.0)
+        XCTAssertEqual(OrbitoaFocusActivityFormatter.clampedProgress(remainingSeconds: 100, totalSeconds: -5), 0.0)
+        XCTAssertEqual(OrbitoaFocusActivityFormatter.clampedProgress(remainingSeconds: 1_500, totalSeconds: 1_500), 0.0)
+        XCTAssertEqual(OrbitoaFocusActivityFormatter.clampedProgress(remainingSeconds: 2_000, totalSeconds: 1_500), 0.0)
         XCTAssertEqual(
-            YolloaFocusActivityFormatter.clampedProgress(remainingSeconds: 750, totalSeconds: 1_500),
+            OrbitoaFocusActivityFormatter.clampedProgress(remainingSeconds: 750, totalSeconds: 1_500),
             0.5,
             accuracy: 0.0001
         )
-        XCTAssertEqual(YolloaFocusActivityFormatter.clampedProgress(remainingSeconds: 0, totalSeconds: 1_500), 1.0)
-        XCTAssertEqual(YolloaFocusActivityFormatter.clampedProgress(remainingSeconds: -20, totalSeconds: 1_500), 1.0)
+        XCTAssertEqual(OrbitoaFocusActivityFormatter.clampedProgress(remainingSeconds: 0, totalSeconds: 1_500), 1.0)
+        XCTAssertEqual(OrbitoaFocusActivityFormatter.clampedProgress(remainingSeconds: -20, totalSeconds: 1_500), 1.0)
 
-        XCTAssertEqual(YolloaFocusActivityFormatter.formattedRemaining(seconds: -10), "00:00")
-        XCTAssertEqual(YolloaFocusActivityFormatter.formattedRemaining(seconds: 0), "00:00")
-        XCTAssertEqual(YolloaFocusActivityFormatter.formattedRemaining(seconds: 5), "00:05")
-        XCTAssertEqual(YolloaFocusActivityFormatter.formattedRemaining(seconds: 65), "01:05")
-        XCTAssertEqual(YolloaFocusActivityFormatter.formattedRemaining(seconds: 1_500), "25:00")
-        XCTAssertEqual(YolloaFocusActivityFormatter.formattedRemaining(seconds: 3_661), "1:01:01")
+        XCTAssertEqual(OrbitoaFocusActivityFormatter.formattedRemaining(seconds: -10), "00:00")
+        XCTAssertEqual(OrbitoaFocusActivityFormatter.formattedRemaining(seconds: 0), "00:00")
+        XCTAssertEqual(OrbitoaFocusActivityFormatter.formattedRemaining(seconds: 5), "00:05")
+        XCTAssertEqual(OrbitoaFocusActivityFormatter.formattedRemaining(seconds: 65), "01:05")
+        XCTAssertEqual(OrbitoaFocusActivityFormatter.formattedRemaining(seconds: 1_500), "25:00")
+        XCTAssertEqual(OrbitoaFocusActivityFormatter.formattedRemaining(seconds: 3_661), "1:01:01")
     }
 
     func testFocusActivityAttributesTargetEndDateAndCodableRoundTrip() throws {
         let now = Date(timeIntervalSince1970: 1_700_000_000)
-        XCTAssertNil(YolloaFocusActivityFormatter.targetEndDate(remainingSeconds: 300, isRunning: false, from: now))
-        XCTAssertNil(YolloaFocusActivityFormatter.targetEndDate(remainingSeconds: 0, isRunning: true, from: now))
+        XCTAssertNil(OrbitoaFocusActivityFormatter.targetEndDate(remainingSeconds: 300, isRunning: false, from: now))
+        XCTAssertNil(OrbitoaFocusActivityFormatter.targetEndDate(remainingSeconds: 0, isRunning: true, from: now))
 
         let endDate = try XCTUnwrap(
-            YolloaFocusActivityFormatter.targetEndDate(remainingSeconds: 300, isRunning: true, from: now)
+            OrbitoaFocusActivityFormatter.targetEndDate(remainingSeconds: 300, isRunning: true, from: now)
         )
         XCTAssertEqual(endDate.timeIntervalSince(now), 300, accuracy: 0.001)
 
-        let state = YolloaFocusActivityAttributes.ContentState.from(
+        let state = OrbitoaFocusActivityAttributes.ContentState.from(
             remainingSeconds: 600,
             totalSeconds: 1_200,
             isRunning: true,
@@ -62,10 +62,10 @@ final class YolloaWidgetIntegrationTests: XCTestCase {
         XCTAssertEqual(state.targetEndDate, now.addingTimeInterval(600))
 
         let data = try JSONEncoder().encode(state)
-        let decoded = try JSONDecoder().decode(YolloaFocusActivityAttributes.ContentState.self, from: data)
+        let decoded = try JSONDecoder().decode(OrbitoaFocusActivityAttributes.ContentState.self, from: data)
         XCTAssertEqual(decoded, state)
 
-        let attributes = YolloaFocusActivityAttributes(
+        let attributes = OrbitoaFocusActivityAttributes(
             taskID: nil,
             taskTitle: "Deep work",
             taskEmoji: "🧠",
@@ -76,9 +76,9 @@ final class YolloaWidgetIntegrationTests: XCTestCase {
     }
 
     func testIntentEngineCompleteNextTaskHandlesEmptyMixedAndAllCompleted() {
-        let store = YolloaSharedDefaults(suiteName: suiteName)
+        let store = OrbitoaSharedDefaults(suiteName: suiteName)
 
-        let emptyResult = YolloaWidgetIntentEngine.completeNextTask(in: store)
+        let emptyResult = OrbitoaWidgetIntentEngine.completeNextTask(in: store)
         XCTAssertNil(emptyResult.completedTask)
         XCTAssertEqual(emptyResult.totalCount, 0)
         XCTAssertEqual(emptyResult.remainingIncompleteCount, 0)
@@ -98,26 +98,26 @@ final class YolloaWidgetIntegrationTests: XCTestCase {
         )
         store.saveWidgetTasks([first, second, third])
 
-        let firstCompletion = YolloaWidgetIntentEngine.completeNextTask(in: store)
+        let firstCompletion = OrbitoaWidgetIntentEngine.completeNextTask(in: store)
         XCTAssertEqual(firstCompletion.completedTask?.id, second.id)
         XCTAssertEqual(firstCompletion.completedTask?.isCompleted, true)
         XCTAssertEqual(firstCompletion.remainingIncompleteCount, 1)
         XCTAssertEqual(firstCompletion.totalCount, 3)
         XCTAssertTrue(firstCompletion.dialogMessage.contains("Focus sprint"))
 
-        let secondCompletion = YolloaWidgetIntentEngine.completeNextTask(in: store)
+        let secondCompletion = OrbitoaWidgetIntentEngine.completeNextTask(in: store)
         XCTAssertEqual(secondCompletion.completedTask?.id, third.id)
         XCTAssertEqual(secondCompletion.remainingIncompleteCount, 0)
         XCTAssertTrue(secondCompletion.dialogMessage.contains("All done"))
 
-        let allDoneResult = YolloaWidgetIntentEngine.completeNextTask(in: store)
+        let allDoneResult = OrbitoaWidgetIntentEngine.completeNextTask(in: store)
         XCTAssertNil(allDoneResult.completedTask)
         XCTAssertEqual(allDoneResult.totalCount, 3)
         XCTAssertTrue(allDoneResult.dialogMessage.contains("already completed"))
     }
 
     func testIntentEngineToggleTaskAndStartQuickFocus() {
-        let store = YolloaSharedDefaults(suiteName: suiteName)
+        let store = OrbitoaSharedDefaults(suiteName: suiteName)
         let taskID = UUID()
         let task = WidgetTaskSnapshot(
             id: taskID, title: "Review inbox", emoji: "📥", badgeColorHex: "#FFF2B2",
@@ -125,17 +125,17 @@ final class YolloaWidgetIntegrationTests: XCTestCase {
         )
         store.saveWidgetTasks([task])
 
-        XCTAssertNil(YolloaWidgetIntentEngine.toggleTask(id: UUID(), in: store))
+        XCTAssertNil(OrbitoaWidgetIntentEngine.toggleTask(id: UUID(), in: store))
 
-        let toggledOn = YolloaWidgetIntentEngine.toggleTask(id: taskID, in: store)
+        let toggledOn = OrbitoaWidgetIntentEngine.toggleTask(id: taskID, in: store)
         XCTAssertEqual(toggledOn?.isCompleted, true)
         XCTAssertEqual(store.loadWidgetTasks().first?.isCompleted, true)
 
-        let toggledOff = YolloaWidgetIntentEngine.toggleTask(id: taskID, in: store)
+        let toggledOff = OrbitoaWidgetIntentEngine.toggleTask(id: taskID, in: store)
         XCTAssertEqual(toggledOff?.isCompleted, false)
 
         let fixedDate = Date(timeIntervalSince1970: 1_700_000_500)
-        let clampedLow = YolloaWidgetIntentEngine.startQuickFocus(
+        let clampedLow = OrbitoaWidgetIntentEngine.startQuickFocus(
             minutes: 0,
             title: "   ",
             in: store,
@@ -146,7 +146,7 @@ final class YolloaWidgetIntegrationTests: XCTestCase {
         XCTAssertEqual(clampedLow.taskTitle, "Quick Focus")
         XCTAssertTrue(clampedLow.isRunning)
 
-        let clampedHigh = YolloaWidgetIntentEngine.startQuickFocus(
+        let clampedHigh = OrbitoaWidgetIntentEngine.startQuickFocus(
             minutes: 999,
             title: "Deep study",
             soundscape: .rainOnWindow,
@@ -160,7 +160,7 @@ final class YolloaWidgetIntegrationTests: XCTestCase {
     }
 
     func testAppGroupWireFormatCompatibilityAndDeepLinks() throws {
-        let store = YolloaSharedDefaults(suiteName: suiteName)
+        let store = OrbitoaSharedDefaults(suiteName: suiteName)
         let sampleDate = Date(timeIntervalSince1970: 1_700_000_000)
         let task = WidgetTaskSnapshot(
             id: UUID(),
@@ -175,7 +175,7 @@ final class YolloaWidgetIntegrationTests: XCTestCase {
         store.saveWidgetTasks([task])
 
         let rawDefaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
-        let tasksData = try XCTUnwrap(rawDefaults.data(forKey: YolloaAppGroup.snapshotKey))
+        let tasksData = try XCTUnwrap(rawDefaults.data(forKey: OrbitoaAppGroup.snapshotKey))
         let taskJSONArray = try XCTUnwrap(JSONSerialization.jsonObject(with: tasksData) as? [[String: Any]])
         let firstJSON = try XCTUnwrap(taskJSONArray.first)
 
@@ -200,7 +200,7 @@ final class YolloaWidgetIntegrationTests: XCTestCase {
         )
         store.saveFocusSnapshot(focus)
 
-        let focusData = try XCTUnwrap(rawDefaults.data(forKey: YolloaAppGroup.focusStateKey))
+        let focusData = try XCTUnwrap(rawDefaults.data(forKey: OrbitoaAppGroup.focusStateKey))
         let focusJSON = try XCTUnwrap(JSONSerialization.jsonObject(with: focusData) as? [String: Any])
         XCTAssertEqual(focusJSON["taskID"] as? String, task.id.uuidString)
         XCTAssertEqual(focusJSON["taskTitle"] as? String, "Morning routine")
@@ -211,9 +211,9 @@ final class YolloaWidgetIntegrationTests: XCTestCase {
         XCTAssertEqual(focusJSON["soundscape"] as? String, "lofiBeats")
         XCTAssertNotNil(focusJSON["updatedAt"] as? String)
 
-        let todayURL = try XCTUnwrap(URL(string: "yolloa://today"))
-        let focusURL = try XCTUnwrap(URL(string: "yolloa://focus"))
-        XCTAssertEqual(YolloaDeepLink.parse(todayURL), .tab(.today))
-        XCTAssertEqual(YolloaDeepLink.parse(focusURL), .tab(.focus))
+        let todayURL = try XCTUnwrap(URL(string: "orbitoa://today"))
+        let focusURL = try XCTUnwrap(URL(string: "orbitoa://focus"))
+        XCTAssertEqual(OrbitoaDeepLink.parse(todayURL), .tab(.today))
+        XCTAssertEqual(OrbitoaDeepLink.parse(focusURL), .tab(.focus))
     }
 }

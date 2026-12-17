@@ -2,14 +2,14 @@ import Foundation
 import SwiftData
 import XCTest
 
-@testable import YolloaApp
+@testable import OrbitoaApp
 
 final class CalendarsCustomFeedBoundaryTests: XCTestCase {
     private var suiteName: String = ""
 
     override func setUp() {
         super.setUp()
-        suiteName = "group.com.yolloa.customfeed.\(UUID().uuidString)"
+        suiteName = "group.com.orbitoa.customfeed.\(UUID().uuidString)"
     }
 
     override func tearDown() {
@@ -22,12 +22,12 @@ final class CalendarsCustomFeedBoundaryTests: XCTestCase {
 
     @MainActor
     func testAddCustomCalendarDefaultsColorNormalizationAndProviderSeparation() throws {
-        let container = try YolloaModelContainerFactory.makeContainer(inMemory: true)
+        let container = try OrbitoaModelContainerFactory.makeContainer(inMemory: true)
         let context = container.mainContext
         let viewModel = CalendarsViewModel(
             appleClient: MockAppleCalendarClient(),
             googleClient: MockGoogleCalendarClient(),
-            sharedDefaults: YolloaSharedDefaults(suiteName: suiteName)
+            sharedDefaults: OrbitoaSharedDefaults(suiteName: suiteName)
         )
 
         viewModel.isShowingAddCalendarSheet = true
@@ -88,13 +88,13 @@ final class CalendarsCustomFeedBoundaryTests: XCTestCase {
 
     @MainActor
     func testToggleRemoveStatusMessagesAndDisconnectEmailIsolation() async throws {
-        let container = try YolloaModelContainerFactory.makeContainer(inMemory: true)
+        let container = try OrbitoaModelContainerFactory.makeContainer(inMemory: true)
         let context = container.mainContext
         let google = MockGoogleCalendarClient()
         let viewModel = CalendarsViewModel(
             appleClient: MockAppleCalendarClient(),
             googleClient: google,
-            sharedDefaults: YolloaSharedDefaults(suiteName: suiteName)
+            sharedDefaults: OrbitoaSharedDefaults(suiteName: suiteName)
         )
 
         let appleConn = CalendarConnection(

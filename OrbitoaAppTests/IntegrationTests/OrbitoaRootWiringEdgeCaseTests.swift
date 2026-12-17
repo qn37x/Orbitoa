@@ -6,14 +6,14 @@ import UIKit
 #endif
 import XCTest
 
-@testable import YolloaApp
+@testable import OrbitoaApp
 
-final class YolloaRootWiringEdgeCaseTests: XCTestCase {
+final class OrbitoaRootWiringEdgeCaseTests: XCTestCase {
     private var suiteName: String = ""
 
     override func setUp() {
         super.setUp()
-        suiteName = "group.com.yolloa.wiringedge.\(UUID().uuidString)"
+        suiteName = "group.com.orbitoa.wiringedge.\(UUID().uuidString)"
     }
 
     override func tearDown() {
@@ -26,68 +26,68 @@ final class YolloaRootWiringEdgeCaseTests: XCTestCase {
 
     func testDeepLinkResolverCaseSensitivityTrailingSlashesAndEmptyHosts() throws {
         let sampleID = UUID()
-        let validCases: [(String, YolloaRootDeepLinkAction)] = [
-            ("YOLLOA://TODAY", .core(.tab(.today))),
-            ("Yolloa://ToDo", .core(.tab(.todo))),
-            ("yOlLoA://fOcUs", .core(.tab(.focus))),
-            ("YOLLOA://PROGRESS", .core(.tab(.progress))),
-            ("Yolloa://AI", .core(.aiCompanion)),
-            ("YOLLOA://SETTINGS", .core(.route(.appSettings))),
-            ("Yolloa://Paywall", .core(.route(.paywall))),
-            ("YOLLOA://CALENDARS", .core(.route(.calendarSettings))),
-            ("YOLLOA://LEARN", .learnHub),
-            ("Yolloa://Onboarding", .onboarding),
-            ("YOLLOA://DESKTOP", .core(.route(.desktopCompanion))),
-            ("Yolloa://Legal", .core(.route(.legalPrivacy))),
-            ("YOLLOA://ACCOUNT", .core(.route(.accountManagement))),
-            ("YOLLOA://TASK/\(sampleID.uuidString)/", .core(.task(sampleID))),
-            ("Yolloa://Routine/\(sampleID.uuidString)/", .core(.route(.routineDetail(sampleID)))),
-            ("YOLLOA://LESSON/\(sampleID.uuidString)/", .core(.route(.lessonDetail(sampleID))))
+        let validCases: [(String, OrbitoaRootDeepLinkAction)] = [
+            ("ORBITOA://TODAY", .core(.tab(.today))),
+            ("Orbitoa://ToDo", .core(.tab(.todo))),
+            ("oRbItOa://fOcUs", .core(.tab(.focus))),
+            ("ORBITOA://PROGRESS", .core(.tab(.progress))),
+            ("Orbitoa://AI", .core(.aiCompanion)),
+            ("ORBITOA://SETTINGS", .core(.route(.appSettings))),
+            ("Orbitoa://Paywall", .core(.route(.paywall))),
+            ("ORBITOA://CALENDARS", .core(.route(.calendarSettings))),
+            ("ORBITOA://LEARN", .learnHub),
+            ("Orbitoa://Onboarding", .onboarding),
+            ("ORBITOA://DESKTOP", .core(.route(.desktopCompanion))),
+            ("Orbitoa://Legal", .core(.route(.legalPrivacy))),
+            ("ORBITOA://ACCOUNT", .core(.route(.accountManagement))),
+            ("ORBITOA://TASK/\(sampleID.uuidString)/", .core(.task(sampleID))),
+            ("Orbitoa://Routine/\(sampleID.uuidString)/", .core(.route(.routineDetail(sampleID)))),
+            ("ORBITOA://LESSON/\(sampleID.uuidString)/", .core(.route(.lessonDetail(sampleID))))
         ]
 
         for (rawURL, expected) in validCases {
             let url = try XCTUnwrap(URL(string: rawURL))
-            XCTAssertEqual(YolloaRootDeepLinkResolver.resolve(url), expected, "Failed for \(rawURL)")
+            XCTAssertEqual(OrbitoaRootDeepLinkResolver.resolve(url), expected, "Failed for \(rawURL)")
         }
 
         let invalidStrings = [
-            "yolloa:",
+            "orbitoa:",
             "https://today",
-            "ftp://yolloa/today",
-            "yolloa://task",
-            "yolloa://task/",
-            "yolloa://task/not-a-uuid",
-            "yolloa://task/extra/\(sampleID.uuidString)",
-            "yolloa://lesson/"
+            "ftp://orbitoa/today",
+            "orbitoa://task",
+            "orbitoa://task/",
+            "orbitoa://task/not-a-uuid",
+            "orbitoa://task/extra/\(sampleID.uuidString)",
+            "orbitoa://lesson/"
         ]
         for rawURL in invalidStrings {
             let url = try XCTUnwrap(URL(string: rawURL))
-            XCTAssertNil(YolloaRootDeepLinkResolver.resolve(url), "Expected nil for \(rawURL)")
+            XCTAssertNil(OrbitoaRootDeepLinkResolver.resolve(url), "Expected nil for \(rawURL)")
         }
     }
 
     @MainActor
     func testHandleIncomingURLModalAndTaskSideEffects() throws {
-        let defaults = YolloaSharedDefaults(suiteName: suiteName)
-        let coordinator = YolloaRootCoordinator(sharedDefaults: defaults)
+        let defaults = OrbitoaSharedDefaults(suiteName: suiteName)
+        let coordinator = OrbitoaRootCoordinator(sharedDefaults: defaults)
         let sampleID = UUID()
 
         coordinator.router.present(.paywall)
         coordinator.isShowingLearnHub = true
-        XCTAssertTrue(coordinator.handleIncomingURL(try XCTUnwrap(URL(string: "yolloa://widgets"))))
+        XCTAssertTrue(coordinator.handleIncomingURL(try XCTUnwrap(URL(string: "orbitoa://widgets"))))
         XCTAssertTrue(coordinator.isShowingWidgetGuide)
         XCTAssertFalse(coordinator.isShowingLearnHub)
         XCTAssertNil(coordinator.router.activeSheet)
 
         coordinator.router.present(.moodCheckIn)
-        XCTAssertTrue(coordinator.handleIncomingURL(try XCTUnwrap(URL(string: "yolloa://learn"))))
+        XCTAssertTrue(coordinator.handleIncomingURL(try XCTUnwrap(URL(string: "orbitoa://learn"))))
         XCTAssertTrue(coordinator.isShowingLearnHub)
         XCTAssertFalse(coordinator.isShowingWidgetGuide)
         XCTAssertNil(coordinator.router.activeSheet)
 
         coordinator.router.present(.aiCompanion)
         coordinator.isShowingWidgetGuide = true
-        XCTAssertTrue(coordinator.handleIncomingURL(try XCTUnwrap(URL(string: "yolloa://onboarding"))))
+        XCTAssertTrue(coordinator.handleIncomingURL(try XCTUnwrap(URL(string: "orbitoa://onboarding"))))
         XCTAssertTrue(coordinator.router.isShowingOnboarding)
         XCTAssertFalse(coordinator.isShowingWidgetGuide)
         XCTAssertFalse(coordinator.isShowingLearnHub)
@@ -99,7 +99,7 @@ final class YolloaRootWiringEdgeCaseTests: XCTestCase {
         coordinator.isShowingWidgetGuide = true
         coordinator.isShowingLearnHub = true
 
-        let taskURL = try XCTUnwrap(URL(string: "yolloa://task/\(sampleID.uuidString)"))
+        let taskURL = try XCTUnwrap(URL(string: "orbitoa://task/\(sampleID.uuidString)"))
         XCTAssertTrue(coordinator.handleIncomingURL(taskURL))
         XCTAssertEqual(coordinator.router.selectedTab, .today)
         XCTAssertEqual(coordinator.router.navigationPath, [.taskDetail(sampleID)])
@@ -110,13 +110,13 @@ final class YolloaRootWiringEdgeCaseTests: XCTestCase {
 
     @MainActor
     func testHandleIncomingURLCoreRoutesTabsAndInvalidNoOp() throws {
-        let defaults = YolloaSharedDefaults(suiteName: suiteName)
-        let coordinator = YolloaRootCoordinator(sharedDefaults: defaults)
+        let defaults = OrbitoaSharedDefaults(suiteName: suiteName)
+        let coordinator = OrbitoaRootCoordinator(sharedDefaults: defaults)
 
         let coreRouteCases: [(String, AppRoute)] = [
-            ("yolloa://settings", .appSettings),
-            ("yolloa://paywall", .paywall),
-            ("yolloa://calendars", .calendarSettings)
+            ("orbitoa://settings", .appSettings),
+            ("orbitoa://paywall", .paywall),
+            ("orbitoa://calendars", .calendarSettings)
         ]
         for (rawURL, expectedRoute) in coreRouteCases {
             coordinator.router.present(.aiCompanion)
@@ -128,9 +128,9 @@ final class YolloaRootWiringEdgeCaseTests: XCTestCase {
         }
 
         let coreTabCases: [(String, AppTab)] = [
-            ("yolloa://today", .today),
-            ("yolloa://focus", .focus),
-            ("yolloa://progress", .progress)
+            ("orbitoa://today", .today),
+            ("orbitoa://focus", .focus),
+            ("orbitoa://progress", .progress)
         ]
         for (rawURL, expectedTab) in coreTabCases {
             coordinator.router.push(.appSettings)
@@ -150,7 +150,7 @@ final class YolloaRootWiringEdgeCaseTests: XCTestCase {
         coordinator.isShowingLearnHub = true
         coordinator.router.isShowingOnboarding = true
 
-        XCTAssertFalse(coordinator.handleIncomingURL(try XCTUnwrap(URL(string: "https://yolloa.app/today"))))
+        XCTAssertFalse(coordinator.handleIncomingURL(try XCTUnwrap(URL(string: "https://orbitoa.app/today"))))
         XCTAssertEqual(coordinator.router.selectedTab, .progress)
         XCTAssertEqual(coordinator.router.navigationPath, [.legalPrivacy])
         XCTAssertEqual(coordinator.router.activeSheet, .aiCompanion)
@@ -161,7 +161,7 @@ final class YolloaRootWiringEdgeCaseTests: XCTestCase {
 
     @MainActor
     func testRouteSheetAndContainerHostingEdgeCases() throws {
-        let container = try YolloaModelContainerFactory.makeContainer(inMemory: true)
+        let container = try OrbitoaModelContainerFactory.makeContainer(inMemory: true)
         let proProfile = UserProfile(
             subscriptionTier: .proMonthly,
             preferredAppearanceRaw: "dark"
@@ -176,11 +176,11 @@ final class YolloaRootWiringEdgeCaseTests: XCTestCase {
         container.mainContext.insert(unlockedTrophy)
         try container.mainContext.save()
 
-        let coordinator = YolloaRootCoordinator(sharedDefaults: YolloaSharedDefaults(suiteName: suiteName))
+        let coordinator = OrbitoaRootCoordinator(sharedDefaults: OrbitoaSharedDefaults(suiteName: suiteName))
         coordinator.bootstrapIfNeeded(in: container.mainContext)
 
         #if canImport(UIKit)
-        hostAndLayout(YolloaRootContainerView(coordinator: coordinator).modelContainer(container))
+        hostAndLayout(OrbitoaRootContainerView(coordinator: coordinator).modelContainer(container))
 
         let fallbackRoutes: [AppRoute] = [
             .routineDetail(UUID()),
@@ -188,7 +188,7 @@ final class YolloaRootWiringEdgeCaseTests: XCTestCase {
         ]
         for route in fallbackRoutes {
             let hosted = NavigationStack {
-                YolloaRouteDestinationView(route: route, coordinator: coordinator)
+                OrbitoaRouteDestinationView(route: route, coordinator: coordinator)
             }
             .modelContainer(container)
             hostAndLayout(hosted)
@@ -200,7 +200,7 @@ final class YolloaRootWiringEdgeCaseTests: XCTestCase {
         ]
         for sheet in edgeSheets {
             hostAndLayout(
-                YolloaSheetDestinationView(sheet: sheet, coordinator: coordinator)
+                OrbitoaSheetDestinationView(sheet: sheet, coordinator: coordinator)
                     .modelContainer(container)
             )
         }

@@ -2,7 +2,7 @@ import Foundation
 import SwiftData
 import XCTest
 
-@testable import YolloaApp
+@testable import OrbitoaApp
 
 final class TodayPlannerViewModelTests: XCTestCase {
     private func makeUTCGregorianCalendar() -> Calendar {
@@ -26,8 +26,8 @@ final class TodayPlannerViewModelTests: XCTestCase {
         XCTAssertEqual(viewModel.selectedMonthYearTitle, "JANUARY 2026")
         XCTAssertEqual(viewModel.weekDays(today: refDate).count, 7)
 
-        let bills = YolloaTask(title: "Pay my bills", section: .anytime, isCompleted: true)
-        let morningA = YolloaTask(
+        let bills = OrbitoaTask(title: "Pay my bills", section: .anytime, isCompleted: true)
+        let morningA = OrbitoaTask(
             title: "Morning routine",
             section: .morning,
             priority: .low,
@@ -35,7 +35,7 @@ final class TodayPlannerViewModelTests: XCTestCase {
             startTime: refDate,
             durationMinutes: 30
         )
-        let morningB = YolloaTask(
+        let morningB = OrbitoaTask(
             title: "Deep work",
             section: .morning,
             priority: .high,
@@ -43,7 +43,7 @@ final class TodayPlannerViewModelTests: XCTestCase {
             startTime: refDate.addingTimeInterval(3600),
             durationMinutes: 90
         )
-        let eveningTask = YolloaTask(
+        let eveningTask = OrbitoaTask(
             title: "Wind down",
             section: .evening,
             priority: .medium,
@@ -92,11 +92,11 @@ final class TodayPlannerViewModelTests: XCTestCase {
 
     @MainActor
     func testToggleCompletionAdvancesIgnitionAndEarlyBirdSelectively() async throws {
-        let container = try YolloaModelContainerFactory.makeContainer(inMemory: true)
+        let container = try OrbitoaModelContainerFactory.makeContainer(inMemory: true)
         let context = container.mainContext
 
-        let morningTask = YolloaTask(title: "Morning stretch", section: .morning)
-        let dayTask = YolloaTask(title: "Afternoon review", section: .day)
+        let morningTask = OrbitoaTask(title: "Morning stretch", section: .morning)
+        let dayTask = OrbitoaTask(title: "Afternoon review", section: .day)
         let ignition = TrophyRecord(kind: .ignition)
         let earlyBird = TrophyRecord(kind: .earlyBird)
         context.insert(morningTask)
@@ -129,9 +129,9 @@ final class TodayPlannerViewModelTests: XCTestCase {
 
     @MainActor
     func testToggleCompletionWithoutTrophiesInContext() async throws {
-        let container = try YolloaModelContainerFactory.makeContainer(inMemory: true)
+        let container = try OrbitoaModelContainerFactory.makeContainer(inMemory: true)
         let context = container.mainContext
-        let task = YolloaTask(title: "Solo task", section: .morning)
+        let task = OrbitoaTask(title: "Solo task", section: .morning)
         context.insert(task)
         try context.save()
 
@@ -147,7 +147,7 @@ final class TodayPlannerActionsTests: XCTestCase {
 
     override func setUp() {
         super.setUp()
-        suiteName = "group.com.yolloa.todaytests.\(UUID().uuidString)"
+        suiteName = "group.com.orbitoa.todaytests.\(UUID().uuidString)"
     }
 
     override func tearDown() {
@@ -169,7 +169,7 @@ final class TodayPlannerActionsTests: XCTestCase {
     @MainActor
     func testMoveTaskAndScheduleTaskBranches() async throws {
         let calendar = makeUTCGregorianCalendar()
-        let container = try YolloaModelContainerFactory.makeContainer(inMemory: true)
+        let container = try OrbitoaModelContainerFactory.makeContainer(inMemory: true)
         let context = container.mainContext
 
         let day = calendar.date(
@@ -177,7 +177,7 @@ final class TodayPlannerActionsTests: XCTestCase {
         ) ?? Date()
         let viewModel = TodayPlannerViewModel(selectedDate: day, calendar: calendar)
 
-        let task = YolloaTask(title: "Pay my bills", section: .anytime, durationMinutes: 20)
+        let task = OrbitoaTask(title: "Pay my bills", section: .anytime, durationMinutes: 20)
         context.insert(task)
         try context.save()
 
@@ -223,7 +223,7 @@ final class TodayPlannerActionsTests: XCTestCase {
     @MainActor
     func testMoveToTomorrowWithAndWithoutScheduledDate() async throws {
         let calendar = makeUTCGregorianCalendar()
-        let container = try YolloaModelContainerFactory.makeContainer(inMemory: true)
+        let container = try OrbitoaModelContainerFactory.makeContainer(inMemory: true)
         let context = container.mainContext
 
         let jan31 = calendar.date(
@@ -234,14 +234,14 @@ final class TodayPlannerActionsTests: XCTestCase {
         ) ?? Date()
         let viewModel = TodayPlannerViewModel(selectedDate: jan13, calendar: calendar)
 
-        let timedTask = YolloaTask(
+        let timedTask = OrbitoaTask(
             title: "Month rollover",
             section: .day,
             scheduledDate: jan31,
             startTime: calendar.date(bySettingHour: 15, minute: 20, second: 0, of: jan31),
             durationMinutes: 45
         )
-        let anytimeTask = YolloaTask(title: "Backlog", section: .anytime)
+        let anytimeTask = OrbitoaTask(title: "Backlog", section: .anytime)
         context.insert(timedTask)
         context.insert(anytimeTask)
         try context.save()
@@ -269,7 +269,7 @@ final class TodayPlannerActionsTests: XCTestCase {
     @MainActor
     func testReshuffleRemainingZeroOneManyAndRollover() async throws {
         let calendar = makeUTCGregorianCalendar()
-        let container = try YolloaModelContainerFactory.makeContainer(inMemory: true)
+        let container = try OrbitoaModelContainerFactory.makeContainer(inMemory: true)
         let context = container.mainContext
 
         let day = calendar.date(
@@ -280,15 +280,15 @@ final class TodayPlannerActionsTests: XCTestCase {
         ) ?? Date()
         let viewModel = TodayPlannerViewModel(selectedDate: day, calendar: calendar)
 
-        let anytimeOnly = YolloaTask(title: "Anytime", section: .anytime)
-        let taskOne = YolloaTask(
+        let anytimeOnly = OrbitoaTask(title: "Anytime", section: .anytime)
+        let taskOne = OrbitoaTask(
             title: "First block",
             section: .evening,
             scheduledDate: day,
             startTime: calendar.date(bySettingHour: 19, minute: 0, second: 0, of: day),
             durationMinutes: 30
         )
-        let taskTwo = YolloaTask(
+        let taskTwo = OrbitoaTask(
             title: "Overflow block",
             section: .evening,
             scheduledDate: day,
@@ -338,7 +338,7 @@ final class TodayPlannerActionsTests: XCTestCase {
         ) ?? Date()
         let viewModel = TodayPlannerViewModel(selectedDate: day, calendar: calendar)
 
-        let earlyTask = YolloaTask(
+        let earlyTask = OrbitoaTask(
             title: "Morning prep",
             emoji: "☀️",
             badgeColor: .butter,
@@ -348,21 +348,21 @@ final class TodayPlannerActionsTests: XCTestCase {
             durationMinutes: 25,
             isCompleted: true
         )
-        let anytimeTask = YolloaTask(
+        let anytimeTask = OrbitoaTask(
             title: "Inbox zero",
             emoji: "📥",
             badgeColor: .sky,
             section: .anytime,
             durationMinutes: 15
         )
-        let otherDayTask = YolloaTask(
+        let otherDayTask = OrbitoaTask(
             title: "Tomorrow item",
             section: .morning,
             scheduledDate: otherDay,
             startTime: calendar.date(bySettingHour: 9, minute: 0, second: 0, of: otherDay)
         )
 
-        let defaults = YolloaSharedDefaults(suiteName: suiteName)
+        let defaults = OrbitoaSharedDefaults(suiteName: suiteName)
         viewModel.syncWidgetSnapshots(from: [anytimeTask, otherDayTask, earlyTask], defaults: defaults)
 
         let loaded = defaults.loadWidgetTasks()
@@ -370,7 +370,7 @@ final class TodayPlannerActionsTests: XCTestCase {
         XCTAssertEqual(loaded[0].id, earlyTask.id)
         XCTAssertEqual(loaded[0].title, "Morning prep")
         XCTAssertEqual(loaded[0].emoji, "☀️")
-        XCTAssertEqual(loaded[0].badgeColorHex, YolloaBadgeColor.butter.hexValue)
+        XCTAssertEqual(loaded[0].badgeColorHex, OrbitoaBadgeColor.butter.hexValue)
         XCTAssertEqual(loaded[0].section, .morning)
         XCTAssertEqual(loaded[0].startTime, earlyTask.startTime)
         XCTAssertEqual(loaded[0].durationMinutes, 25)

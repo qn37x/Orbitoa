@@ -2,7 +2,7 @@ import Foundation
 import SwiftData
 import XCTest
 
-@testable import YolloaApp
+@testable import OrbitoaApp
 
 final class ProgressViewModelTests: XCTestCase {
     @MainActor
@@ -16,7 +16,7 @@ final class ProgressViewModelTests: XCTestCase {
         XCTAssertNil(viewModel.lastErrorMessage)
 
         let referenceDate = Date(timeIntervalSince1970: 1_700_000_000)
-        let task = YolloaTask(title: "Done", isCompleted: true, completedAt: referenceDate)
+        let task = OrbitoaTask(title: "Done", isCompleted: true, completedAt: referenceDate)
         let session = FocusSessionRecord(taskTitle: "Focus", elapsedSeconds: 300, didComplete: true)
         let reflection = MoodReflection(mood: .focused, energyLevel: 4, createdAt: referenceDate)
         let trophy = TrophyRecord(kind: .ignition, progressCount: 1, isUnlocked: true, unlockedAt: referenceDate)
@@ -53,10 +53,10 @@ final class ProgressViewModelTests: XCTestCase {
 
     @MainActor
     func testLogMoodReflectionAdvancesExistingMindfulWeekAndPreservesUnlockDate() async throws {
-        let container = try YolloaModelContainerFactory.makeContainer(inMemory: true)
+        let container = try OrbitoaModelContainerFactory.makeContainer(inMemory: true)
         let context = container.mainContext
         let referenceDate = Date(timeIntervalSince1970: 1_700_000_000)
-        try YolloaSeedStore.seedIfNeeded(in: context, referenceDate: referenceDate)
+        try OrbitoaSeedStore.seedIfNeeded(in: context, referenceDate: referenceDate)
 
         let viewModel = ProgressViewModel()
         viewModel.isShowingMoodSheet = true
@@ -122,7 +122,7 @@ final class ProgressViewModelTests: XCTestCase {
 
     @MainActor
     func testLogMoodReflectionWithoutMindfulWeekCreatesOneAndClampsEnergy() async throws {
-        let container = try YolloaModelContainerFactory.makeContainer(inMemory: true)
+        let container = try OrbitoaModelContainerFactory.makeContainer(inMemory: true)
         let context = container.mainContext
         context.insert(TrophyRecord(kind: .ignition, progressCount: 1, isUnlocked: true))
         try context.save()
@@ -151,7 +151,7 @@ final class ProgressViewModelTests: XCTestCase {
 
     @MainActor
     func testUnlockTrophyTransitionsAndRejectsAlreadyUnlocked() async throws {
-        let container = try YolloaModelContainerFactory.makeContainer(inMemory: true)
+        let container = try OrbitoaModelContainerFactory.makeContainer(inMemory: true)
         let context = container.mainContext
         let unlockDate = Date(timeIntervalSince1970: 1_700_050_000)
 

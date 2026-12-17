@@ -6,12 +6,12 @@ import UIKit
 #endif
 import XCTest
 
-@testable import YolloaApp
+@testable import OrbitoaApp
 
 final class SettingsPaywallViewsTests: XCTestCase {
     @MainActor
     func testPaywallViewsInstantiateAndLayoutCleanly() throws {
-        let container = try YolloaModelContainerFactory.makeContainer(inMemory: true)
+        let container = try OrbitoaModelContainerFactory.makeContainer(inMemory: true)
         let profile = UserProfile(displayName: "Alex", subscriptionTier: .proAnnual)
         container.mainContext.insert(profile)
         try container.mainContext.save()
@@ -57,13 +57,13 @@ final class SettingsPaywallViewsTests: XCTestCase {
 
     @MainActor
     func testAppSettingsAndSubViewsInstantiateAndLayoutCleanly() throws {
-        let container = try YolloaModelContainerFactory.makeContainer(inMemory: true)
-        try YolloaSeedStore.seedIfNeeded(
+        let container = try OrbitoaModelContainerFactory.makeContainer(inMemory: true)
+        try OrbitoaSeedStore.seedIfNeeded(
             in: container.mainContext,
             referenceDate: Date(timeIntervalSince1970: 1_700_000_000)
         )
 
-        let emptyContainer = try YolloaModelContainerFactory.makeContainer(inMemory: true)
+        let emptyContainer = try OrbitoaModelContainerFactory.makeContainer(inMemory: true)
         let settingsViewModel = SettingsViewModel(
             now: Date(timeIntervalSince1970: 1_700_000_000),
             initialSession: DesktopPairingEngine.makeSession(seed: 10)
@@ -144,7 +144,7 @@ final class SettingsPaywallViewsTests: XCTestCase {
 
     @MainActor
     func testSettingsAndPaywallAlternateVisualStateBranches() throws {
-        let container = try YolloaModelContainerFactory.makeContainer(inMemory: true)
+        let container = try OrbitoaModelContainerFactory.makeContainer(inMemory: true)
         let paywallErrorVM = PaywallViewModel(initialTier: .free)
         paywallErrorVM.errorMessage = "Purchase failed"
 
@@ -166,7 +166,7 @@ final class SettingsPaywallViewsTests: XCTestCase {
         let localAuthProfile = UserProfile(displayName: "Local", isAuthenticated: true)
         let emailAuthProfile = UserProfile(
             displayName: "Email",
-            email: "alex@yolloa.app",
+            email: "alex@orbitoa.app",
             isAuthenticated: true,
             subscriptionTier: .proLifetime
         )

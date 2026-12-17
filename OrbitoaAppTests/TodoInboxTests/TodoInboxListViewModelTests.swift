@@ -2,7 +2,7 @@ import Foundation
 import SwiftData
 import XCTest
 
-@testable import YolloaApp
+@testable import OrbitoaApp
 
 final class TodoInboxListViewModelTests: XCTestCase {
     @MainActor
@@ -13,8 +13,8 @@ final class TodoInboxListViewModelTests: XCTestCase {
 
         let workList = TaskList(name: "Work", category: "  Office ", sortOrder: 1, isPinned: false)
         let homeList = TaskList(name: "Home", category: "Personal", sortOrder: 2, isPinned: true)
-        let activeTask = YolloaTask(title: "Plan", listID: workList.id, categoryName: "office")
-        let doneTask = YolloaTask(title: "Done", isCompleted: true, listID: homeList.id, categoryName: "Health")
+        let activeTask = OrbitoaTask(title: "Plan", listID: workList.id, categoryName: "office")
+        let doneTask = OrbitoaTask(title: "Done", isCompleted: true, listID: homeList.id, categoryName: "Health")
 
         XCTAssertEqual(viewModel.sortedLists(from: [workList, homeList]).map(\.id), [homeList.id, workList.id])
         XCTAssertEqual(
@@ -54,7 +54,7 @@ final class TodoInboxListViewModelTests: XCTestCase {
 
     @MainActor
     func testCreateListValidationDefaultsAndSortOrder() async throws {
-        let container = try YolloaModelContainerFactory.makeContainer(inMemory: true)
+        let container = try OrbitoaModelContainerFactory.makeContainer(inMemory: true)
         let context = container.mainContext
         let viewModel = TodoInboxViewModel()
 
@@ -100,7 +100,7 @@ final class TodoInboxListViewModelTests: XCTestCase {
 
     @MainActor
     func testUpdateAndTogglePinListValidation() async throws {
-        let container = try YolloaModelContainerFactory.makeContainer(inMemory: true)
+        let container = try OrbitoaModelContainerFactory.makeContainer(inMemory: true)
         let context = container.mainContext
         let viewModel = TodoInboxViewModel()
 
@@ -151,7 +151,7 @@ final class TodoInboxListViewModelTests: XCTestCase {
 
     @MainActor
     func testDeleteListReassignmentAndSelectionPreservation() async throws {
-        let container = try YolloaModelContainerFactory.makeContainer(inMemory: true)
+        let container = try OrbitoaModelContainerFactory.makeContainer(inMemory: true)
         let context = container.mainContext
         let viewModel = TodoInboxViewModel()
 
@@ -159,10 +159,10 @@ final class TodoInboxListViewModelTests: XCTestCase {
         let workList = try XCTUnwrap(viewModel.createList(name: "Work", in: context))
         let otherList = try XCTUnwrap(viewModel.createList(name: "Other", in: context))
 
-        let taskInWork = YolloaTask(title: "Ship UI", listID: workList.id)
-        let taskInHome = YolloaTask(title: "Water plants", listID: homeList.id)
-        let taskInOther = YolloaTask(title: "Read book", listID: otherList.id)
-        let unlistedTask = YolloaTask(title: "Loose note", listID: nil)
+        let taskInWork = OrbitoaTask(title: "Ship UI", listID: workList.id)
+        let taskInHome = OrbitoaTask(title: "Water plants", listID: homeList.id)
+        let taskInOther = OrbitoaTask(title: "Read book", listID: otherList.id)
+        let unlistedTask = OrbitoaTask(title: "Loose note", listID: nil)
         context.insert(taskInWork)
         context.insert(taskInHome)
         context.insert(taskInOther)
@@ -194,7 +194,7 @@ final class TodoInboxListViewModelTests: XCTestCase {
         XCTAssertNil(viewModel.criteria.selectedListID)
 
         let tempList = try XCTUnwrap(viewModel.createList(name: "Temp", in: context))
-        let tempTask = YolloaTask(title: "Temp item", listID: tempList.id)
+        let tempTask = OrbitoaTask(title: "Temp item", listID: tempList.id)
         context.insert(tempTask)
         try context.save()
         viewModel.selectList(tempList.id)

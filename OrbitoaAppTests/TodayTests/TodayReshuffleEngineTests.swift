@@ -1,7 +1,7 @@
 import Foundation
 import XCTest
 
-@testable import YolloaApp
+@testable import OrbitoaApp
 
 private enum TodayEngineTestDate {
     static var mondayCalendar: Calendar {
@@ -113,40 +113,40 @@ final class TodayReshuffleEngineTests: XCTestCase {
         let day = TodayEngineTestDate.makeDate(day: 13)
         let nextDay = TodayEngineTestDate.makeDate(day: 14, hour: 0, minute: 0)
 
-        let undatedAnytime = YolloaTask(title: "Pay bills", section: .anytime)
-        let undatedMorning = YolloaTask(title: "Undated morning", section: .morning)
-        let datedAnytime = YolloaTask(title: "Dated anytime", section: .anytime, scheduledDate: day)
-        let nextDayAnytime = YolloaTask(
+        let undatedAnytime = OrbitoaTask(title: "Pay bills", section: .anytime)
+        let undatedMorning = OrbitoaTask(title: "Undated morning", section: .morning)
+        let datedAnytime = OrbitoaTask(title: "Dated anytime", section: .anytime, scheduledDate: day)
+        let nextDayAnytime = OrbitoaTask(
             title: "Next day anytime",
             section: .anytime,
             scheduledDate: nextDay
         )
-        let startOnlyAnytime = YolloaTask(
+        let startOnlyAnytime = OrbitoaTask(
             title: "Start-only anytime",
             section: .anytime,
             scheduledDate: nil,
             startTime: TodayEngineTestDate.makeDate(day: 13, hour: 15)
         )
-        let startOnlyDay = YolloaTask(
+        let startOnlyDay = OrbitoaTask(
             title: "Start-only day",
             section: .day,
             scheduledDate: nil,
             startTime: TodayEngineTestDate.makeDate(day: 13, hour: 13)
         )
-        let scheduledPrecedence = YolloaTask(
+        let scheduledPrecedence = OrbitoaTask(
             title: "Scheduled wins",
             section: .morning,
             scheduledDate: day,
             startTime: nextDay
         )
-        let prevDayTask = YolloaTask(title: "Prev day", section: .evening, startTime: prevDay)
-        let nextDayTask = YolloaTask(
+        let prevDayTask = OrbitoaTask(title: "Prev day", section: .evening, startTime: prevDay)
+        let nextDayTask = OrbitoaTask(
             title: "Next day",
             section: .morning,
             scheduledDate: nextDay,
             startTime: nextDay
         )
-        let morningTask = YolloaTask(title: "Morning", section: .morning, scheduledDate: day)
+        let morningTask = OrbitoaTask(title: "Morning", section: .morning, scheduledDate: day)
 
         let all = [
             undatedAnytime, undatedMorning, datedAnytime, nextDayAnytime,
@@ -187,7 +187,7 @@ final class TodayTaskSortTests: XCTestCase {
             XCTAssertTrue(TodayReshuffleEngine.sortTasks([], by: option).isEmpty)
         }
 
-        let taskA = YolloaTask(
+        let taskA = OrbitoaTask(
             title: "Zebra review",
             section: .morning,
             priority: .low,
@@ -195,7 +195,7 @@ final class TodayTaskSortTests: XCTestCase {
             durationMinutes: 60,
             sortOrder: 0
         )
-        let taskB = YolloaTask(
+        let taskB = OrbitoaTask(
             title: "alpha sprint",
             section: .morning,
             priority: .high,
@@ -203,7 +203,7 @@ final class TodayTaskSortTests: XCTestCase {
             durationMinutes: 15,
             sortOrder: 1
         )
-        let taskC = YolloaTask(
+        let taskC = OrbitoaTask(
             title: "Middle task",
             section: .anytime,
             priority: .medium,
@@ -235,38 +235,38 @@ final class TodayTaskSortTests: XCTestCase {
         let lowID = UUID(uuidString: "00000000-0000-0000-0000-000000000001") ?? UUID()
         let highID = UUID(uuidString: "00000000-0000-0000-0000-000000000002") ?? UUID()
 
-        let bySort0 = YolloaTask(
+        let bySort0 = OrbitoaTask(
             title: "Sort 0",
             startTime: baseTime,
             sortOrder: 0,
             createdAt: createdLate
         )
-        let bySort1 = YolloaTask(
+        let bySort1 = OrbitoaTask(
             title: "Sort 1",
             startTime: baseTime,
             sortOrder: 1,
             createdAt: createdEarly
         )
-        let byCreatedEarly = YolloaTask(
+        let byCreatedEarly = OrbitoaTask(
             title: "Z-early",
             startTime: baseTime,
             sortOrder: 2,
             createdAt: createdEarly
         )
-        let byTitleAlpha = YolloaTask(
+        let byTitleAlpha = OrbitoaTask(
             title: "alpha",
             startTime: baseTime,
             sortOrder: 2,
             createdAt: createdLate
         )
-        let byIdLow = YolloaTask(
+        let byIdLow = OrbitoaTask(
             id: lowID,
             title: "Beta",
             startTime: baseTime,
             sortOrder: 2,
             createdAt: createdLate
         )
-        let byIdHigh = YolloaTask(
+        let byIdHigh = OrbitoaTask(
             id: highID,
             title: "beta",
             startTime: baseTime,
@@ -282,8 +282,8 @@ final class TodayTaskSortTests: XCTestCase {
             bySort0.id, bySort1.id, byCreatedEarly.id, byTitleAlpha.id, byIdLow.id, byIdHigh.id
         ])
 
-        let unscheduledA = YolloaTask(title: "U1", startTime: nil, sortOrder: 1, createdAt: createdEarly)
-        let unscheduledB = YolloaTask(title: "U0", startTime: nil, sortOrder: 0, createdAt: createdLate)
+        let unscheduledA = OrbitoaTask(title: "U1", startTime: nil, sortOrder: 1, createdAt: createdEarly)
+        let unscheduledB = OrbitoaTask(title: "U0", startTime: nil, sortOrder: 0, createdAt: createdLate)
         XCTAssertEqual(
             TodayReshuffleEngine.sortTasks([unscheduledA, unscheduledB], by: .chronological).map(\.title),
             ["U0", "U1"]
@@ -291,13 +291,13 @@ final class TodayTaskSortTests: XCTestCase {
     }
 
     func testSortTasksPriorityDurationAndAlphabeticalTieBreakers() {
-        let earlyHigh = YolloaTask(
+        let earlyHigh = OrbitoaTask(
             title: "Focus",
             priority: .high,
             startTime: TodayEngineTestDate.makeDate(hour: 8),
             durationMinutes: 25
         )
-        let lateHigh = YolloaTask(
+        let lateHigh = OrbitoaTask(
             title: "focus",
             priority: .high,
             startTime: TodayEngineTestDate.makeDate(hour: 11),

@@ -2,7 +2,7 @@ import Foundation
 import SwiftData
 import XCTest
 
-@testable import YolloaApp
+@testable import OrbitoaApp
 
 private final class MultiAccountGoogleStub: GoogleCalendarClientProtocol, @unchecked Sendable {
     private let lock = NSLock()
@@ -39,7 +39,7 @@ final class CalendarsSyncWorkflowBoundaryTests: XCTestCase {
 
     override func setUp() {
         super.setUp()
-        suiteName = "group.com.yolloa.syncworkflow.\(UUID().uuidString)"
+        suiteName = "group.com.orbitoa.syncworkflow.\(UUID().uuidString)"
     }
 
     override func tearDown() {
@@ -52,7 +52,7 @@ final class CalendarsSyncWorkflowBoundaryTests: XCTestCase {
 
     @MainActor
     func testSyncVisibleCalendarsDisabledOnlyMultiGoogleAndInsertedFields() async throws {
-        let container = try YolloaModelContainerFactory.makeContainer(inMemory: true)
+        let container = try OrbitoaModelContainerFactory.makeContainer(inMemory: true)
         let context = container.mainContext
         let calendar = utcCalendar
         let syncNow = Date(timeIntervalSince1970: 1_700_000_500)
@@ -64,7 +64,7 @@ final class CalendarsSyncWorkflowBoundaryTests: XCTestCase {
         let viewModel = CalendarsViewModel(
             appleClient: apple,
             googleClient: google,
-            sharedDefaults: YolloaSharedDefaults(suiteName: suiteName),
+            sharedDefaults: OrbitoaSharedDefaults(suiteName: suiteName),
             calendar: calendar,
             now: { syncNow }
         )
@@ -91,7 +91,7 @@ final class CalendarsSyncWorkflowBoundaryTests: XCTestCase {
         )
         context.insert(googleOne)
         context.insert(googleTwo)
-        context.insert(YolloaTask(title: "Manual", sortOrder: 5, scheduledDate: dayStart, startTime: tenAM))
+        context.insert(OrbitoaTask(title: "Manual", sortOrder: 5, scheduledDate: dayStart, startTime: tenAM))
         try context.save()
 
         google.eventsByEmail["one@gmail.com"] = .success([
@@ -108,7 +108,7 @@ final class CalendarsSyncWorkflowBoundaryTests: XCTestCase {
         XCTAssertEqual(viewModel.statusMessage, "Synced 1 new, 0 updated.")
         XCTAssertEqual(google.fetchRequests.count, 2)
 
-        let inserted = try context.fetch(FetchDescriptor<YolloaTask>())
+        let inserted = try context.fetch(FetchDescriptor<OrbitoaTask>())
             .first(where: { $0.calendarEventIdentifier == "google:evt-one" })
         XCTAssertEqual(inserted?.sortOrder, 6)
         XCTAssertEqual(inserted?.emoji, "🗓️")
@@ -125,9 +125,9 @@ final class CalendarsSyncWorkflowBoundaryTests: XCTestCase {
 
     @MainActor
     func testSyncAppliesAllEightUpdateFieldsAndOrdersWidgetSnapshots() async throws {
-        let container = try YolloaModelContainerFactory.makeContainer(inMemory: true)
+        let container = try OrbitoaModelContainerFactory.makeContainer(inMemory: true)
         let context = container.mainContext
-        let defaults = YolloaSharedDefaults(suiteName: suiteName)
+        let defaults = OrbitoaSharedDefaults(suiteName: suiteName)
         let calendar = utcCalendar
         let syncNow = Date(timeIntervalSince1970: 1_700_000_500)
         let dayStart = calendar.startOfDay(for: syncNow)
@@ -140,16 +140,16 @@ final class CalendarsSyncWorkflowBoundaryTests: XCTestCase {
             provider: .appleEventKit, accountEmail: "alex@icloud.com",
             calendarIdentifier: "a-main", calendarTitle: "Updated Cat", colorHex: "#47C983"
         )
-        let target = YolloaTask(
+        let target = OrbitoaTask(
             title: "Old", notes: "Old Note", emoji: "📅", badgeColor: .lavender, section: .morning,
             scheduledDate: nextDay, startTime: nineAM, durationMinutes: 30,
             categoryName: "Old Cat", calendarEventIdentifier: "apple:u-1"
         )
-        let earlyTimed = YolloaTask(title: "Early", section: .morning, scheduledDate: dayStart, startTime: nineAM)
-        let anytimeTwo = YolloaTask(title: "Anytime 2", section: .anytime, scheduledDate: nil, sortOrder: 2)
-        let anytimeOne = YolloaTask(title: "Anytime 1", section: .anytime, scheduledDate: nil, sortOrder: 1)
-        let otherDay = YolloaTask(title: "Tomorrow", section: .morning, scheduledDate: nextDay, startTime: nextNineAM)
-        let unscheduledDay = YolloaTask(title: "Unscheduled", section: .day, scheduledDate: nil, startTime: nil)
+        let earlyTimed = OrbitoaTask(title: "Early", section: .morning, scheduledDate: dayStart, startTime: nineAM)
+        let anytimeTwo = OrbitoaTask(title: "Anytime 2", section: .anytime, scheduledDate: nil, sortOrder: 2)
+        let anytimeOne = OrbitoaTask(title: "Anytime 1", section: .anytime, scheduledDate: nil, sortOrder: 1)
+        let otherDay = OrbitoaTask(title: "Tomorrow", section: .morning, scheduledDate: nextDay, startTime: nextNineAM)
+        let unscheduledDay = OrbitoaTask(title: "Unscheduled", section: .day, scheduledDate: nil, startTime: nil)
 
         for item in [target, earlyTimed, anytimeTwo, anytimeOne, otherDay, unscheduledDay] {
             context.insert(item)
@@ -191,7 +191,7 @@ final class CalendarsSyncWorkflowBoundaryTests: XCTestCase {
 
     @MainActor
     func testSyncPartialGoogleAccountFailureOnlyMarksSucceededAccountSynced() async throws {
-        let container = try YolloaModelContainerFactory.makeContainer(inMemory: true)
+        let container = try OrbitoaModelContainerFactory.makeContainer(inMemory: true)
         let context = container.mainContext
         let calendar = utcCalendar
         let syncNow = Date(timeIntervalSince1970: 1_700_000_500)
@@ -230,7 +230,7 @@ final class CalendarsSyncWorkflowBoundaryTests: XCTestCase {
         let viewModel = CalendarsViewModel(
             appleClient: MockAppleCalendarClient(),
             googleClient: google,
-            sharedDefaults: YolloaSharedDefaults(suiteName: suiteName),
+            sharedDefaults: OrbitoaSharedDefaults(suiteName: suiteName),
             calendar: calendar,
             now: { syncNow }
         )

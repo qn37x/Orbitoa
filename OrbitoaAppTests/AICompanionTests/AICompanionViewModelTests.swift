@@ -2,7 +2,7 @@ import Foundation
 import SwiftData
 import XCTest
 
-@testable import YolloaApp
+@testable import OrbitoaApp
 
 final class AICompanionViewModelTests: XCTestCase {
     private var suiteName: String = ""
@@ -15,7 +15,7 @@ final class AICompanionViewModelTests: XCTestCase {
 
     override func setUp() {
         super.setUp()
-        suiteName = "group.com.yolloa.aicompaniontests.\(UUID().uuidString)"
+        suiteName = "group.com.orbitoa.aicompaniontests.\(UUID().uuidString)"
     }
 
     override func tearDown() {
@@ -33,7 +33,7 @@ final class AICompanionViewModelTests: XCTestCase {
 
     @MainActor
     func testSendDraftAndQuickPromptUpdateTranscriptAndMood() throws {
-        let defaults = YolloaSharedDefaults(suiteName: suiteName)
+        let defaults = OrbitoaSharedDefaults(suiteName: suiteName)
         let viewModel = AICompanionViewModel(
             voiceClient: MockTaskVoiceCaptureClient(),
             sharedDefaults: defaults,
@@ -71,9 +71,9 @@ final class AICompanionViewModelTests: XCTestCase {
 
     @MainActor
     func testAcceptSingleAndAllProposalsPersistsTasksSubtasksTrophyAndWidgets() throws {
-        let container = try YolloaModelContainerFactory.makeContainer(inMemory: true)
+        let container = try OrbitoaModelContainerFactory.makeContainer(inMemory: true)
         let context = container.mainContext
-        let defaults = YolloaSharedDefaults(suiteName: suiteName)
+        let defaults = OrbitoaSharedDefaults(suiteName: suiteName)
         let viewModel = AICompanionViewModel(
             voiceClient: MockTaskVoiceCaptureClient(),
             sharedDefaults: defaults,
@@ -109,7 +109,7 @@ final class AICompanionViewModelTests: XCTestCase {
         XCTAssertEqual(remainingCount, 2)
         XCTAssertEqual(viewModel.acceptAllProposals(in: assistantMessage.id, in: context), 0)
 
-        let savedTasks = try context.fetch(FetchDescriptor<YolloaTask>())
+        let savedTasks = try context.fetch(FetchDescriptor<OrbitoaTask>())
         XCTAssertEqual(savedTasks.count, 3)
 
         let trophies = try context.fetch(FetchDescriptor<TrophyRecord>())
@@ -124,9 +124,9 @@ final class AICompanionViewModelTests: XCTestCase {
 
     @MainActor
     func testApplyReshuffleActionRepacksTasksAndMarksActionApplied() throws {
-        let container = try YolloaModelContainerFactory.makeContainer(inMemory: true)
+        let container = try OrbitoaModelContainerFactory.makeContainer(inMemory: true)
         let context = container.mainContext
-        let defaults = YolloaSharedDefaults(suiteName: suiteName)
+        let defaults = OrbitoaSharedDefaults(suiteName: suiteName)
         let viewModel = AICompanionViewModel(
             voiceClient: MockTaskVoiceCaptureClient(),
             sharedDefaults: defaults,
@@ -135,7 +135,7 @@ final class AICompanionViewModelTests: XCTestCase {
 
         let anchor = try makeDate(hour: 14, minute: 0)
         let dayStart = utcCalendar.startOfDay(for: anchor)
-        let task = YolloaTask(
+        let task = OrbitoaTask(
             title: "Overdue report",
             section: .morning,
             scheduledDate: dayStart,
@@ -170,7 +170,7 @@ final class AICompanionViewModelTests: XCTestCase {
 
     @MainActor
     func testVoiceCaptureSuccessDeniedFailureEmptyAndCancellation() async throws {
-        let defaults = YolloaSharedDefaults(suiteName: suiteName)
+        let defaults = OrbitoaSharedDefaults(suiteName: suiteName)
 
         let successClient = MockTaskVoiceCaptureClient(
             isAuthorized: true,
@@ -223,7 +223,7 @@ final class AICompanionViewModelTests: XCTestCase {
     func testClearConversationResetsStateToWelcome() throws {
         let viewModel = AICompanionViewModel(
             voiceClient: MockTaskVoiceCaptureClient(),
-            sharedDefaults: YolloaSharedDefaults(suiteName: suiteName),
+            sharedDefaults: OrbitoaSharedDefaults(suiteName: suiteName),
             calendar: utcCalendar
         )
         viewModel.draftText = "Pay bills"
@@ -261,7 +261,7 @@ final class AICompanionViewModelTests: XCTestCase {
 
         let injectedViewModel = AICompanionViewModel(
             voiceClient: MockTaskVoiceCaptureClient(),
-            sharedDefaults: YolloaSharedDefaults(suiteName: suiteName),
+            sharedDefaults: OrbitoaSharedDefaults(suiteName: suiteName),
             calendar: utcCalendar,
             gemmaService: defaultService
         )

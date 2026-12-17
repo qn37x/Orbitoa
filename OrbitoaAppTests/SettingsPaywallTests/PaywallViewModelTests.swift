@@ -2,7 +2,7 @@ import Foundation
 import SwiftData
 import XCTest
 
-@testable import YolloaApp
+@testable import OrbitoaApp
 
 private final class MockStoreKitPaywallClient: StoreKitPaywallClientProtocol, @unchecked Sendable {
     var plansToReturn: [PaywallPlanOption] = PaywallPlanOption.defaultPlans
@@ -52,9 +52,9 @@ final class PaywallViewModelTests: XCTestCase {
         XCTAssertEqual(PaywallProductID.monthly.subscriptionTier, .proMonthly)
         XCTAssertEqual(PaywallProductID.annual.subscriptionTier, .proAnnual)
         XCTAssertEqual(PaywallProductID.lifetime.subscriptionTier, .proLifetime)
-        XCTAssertEqual(PaywallProductID.monthly.id, "com.yolloa.pro.monthly")
-        XCTAssertEqual(PaywallProductID.annual.id, "com.yolloa.pro.annual")
-        XCTAssertEqual(PaywallProductID.lifetime.id, "com.yolloa.pro.lifetime")
+        XCTAssertEqual(PaywallProductID.monthly.id, "com.orbitoa.pro.monthly")
+        XCTAssertEqual(PaywallProductID.annual.id, "com.orbitoa.pro.annual")
+        XCTAssertEqual(PaywallProductID.lifetime.id, "com.orbitoa.pro.lifetime")
         XCTAssertEqual(PaywallProductID.allProductIDs.count, 3)
 
         let defaults = PaywallPlanOption.defaultPlans
@@ -85,7 +85,7 @@ final class PaywallViewModelTests: XCTestCase {
 
     @MainActor
     func testLoadPlansReconcilesEntitlementIntoProfile() async throws {
-        let container = try YolloaModelContainerFactory.makeContainer(inMemory: true)
+        let container = try OrbitoaModelContainerFactory.makeContainer(inMemory: true)
         let profile = UserProfile(displayName: "Alex", subscriptionTier: .free)
         container.mainContext.insert(profile)
         try container.mainContext.save()
@@ -109,7 +109,7 @@ final class PaywallViewModelTests: XCTestCase {
 
     @MainActor
     func testPurchaseSuccessPendingCancelledAndErrors() async throws {
-        let container = try YolloaModelContainerFactory.makeContainer(inMemory: true)
+        let container = try OrbitoaModelContainerFactory.makeContainer(inMemory: true)
         let profile = UserProfile(displayName: "Alex", subscriptionTier: .free)
         container.mainContext.insert(profile)
         try container.mainContext.save()
@@ -168,7 +168,7 @@ final class PaywallViewModelTests: XCTestCase {
 
     @MainActor
     func testRestorePurchasesOutcomes() async throws {
-        let container = try YolloaModelContainerFactory.makeContainer(inMemory: true)
+        let container = try OrbitoaModelContainerFactory.makeContainer(inMemory: true)
         let profile = UserProfile(displayName: "Alex", subscriptionTier: .free)
         container.mainContext.insert(profile)
         try container.mainContext.save()

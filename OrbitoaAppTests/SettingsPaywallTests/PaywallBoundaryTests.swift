@@ -2,7 +2,7 @@ import Foundation
 import SwiftData
 import XCTest
 
-@testable import YolloaApp
+@testable import OrbitoaApp
 
 private actor GatedPaywallClient: StoreKitPaywallClientProtocol {
     private var purchaseContinuation: CheckedContinuation<PaywallPurchaseOutcome, Never>?
@@ -108,7 +108,7 @@ private struct GenericStoreError: LocalizedError {
 
 final class PaywallBoundaryTests: XCTestCase {
     func testPaywallProductIDMergedPlansAndErrorsBoundaries() {
-        XCTAssertNil(PaywallProductID(rawValue: "com.yolloa.pro.unknown"))
+        XCTAssertNil(PaywallProductID(rawValue: "com.orbitoa.pro.unknown"))
         XCTAssertNil(PaywallProductID(tier: .free))
         for productID in PaywallProductID.allCases {
             XCTAssertEqual(PaywallProductID(rawValue: productID.rawValue), productID)
@@ -116,9 +116,9 @@ final class PaywallBoundaryTests: XCTestCase {
         XCTAssertEqual(
             PaywallProductID.allProductIDs,
             [
-                "com.yolloa.pro.monthly",
-                "com.yolloa.pro.annual",
-                "com.yolloa.pro.lifetime"
+                "com.orbitoa.pro.monthly",
+                "com.orbitoa.pro.annual",
+                "com.orbitoa.pro.lifetime"
             ]
         )
 
@@ -207,7 +207,7 @@ final class PaywallBoundaryTests: XCTestCase {
         XCTAssertEqual(lifetimeVM.selectedPlan?.tier, .proLifetime)
 
         lifetimeVM.selectedTier = .free
-        XCTAssertEqual(lifetimeVM.primaryButtonTitle, "Unlock Yolloa Pro")
+        XCTAssertEqual(lifetimeVM.primaryButtonTitle, "Unlock Orbitoa Pro")
         XCTAssertNil(lifetimeVM.selectedPlan)
 
         let emptyPlansVM = PaywallViewModel(client: StubPaywallClient(), plans: [])
@@ -245,7 +245,7 @@ final class PaywallBoundaryTests: XCTestCase {
 
     @MainActor
     func testPurchaseAndRestoreEdgeAndGenericErrorPaths() async throws {
-        let container = try YolloaModelContainerFactory.makeContainer(inMemory: true)
+        let container = try OrbitoaModelContainerFactory.makeContainer(inMemory: true)
         let profile = UserProfile(displayName: "Alex", subscriptionTier: .free)
         container.mainContext.insert(profile)
         try container.mainContext.save()
@@ -281,7 +281,7 @@ final class PaywallBoundaryTests: XCTestCase {
         XCTAssertTrue(upgraded)
         XCTAssertEqual(viewModel.activeTier, .proLifetime)
         XCTAssertEqual(viewModel.selectedTier, .proLifetime)
-        XCTAssertEqual(viewModel.statusMessage, "Welcome to Yolloa Pro (Pro Lifetime)!")
+        XCTAssertEqual(viewModel.statusMessage, "Welcome to Orbitoa Pro (Pro Lifetime)!")
         XCTAssertEqual(profile.subscriptionTier, .proLifetime)
 
         let nilProfilePurchase = await viewModel.purchaseSelectedPlan(profile: nil, context: nil)

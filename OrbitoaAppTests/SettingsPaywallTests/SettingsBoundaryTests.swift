@@ -3,7 +3,7 @@ import SwiftData
 import SwiftUI
 import XCTest
 
-@testable import YolloaApp
+@testable import OrbitoaApp
 
 final class SettingsBoundaryTests: XCTestCase {
     func testAppAppearancePreferenceAndLegalDocumentBoundaries() {
@@ -70,7 +70,7 @@ final class SettingsBoundaryTests: XCTestCase {
         XCTAssertEqual(randomSession.expiresAt.timeIntervalSince(randomSession.createdAt), 900)
         XCTAssertEqual(
             randomSession.pairURL.absoluteString,
-            "https://app.yolloa.demo/pair?code=\(randomSession.code)"
+            "https://app.orbitoa.demo/pair?code=\(randomSession.code)"
         )
 
         let beforeCreated = base.addingTimeInterval(-60)
@@ -100,7 +100,7 @@ final class SettingsBoundaryTests: XCTestCase {
 
     @MainActor
     func testSettingsViewModelDisplayNameAndAllPreferenceToggles() throws {
-        let container = try YolloaModelContainerFactory.makeContainer(inMemory: true)
+        let container = try OrbitoaModelContainerFactory.makeContainer(inMemory: true)
         let context = container.mainContext
         let profile = UserProfile(displayName: "Alex")
         context.insert(profile)
@@ -197,7 +197,7 @@ final class SettingsBoundaryTests: XCTestCase {
         XCTAssertEqual(viewModel.statusMessage, "Exported local workspace summary JSON.")
         let emptyData = try XCTUnwrap(emptyJSON.data(using: .utf8))
         let decodedEmpty = try JSONDecoder().decode(LocalWorkspaceSummaryExport.self, from: emptyData)
-        XCTAssertEqual(decodedEmpty.displayName, "Yolloa Friend")
+        XCTAssertEqual(decodedEmpty.displayName, "Orbitoa Friend")
         XCTAssertEqual(decodedEmpty.planningStyle, "hybridVisual")
         XCTAssertEqual(decodedEmpty.subscriptionTier, "free")
         XCTAssertEqual(decodedEmpty.appearance, "system")
@@ -206,7 +206,7 @@ final class SettingsBoundaryTests: XCTestCase {
 
         let fallbackProfile = UserProfile(
             displayName: "Casey",
-            email: "secret@yolloa.test",
+            email: "secret@orbitoa.test",
             authProvider: "apple-secret",
             preferredAppearanceRaw: "neon-invalid"
         )
@@ -215,7 +215,7 @@ final class SettingsBoundaryTests: XCTestCase {
             tasks: [],
             routines: []
         )
-        XCTAssertFalse(fallbackJSON.contains("secret@yolloa.test"))
+        XCTAssertFalse(fallbackJSON.contains("secret@orbitoa.test"))
         XCTAssertFalse(fallbackJSON.contains("apple-secret"))
         let fallbackData = try XCTUnwrap(fallbackJSON.data(using: .utf8))
         let decodedFallback = try JSONDecoder().decode(
@@ -224,7 +224,7 @@ final class SettingsBoundaryTests: XCTestCase {
         )
         XCTAssertEqual(decodedFallback.appearance, "system")
 
-        let container = try YolloaModelContainerFactory.makeContainer(inMemory: true)
+        let container = try OrbitoaModelContainerFactory.makeContainer(inMemory: true)
         let context = container.mainContext
         context.insert(RoutineTemplate(title: "Custom Routine", isActive: true))
         context.insert(

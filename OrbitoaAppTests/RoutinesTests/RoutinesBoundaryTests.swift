@@ -1,7 +1,7 @@
 import Foundation
 import XCTest
 
-@testable import YolloaApp
+@testable import OrbitoaApp
 
 final class RoutinesBoundaryTests: XCTestCase {
     private func makeUTCGregorianCalendar() -> Calendar {

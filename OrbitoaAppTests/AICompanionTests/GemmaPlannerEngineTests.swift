@@ -2,7 +2,7 @@ import Foundation
 import SwiftData
 import XCTest
 
-@testable import YolloaApp
+@testable import OrbitoaApp
 
 private enum MockRuntimeError: Error, LocalizedError {
     case visionGPUUnsupported
@@ -109,9 +109,9 @@ private enum GemmaEngineTestFactory {
 
     @MainActor
     static func makeStore(suiteName: String) throws -> (ModelContext, SwiftDataGemmaTaskStore) {
-        let container = try YolloaModelContainerFactory.makeContainer(inMemory: true)
+        let container = try OrbitoaModelContainerFactory.makeContainer(inMemory: true)
         let store = SwiftDataGemmaTaskStore(
-            modelContext: container.mainContext, sharedDefaults: YolloaSharedDefaults(suiteName: suiteName)
+            modelContext: container.mainContext, sharedDefaults: OrbitoaSharedDefaults(suiteName: suiteName)
         )
         return (container.mainContext, store)
     }
@@ -160,7 +160,7 @@ final class GemmaPlannerConfigAndRequestTests: XCTestCase {
         XCTAssertTrue(fourGB.isBelowRecommendedRAM)
         XCTAssertEqual(fourGB.physicalMemoryGB, 4.0, accuracy: 0.001)
         XCTAssertEqual(
-            fourGB.ramWarningMessage, "This device has 4.0 GB of memory. Yolloa works best with at least 6.0 GB."
+            fourGB.ramWarningMessage, "This device has 4.0 GB of memory. Orbitoa works best with at least 6.0 GB."
         )
         let exactSixGB = GemmaDeviceCapabilities(
             physicalMemoryBytes: GemmaDeviceCapabilities.minimumRecommendedRAMBytes, isSimulator: false
@@ -208,9 +208,9 @@ final class GemmaPlannerConfigAndRequestTests: XCTestCase {
             XCTAssertFalse(lower.contains("runtime"))
         }
 
-        XCTAssertEqual(YolloaEngineDiagnostics.extractStatusCode(from: MockRuntimeError.visionGPUUnsupported), -13)
-        XCTAssertEqual(YolloaEngineDiagnostics.extractStatusCode(from: NSError(domain: "YolloaTest", code: -42)), -42)
-        XCTAssertNil(YolloaEngineDiagnostics.extractStatusCode(from: MockRuntimeError.inferenceCrash))
+        XCTAssertEqual(OrbitoaEngineDiagnostics.extractStatusCode(from: MockRuntimeError.visionGPUUnsupported), -13)
+        XCTAssertEqual(OrbitoaEngineDiagnostics.extractStatusCode(from: NSError(domain: "OrbitoaTest", code: -42)), -42)
+        XCTAssertNil(OrbitoaEngineDiagnostics.extractStatusCode(from: MockRuntimeError.inferenceCrash))
         XCTAssertFalse(GemmaInferenceResponse(replyText: "ok").usedCPUBackendFallback)
     }
 }
@@ -339,7 +339,7 @@ final class GemmaPlannerEngineTests: XCTestCase {
     override func setUpWithError() throws {
         try super.setUpWithError()
         tempDirectory = try GemmaEngineTestFactory.makeTempDirectory()
-        suiteName = "group.com.yolloa.gemmaengine.\(UUID().uuidString)"
+        suiteName = "group.com.orbitoa.gemmaengine.\(UUID().uuidString)"
     }
 
     override func tearDown() {
@@ -391,7 +391,7 @@ final class GemmaPlannerEngineTests: XCTestCase {
         XCTAssertEqual(sentHistory, [[.image(image), .audio(clip.wavData), .text("Schedule this")]])
         let handlerAfterTurn = await registry.currentHandler()
         XCTAssertNil(handlerAfterTurn)
-        let persistedTasks = try context.fetch(FetchDescriptor<YolloaTask>())
+        let persistedTasks = try context.fetch(FetchDescriptor<OrbitoaTask>())
         XCTAssertEqual(persistedTasks.map(\.title), ["Tool created task"])
 
         await runtime.configure(sendError: GemmaPlannerEngineError.runtimeUnavailable)

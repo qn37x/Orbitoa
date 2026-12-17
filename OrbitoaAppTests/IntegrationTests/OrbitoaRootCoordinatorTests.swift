@@ -3,9 +3,9 @@ import SwiftData
 import SwiftUI
 import XCTest
 
-@testable import YolloaApp
+@testable import OrbitoaApp
 
-private final class IntegrationWidgetReloader: YolloaWidgetReloading, @unchecked Sendable {
+private final class IntegrationWidgetReloader: OrbitoaWidgetReloading, @unchecked Sendable {
     private let lock = NSLock()
     var reloadAllCount = 0
 
@@ -22,34 +22,34 @@ private final class IntegrationWidgetReloader: YolloaWidgetReloading, @unchecked
     }
 }
 
-private final class IntegrationLiveActivityController: YolloaLiveActivityControlling, @unchecked Sendable {
+private final class IntegrationLiveActivityController: OrbitoaLiveActivityControlling, @unchecked Sendable {
     var areActivitiesEnabled: Bool { true }
     var activeActivityCount: Int { 0 }
 
     func startActivity(
-        attributes: YolloaFocusActivityAttributes,
-        state: YolloaFocusActivityAttributes.ContentState
+        attributes: OrbitoaFocusActivityAttributes,
+        state: OrbitoaFocusActivityAttributes.ContentState
     ) throws -> String? {
         nil
     }
 
-    func updateActiveActivities(state: YolloaFocusActivityAttributes.ContentState) async {}
+    func updateActiveActivities(state: OrbitoaFocusActivityAttributes.ContentState) async {}
 
-    func endActiveActivities(finalState: YolloaFocusActivityAttributes.ContentState?) async {}
+    func endActiveActivities(finalState: OrbitoaFocusActivityAttributes.ContentState?) async {}
 }
 
 private struct CoordinatorHarness {
-    let coordinator: YolloaRootCoordinator
-    let defaults: YolloaSharedDefaults
+    let coordinator: OrbitoaRootCoordinator
+    let defaults: OrbitoaSharedDefaults
     let reloader: IntegrationWidgetReloader
 }
 
-final class YolloaRootCoordinatorTests: XCTestCase {
+final class OrbitoaRootCoordinatorTests: XCTestCase {
     private var suiteName: String = ""
 
     override func setUp() {
         super.setUp()
-        suiteName = "group.com.yolloa.integration.\(UUID().uuidString)"
+        suiteName = "group.com.orbitoa.integration.\(UUID().uuidString)"
     }
 
     override func tearDown() {
@@ -62,14 +62,14 @@ final class YolloaRootCoordinatorTests: XCTestCase {
 
     @MainActor
     private func makeCoordinator() -> CoordinatorHarness {
-        let defaults = YolloaSharedDefaults(suiteName: suiteName)
+        let defaults = OrbitoaSharedDefaults(suiteName: suiteName)
         let reloader = IntegrationWidgetReloader()
-        let manager = YolloaLiveActivityManager(
+        let manager = OrbitoaLiveActivityManager(
             sharedDefaults: defaults,
             activityController: IntegrationLiveActivityController(),
             widgetReloader: reloader
         )
-        let coordinator = YolloaRootCoordinator(
+        let coordinator = OrbitoaRootCoordinator(
             sharedDefaults: defaults,
             liveActivityManager: manager
         )
@@ -78,7 +78,7 @@ final class YolloaRootCoordinatorTests: XCTestCase {
 
     @MainActor
     func testBootstrapIfNeededSeedsIdempotentlyAndSyncsWidgets() throws {
-        let container = try YolloaModelContainerFactory.makeContainer(inMemory: true)
+        let container = try OrbitoaModelContainerFactory.makeContainer(inMemory: true)
         let harness = makeCoordinator()
         let anchor = Date(timeIntervalSince1970: 1_700_000_000)
 
@@ -89,7 +89,7 @@ final class YolloaRootCoordinatorTests: XCTestCase {
         XCTAssertFalse(harness.coordinator.router.isShowingOnboarding)
         XCTAssertEqual(harness.reloader.reloadAllCount, 1)
 
-        let seededTasks = try container.mainContext.fetch(FetchDescriptor<YolloaTask>())
+        let seededTasks = try container.mainContext.fetch(FetchDescriptor<OrbitoaTask>())
         let seededProfiles = try container.mainContext.fetch(FetchDescriptor<UserProfile>())
         let seededTrophies = try container.mainContext.fetch(FetchDescriptor<TrophyRecord>())
         XCTAssertFalse(seededTasks.isEmpty)
@@ -99,13 +99,13 @@ final class YolloaRootCoordinatorTests: XCTestCase {
 
         harness.coordinator.bootstrapIfNeeded(in: container.mainContext, referenceDate: anchor)
         XCTAssertEqual(harness.reloader.reloadAllCount, 1)
-        let tasksAfterSecondCall = try container.mainContext.fetch(FetchDescriptor<YolloaTask>())
+        let tasksAfterSecondCall = try container.mainContext.fetch(FetchDescriptor<OrbitoaTask>())
         XCTAssertEqual(tasksAfterSecondCall.count, seededTasks.count)
     }
 
     @MainActor
     func testBootstrapShowsOnboardingWhenProfileIsIncomplete() throws {
-        let container = try YolloaModelContainerFactory.makeContainer(inMemory: true)
+        let container = try OrbitoaModelContainerFactory.makeContainer(inMemory: true)
         let profile = UserProfile(displayName: "New User", hasCompletedOnboarding: false)
         container.mainContext.insert(profile)
         try container.mainContext.save()
@@ -120,7 +120,7 @@ final class YolloaRootCoordinatorTests: XCTestCase {
     @MainActor
     func testStartFocusOpenTaskDetailAndOpenTaskComposer() throws {
         let coordinator = makeCoordinator().coordinator
-        let task = YolloaTask(title: "Write architecture notes", emoji: "📝", durationMinutes: 45)
+        let task = OrbitoaTask(title: "Write architecture notes", emoji: "📝", durationMinutes: 45)
 
         coordinator.openTaskComposer()
         XCTAssertEqual(coordinator.router.activeSheet, .taskComposer(editingTaskID: nil))
@@ -165,7 +165,7 @@ final class YolloaRootCoordinatorTests: XCTestCase {
 
     @MainActor
     func testRecordMoodCheckInAdvancesAndUnlocksMindfulWeek() throws {
-        let container = try YolloaModelContainerFactory.makeContainer(inMemory: true)
+        let container = try OrbitoaModelContainerFactory.makeContainer(inMemory: true)
         let coordinator = makeCoordinator().coordinator
         coordinator.recordMoodCheckIn(mood: .calm, energyLevel: 4, note: "  Steady focus today  ", in: container.mainContext)
 
@@ -189,7 +189,7 @@ final class YolloaRootCoordinatorTests: XCTestCase {
 
     @MainActor
     func testUnlockTrophyMarksUnlockedAndIsIdempotent() throws {
-        let container = try YolloaModelContainerFactory.makeContainer(inMemory: true)
+        let container = try OrbitoaModelContainerFactory.makeContainer(inMemory: true)
         let coordinator = makeCoordinator().coordinator
         let trophy = TrophyRecord(kind: .ignition, progressCount: 0, isUnlocked: false)
         container.mainContext.insert(trophy)
@@ -206,12 +206,12 @@ final class YolloaRootCoordinatorTests: XCTestCase {
 
     @MainActor
     func testHandleAccountDeletedResetsStateAndTriggersOnboarding() throws {
-        let container = try YolloaModelContainerFactory.makeContainer(inMemory: true)
+        let container = try OrbitoaModelContainerFactory.makeContainer(inMemory: true)
         let harness = makeCoordinator()
         let coordinator = harness.coordinator
         coordinator.bootstrapIfNeeded(in: container.mainContext)
 
-        let task = YolloaTask(title: "Focus block")
+        let task = OrbitoaTask(title: "Focus block")
         container.mainContext.insert(task)
         coordinator.focusedTask = task
         coordinator.router.push(.appSettings)
@@ -242,9 +242,9 @@ final class YolloaRootCoordinatorTests: XCTestCase {
         let today = Date(timeIntervalSince1970: 1_700_000_000)
         let yesterday = calendar.date(byAdding: .day, value: -1, to: today) ?? today
 
-        let anytimeTask = YolloaTask(title: "Anytime", section: .anytime)
-        let todayTask = YolloaTask(title: "Morning", section: .morning, scheduledDate: today, startTime: today)
-        let yesterdayTask = YolloaTask(title: "Past", section: .day, scheduledDate: yesterday, startTime: yesterday)
+        let anytimeTask = OrbitoaTask(title: "Anytime", section: .anytime)
+        let todayTask = OrbitoaTask(title: "Morning", section: .morning, scheduledDate: today, startTime: today)
+        let yesterdayTask = OrbitoaTask(title: "Past", section: .day, scheduledDate: yesterday, startTime: yesterday)
 
         harness.coordinator.syncWidgetTasks(from: [anytimeTask, todayTask, yesterdayTask], referenceDate: today)
 
@@ -288,16 +288,16 @@ final class YolloaRootCoordinatorTests: XCTestCase {
         XCTAssertFalse(coordinator.router.isShowingOnboarding)
 
         coordinator.replayOnboarding()
-        XCTAssertTrue(coordinator.handleIncomingURL(try XCTUnwrap(URL(string: "yolloa://today"))))
+        XCTAssertTrue(coordinator.handleIncomingURL(try XCTUnwrap(URL(string: "orbitoa://today"))))
         XCTAssertFalse(coordinator.router.isShowingOnboarding)
 
         coordinator.replayOnboarding()
-        XCTAssertTrue(coordinator.handleIncomingURL(try XCTUnwrap(URL(string: "yolloa://widgets"))))
+        XCTAssertTrue(coordinator.handleIncomingURL(try XCTUnwrap(URL(string: "orbitoa://widgets"))))
         XCTAssertFalse(coordinator.router.isShowingOnboarding)
         XCTAssertTrue(coordinator.isShowingWidgetGuide)
 
         coordinator.replayOnboarding()
-        XCTAssertTrue(coordinator.handleIncomingURL(try XCTUnwrap(URL(string: "yolloa://learn"))))
+        XCTAssertTrue(coordinator.handleIncomingURL(try XCTUnwrap(URL(string: "orbitoa://learn"))))
         XCTAssertFalse(coordinator.router.isShowingOnboarding)
         XCTAssertTrue(coordinator.isShowingLearnHub)
     }

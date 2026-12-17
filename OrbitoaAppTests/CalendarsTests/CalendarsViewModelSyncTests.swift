@@ -2,7 +2,7 @@ import Foundation
 import SwiftData
 import XCTest
 
-@testable import YolloaApp
+@testable import OrbitoaApp
 
 final class CalendarsViewModelSyncTests: XCTestCase {
     private var suiteName: String = ""
@@ -15,7 +15,7 @@ final class CalendarsViewModelSyncTests: XCTestCase {
 
     override func setUp() {
         super.setUp()
-        suiteName = "group.com.yolloa.calendarsynctests.\(UUID().uuidString)"
+        suiteName = "group.com.orbitoa.calendarsynctests.\(UUID().uuidString)"
     }
 
     override func tearDown() {
@@ -28,13 +28,13 @@ final class CalendarsViewModelSyncTests: XCTestCase {
 
     @MainActor
     func testToggleEnabledVisibilityAndRemoveConnection() async throws {
-        let container = try YolloaModelContainerFactory.makeContainer(inMemory: true)
+        let container = try OrbitoaModelContainerFactory.makeContainer(inMemory: true)
         let context = container.mainContext
         let googleMock = MockGoogleCalendarClient()
         let viewModel = CalendarsViewModel(
             appleClient: MockAppleCalendarClient(),
             googleClient: googleMock,
-            sharedDefaults: YolloaSharedDefaults(suiteName: suiteName)
+            sharedDefaults: OrbitoaSharedDefaults(suiteName: suiteName)
         )
 
         let feedOne = CalendarConnection(
@@ -89,9 +89,9 @@ final class CalendarsViewModelSyncTests: XCTestCase {
 
     @MainActor
     func testSyncVisibleCalendarsInsertsTasksAndSyncsWidgetSnapshots() async throws {
-        let container = try YolloaModelContainerFactory.makeContainer(inMemory: true)
+        let container = try OrbitoaModelContainerFactory.makeContainer(inMemory: true)
         let context = container.mainContext
-        let defaults = YolloaSharedDefaults(suiteName: suiteName)
+        let defaults = OrbitoaSharedDefaults(suiteName: suiteName)
         let calendar = utcCalendar
         let syncNow = Date(timeIntervalSince1970: 1_700_000_500)
         let dayStart = calendar.startOfDay(for: syncNow)
@@ -150,7 +150,7 @@ final class CalendarsViewModelSyncTests: XCTestCase {
 
     @MainActor
     func testSyncVisibleCalendarsIsIdempotentAndAppliesUpdates() async throws {
-        let container = try YolloaModelContainerFactory.makeContainer(inMemory: true)
+        let container = try OrbitoaModelContainerFactory.makeContainer(inMemory: true)
         let context = container.mainContext
         let calendar = utcCalendar
         let syncNow = Date(timeIntervalSince1970: 1_700_000_500)
@@ -175,7 +175,7 @@ final class CalendarsViewModelSyncTests: XCTestCase {
 
         let viewModel = CalendarsViewModel(
             appleClient: appleMock, googleClient: MockGoogleCalendarClient(),
-            sharedDefaults: YolloaSharedDefaults(suiteName: suiteName), calendar: calendar, now: { syncNow }
+            sharedDefaults: OrbitoaSharedDefaults(suiteName: suiteName), calendar: calendar, now: { syncNow }
         )
 
         _ = await viewModel.syncVisibleCalendars(for: dayStart, in: context)
@@ -196,7 +196,7 @@ final class CalendarsViewModelSyncTests: XCTestCase {
         XCTAssertEqual(thirdSummary.updatedCount, 1)
         XCTAssertEqual(thirdSummary.skippedCount, 0)
 
-        let tasks = try context.fetch(FetchDescriptor<YolloaTask>())
+        let tasks = try context.fetch(FetchDescriptor<OrbitoaTask>())
         XCTAssertEqual(tasks.count, 1)
         XCTAssertEqual(tasks.first?.title, "Morning Sync (Updated)")
         XCTAssertEqual(tasks.first?.durationMinutes, 45)
@@ -204,7 +204,7 @@ final class CalendarsViewModelSyncTests: XCTestCase {
 
     @MainActor
     func testSyncVisibleCalendarsHandlesEmptyConnectionsAndPartialProviderFailure() async throws {
-        let container = try YolloaModelContainerFactory.makeContainer(inMemory: true)
+        let container = try OrbitoaModelContainerFactory.makeContainer(inMemory: true)
         let context = container.mainContext
         let calendar = utcCalendar
         let dayStart = calendar.startOfDay(for: Date(timeIntervalSince1970: 1_700_000_000))
@@ -227,7 +227,7 @@ final class CalendarsViewModelSyncTests: XCTestCase {
         let viewModel = CalendarsViewModel(
             appleClient: appleMock,
             googleClient: googleMock,
-            sharedDefaults: YolloaSharedDefaults(suiteName: suiteName),
+            sharedDefaults: OrbitoaSharedDefaults(suiteName: suiteName),
             calendar: calendar
         )
 

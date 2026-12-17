@@ -1,18 +1,18 @@
 import Foundation
 import XCTest
 
-@testable import YolloaApp
+@testable import OrbitoaApp
 
 final class ProgressTrophyReadinessTests: XCTestCase {
     @MainActor
     func testEffectiveProgressCountCoversLiveDerivedTrophyKinds() async {
         let viewModel = ProgressViewModel()
         let tasks = [
-            YolloaTask(title: "Morning Done", section: .morning, isCompleted: true),
-            YolloaTask(title: "Morning Open", section: .morning, isCompleted: false),
-            YolloaTask(title: "Day Done", section: .day, isCompleted: true),
-            YolloaTask(title: "Anytime Open", section: .anytime, isCompleted: false),
-            YolloaTask(title: "Anytime Done", section: .anytime, isCompleted: true)
+            OrbitoaTask(title: "Morning Done", section: .morning, isCompleted: true),
+            OrbitoaTask(title: "Morning Open", section: .morning, isCompleted: false),
+            OrbitoaTask(title: "Day Done", section: .day, isCompleted: true),
+            OrbitoaTask(title: "Anytime Open", section: .anytime, isCompleted: false),
+            OrbitoaTask(title: "Anytime Done", section: .anytime, isCompleted: true)
         ]
         let sessions = [
             FocusSessionRecord(taskTitle: "Focus", didComplete: true),
@@ -82,7 +82,7 @@ final class ProgressTrophyReadinessTests: XCTestCase {
     @MainActor
     func testEffectiveProgressCountCoversStoredProgressTrophyKinds() async {
         let viewModel = ProgressViewModel()
-        let tasks = [YolloaTask(title: "Morning Done", section: .morning, isCompleted: true)]
+        let tasks = [OrbitoaTask(title: "Morning Done", section: .morning, isCompleted: true)]
         let sessions = [FocusSessionRecord(taskTitle: "Focus", didComplete: true)]
         let reflections = [MoodReflection(mood: .calm)]
 
@@ -120,11 +120,11 @@ final class ProgressTrophyReadinessTests: XCTestCase {
         let viewModel = ProgressViewModel()
         let lockedEarlyBird = TrophyRecord(kind: .earlyBird, progressCount: 0, isUnlocked: false)
         let twoMorning = [
-            YolloaTask(title: "M1", section: .morning, isCompleted: true),
-            YolloaTask(title: "M2", section: .morning, isCompleted: true)
+            OrbitoaTask(title: "M1", section: .morning, isCompleted: true),
+            OrbitoaTask(title: "M2", section: .morning, isCompleted: true)
         ]
-        let threeMorning = twoMorning + [YolloaTask(title: "M3", section: .morning, isCompleted: true)]
-        let fourMorning = threeMorning + [YolloaTask(title: "M4", section: .morning, isCompleted: true)]
+        let threeMorning = twoMorning + [OrbitoaTask(title: "M3", section: .morning, isCompleted: true)]
+        let fourMorning = threeMorning + [OrbitoaTask(title: "M4", section: .morning, isCompleted: true)]
 
         XCTAssertFalse(
             viewModel.isTrophyUnlockReady(lockedEarlyBird, tasks: twoMorning, sessions: [], reflections: [])

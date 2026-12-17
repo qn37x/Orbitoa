@@ -1,7 +1,7 @@
 import Foundation
 import XCTest
 
-@testable import YolloaApp
+@testable import OrbitoaApp
 
 final class GemmaConfigurationTests: XCTestCase {
     private func requiredInfoString(forKey key: String, in bundle: Bundle = .main) throws -> String {
@@ -53,7 +53,7 @@ final class GemmaConfigurationTests: XCTestCase {
         XCTAssertTrue(photoLibrary.contains("ai") || photoLibrary.contains("planning"))
     }
 
-    func testYolloaURLSchemeRemainsRegistered() throws {
+    func testOrbitoaURLSchemeRemainsRegistered() throws {
         let urlTypes = try XCTUnwrap(
             Bundle.main.object(forInfoDictionaryKey: "CFBundleURLTypes") as? [[String: Any]],
             "Expected CFBundleURLTypes array in Bundle.main"
@@ -61,22 +61,22 @@ final class GemmaConfigurationTests: XCTestCase {
         XCTAssertFalse(urlTypes.isEmpty)
         XCTAssertEqual(urlTypes.count, 1)
 
-        let yolloaEntry = urlTypes.first(where: { entry in
+        let orbitoaEntry = urlTypes.first(where: { entry in
             guard let schemes = entry["CFBundleURLSchemes"] as? [String] else {
                 return false
             }
-            return schemes.contains("yolloa")
+            return schemes.contains("orbitoa")
         })
 
-        let registeredEntry = try XCTUnwrap(yolloaEntry, "Expected 'yolloa' URL scheme entry in CFBundleURLTypes")
+        let registeredEntry = try XCTUnwrap(orbitoaEntry, "Expected 'orbitoa' URL scheme entry in CFBundleURLTypes")
         let schemes = try XCTUnwrap(registeredEntry["CFBundleURLSchemes"] as? [String])
-        XCTAssertTrue(schemes.contains("yolloa"))
-        XCTAssertEqual(schemes, ["yolloa"])
+        XCTAssertTrue(schemes.contains("orbitoa"))
+        XCTAssertEqual(schemes, ["orbitoa"])
         XCTAssertEqual(registeredEntry["CFBundleTypeRole"] as? String, "Editor")
-        XCTAssertEqual(registeredEntry["CFBundleURLName"] as? String, "com.yolloa.app")
+        XCTAssertEqual(registeredEntry["CFBundleURLName"] as? String, "com.orbitoa.app")
 
-        let deepLinkURL = try XCTUnwrap(URL(string: "yolloa://companion"))
-        XCTAssertEqual(deepLinkURL.scheme, "yolloa")
+        let deepLinkURL = try XCTUnwrap(URL(string: "orbitoa://companion"))
+        XCTAssertEqual(deepLinkURL.scheme, "orbitoa")
     }
 
     func testSupportingPermissionsAndMetadataRemainIntact() throws {
@@ -97,8 +97,8 @@ final class GemmaConfigurationTests: XCTestCase {
         XCTAssertTrue(calendarsFullDescription.lowercased().contains("calendar"))
         XCTAssertNotEqual(speechDescription, calendarsDescription)
 
-        XCTAssertEqual(Bundle.main.bundleIdentifier, "com.yolloa.app")
-        XCTAssertEqual(try requiredInfoString(forKey: "CFBundleDisplayName"), "Yolloa")
+        XCTAssertEqual(Bundle.main.bundleIdentifier, "com.orbitoa.app")
+        XCTAssertEqual(try requiredInfoString(forKey: "CFBundleDisplayName"), "Orbitoa")
         XCTAssertEqual(try requiredInfoString(forKey: "CFBundleShortVersionString"), "1.0")
         XCTAssertEqual(try requiredInfoString(forKey: "CFBundleVersion"), "1")
         XCTAssertEqual(Bundle.main.object(forInfoDictionaryKey: "LSRequiresIPhoneOS") as? Bool, true)

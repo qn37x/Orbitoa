@@ -1,59 +1,59 @@
 import SwiftUI
 import XCTest
 
-@testable import YolloaApp
+@testable import OrbitoaApp
 
-final class YolloaDesignSystemTests: XCTestCase {
+final class OrbitoaDesignSystemTests: XCTestCase {
     func testBadgeColorPaletteHasAllEightCasesAndUniqueHexValues() throws {
-        XCTAssertEqual(YolloaBadgeColor.allCases.count, 8)
-        let hexValues = Set(YolloaBadgeColor.allCases.map(\.hexValue))
+        XCTAssertEqual(OrbitoaBadgeColor.allCases.count, 8)
+        let hexValues = Set(OrbitoaBadgeColor.allCases.map(\.hexValue))
         XCTAssertEqual(hexValues.count, 8)
-        let displayNames = Set(YolloaBadgeColor.allCases.map(\.displayName))
+        let displayNames = Set(OrbitoaBadgeColor.allCases.map(\.displayName))
         XCTAssertEqual(displayNames.count, 8)
 
-        for badge in YolloaBadgeColor.allCases {
+        for badge in OrbitoaBadgeColor.allCases {
             XCTAssertEqual(badge.id, badge.rawValue)
             XCTAssertFalse(badge.displayName.isEmpty)
             XCTAssertTrue(badge.hexValue.hasPrefix("#"))
             XCTAssertEqual(badge.hexValue.count, 7)
-            XCTAssertEqual(badge.fillColor, YolloaColor.hex(badge.hexValue))
-            XCTAssertEqual(badge.foregroundColor, YolloaColor.hex("#141418"))
+            XCTAssertEqual(badge.fillColor, OrbitoaColor.hex(badge.hexValue))
+            XCTAssertEqual(badge.foregroundColor, OrbitoaColor.hex("#141418"))
 
             let encoded = try JSONEncoder().encode(badge)
-            let decoded = try JSONDecoder().decode(YolloaBadgeColor.self, from: encoded)
+            let decoded = try JSONDecoder().decode(OrbitoaBadgeColor.self, from: encoded)
             XCTAssertEqual(decoded, badge)
         }
     }
 
     func testColorHexParsingSupportsValidAndInvalidFormats() {
-        XCTAssertEqual(YolloaColor.hex("#8B78FF"), YolloaColor.hex("8b78ff"))
-        XCTAssertEqual(YolloaColor.hex("  #8B78FF \n"), YolloaColor.hex("#8B78FF"))
-        XCTAssertEqual(Color(hex: "#FF0000"), YolloaColor.hex("#FF0000"))
+        XCTAssertEqual(OrbitoaColor.hex("#8B78FF"), OrbitoaColor.hex("8b78ff"))
+        XCTAssertEqual(OrbitoaColor.hex("  #8B78FF \n"), OrbitoaColor.hex("#8B78FF"))
+        XCTAssertEqual(Color(hex: "#FF0000"), OrbitoaColor.hex("#FF0000"))
 
         XCTAssertEqual(
-            YolloaColor.hex("#FF0000"),
+            OrbitoaColor.hex("#FF0000"),
             Color(.sRGB, red: 1.0, green: 0.0, blue: 0.0, opacity: 1.0)
         )
         XCTAssertEqual(
-            YolloaColor.hex("#00FF00"),
+            OrbitoaColor.hex("#00FF00"),
             Color(.sRGB, red: 0.0, green: 1.0, blue: 0.0, opacity: 1.0)
         )
         XCTAssertEqual(
-            YolloaColor.hex("#0000FF"),
+            OrbitoaColor.hex("#0000FF"),
             Color(.sRGB, red: 0.0, green: 0.0, blue: 1.0, opacity: 1.0)
         )
-        XCTAssertEqual(YolloaColor.hex("#8B78FF"), YolloaColor.hex("#8B78FFFF"))
-        XCTAssertNotEqual(YolloaColor.hex("#8B78FFFF"), YolloaColor.hex("#8B78FF00"))
+        XCTAssertEqual(OrbitoaColor.hex("#8B78FF"), OrbitoaColor.hex("#8B78FFFF"))
+        XCTAssertNotEqual(OrbitoaColor.hex("#8B78FFFF"), OrbitoaColor.hex("#8B78FF00"))
         XCTAssertEqual(
-            YolloaColor.hex("#FF000080"),
+            OrbitoaColor.hex("#FF000080"),
             Color(.sRGB, red: 1.0, green: 0.0, blue: 0.0, opacity: 128.0 / 255.0)
         )
         XCTAssertEqual(
-            YolloaColor.hex("#00FF00FF"),
+            OrbitoaColor.hex("#00FF00FF"),
             Color(.sRGB, red: 0.0, green: 1.0, blue: 0.0, opacity: 1.0)
         )
         XCTAssertEqual(
-            YolloaColor.hex("#0000FFFF"),
+            OrbitoaColor.hex("#0000FFFF"),
             Color(.sRGB, red: 0.0, green: 0.0, blue: 1.0, opacity: 1.0)
         )
 
@@ -70,49 +70,49 @@ final class YolloaDesignSystemTests: XCTestCase {
             "#0x1234"
         ]
         for invalid in invalidInputs {
-            XCTAssertEqual(YolloaColor.hex(invalid), fallback, "Expected fallback for '\(invalid)'")
+            XCTAssertEqual(OrbitoaColor.hex(invalid), fallback, "Expected fallback for '\(invalid)'")
         }
-        XCTAssertNotEqual(fallback, YolloaColor.hex("#000000"))
+        XCTAssertNotEqual(fallback, OrbitoaColor.hex("#000000"))
     }
 
     func testSemanticColorAndTypographyTokensExist() {
-        XCTAssertNotEqual(YolloaColor.destructive, YolloaColor.success)
-        XCTAssertNotEqual(YolloaColor.canvas, YolloaColor.aiCanvas)
-        XCTAssertNotEqual(YolloaColor.primaryInk, YolloaColor.invertedInk)
+        XCTAssertNotEqual(OrbitoaColor.destructive, OrbitoaColor.success)
+        XCTAssertNotEqual(OrbitoaColor.canvas, OrbitoaColor.aiCanvas)
+        XCTAssertNotEqual(OrbitoaColor.primaryInk, OrbitoaColor.invertedInk)
 
         let typographyTokens: [Font] = [
-            YolloaTypography.displayTitle,
-            YolloaTypography.editorialHeadline,
-            YolloaTypography.timerDigits,
-            YolloaTypography.sectionPill,
-            YolloaTypography.cardTitle,
-            YolloaTypography.cardSubtitle,
-            YolloaTypography.caption,
-            YolloaTypography.ctaLabel
+            OrbitoaTypography.displayTitle,
+            OrbitoaTypography.editorialHeadline,
+            OrbitoaTypography.timerDigits,
+            OrbitoaTypography.sectionPill,
+            OrbitoaTypography.cardTitle,
+            OrbitoaTypography.cardSubtitle,
+            OrbitoaTypography.caption,
+            OrbitoaTypography.ctaLabel
         ]
         XCTAssertEqual(typographyTokens.count, 8)
     }
 
     func testSpacingAndRadiusScalesAreStrictlyIncreasing() {
         let spacings = [
-            YolloaSpacing.xxs,
-            YolloaSpacing.xs,
-            YolloaSpacing.sm,
-            YolloaSpacing.md,
-            YolloaSpacing.lg,
-            YolloaSpacing.xl,
-            YolloaSpacing.xxl
+            OrbitoaSpacing.xxs,
+            OrbitoaSpacing.xs,
+            OrbitoaSpacing.sm,
+            OrbitoaSpacing.md,
+            OrbitoaSpacing.lg,
+            OrbitoaSpacing.xl,
+            OrbitoaSpacing.xxl
         ]
         for index in 1..<spacings.count {
             XCTAssertGreaterThan(spacings[index], spacings[index - 1])
         }
 
         let radii = [
-            YolloaRadius.sm,
-            YolloaRadius.md,
-            YolloaRadius.card,
-            YolloaRadius.sheet,
-            YolloaRadius.pill
+            OrbitoaRadius.sm,
+            OrbitoaRadius.md,
+            OrbitoaRadius.card,
+            OrbitoaRadius.sheet,
+            OrbitoaRadius.pill
         ]
         for index in 1..<radii.count {
             XCTAssertGreaterThan(radii[index], radii[index - 1])
@@ -120,7 +120,7 @@ final class YolloaDesignSystemTests: XCTestCase {
     }
 
     func testOrbMoodCasesCoverAllExpressions() {
-        XCTAssertEqual(YolloaOrbMood.allCases, [.idle, .happy, .thinking, .waving])
+        XCTAssertEqual(OrbitoaOrbMood.allCases, [.idle, .happy, .thinking, .waving])
     }
 
     func testSlideToUnlockProgressClampsBoundsAndHandlesNonFiniteInputs() {
@@ -162,43 +162,43 @@ final class YolloaDesignSystemTests: XCTestCase {
     }
 
     func testProgressTrackNormalizesBoundsAndNonFiniteInputs() {
-        XCTAssertEqual(YolloaProgressTrack(progress: -0.5).normalizedProgress, 0.0, accuracy: 0.0001)
-        XCTAssertEqual(YolloaProgressTrack(progress: 0.45).normalizedProgress, 0.45, accuracy: 0.0001)
-        XCTAssertEqual(YolloaProgressTrack(progress: 1.5).normalizedProgress, 1.0, accuracy: 0.0001)
-        XCTAssertEqual(YolloaProgressTrack(progress: .nan).normalizedProgress, 0.0, accuracy: 0.0001)
-        XCTAssertEqual(YolloaProgressTrack(progress: .infinity).normalizedProgress, 0.0, accuracy: 0.0001)
-        XCTAssertEqual(YolloaProgressTrack(progress: -.infinity).normalizedProgress, 0.0, accuracy: 0.0001)
+        XCTAssertEqual(OrbitoaProgressTrack(progress: -0.5).normalizedProgress, 0.0, accuracy: 0.0001)
+        XCTAssertEqual(OrbitoaProgressTrack(progress: 0.45).normalizedProgress, 0.45, accuracy: 0.0001)
+        XCTAssertEqual(OrbitoaProgressTrack(progress: 1.5).normalizedProgress, 1.0, accuracy: 0.0001)
+        XCTAssertEqual(OrbitoaProgressTrack(progress: .nan).normalizedProgress, 0.0, accuracy: 0.0001)
+        XCTAssertEqual(OrbitoaProgressTrack(progress: .infinity).normalizedProgress, 0.0, accuracy: 0.0001)
+        XCTAssertEqual(OrbitoaProgressTrack(progress: -.infinity).normalizedProgress, 0.0, accuracy: 0.0001)
     }
 
     @MainActor
     func testDesignSystemComponentsInstantiateCleanly() async {
-        let primary = YolloaPrimaryButton(title: "Continue") {}
-        let primaryDisabled = YolloaPrimaryButton(title: "Locked", isEnabled: false) {}
-        let secondary = YolloaSecondaryButton(title: "Skip", leadingSystemImage: "xmark") {}
-        let secondaryNoIcon = YolloaSecondaryButton(title: "Later") {}
-        let badge = YolloaIconBadge(icon: "☀️", color: .butter)
-        let badgeSystem = YolloaIconBadge(icon: "sparkles", isSystemImage: true, color: .lavender, size: 48)
-        let header = YolloaSectionPillHeader(
+        let primary = OrbitoaPrimaryButton(title: "Continue") {}
+        let primaryDisabled = OrbitoaPrimaryButton(title: "Locked", isEnabled: false) {}
+        let secondary = OrbitoaSecondaryButton(title: "Skip", leadingSystemImage: "xmark") {}
+        let secondaryNoIcon = OrbitoaSecondaryButton(title: "Later") {}
+        let badge = OrbitoaIconBadge(icon: "☀️", color: .butter)
+        let badgeSystem = OrbitoaIconBadge(icon: "sparkles", isSystemImage: true, color: .lavender, size: 48)
+        let header = OrbitoaSectionPillHeader(
             title: "Anytime",
             count: 2,
             systemImage: "sparkles",
             isExpanded: true
         ) {}
-        let headerCollapsed = YolloaSectionPillHeader(
+        let headerCollapsed = OrbitoaSectionPillHeader(
             title: "Evening",
             count: 0,
             systemImage: "moon",
             isExpanded: false
         ) {}
-        let banner = YolloaSupportProBanner {}
-        let trackNegative = YolloaProgressTrack(progress: -0.5)
-        let trackOverflow = YolloaProgressTrack(progress: 1.5)
+        let banner = OrbitoaSupportProBanner {}
+        let trackNegative = OrbitoaProgressTrack(progress: -0.5)
+        let trackOverflow = OrbitoaProgressTrack(progress: 1.5)
         let slider = SlideToUnlockBar(title: "Slide to start") {}
 
-        let defaultGlass = YolloaGlassSurfaceModifier()
-        let customGlass = YolloaGlassSurfaceModifier(cornerRadius: YolloaRadius.sm)
-        let cardStyled = Text("Card").yolloaCardStyle()
-        let glassStyled = Text("Glass").yolloaGlassSurface()
+        let defaultGlass = OrbitoaGlassSurfaceModifier()
+        let customGlass = OrbitoaGlassSurfaceModifier(cornerRadius: OrbitoaRadius.sm)
+        let cardStyled = Text("Card").orbitoaCardStyle()
+        let glassStyled = Text("Glass").orbitoaGlassSurface()
 
         XCTAssertEqual(primary.title, "Continue")
         XCTAssertFalse(primaryDisabled.isEnabled)
@@ -211,11 +211,11 @@ final class YolloaDesignSystemTests: XCTestCase {
         XCTAssertEqual(trackNegative.normalizedProgress, 0.0)
         XCTAssertEqual(trackOverflow.normalizedProgress, 1.0)
         XCTAssertEqual(slider.title, "Slide to start")
-        XCTAssertEqual(defaultGlass.cornerRadius, YolloaRadius.card)
-        XCTAssertEqual(customGlass.cornerRadius, YolloaRadius.sm)
+        XCTAssertEqual(defaultGlass.cornerRadius, OrbitoaRadius.card)
+        XCTAssertEqual(customGlass.cornerRadius, OrbitoaRadius.sm)
 
-        for mood in YolloaOrbMood.allCases {
-            let orb = YolloaOrbMascotView(mood: mood, size: 56)
+        for mood in OrbitoaOrbMood.allCases {
+            let orb = OrbitoaOrbMascotView(mood: mood, size: 56)
             XCTAssertEqual(orb.mood, mood)
             _ = orb.body
         }

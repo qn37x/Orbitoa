@@ -3,14 +3,14 @@ import SwiftData
 import SwiftUI
 import XCTest
 
-@testable import YolloaApp
+@testable import OrbitoaApp
 
 final class FocusTimerViewModelTests: XCTestCase {
     private var suiteName: String = ""
 
     override func setUp() {
         super.setUp()
-        suiteName = "group.com.yolloa.focustests.\(UUID().uuidString)"
+        suiteName = "group.com.orbitoa.focustests.\(UUID().uuidString)"
     }
 
     override func tearDown() {
@@ -21,8 +21,8 @@ final class FocusTimerViewModelTests: XCTestCase {
         super.tearDown()
     }
 
-    private func makeDefaults() -> YolloaSharedDefaults {
-        YolloaSharedDefaults(suiteName: suiteName)
+    private func makeDefaults() -> OrbitoaSharedDefaults {
+        OrbitoaSharedDefaults(suiteName: suiteName)
     }
 
     @MainActor
@@ -55,13 +55,13 @@ final class FocusTimerViewModelTests: XCTestCase {
         XCTAssertFalse(belowMax.canDecreaseTime)
         XCTAssertFalse(belowMax.canIncreaseTime)
 
-        let unscheduled = YolloaTask(title: "Inbox zero", emoji: "📥", durationMinutes: 20)
+        let unscheduled = OrbitoaTask(title: "Inbox zero", emoji: "📥", durationMinutes: 20)
         viewModel.configure(for: unscheduled)
         XCTAssertNil(viewModel.taskTimeRangeText)
         XCTAssertEqual(viewModel.subtitleText, "20 min focus")
 
         let taskStart = Date(timeIntervalSince1970: 1_700_000_000)
-        let task = YolloaTask(
+        let task = OrbitoaTask(
             title: "Laundry", emoji: "🧺", badgeColor: .cream, section: .morning,
             scheduledDate: taskStart, startTime: taskStart, durationMinutes: 30
         )
@@ -136,10 +136,10 @@ final class FocusTimerViewModelTests: XCTestCase {
 
     @MainActor
     func testViewModelFinishSessionPersistsRecordMarksTaskAndTrophy() async throws {
-        let container = try YolloaModelContainerFactory.makeContainer(inMemory: true)
+        let container = try OrbitoaModelContainerFactory.makeContainer(inMemory: true)
         let context = container.mainContext
         let defaults = makeDefaults()
-        let task = YolloaTask(title: "Laundry", emoji: "🧺", badgeColor: .cream, durationMinutes: 25)
+        let task = OrbitoaTask(title: "Laundry", emoji: "🧺", badgeColor: .cream, durationMinutes: 25)
         let deepDiver = TrophyRecord(kind: .deepDiver, progressCount: 4, isUnlocked: false)
         context.insert(task)
         context.insert(deepDiver)
@@ -177,7 +177,7 @@ final class FocusTimerViewModelTests: XCTestCase {
         XCTAssertEqual(defaults.loadFocusSnapshot()?.isRunning, false)
         XCTAssertEqual(defaults.loadFocusSnapshot()?.remainingSeconds, 0)
 
-        let secondTask = YolloaTask(title: "Read book", emoji: "📖", durationMinutes: 15)
+        let secondTask = OrbitoaTask(title: "Read book", emoji: "📖", durationMinutes: 15)
         context.insert(secondTask)
         try context.save()
         viewModel.configure(for: secondTask)
@@ -190,9 +190,9 @@ final class FocusTimerViewModelTests: XCTestCase {
 
     @MainActor
     func testViewModelFinishSessionResolvesTaskIDAndMissingTrophy() async throws {
-        let container = try YolloaModelContainerFactory.makeContainer(inMemory: true)
+        let container = try OrbitoaModelContainerFactory.makeContainer(inMemory: true)
         let context = container.mainContext
-        let task = YolloaTask(title: "Write notes", emoji: "📝", durationMinutes: 10)
+        let task = OrbitoaTask(title: "Write notes", emoji: "📝", durationMinutes: 10)
         context.insert(task)
         try context.save()
         let doneDate = Date(timeIntervalSince1970: 1_700_060_000)

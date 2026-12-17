@@ -6,12 +6,12 @@ import UIKit
 #endif
 import XCTest
 
-@testable import YolloaApp
+@testable import OrbitoaApp
 
 final class CalendarsViewsTests: XCTestCase {
     @MainActor
     func testCalendarSettingsAndRowViewsInstantiateCleanly() throws {
-        let container = try YolloaModelContainerFactory.makeContainer(inMemory: true)
+        let container = try OrbitoaModelContainerFactory.makeContainer(inMemory: true)
 
         let syncedConnection = CalendarConnection(
             provider: .appleEventKit,

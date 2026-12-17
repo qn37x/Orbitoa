@@ -3,17 +3,17 @@ import SwiftData
 import SwiftUI
 import XCTest
 
-@testable import YolloaApp
+@testable import OrbitoaApp
 
 final class TodoInboxTests: XCTestCase {
     @MainActor
     func testMoveTaskAssignCategoryAndToggleCompletion() async throws {
-        let container = try YolloaModelContainerFactory.makeContainer(inMemory: true)
+        let container = try OrbitoaModelContainerFactory.makeContainer(inMemory: true)
         let context = container.mainContext
         let viewModel = TodoInboxViewModel()
 
         let list = try XCTUnwrap(viewModel.createList(name: "Errands", in: context))
-        let task = YolloaTask(title: "Buy groceries", notes: "Initial", priority: .low, durationMinutes: 20)
+        let task = OrbitoaTask(title: "Buy groceries", notes: "Initial", priority: .low, durationMinutes: 20)
         context.insert(task)
         try context.save()
 
@@ -39,11 +39,11 @@ final class TodoInboxTests: XCTestCase {
 
     @MainActor
     func testUpdateTaskValidationDurationClampingAndAppearance() async throws {
-        let container = try YolloaModelContainerFactory.makeContainer(inMemory: true)
+        let container = try OrbitoaModelContainerFactory.makeContainer(inMemory: true)
         let context = container.mainContext
         let viewModel = TodoInboxViewModel()
 
-        let task = YolloaTask(title: "Buy groceries", notes: "Initial", priority: .low, durationMinutes: 20)
+        let task = OrbitoaTask(title: "Buy groceries", notes: "Initial", priority: .low, durationMinutes: 20)
         context.insert(task)
         try context.save()
 
@@ -100,11 +100,11 @@ final class TodoInboxTests: XCTestCase {
 
     @MainActor
     func testSubtasksCRUDAndSortOrderCalculation() async throws {
-        let container = try YolloaModelContainerFactory.makeContainer(inMemory: true)
+        let container = try OrbitoaModelContainerFactory.makeContainer(inMemory: true)
         let context = container.mainContext
         let viewModel = TodoInboxViewModel()
 
-        let task = YolloaTask(title: "Write release notes")
+        let task = OrbitoaTask(title: "Write release notes")
         context.insert(task)
         try context.save()
 
@@ -138,7 +138,7 @@ final class TodoInboxTests: XCTestCase {
 
     @MainActor
     func testDeleteAndRestoreTaskPreservesAllFieldsAndSubtasks() async throws {
-        let container = try YolloaModelContainerFactory.makeContainer(inMemory: true)
+        let container = try OrbitoaModelContainerFactory.makeContainer(inMemory: true)
         let context = container.mainContext
         let viewModel = TodoInboxViewModel()
 
@@ -146,7 +146,7 @@ final class TodoInboxTests: XCTestCase {
 
         let list = try XCTUnwrap(viewModel.createList(name: "Focus", in: context))
         let baseDate = Date(timeIntervalSince1970: 1_700_000_000)
-        let task = YolloaTask(
+        let task = OrbitoaTask(
             title: "Write release notes",
             notes: "Include migration summary",
             emoji: "🚀",
@@ -173,7 +173,7 @@ final class TodoInboxTests: XCTestCase {
         try context.save()
 
         viewModel.deleteTask(task, in: context)
-        XCTAssertEqual(try context.fetchCount(FetchDescriptor<YolloaTask>()), 0)
+        XCTAssertEqual(try context.fetchCount(FetchDescriptor<OrbitoaTask>()), 0)
         XCTAssertEqual(try context.fetchCount(FetchDescriptor<SubTask>()), 0)
         XCTAssertEqual(viewModel.recentlyDeletedTask?.subtasks.map(\.title), ["Draft", "Publish"])
 
@@ -202,23 +202,23 @@ final class TodoInboxTests: XCTestCase {
         XCTAssertEqual(restoredSubs.map(\.title), ["Draft", "Publish"])
         XCTAssertEqual(restoredSubs.map(\.isCompleted), [true, false])
         XCTAssertEqual(restoredSubs.map(\.sortOrder), [0, 2])
-        XCTAssertEqual(try context.fetchCount(FetchDescriptor<YolloaTask>()), 1)
+        XCTAssertEqual(try context.fetchCount(FetchDescriptor<OrbitoaTask>()), 1)
         XCTAssertEqual(try context.fetchCount(FetchDescriptor<SubTask>()), 2)
 
         viewModel.deleteTask(restored, in: context)
         XCTAssertNotNil(viewModel.recentlyDeletedTask)
         viewModel.dismissUndoBanner()
         XCTAssertNil(viewModel.recentlyDeletedTask)
-        XCTAssertEqual(try context.fetchCount(FetchDescriptor<YolloaTask>()), 0)
+        XCTAssertEqual(try context.fetchCount(FetchDescriptor<OrbitoaTask>()), 0)
     }
 
     @MainActor
     func testTodoViewsInstantiateWithoutCrashing() async throws {
-        let container = try YolloaModelContainerFactory.makeContainer(inMemory: true)
+        let container = try OrbitoaModelContainerFactory.makeContainer(inMemory: true)
         let context = container.mainContext
         let viewModel = TodoInboxViewModel()
         let list = TaskList(name: "Personal", emoji: "🏡", badgeColor: .lavender, isPinned: true)
-        let task = YolloaTask(title: "Water fern", listID: list.id, categoryName: "Home")
+        let task = OrbitoaTask(title: "Water fern", listID: list.id, categoryName: "Home")
         context.insert(list)
         context.insert(task)
         try context.save()

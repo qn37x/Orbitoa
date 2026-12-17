@@ -3,7 +3,7 @@ import Foundation
 import SwiftData
 import XCTest
 
-@testable import YolloaApp
+@testable import OrbitoaApp
 
 final class AuthBoundaryTests: XCTestCase {
     func testEmailValidatorExactLengthAndSyntaxBoundaries() {
@@ -55,7 +55,7 @@ final class AuthBoundaryTests: XCTestCase {
 
     @MainActor
     func testEmailSignInPasswordBoundariesAndDisplayNameResolution() async throws {
-        let container = try YolloaModelContainerFactory.makeContainer(inMemory: true)
+        let container = try OrbitoaModelContainerFactory.makeContainer(inMemory: true)
         let context = container.mainContext
         let profile = UserProfile()
         context.insert(profile)
@@ -98,9 +98,9 @@ final class AuthBoundaryTests: XCTestCase {
 
     @MainActor
     func testAppleCredentialEmptyIdentifierBlankFieldsAndCancelRecovery() async throws {
-        let container = try YolloaModelContainerFactory.makeContainer(inMemory: true)
+        let container = try OrbitoaModelContainerFactory.makeContainer(inMemory: true)
         let context = container.mainContext
-        let profile = UserProfile(displayName: "   ", email: "keep@yolloa.app")
+        let profile = UserProfile(displayName: "   ", email: "keep@orbitoa.app")
         context.insert(profile)
         try context.save()
 
@@ -126,8 +126,8 @@ final class AuthBoundaryTests: XCTestCase {
         )
         XCTAssertTrue(profile.isAuthenticated)
         XCTAssertEqual(profile.authProvider, "apple")
-        XCTAssertEqual(profile.email, "keep@yolloa.app")
-        XCTAssertEqual(profile.displayName, "Yolloa Friend")
+        XCTAssertEqual(profile.email, "keep@orbitoa.app")
+        XCTAssertEqual(profile.displayName, "Orbitoa Friend")
         XCTAssertNil(vm.errorMessage)
         XCTAssertEqual(vm.statusMessage, "Signed in with Apple.")
 
@@ -150,9 +150,9 @@ final class AuthBoundaryTests: XCTestCase {
 
     @MainActor
     func testSignOutPreservesDataWhileDeleteAccountWipesAllModels() async throws {
-        let container = try YolloaModelContainerFactory.makeContainer(inMemory: true)
+        let container = try OrbitoaModelContainerFactory.makeContainer(inMemory: true)
         let context = container.mainContext
-        try YolloaSeedStore.seedIfNeeded(in: context)
+        try OrbitoaSeedStore.seedIfNeeded(in: context)
         context.insert(FocusSessionRecord(taskTitle: "Deep Read", plannedMinutes: 25))
         context.insert(MoodReflection(mood: .calm, note: "Steady"))
         context.insert(
@@ -172,7 +172,7 @@ final class AuthBoundaryTests: XCTestCase {
         let vm = AuthViewModel()
         vm.displayNameInput = "Alex"
         XCTAssertTrue(
-            vm.signInWithEmail(email: "alex@yolloa.app", password: "password123", profile: profile, context: context)
+            vm.signInWithEmail(email: "alex@orbitoa.app", password: "password123", profile: profile, context: context)
         )
         vm.passwordInput = "typed"
 
@@ -180,7 +180,7 @@ final class AuthBoundaryTests: XCTestCase {
         XCTAssertFalse(profile.isAuthenticated)
         XCTAssertEqual(profile.authProvider, "local")
         XCTAssertEqual(profile.email, "")
-        XCTAssertEqual(profile.displayName, "Yolloa Friend")
+        XCTAssertEqual(profile.displayName, "Orbitoa Friend")
         XCTAssertTrue(profile.hasCompletedOnboarding)
         XCTAssertEqual(profile.currentStreakDays, 4)
         XCTAssertTrue(vm.emailInput.isEmpty)
@@ -188,10 +188,10 @@ final class AuthBoundaryTests: XCTestCase {
         XCTAssertTrue(vm.displayNameInput.isEmpty)
         XCTAssertNil(vm.errorMessage)
         XCTAssertEqual(vm.statusMessage, "Signed out.")
-        XCTAssertGreaterThan(try context.fetchCount(FetchDescriptor<YolloaTask>()), 0)
+        XCTAssertGreaterThan(try context.fetchCount(FetchDescriptor<OrbitoaTask>()), 0)
         XCTAssertGreaterThan(try context.fetchCount(FetchDescriptor<TrophyRecord>()), 0)
 
-        vm.emailInput = "stale@yolloa.app"
+        vm.emailInput = "stale@orbitoa.app"
         vm.passwordInput = "stale"
         vm.displayNameInput = "Stale"
         try vm.deleteAccount(profile: profile, context: context)

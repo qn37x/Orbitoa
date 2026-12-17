@@ -1,7 +1,7 @@
 import Foundation
 import XCTest
 
-@testable import YolloaApp
+@testable import OrbitoaApp
 
 final class TodayReshuffleSlotTests: XCTestCase {
     private var mondayCalendar: Calendar {
@@ -36,28 +36,28 @@ final class TodayReshuffleSlotTests: XCTestCase {
             ).isEmpty
         )
 
-        let completed = YolloaTask(
+        let completed = OrbitoaTask(
             title: "Done",
             section: .morning,
             scheduledDate: day,
             startTime: makeDate(day: 13, hour: 8),
             isCompleted: true
         )
-        let undatedAnytime = YolloaTask(title: "Anytime", section: .anytime)
-        let datedAnytime = YolloaTask(
+        let undatedAnytime = OrbitoaTask(title: "Anytime", section: .anytime)
+        let datedAnytime = OrbitoaTask(
             title: "Dated anytime",
             section: .anytime,
             scheduledDate: day,
             startTime: makeDate(day: 13, hour: 9)
         )
-        let undatedMorning = YolloaTask(title: "No date", section: .morning)
-        let prevDay = YolloaTask(
+        let undatedMorning = OrbitoaTask(title: "No date", section: .morning)
+        let prevDay = OrbitoaTask(
             title: "Prev",
             section: .morning,
             scheduledDate: makeDate(day: 12),
             startTime: makeDate(day: 12, hour: 9)
         )
-        let nextDay = YolloaTask(
+        let nextDay = OrbitoaTask(
             title: "Next",
             section: .morning,
             scheduledDate: makeDate(day: 14),
@@ -77,21 +77,21 @@ final class TodayReshuffleSlotTests: XCTestCase {
         let day = makeDate(day: 13)
         let anchor = makeDate(day: 13, hour: 10, minute: 0)
 
-        let first = YolloaTask(
+        let first = OrbitoaTask(
             title: "First",
             section: .morning,
             scheduledDate: nil,
             startTime: makeDate(day: 13, hour: 9),
             durationMinutes: 60
         )
-        let second = YolloaTask(
+        let second = OrbitoaTask(
             title: "Second",
             section: .day,
             scheduledDate: day,
             startTime: makeDate(day: 14, hour: 11),
             durationMinutes: 120
         )
-        let third = YolloaTask(
+        let third = OrbitoaTask(
             title: "Third",
             section: .evening,
             scheduledDate: day,
@@ -128,7 +128,7 @@ final class TodayReshuffleSlotTests: XCTestCase {
         let day = makeDate(day: 13)
         let exactFitAnchor = makeDate(day: 13, hour: 21, minute: 30)
 
-        let fitTask = YolloaTask(
+        let fitTask = OrbitoaTask(
             title: "Exact fit",
             section: .evening,
             scheduledDate: day,
@@ -148,28 +148,28 @@ final class TodayReshuffleSlotTests: XCTestCase {
         XCTAssertFalse(exactSlots[0].movedToNextDay)
 
         let anchor = makeDate(day: 13, hour: 21, minute: 20)
-        let taskA = YolloaTask(
+        let taskA = OrbitoaTask(
             title: "Task A",
             section: .evening,
             scheduledDate: day,
             startTime: makeDate(day: 13, hour: 19),
             durationMinutes: 20
         )
-        let taskB = YolloaTask(
+        let taskB = OrbitoaTask(
             title: "Task B",
             section: .evening,
             scheduledDate: day,
             startTime: makeDate(day: 13, hour: 20),
             durationMinutes: 20
         )
-        let taskC = YolloaTask(
+        let taskC = OrbitoaTask(
             title: "Task C",
             section: .evening,
             scheduledDate: day,
             startTime: makeDate(day: 13, hour: 21),
             durationMinutes: 45
         )
-        let taskD = YolloaTask(
+        let taskD = OrbitoaTask(
             title: "Task D",
             section: .evening,
             scheduledDate: day,

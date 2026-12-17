@@ -2,14 +2,14 @@ import Foundation
 import SwiftData
 import XCTest
 
-@testable import YolloaApp
+@testable import OrbitoaApp
 
-final class YolloaPersistenceTests: XCTestCase {
+final class OrbitoaPersistenceTests: XCTestCase {
     private var suiteName: String = ""
 
     override func setUp() {
         super.setUp()
-        suiteName = "group.com.yolloa.tests.\(UUID().uuidString)"
+        suiteName = "group.com.orbitoa.tests.\(UUID().uuidString)"
     }
 
     override func tearDown() {
@@ -21,23 +21,23 @@ final class YolloaPersistenceTests: XCTestCase {
     }
 
     func testAppGroupConstantsAndSharedDefaultsRoundTrip() {
-        XCTAssertEqual(YolloaAppGroup.identifier, "group.com.yolloa.shared")
-        XCTAssertFalse(YolloaAppGroup.snapshotKey.isEmpty)
-        XCTAssertFalse(YolloaAppGroup.focusStateKey.isEmpty)
-        XCTAssertNotEqual(YolloaAppGroup.snapshotKey, YolloaAppGroup.focusStateKey)
+        XCTAssertEqual(OrbitoaAppGroup.identifier, "group.com.orbitoa.shared")
+        XCTAssertFalse(OrbitoaAppGroup.snapshotKey.isEmpty)
+        XCTAssertFalse(OrbitoaAppGroup.focusStateKey.isEmpty)
+        XCTAssertNotEqual(OrbitoaAppGroup.snapshotKey, OrbitoaAppGroup.focusStateKey)
 
-        let store = YolloaSharedDefaults(suiteName: suiteName)
+        let store = OrbitoaSharedDefaults(suiteName: suiteName)
         XCTAssertTrue(store.loadWidgetTasks().isEmpty)
         XCTAssertNil(store.loadFocusSnapshot())
 
         let startTime = Date(timeIntervalSince1970: 1_700_000_000)
-        let sourceTask = YolloaTask(
+        let sourceTask = OrbitoaTask(
             title: "Deep work", emoji: "🧠", badgeColor: .lavender, section: .morning,
             scheduledDate: startTime, startTime: startTime, durationMinutes: 90, isCompleted: false
         )
         let widgetSnapshot = WidgetTaskSnapshot(task: sourceTask)
         XCTAssertEqual(widgetSnapshot.id, sourceTask.id)
-        XCTAssertEqual(widgetSnapshot.badgeColorHex, YolloaBadgeColor.lavender.hexValue)
+        XCTAssertEqual(widgetSnapshot.badgeColorHex, OrbitoaBadgeColor.lavender.hexValue)
         XCTAssertEqual(widgetSnapshot.durationMinutes, 90)
 
         store.saveWidgetTasks([widgetSnapshot])
@@ -56,14 +56,14 @@ final class YolloaPersistenceTests: XCTestCase {
         store.saveFocusSnapshot(nil)
         XCTAssertNil(store.loadFocusSnapshot())
         XCTAssertEqual(store.loadWidgetTasks().count, 1)
-        XCTAssertNil(UserDefaults(suiteName: suiteName)?.data(forKey: YolloaAppGroup.focusStateKey))
+        XCTAssertNil(UserDefaults(suiteName: suiteName)?.data(forKey: OrbitoaAppGroup.focusStateKey))
 
         store.saveFocusSnapshot(focusSnapshot)
         store.clearAll()
         XCTAssertTrue(store.loadWidgetTasks().isEmpty)
         XCTAssertNil(store.loadFocusSnapshot())
-        XCTAssertNil(UserDefaults(suiteName: suiteName)?.data(forKey: YolloaAppGroup.snapshotKey))
-        XCTAssertNil(UserDefaults(suiteName: suiteName)?.data(forKey: YolloaAppGroup.focusStateKey))
+        XCTAssertNil(UserDefaults(suiteName: suiteName)?.data(forKey: OrbitoaAppGroup.snapshotKey))
+        XCTAssertNil(UserDefaults(suiteName: suiteName)?.data(forKey: OrbitoaAppGroup.focusStateKey))
 
         store.saveWidgetTasks([widgetSnapshot])
         XCTAssertEqual(store.loadWidgetTasks().count, 1)
@@ -72,16 +72,16 @@ final class YolloaPersistenceTests: XCTestCase {
     }
 
     func testSharedDefaultsHandlesCorruptPayloadsSafely() {
-        let store = YolloaSharedDefaults(suiteName: suiteName)
+        let store = OrbitoaSharedDefaults(suiteName: suiteName)
         let rawDefaults = UserDefaults(suiteName: suiteName)
-        rawDefaults?.set(Data("not-json".utf8), forKey: YolloaAppGroup.snapshotKey)
-        rawDefaults?.set(Data("not-json".utf8), forKey: YolloaAppGroup.focusStateKey)
+        rawDefaults?.set(Data("not-json".utf8), forKey: OrbitoaAppGroup.snapshotKey)
+        rawDefaults?.set(Data("not-json".utf8), forKey: OrbitoaAppGroup.focusStateKey)
 
         XCTAssertTrue(store.loadWidgetTasks().isEmpty)
         XCTAssertNil(store.loadFocusSnapshot())
 
-        rawDefaults?.set(Data("{}".utf8), forKey: YolloaAppGroup.snapshotKey)
-        rawDefaults?.set(Data("[]".utf8), forKey: YolloaAppGroup.focusStateKey)
+        rawDefaults?.set(Data("{}".utf8), forKey: OrbitoaAppGroup.snapshotKey)
+        rawDefaults?.set(Data("[]".utf8), forKey: OrbitoaAppGroup.focusStateKey)
         XCTAssertTrue(store.loadWidgetTasks().isEmpty)
         XCTAssertNil(store.loadFocusSnapshot())
     }
@@ -99,7 +99,7 @@ final class YolloaPersistenceTests: XCTestCase {
         )
         XCTAssertEqual(directNeg.durationMinutes, 1)
 
-        let task = YolloaTask(title: "Mutated", durationMinutes: 10)
+        let task = OrbitoaTask(title: "Mutated", durationMinutes: 10)
         task.durationMinutes = 0
         XCTAssertEqual(WidgetTaskSnapshot(task: task).durationMinutes, 1)
 
@@ -110,15 +110,15 @@ final class YolloaPersistenceTests: XCTestCase {
         XCTAssertEqual(clampedFocus.totalSeconds, 1)
         XCTAssertEqual(clampedFocus.remainingSeconds, 0)
 
-        addTeardownBlock { YolloaSharedDefaults(suiteName: nil).clearAll() }
+        addTeardownBlock { OrbitoaSharedDefaults(suiteName: nil).clearAll() }
 
-        let emptySuite = YolloaSharedDefaults(suiteName: "")
+        let emptySuite = OrbitoaSharedDefaults(suiteName: "")
         emptySuite.saveWidgetTasks([directZero])
         XCTAssertEqual(emptySuite.loadWidgetTasks().count, 1)
         emptySuite.clearAll()
         XCTAssertTrue(emptySuite.loadWidgetTasks().isEmpty)
 
-        let nilSuite = YolloaSharedDefaults(suiteName: nil)
+        let nilSuite = OrbitoaSharedDefaults(suiteName: nil)
         nilSuite.saveFocusSnapshot(clampedFocus)
         XCTAssertEqual(nilSuite.loadFocusSnapshot(), clampedFocus)
         nilSuite.clearAll()
@@ -126,18 +126,18 @@ final class YolloaPersistenceTests: XCTestCase {
     }
 
     func testSchemaTypesContainsAllTenModels() {
-        XCTAssertEqual(YolloaModelContainerFactory.schemaTypes.count, 10)
+        XCTAssertEqual(OrbitoaModelContainerFactory.schemaTypes.count, 10)
     }
 
     @MainActor
     func testSeedStoreIsIdempotentAndResetsCleanly() async throws {
-        let container = try YolloaModelContainerFactory.makeContainer(inMemory: true)
+        let container = try OrbitoaModelContainerFactory.makeContainer(inMemory: true)
         let context = container.mainContext
         let referenceDate = Date(timeIntervalSince1970: 1_700_000_000)
 
-        try YolloaSeedStore.seedIfNeeded(in: context, referenceDate: referenceDate)
+        try OrbitoaSeedStore.seedIfNeeded(in: context, referenceDate: referenceDate)
 
-        let tasks = try context.fetch(FetchDescriptor<YolloaTask>())
+        let tasks = try context.fetch(FetchDescriptor<OrbitoaTask>())
         let lists = try context.fetch(FetchDescriptor<TaskList>())
         let routines = try context.fetch(FetchDescriptor<RoutineTemplate>())
         let trophies = try context.fetch(FetchDescriptor<TrophyRecord>())
@@ -170,8 +170,8 @@ final class YolloaPersistenceTests: XCTestCase {
         XCTAssertEqual(profiles.first?.currentStreakDays, 4)
         XCTAssertTrue(routines.allSatisfy { !$0.steps.isEmpty })
 
-        try YolloaSeedStore.seedIfNeeded(in: context, referenceDate: referenceDate)
-        XCTAssertEqual(try context.fetchCount(FetchDescriptor<YolloaTask>()), 6)
+        try OrbitoaSeedStore.seedIfNeeded(in: context, referenceDate: referenceDate)
+        XCTAssertEqual(try context.fetchCount(FetchDescriptor<OrbitoaTask>()), 6)
         XCTAssertEqual(try context.fetchCount(FetchDescriptor<TaskList>()), 3)
         XCTAssertEqual(try context.fetchCount(FetchDescriptor<RoutineTemplate>()), 3)
         XCTAssertEqual(try context.fetchCount(FetchDescriptor<TrophyRecord>()), 8)
@@ -182,8 +182,8 @@ final class YolloaPersistenceTests: XCTestCase {
         context.insert(MoodReflection(mood: .calm))
         try context.save()
 
-        try YolloaSeedStore.resetAllData(in: context)
-        XCTAssertEqual(try context.fetchCount(FetchDescriptor<YolloaTask>()), 0)
+        try OrbitoaSeedStore.resetAllData(in: context)
+        XCTAssertEqual(try context.fetchCount(FetchDescriptor<OrbitoaTask>()), 0)
         XCTAssertEqual(try context.fetchCount(FetchDescriptor<SubTask>()), 0)
         XCTAssertEqual(try context.fetchCount(FetchDescriptor<TaskList>()), 0)
         XCTAssertEqual(try context.fetchCount(FetchDescriptor<RoutineTemplate>()), 0)
@@ -194,17 +194,17 @@ final class YolloaPersistenceTests: XCTestCase {
         XCTAssertEqual(try context.fetchCount(FetchDescriptor<CalendarConnection>()), 0)
         XCTAssertEqual(try context.fetchCount(FetchDescriptor<UserProfile>()), 0)
 
-        try YolloaSeedStore.seedIfNeeded(in: context, referenceDate: referenceDate)
-        XCTAssertEqual(try context.fetchCount(FetchDescriptor<YolloaTask>()), 6)
+        try OrbitoaSeedStore.seedIfNeeded(in: context, referenceDate: referenceDate)
+        XCTAssertEqual(try context.fetchCount(FetchDescriptor<OrbitoaTask>()), 6)
         XCTAssertEqual(try context.fetchCount(FetchDescriptor<TrophyRecord>()), 8)
     }
 
     @MainActor
     func testCascadeDeletesRemoveChildSubtasksAndRoutineSteps() async throws {
-        let container = try YolloaModelContainerFactory.makeContainer(inMemory: true)
+        let container = try OrbitoaModelContainerFactory.makeContainer(inMemory: true)
         let context = container.mainContext
 
-        let parentTask = YolloaTask(title: "Pack bag")
+        let parentTask = OrbitoaTask(title: "Pack bag")
         context.insert(parentTask)
         for (index, title) in ["Laptop", "Water bottle"].enumerated() {
             let subtask = SubTask(title: title, sortOrder: index)
@@ -228,7 +228,7 @@ final class YolloaPersistenceTests: XCTestCase {
         context.delete(routine)
         try context.save()
 
-        XCTAssertEqual(try context.fetchCount(FetchDescriptor<YolloaTask>()), 0)
+        XCTAssertEqual(try context.fetchCount(FetchDescriptor<OrbitoaTask>()), 0)
         XCTAssertEqual(try context.fetchCount(FetchDescriptor<SubTask>()), 0)
         XCTAssertEqual(try context.fetchCount(FetchDescriptor<RoutineTemplate>()), 0)
         XCTAssertEqual(try context.fetchCount(FetchDescriptor<RoutineStep>()), 0)
@@ -236,7 +236,7 @@ final class YolloaPersistenceTests: XCTestCase {
 
     @MainActor
     func testSeedStorePreservesExistingListsAndChildCountsOnReseed() async throws {
-        let container = try YolloaModelContainerFactory.makeContainer(inMemory: true)
+        let container = try OrbitoaModelContainerFactory.makeContainer(inMemory: true)
         let context = container.mainContext
         let referenceDate = Date(timeIntervalSince1970: 1_700_000_000)
 
@@ -244,16 +244,16 @@ final class YolloaPersistenceTests: XCTestCase {
         context.insert(customList)
         try context.save()
 
-        try YolloaSeedStore.seedIfNeeded(in: context, referenceDate: referenceDate)
+        try OrbitoaSeedStore.seedIfNeeded(in: context, referenceDate: referenceDate)
 
         XCTAssertEqual(try context.fetchCount(FetchDescriptor<TaskList>()), 1)
-        XCTAssertEqual(try context.fetchCount(FetchDescriptor<YolloaTask>()), 6)
+        XCTAssertEqual(try context.fetchCount(FetchDescriptor<OrbitoaTask>()), 6)
         let initialSubtasks = try context.fetchCount(FetchDescriptor<SubTask>())
         let initialSteps = try context.fetchCount(FetchDescriptor<RoutineStep>())
         XCTAssertGreaterThan(initialSubtasks, 0)
         XCTAssertGreaterThan(initialSteps, 0)
 
-        try YolloaSeedStore.seedIfNeeded(in: context, referenceDate: referenceDate)
+        try OrbitoaSeedStore.seedIfNeeded(in: context, referenceDate: referenceDate)
         XCTAssertEqual(try context.fetchCount(FetchDescriptor<TaskList>()), 1)
         XCTAssertEqual(try context.fetchCount(FetchDescriptor<SubTask>()), initialSubtasks)
         XCTAssertEqual(try context.fetchCount(FetchDescriptor<RoutineStep>()), initialSteps)
@@ -265,9 +265,9 @@ final class YolloaPersistenceTests: XCTestCase {
         XCTAssertGreaterThan(try context.fetchCount(FetchDescriptor<FocusSessionRecord>()), 0)
         XCTAssertGreaterThan(try context.fetchCount(FetchDescriptor<MoodReflection>()), 0)
 
-        try YolloaSeedStore.resetAllData(in: context)
+        try OrbitoaSeedStore.resetAllData(in: context)
         XCTAssertEqual(try context.fetchCount(FetchDescriptor<TaskList>()), 0)
-        XCTAssertEqual(try context.fetchCount(FetchDescriptor<YolloaTask>()), 0)
+        XCTAssertEqual(try context.fetchCount(FetchDescriptor<OrbitoaTask>()), 0)
         XCTAssertEqual(try context.fetchCount(FetchDescriptor<SubTask>()), 0)
         XCTAssertEqual(try context.fetchCount(FetchDescriptor<RoutineTemplate>()), 0)
         XCTAssertEqual(try context.fetchCount(FetchDescriptor<RoutineStep>()), 0)
@@ -280,14 +280,14 @@ final class YolloaPersistenceTests: XCTestCase {
 
     func testSharedDefaultsFallsBackToStandardWhenAppGroupContainerIsUnavailable() {
         addTeardownBlock {
-            UserDefaults.standard.removeObject(forKey: YolloaAppGroup.snapshotKey)
-            UserDefaults.standard.removeObject(forKey: YolloaAppGroup.focusStateKey)
+            UserDefaults.standard.removeObject(forKey: OrbitoaAppGroup.snapshotKey)
+            UserDefaults.standard.removeObject(forKey: OrbitoaAppGroup.focusStateKey)
         }
-        UserDefaults.standard.removeObject(forKey: YolloaAppGroup.snapshotKey)
-        UserDefaults.standard.removeObject(forKey: YolloaAppGroup.focusStateKey)
+        UserDefaults.standard.removeObject(forKey: OrbitoaAppGroup.snapshotKey)
+        UserDefaults.standard.removeObject(forKey: OrbitoaAppGroup.focusStateKey)
 
-        let store = YolloaSharedDefaults(
-            suiteName: YolloaAppGroup.identifier,
+        let store = OrbitoaSharedDefaults(
+            suiteName: OrbitoaAppGroup.identifier,
             appGroupContainerURLProvider: { _ in nil }
         )
         let snapshot = WidgetTaskSnapshot(
@@ -302,14 +302,14 @@ final class YolloaPersistenceTests: XCTestCase {
         store.saveWidgetTasks([snapshot])
         store.saveFocusSnapshot(focus)
 
-        XCTAssertNotNil(UserDefaults.standard.data(forKey: YolloaAppGroup.snapshotKey))
-        XCTAssertNotNil(UserDefaults.standard.data(forKey: YolloaAppGroup.focusStateKey))
+        XCTAssertNotNil(UserDefaults.standard.data(forKey: OrbitoaAppGroup.snapshotKey))
+        XCTAssertNotNil(UserDefaults.standard.data(forKey: OrbitoaAppGroup.focusStateKey))
         XCTAssertEqual(store.loadWidgetTasks(), [snapshot])
         XCTAssertEqual(store.loadFocusSnapshot(), focus)
 
         store.clearAll()
-        XCTAssertNil(UserDefaults.standard.data(forKey: YolloaAppGroup.snapshotKey))
-        XCTAssertNil(UserDefaults.standard.data(forKey: YolloaAppGroup.focusStateKey))
+        XCTAssertNil(UserDefaults.standard.data(forKey: OrbitoaAppGroup.snapshotKey))
+        XCTAssertNil(UserDefaults.standard.data(forKey: OrbitoaAppGroup.focusStateKey))
         XCTAssertTrue(store.loadWidgetTasks().isEmpty)
         XCTAssertNil(store.loadFocusSnapshot())
     }
