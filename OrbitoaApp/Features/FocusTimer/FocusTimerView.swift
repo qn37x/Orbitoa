@@ -36,14 +36,13 @@ public struct FocusTimerView: View {
             VStack(spacing: OrbitoaSpacing.lg) {
                 topBar
                 headerSection
-                ringSection
-                countdownSection
+                FocusTimerCountdownLeafView(viewModel: viewModel)
 
-                if viewModel.state.phase == .idle {
+                if viewModel.displayPhase == .idle {
                     quickPresetStrip
                 }
 
-                primaryControlsRow
+                FocusTimerPrimaryControlsLeafView(viewModel: viewModel)
                 secondaryActionsRow
 
                 if viewModel.linkedTask != nil {
@@ -63,14 +62,14 @@ public struct FocusTimerView: View {
         .sheet(
             isPresented: completionSummaryBinding,
             onDismiss: {
-                if viewModel.state.phase == .completed {
+                if viewModel.displayPhase == .completed {
                     viewModel.reset()
                 }
             }
         ) {
             completionSheetContent
         }
-        .onChange(of: viewModel.state.phase) { _, newPhase in
+        .onChange(of: viewModel.displayPhase) { _, newPhase in
             if newPhase == .completed, viewModel.lastCompletedRecord == nil {
                 let record = viewModel.finishSession(
                     in: modelContext,
@@ -84,16 +83,118 @@ public struct FocusTimerView: View {
                 return
             }
             appliedInitialTaskID = initialTask.id
-            if viewModel.state.taskID != initialTask.id {
+            if viewModel.displayTaskID != initialTask.id {
                 viewModel.configure(for: initialTask)
             }
         }
     }
 }
 
+/// Leaf view isolating 1 Hz countdown ring and digit ticks from the parent `FocusTimerView` body.
+private struct FocusTimerCountdownLeafView: View {
+    let viewModel: FocusTimerViewModel
+
+    var body: some View {
+        VStack(spacing: OrbitoaSpacing.lg) {
+            FocusRingView(
+                progress: viewModel.state.progress,
+                emoji: viewModel.state.taskEmoji,
+                badgeColor: viewModel.state.badgeColor,
+                isRunning: viewModel.state.phase == .running
+            )
+            .padding(.vertical, OrbitoaSpacing.xs)
+
+            VStack(spacing: OrbitoaSpacing.xxs) {
+                Text(viewModel.state.formattedCountdown)
+                    .font(OrbitoaTypography.timerDigits)
+                    .foregroundStyle(OrbitoaColor.primaryInk)
+                    .contentTransition(.numericText())
+                    .accessibilityLabel("Remaining time \(viewModel.state.formattedCountdown)")
+
+                if viewModel.state.phase == .paused {
+                    Text("Paused")
+                        .font(OrbitoaTypography.caption)
+                        .foregroundStyle(OrbitoaColor.secondaryInk)
+                }
+            }
+        }
+    }
+}
+
+/// Leaf view isolating `-5`/`+5` remaining-time enablement from the parent `FocusTimerView` body.
+private struct FocusTimerPrimaryControlsLeafView: View {
+    let viewModel: FocusTimerViewModel
+
+    var body: some View {
+        HStack(spacing: OrbitoaSpacing.md) {
+            adjustButton(label: "-5", deltaMinutes: -5, isEnabled: viewModel.canDecreaseTime)
+
+            Button {
+                viewModel.togglePlayPause()
+            } label: {
+                HStack(spacing: OrbitoaSpacing.xs) {
+                    Image(systemName: playPauseIconName)
+                        .font(.system(size: 16, weight: .bold))
+                        .accessibilityHidden(true)
+
+                    Text(playPauseTitle)
+                        .font(OrbitoaTypography.ctaLabel)
+                }
+                .foregroundStyle(OrbitoaColor.invertedInk)
+                .frame(maxWidth: .infinity, minHeight: 56)
+                .background(Capsule().fill(OrbitoaColor.primaryInk))
+            }
+            .buttonStyle(.plain)
+            .disabled(viewModel.displayPhase == .completed)
+            .accessibilityLabel(playPauseTitle)
+
+            adjustButton(label: "+5", deltaMinutes: 5, isEnabled: viewModel.canIncreaseTime)
+        }
+    }
+
+    private func adjustButton(label: String, deltaMinutes: Int, isEnabled: Bool) -> some View {
+        Button {
+            viewModel.adjustTime(minutes: deltaMinutes)
+        } label: {
+            Text(label)
+                .font(OrbitoaTypography.ctaLabel)
+                .foregroundStyle(isEnabled ? OrbitoaColor.primaryInk : OrbitoaColor.tertiaryInk)
+                .frame(minWidth: 56, minHeight: 56)
+                .background(
+                    Circle()
+                        .fill(OrbitoaColor.elevatedSurface)
+                )
+                .overlay(
+                    Circle()
+                        .strokeBorder(OrbitoaColor.divider, lineWidth: 1.25)
+                )
+        }
+        .buttonStyle(.plain)
+        .disabled(!isEnabled)
+        .accessibilityLabel(deltaMinutes < 0 ? "Subtract 5 minutes" : "Add 5 minutes")
+    }
+
+    private var playPauseIconName: String {
+        viewModel.displayPhase == .running ? "pause.fill" : "play.fill"
+    }
+
+    private var playPauseTitle: String {
+        switch viewModel.displayPhase {
+        case .idle:
+            return "Start"
+        case .running:
+            return "Pause"
+        case .paused:
+            return "Resume"
+        case .completed:
+            return "Done"
+        }
+    }
+}
+
 private extension FocusTimerView {
     var soundscapeSheetContent: some View {
-        FocusSoundscapeSheet(selectedSoundscape: viewModel.state.soundscape) { kind in
+        FocusSoundscapeSheet(selectedSoundscape: viewModel.displaySoundscape) { kind in
             viewModel.selectSoundscape(kind)
         }
     }
@@ -101,8 +202,8 @@ private extension FocusTimerView {
     var presetSheetContent: some View {
         FocusPresetSheet(
             activeTasks: activeTasks,
-            selectedTaskID: viewModel.state.taskID,
-            selectedMinutes: viewModel.state.plannedMinutes,
+            selectedTaskID: viewModel.displayTaskID,
+            selectedMinutes: viewModel.displayPlannedMinutes,
             onSelectPreset: { minutes in
                 viewModel.configureQuickSession(
                     title: "Focus session",
@@ -135,20 +236,20 @@ private extension FocusTimerView {
                 viewModel.isSoundscapePickerPresented = true
             } label: {
                 HStack(spacing: OrbitoaSpacing.xs) {
-                    Text("♪ \(viewModel.state.soundscape.displayName)")
+                    Text("♪ \(viewModel.displaySoundscape.displayName)")
                         .font(OrbitoaTypography.caption.weight(.semibold))
                         .foregroundStyle(OrbitoaColor.primaryInk)
                         .lineLimit(2)
                         .minimumScaleFactor(0.85)
 
-                    FocusEqualizerView(isAnimating: viewModel.isSoundscapeActive)
+                    FocusEqualizerView(isAnimating: viewModel.displayPhase == .running && viewModel.displaySoundscape != .none)
                 }
                 .padding(.horizontal, OrbitoaSpacing.md)
                 .frame(minHeight: 44)
                 .orbitoaGlassSurface(cornerRadius: OrbitoaRadius.pill)
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("Ambient soundscape: \(viewModel.state.soundscape.displayName)")
+            .accessibilityLabel("Ambient soundscape: \(viewModel.displaySoundscape.displayName)")
             .accessibilityHint("Opens soundscape picker")
 
             Spacer()
@@ -170,7 +271,7 @@ private extension FocusTimerView {
 
     var headerSection: some View {
         VStack(spacing: OrbitoaSpacing.xxs) {
-            Text(viewModel.state.taskTitle)
+            Text(viewModel.displayTaskTitle)
                 .font(OrbitoaTypography.displayTitle)
                 .foregroundStyle(OrbitoaColor.primaryInk)
                 .multilineTextAlignment(.center)
@@ -183,37 +284,11 @@ private extension FocusTimerView {
         .padding(.top, OrbitoaSpacing.xs)
     }
 
-    var ringSection: some View {
-        FocusRingView(
-            progress: viewModel.state.progress,
-            emoji: viewModel.state.taskEmoji,
-            badgeColor: viewModel.state.badgeColor,
-            isRunning: viewModel.state.phase == .running
-        )
-        .padding(.vertical, OrbitoaSpacing.xs)
-    }
-
-    var countdownSection: some View {
-        VStack(spacing: OrbitoaSpacing.xxs) {
-            Text(viewModel.state.formattedCountdown)
-                .font(OrbitoaTypography.timerDigits)
-                .foregroundStyle(OrbitoaColor.primaryInk)
-                .contentTransition(.numericText())
-                .accessibilityLabel("Remaining time \(viewModel.state.formattedCountdown)")
-
-            if viewModel.state.phase == .paused {
-                Text("Paused")
-                    .font(OrbitoaTypography.caption)
-                    .foregroundStyle(OrbitoaColor.secondaryInk)
-            }
-        }
-    }
-
     var quickPresetStrip: some View {
         HStack(spacing: OrbitoaSpacing.xs) {
             ForEach(FocusTimerEngine.quickPresetMinutes, id: \.self) { minutes in
-                let isSelected = viewModel.state.taskID == nil
-                    && viewModel.state.plannedMinutes == minutes
+                let isSelected = viewModel.displayTaskID == nil
+                    && viewModel.displayPlannedMinutes == minutes
                 Button {
                     viewModel.configureQuickSession(
                         title: "Focus session",
@@ -238,55 +313,6 @@ private extension FocusTimerView {
         }
     }
 
-    var primaryControlsRow: some View {
-        HStack(spacing: OrbitoaSpacing.md) {
-            adjustButton(label: "-5", deltaMinutes: -5, isEnabled: viewModel.canDecreaseTime)
-
-            Button {
-                viewModel.togglePlayPause()
-            } label: {
-                HStack(spacing: OrbitoaSpacing.xs) {
-                    Image(systemName: playPauseIconName)
-                        .font(.system(size: 16, weight: .bold))
-                        .accessibilityHidden(true)
-
-                    Text(playPauseTitle)
-                        .font(OrbitoaTypography.ctaLabel)
-                }
-                .foregroundStyle(OrbitoaColor.invertedInk)
-                .frame(maxWidth: .infinity, minHeight: 56)
-                .background(Capsule().fill(OrbitoaColor.primaryInk))
-            }
-            .buttonStyle(.plain)
-            .disabled(viewModel.state.phase == .completed)
-            .accessibilityLabel(playPauseTitle)
-
-            adjustButton(label: "+5", deltaMinutes: 5, isEnabled: viewModel.canIncreaseTime)
-        }
-    }
-
-    func adjustButton(label: String, deltaMinutes: Int, isEnabled: Bool) -> some View {
-        Button {
-            viewModel.adjustTime(minutes: deltaMinutes)
-        } label: {
-            Text(label)
-                .font(OrbitoaTypography.ctaLabel)
-                .foregroundStyle(isEnabled ? OrbitoaColor.primaryInk : OrbitoaColor.tertiaryInk)
-                .frame(minWidth: 56, minHeight: 56)
-                .background(
-                    Circle()
-                        .fill(OrbitoaColor.elevatedSurface)
-                )
-                .overlay(
-                    Circle()
-                        .strokeBorder(OrbitoaColor.divider, lineWidth: 1.25)
-                )
-        }
-        .buttonStyle(.plain)
-        .disabled(!isEnabled)
-        .accessibilityLabel(deltaMinutes < 0 ? "Subtract 5 minutes" : "Add 5 minutes")
-    }
-
     var secondaryActionsRow: some View {
         HStack(spacing: OrbitoaSpacing.sm) {
             OrbitoaSecondaryButton(
@@ -300,7 +326,7 @@ private extension FocusTimerView {
                 title: "Complete",
                 leadingSystemImage: "checkmark.circle"
             ) {
-                guard viewModel.state.phase != .completed else {
+                guard viewModel.displayPhase != .completed else {
                     return
                 }
                 let record = viewModel.finishSession(
@@ -309,8 +335,8 @@ private extension FocusTimerView {
                 )
                 onSessionCompleted(record)
             }
-            .disabled(viewModel.state.phase == .completed)
-            .opacity(viewModel.state.phase == .completed ? 0.5 : 1.0)
+            .disabled(viewModel.displayPhase == .completed)
+            .opacity(viewModel.displayPhase == .completed ? 0.5 : 1.0)
         }
     }
 
@@ -336,22 +362,5 @@ private extension FocusTimerView {
         .padding(.horizontal, OrbitoaSpacing.md)
         .frame(minHeight: 44)
         .orbitoaCardStyle()
-    }
-
-    var playPauseIconName: String {
-        viewModel.state.phase == .running ? "pause.fill" : "play.fill"
-    }
-
-    var playPauseTitle: String {
-        switch viewModel.state.phase {
-        case .idle:
-            return "Start"
-        case .running:
-            return "Pause"
-        case .paused:
-            return "Resume"
-        case .completed:
-            return "Done"
-        }
     }
 }

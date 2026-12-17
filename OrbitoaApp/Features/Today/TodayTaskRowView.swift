@@ -33,21 +33,18 @@ public struct TodayTaskRowView: View {
         self.onReschedule = onReschedule
     }
 
-    private var formattedTimeLabel: String {
-        TodayReshuffleEngine.formatTimeRange(
+    public var body: some View {
+        let timeLabel = TodayReshuffleEngine.formatTimeRange(
             startTime: task.startTime,
             durationMinutes: task.durationMinutes,
             use24Hour: use24Hour
         )
-    }
-
-    public var body: some View {
         HStack(spacing: OrbitoaSpacing.sm) {
             Button(action: onSelect) {
-                rowContent
+                rowContent(timeLabel: timeLabel)
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(rowAccessibilityLabel)
+            .accessibilityLabel(rowAccessibilityLabel(timeLabel: timeLabel))
             .accessibilityHint("Double tap to view task details")
 
             completionCheckbox
@@ -61,7 +58,7 @@ public struct TodayTaskRowView: View {
         }
     }
 
-    private var rowContent: some View {
+    private func rowContent(timeLabel: String) -> some View {
         HStack(spacing: OrbitoaSpacing.sm) {
             OrbitoaIconBadge(
                 icon: task.emoji,
@@ -87,7 +84,7 @@ public struct TodayTaskRowView: View {
                 }
 
                 HStack(spacing: OrbitoaSpacing.xs) {
-                    Text(formattedTimeLabel)
+                    Text(timeLabel)
                         .font(OrbitoaTypography.cardSubtitle)
                         .foregroundStyle(OrbitoaColor.secondaryInk)
                         .lineLimit(1)
@@ -192,8 +189,8 @@ public struct TodayTaskRowView: View {
         }
     }
 
-    private var rowAccessibilityLabel: String {
+    private func rowAccessibilityLabel(timeLabel: String) -> String {
         let status = task.isCompleted ? "Completed" : "Planned"
-        return "\(task.title), \(formattedTimeLabel), \(status)"
+        return "\(task.title), \(timeLabel), \(status)"
     }
 }

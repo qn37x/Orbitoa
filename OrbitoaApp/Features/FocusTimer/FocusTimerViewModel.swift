@@ -1,6 +1,20 @@
 import Foundation
 import Observation
+#if canImport(os)
+import os
+#endif
 import SwiftData
+
+private enum FocusTimerLog {
+    #if canImport(os)
+    private static let logger = Logger(subsystem: "com.orbitoa.app", category: "FocusTimerViewModel")
+    #endif
+    static func error(_ message: String) {
+        #if canImport(os)
+        logger.error("\(message)")
+        #endif
+    }
+}
 
 /// Thread-safe handle cancelling any active timer loop task upon replacement or deallocation.
 private final class FocusTimerLoopBox: @unchecked Sendable {
@@ -26,12 +40,36 @@ private final class FocusTimerLoopBox: @unchecked Sendable {
 @Observable
 @MainActor
 public final class FocusTimerViewModel {
-    public private(set) var state: FocusTimerState
+    /// Interval in seconds between periodic `UserDefaults` snapshot writes during active ticks.
+    public static let snapshotPersistIntervalSeconds = 15
+
+    private static let timeRangeFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.dateFormat = "HH.mm"
+        return formatter
+    }()
+
+    public private(set) var state: FocusTimerState {
+        didSet {
+            if displayPhase != state.phase { displayPhase = state.phase }
+            if displaySoundscape != state.soundscape { displaySoundscape = state.soundscape }
+            if displayTaskTitle != state.taskTitle { displayTaskTitle = state.taskTitle }
+            if displayPlannedMinutes != state.plannedMinutes { displayPlannedMinutes = state.plannedMinutes }
+            if displayTaskID != state.taskID { displayTaskID = state.taskID }
+        }
+    }
+    public private(set) var displayPhase: FocusTimerPhase
+    public private(set) var displaySoundscape: SoundscapeKind
+    public private(set) var displayTaskTitle: String
+    public private(set) var displayPlannedMinutes: Int
+    public private(set) var displayTaskID: UUID?
     public private(set) var sessionStartedAt: Date?
     public private(set) var lastCompletedRecord: FocusSessionRecord?
     public private(set) var didNewlyUnlockDeepDiver = false
     public private(set) var taskTimeRangeText: String?
     public private(set) var linkedTask: OrbitoaTask?
+    public private(set) var persistenceErrorMessage: String?
 
     public var markTaskCompleteOnFinish = true
     public var isSoundscapePickerPresented = false
@@ -76,6 +114,11 @@ public final class FocusTimerViewModel {
             self.linkedTask = nil
             self.taskTimeRangeText = nil
         }
+        self.displayPhase = self.state.phase
+        self.displaySoundscape = self.state.soundscape
+        self.displayTaskTitle = self.state.taskTitle
+        self.displayPlannedMinutes = self.state.plannedMinutes
+        self.displayTaskID = self.state.taskID
         self.soundscapeService = soundscapeService
         self.sharedDefaults = sharedDefaults
         self.tickNanoseconds = max(1_000_000, tickNanoseconds)
@@ -87,7 +130,7 @@ public final class FocusTimerViewModel {
         if let taskTimeRangeText, !taskTimeRangeText.isEmpty {
             return taskTimeRangeText
         }
-        return "\(state.plannedMinutes) min focus"
+        return "\(displayPlannedMinutes) min focus"
     }
 
     /// Indicates whether `-5` minute adjustment is currently available.
@@ -186,14 +229,16 @@ public final class FocusTimerViewModel {
         persistSnapshot()
     }
 
-    /// Advances the countdown by 1 second, stopping audio and opening summary when complete.
+    /// Advances the countdown by 1 second, throttling snapshot writes to phase edges and 15s intervals.
     public func tickOnce() {
         state = FocusTimerEngine.tick(state, seconds: 1)
         if state.phase == .completed {
             stopLoopAndAudio()
             presentCompletionSummary()
+            persistSnapshot()
+        } else if state.elapsedSeconds % Self.snapshotPersistIntervalSeconds == 0 {
+            persistSnapshot()
         }
-        persistSnapshot()
     }
 
     /// Ends the active session early and transitions to `.completed` without discarding elapsed seconds.
@@ -234,7 +279,13 @@ public final class FocusTimerViewModel {
         }
 
         didNewlyUnlockDeepDiver = incrementDeepDiverTrophy(in: context, at: completionDate)
-        try? context.save()
+        do {
+            try context.save()
+            persistenceErrorMessage = nil
+        } catch {
+            FocusTimerLog.error("Failed saving focus session: \(error.localizedDescription)")
+            persistenceErrorMessage = error.localizedDescription
+        }
 
         lastCompletedRecord = record
         presentCompletionSummary()
@@ -308,16 +359,30 @@ private extension FocusTimerViewModel {
         guard let targetID = state.taskID else {
             return nil
         }
-        let descriptor = FetchDescriptor<OrbitoaTask>(
+        var descriptor = FetchDescriptor<OrbitoaTask>(
             predicate: #Predicate { task in
                 task.id == targetID
             }
         )
-        return try? context.fetch(descriptor).first
+        descriptor.fetchLimit = 1
+        do {
+            return try context.fetch(descriptor).first
+        } catch {
+            FocusTimerLog.error("Failed resolving linked focus task: \(error.localizedDescription)")
+            return nil
+        }
     }
 
     func incrementDeepDiverTrophy(in context: ModelContext, at date: Date) -> Bool {
-        let trophies = (try? context.fetch(FetchDescriptor<TrophyRecord>())) ?? []
+        var descriptor = FetchDescriptor<TrophyRecord>()
+        descriptor.fetchLimit = 20
+        let trophies: [TrophyRecord]
+        do {
+            trophies = try context.fetch(descriptor)
+        } catch {
+            FocusTimerLog.error("Failed fetching trophies in focus timer: \(error.localizedDescription)")
+            return false
+        }
         guard let deepDiver = trophies.first(where: { $0.kind == .deepDiver }) else {
             return false
         }
@@ -343,9 +408,7 @@ private extension FocusTimerViewModel {
         guard let startTime, let endTime else {
             return nil
         }
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "en_US_POSIX")
-        formatter.dateFormat = "HH.mm"
+        let formatter = Self.timeRangeFormatter
         return "\(formatter.string(from: startTime)) → \(formatter.string(from: endTime))"
     }
 }
