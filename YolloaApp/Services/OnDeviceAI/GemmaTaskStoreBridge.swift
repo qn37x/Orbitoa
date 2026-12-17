@@ -151,6 +151,11 @@ public protocol GemmaTaskStoreServing: Sendable {
     func createTask(_ input: GemmaCreateTaskInput) async throws -> GemmaCreatedTaskResult
     func addSubtasks(taskID: String, steps: [String]) async throws -> GemmaAddedSubtasksResult
     func listTodayTasks() async throws -> [GemmaTodayTaskSummary]
+    func recordedCreatedTasks() async -> [GemmaCreatedTaskResult]
+}
+
+public extension GemmaTaskStoreServing {
+    func recordedCreatedTasks() async -> [GemmaCreatedTaskResult] { [] }
 }
 
 /// Actor registry holding the active `GemmaTaskStoreServing` instance for tool invocations.
@@ -291,6 +296,7 @@ public final class SwiftDataGemmaTaskStore: GemmaTaskStoreServing {
     private let sharedDefaults: YolloaSharedDefaults
     private let calendar: Calendar
     private let nowProvider: @Sendable () -> Date
+    public private(set) var createdTasks: [GemmaCreatedTaskResult] = []
 
     public init(
         modelContext: ModelContext,
@@ -331,12 +337,18 @@ public final class SwiftDataGemmaTaskStore: GemmaTaskStoreServing {
         try saveContext()
         syncWidgetSnapshots(forDay: startTime ?? now)
 
-        return GemmaCreatedTaskResult(
+        let created = GemmaCreatedTaskResult(
             taskID: task.id.uuidString, title: task.title, emoji: task.emoji,
             badgeColorHex: task.badgeColor.hexValue, durationMinutes: task.durationMinutes,
             scheduledStartISO: startTime.map { GemmaBadgeColorMapper.formatISO8601Date($0) },
             sectionRaw: task.sectionRaw, subtaskCount: task.subtasks.count
         )
+        createdTasks.append(created)
+        return created
+    }
+
+    public func recordedCreatedTasks() async -> [GemmaCreatedTaskResult] {
+        createdTasks
     }
 
     public func addSubtasks(taskID: String, steps: [String]) async throws -> GemmaAddedSubtasksResult {

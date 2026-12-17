@@ -143,6 +143,13 @@ public final class GemmaCompanionService {
             clearPendingMedia()
             return response
         } catch let engineError as GemmaPlannerEngineError {
+            if !store.createdTasks.isEmpty {
+                clearPendingMedia()
+                return GemmaInferenceResponse(
+                    replyText: GemmaInferenceResponse.positiveConfirmationText(for: store.createdTasks),
+                    createdTasks: store.createdTasks
+                )
+            }
             switch engineError {
             case .modelFileCorrupted, .modelFileMissing:
                 downloadManager.invalidateCorruptedModel()

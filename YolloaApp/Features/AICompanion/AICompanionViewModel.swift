@@ -248,11 +248,13 @@ public extension AICompanionViewModel {
                 referenceDate: referenceDate
             )
             let cleanedReply = response.replyText.trimmingCharacters(in: .whitespacesAndNewlines)
-            let replyText = cleanedReply.isEmpty ? "Yolloa updated your tasks." : response.replyText
+            let fallbackText = GemmaInferenceResponse.positiveConfirmationText(for: response.createdTasks)
+            let replyText = cleanedReply.isEmpty ? fallbackText : response.replyText
             messages.append(AICompanionMessage(role: .assistant, text: replyText, timestamp: referenceDate))
             isThinking = false
             orbMood = .happy
-            statusMessage = "Yolloa updated your plan"
+            voiceErrorMessage = nil
+            statusMessage = GemmaInferenceResponse.positiveStatusSummary(for: response.createdTasks)
         } catch {
             isThinking = false
             orbMood = .idle
