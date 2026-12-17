@@ -9,6 +9,10 @@ final class AppNavigationTests: XCTestCase {
         XCTAssertEqual(Set(AppTab.allCases.map(\.title)).count, AppTab.allCases.count)
         XCTAssertEqual(Set(AppTab.allCases.map(\.systemImage)).count, AppTab.allCases.count)
         XCTAssertEqual(Set(AppTab.allCases.map(\.accessibilityLabel)).count, AppTab.allCases.count)
+        XCTAssertEqual(AppTab.todo.systemImage, "checkmark.square")
+        XCTAssertEqual(AppTab.today.systemImage, "calendar")
+        XCTAssertEqual(AppTab.focus.systemImage, "circle.dashed")
+        XCTAssertEqual(AppTab.progress.systemImage, "chart.bar.fill")
 
         for tab in AppTab.allCases {
             XCTAssertEqual(tab.id, tab.rawValue)

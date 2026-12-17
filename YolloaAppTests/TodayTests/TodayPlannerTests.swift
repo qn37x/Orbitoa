@@ -1,5 +1,6 @@
 import Foundation
 import SwiftData
+import SwiftUI
 import XCTest
 
 @testable import YolloaApp
@@ -384,5 +385,39 @@ final class TodayPlannerActionsTests: XCTestCase {
 
         viewModel.syncWidgetSnapshots(from: [], defaults: defaults)
         XCTAssertTrue(defaults.loadWidgetTasks().isEmpty)
+    }
+
+    @MainActor
+    func testTodayPlannerHeaderToolbarAndViewInstantiateCleanly() {
+        let calendar = makeUTCGregorianCalendar()
+        let refDate = calendar.date(
+            from: DateComponents(timeZone: calendar.timeZone, year: 2026, month: 12, day: 14, hour: 12)
+        ) ?? Date()
+        let viewModel = TodayPlannerViewModel(selectedDate: refDate, calendar: calendar)
+        let header = TodayPlannerHeaderView(
+            dayTitle: viewModel.selectedDayTitle,
+            monthYearTitle: viewModel.selectedMonthYearTitle,
+            weekDays: viewModel.weekDays(today: refDate),
+            onSelectDay: { _ in },
+            onPreviousWeek: {},
+            onNextWeek: {}
+        )
+        let toolbar = TodayPlannerToolbarContent(
+            streakDays: 3,
+            sortOption: .chronological,
+            showCompleted: true,
+            onJumpToToday: {},
+            onAddTask: {},
+            onSelectSort: { _ in },
+            onReshuffle: {},
+            onToggleShowCompleted: {},
+            onOpenSettings: {}
+        )
+        let plannerView = TodayPlannerView(viewModel: viewModel)
+        XCTAssertEqual(header.dayTitle, "Monday")
+        XCTAssertEqual(toolbar.streakDays, 3)
+        _ = header.body
+        _ = toolbar.body
+        _ = plannerView.body
     }
 }

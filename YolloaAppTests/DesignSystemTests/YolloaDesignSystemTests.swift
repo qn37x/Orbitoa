@@ -1,4 +1,7 @@
 import SwiftUI
+#if canImport(UIKit)
+import UIKit
+#endif
 import XCTest
 
 @testable import YolloaApp
@@ -234,5 +237,55 @@ final class YolloaDesignSystemTests: XCTestCase {
         _ = slider.body
         _ = cardStyled
         _ = glassStyled
+    }
+
+    #if canImport(UIKit)
+    func testOLEDDarkModeSurfacesHavePureNeutralBlackAndGrayTones() {
+        let darkTraits = UITraitCollection(userInterfaceStyle: .dark)
+        let darkCanvas = UIColor(YolloaColor.canvas).resolvedColor(with: darkTraits)
+        let darkElevated = UIColor(YolloaColor.elevatedSurface).resolvedColor(with: darkTraits)
+        let darkPill = UIColor(YolloaColor.oledElevated).resolvedColor(with: darkTraits)
+        let darkAICanvas = UIColor(YolloaColor.aiCanvas).resolvedColor(with: darkTraits)
+
+        var red: CGFloat = 0
+        var green: CGFloat = 0
+        var blue: CGFloat = 0
+        var alpha: CGFloat = 0
+        XCTAssertTrue(darkCanvas.getRed(&red, green: &green, blue: &blue, alpha: &alpha))
+        XCTAssertEqual(red, 0.0, accuracy: 0.005)
+        XCTAssertEqual(green, 0.0, accuracy: 0.005)
+        XCTAssertEqual(blue, 0.0, accuracy: 0.005)
+
+        XCTAssertTrue(darkAICanvas.getRed(&red, green: &green, blue: &blue, alpha: &alpha))
+        XCTAssertEqual(red, 0.0, accuracy: 0.005)
+        XCTAssertEqual(green, 0.0, accuracy: 0.005)
+        XCTAssertEqual(blue, 0.0, accuracy: 0.005)
+
+        XCTAssertTrue(darkElevated.getRed(&red, green: &green, blue: &blue, alpha: &alpha))
+        XCTAssertEqual(red, green, accuracy: 0.005)
+        XCTAssertEqual(green, blue, accuracy: 0.005)
+        XCTAssertEqual(red, 0x14 / 255.0, accuracy: 0.01)
+
+        XCTAssertTrue(darkPill.getRed(&red, green: &green, blue: &blue, alpha: &alpha))
+        XCTAssertEqual(red, green, accuracy: 0.005)
+        XCTAssertEqual(green, blue, accuracy: 0.005)
+        XCTAssertEqual(red, 0x1F / 255.0, accuracy: 0.01)
+    }
+    #endif
+
+    @MainActor
+    func testLiquidGlassModifiersAndContainerInstantiateCleanly() {
+        let interactiveSurface = YolloaGlassSurfaceModifier(cornerRadius: YolloaRadius.sheet, isInteractive: true)
+        let capsuleModifier = YolloaGlassShapeModifier(shape: Capsule(), isInteractive: true)
+        let circleModifier = YolloaGlassShapeModifier(shape: Circle(), isInteractive: false)
+        let container = YolloaGlassEffectContainer(spacing: YolloaSpacing.sm) {
+            Text("Pill").yolloaGlassCapsule(isInteractive: true)
+            Image(systemName: "plus").yolloaGlassCircle(isInteractive: true)
+        }
+        XCTAssertTrue(interactiveSurface.isInteractive)
+        XCTAssertTrue(capsuleModifier.isInteractive)
+        XCTAssertFalse(circleModifier.isInteractive)
+        XCTAssertEqual(container.spacing, YolloaSpacing.sm)
+        _ = container.body
     }
 }
