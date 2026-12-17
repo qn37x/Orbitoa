@@ -15,12 +15,17 @@ public final class AICompanionViewModel {
     public var statusMessage: String?
     public let quickPrompts: [AICompanionQuickPrompt]
     public let gemmaService: GemmaCompanionService
+    public internal(set) var chatHistoryStore: ChatHistoryStore?
+    public internal(set) var activeSessionID: UUID?
+    public internal(set) var chatSessions: [YolloaChatSession] = []
 
-    private let voiceClient: any TaskVoiceCaptureClient
-    private let sharedDefaults: YolloaSharedDefaults
-    private let calendar: Calendar
-    private var voiceCaptureTask: Task<Void, Never>?
-    private var activeSpeechTask: Task<String, Error>?
+    let voiceClient: any TaskVoiceCaptureClient
+    let sharedDefaults: YolloaSharedDefaults
+    let calendar: Calendar
+    var voiceCaptureTask: Task<Void, Never>?
+    var activeSpeechTask: Task<String, Error>?
+    var activeSession: YolloaChatSession?
+    var sessionGeneration: Int = 0
 
     public var canSendDraft: Bool {
         !isThinking && !draftText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
@@ -38,7 +43,8 @@ public final class AICompanionViewModel {
         sharedDefaults: YolloaSharedDefaults = YolloaSharedDefaults(),
         calendar: Calendar = .current,
         quickPrompts: [AICompanionQuickPrompt] = AICompanionQuickPrompt.defaultPrompts,
-        gemmaService: GemmaCompanionService? = nil
+        gemmaService: GemmaCompanionService? = nil,
+        store: ChatHistoryStore? = nil
     ) {
         self.voiceClient = voiceClient
         self.sharedDefaults = sharedDefaults
@@ -52,6 +58,9 @@ public final class AICompanionViewModel {
         self.isListeningVoice = false
         self.voiceErrorMessage = nil
         self.statusMessage = nil
+        if let store {
+            bindChatHistoryStore(store)
+        }
     }
 
     /// Submits the current `draftText` as a brain dump or request and appends AI proposals.
@@ -91,6 +100,7 @@ public final class AICompanionViewModel {
         let proposal = messages[messageIndex].proposals[proposalIndex]
         let createdTask = insertTask(from: proposal, in: context)
         messages[messageIndex].proposals[proposalIndex].isAccepted = true
+        persistUpdatedMessage(messages[messageIndex])
 
         incrementBrainDumperTrophy(by: 1, in: context)
         persistAndSync(
@@ -126,6 +136,7 @@ public final class AICompanionViewModel {
             return 0
         }
 
+        persistUpdatedMessage(messages[messageIndex])
         incrementBrainDumperTrophy(by: insertedCount, in: context)
         let noun = insertedCount == 1 ? "task" : "tasks"
         persistAndSync(
@@ -191,15 +202,21 @@ public final class AICompanionViewModel {
         if let index = messages.firstIndex(where: { $0.id == messageID }),
            case .reshuffleDay(let slots, _) = messages[index].suggestedAction {
             messages[index].suggestedAction = .reshuffleDay(slots: slots, isApplied: true)
+            persistUpdatedMessage(messages[index])
         }
         return updatedCount
     }
 
-    /// Resets the conversation to the initial welcome message and clears transient alerts.
+    /// Clears persisted messages in the active session, resets the transcript, and resets engine context.
     public func clearConversation() {
+        sessionGeneration += 1
         cancelVoiceCapture()
         gemmaService.cancelActiveRecording()
         gemmaService.clearPendingMedia()
+        if let store = chatHistoryStore, let session = activeSession {
+            store.clearMessages(in: session)
+            chatSessions = store.fetchSessions()
+        }
         messages = [Self.makeWelcomeMessage()]
         draftText = ""
         orbMood = .waving
@@ -235,7 +252,10 @@ public extension AICompanionViewModel {
         voiceErrorMessage = nil
         statusMessage = nil
         let userLabel = makeMultimodalUserLabel(trimmedText: trimmed)
-        messages.append(AICompanionMessage(role: .user, text: userLabel, timestamp: referenceDate))
+        let turnGeneration = sessionGeneration
+        let userMessage = AICompanionMessage(role: .user, text: userLabel, timestamp: referenceDate)
+        messages.append(userMessage)
+        persistAppendedMessage(userMessage)
         isThinking = true
         orbMood = .thinking
 
@@ -247,13 +267,17 @@ public extension AICompanionViewModel {
                 calendar: calendar,
                 referenceDate: referenceDate
             )
+            guard sessionGeneration == turnGeneration else { return }
             let cleanedReply = response.replyText.trimmingCharacters(in: .whitespacesAndNewlines)
             let replyText = cleanedReply.isEmpty ? "Yolloa updated your tasks." : response.replyText
-            messages.append(AICompanionMessage(role: .assistant, text: replyText, timestamp: referenceDate))
+            let assistantMessage = AICompanionMessage(role: .assistant, text: replyText, timestamp: referenceDate)
+            messages.append(assistantMessage)
+            persistAppendedMessage(assistantMessage)
             isThinking = false
             orbMood = .happy
             statusMessage = "Yolloa updated your plan"
         } catch {
+            guard sessionGeneration == turnGeneration else { return }
             isThinking = false
             orbMood = .idle
             if error is GemmaPlannerEngineError || error is ModelDownloadError || error is GemmaTaskToolError {
@@ -263,84 +287,9 @@ public extension AICompanionViewModel {
             }
         }
     }
-    /// Launches voice capture in a tracked task so view dismissal can cancel cleanly.
-    func beginVoiceCapture() {
-        guard !isListeningVoice, voiceCaptureTask == nil else { return }
-        voiceCaptureTask = Task { [weak self] in
-            guard let self else { return }
-            await self.startVoiceCapture()
-            if !Task.isCancelled {
-                self.voiceCaptureTask = nil
-            }
-        }
-    }
-
-    /// Cancels any active voice capture task and resets listening indicators.
-    func cancelVoiceCapture() {
-        voiceCaptureTask?.cancel()
-        voiceCaptureTask = nil
-        activeSpeechTask?.cancel()
-        activeSpeechTask = nil
-        if isListeningVoice {
-            isListeningVoice = false
-            orbMood = .idle
-        }
-    }
-
-    /// Requests permission and captures spoken brain-dump text into `draftText`.
-    func startVoiceCapture() async {
-        guard !isListeningVoice else { return }
-        guard !Task.isCancelled else {
-            isListeningVoice = false
-            return
-        }
-
-        isListeningVoice = true
-        voiceErrorMessage = nil
-        orbMood = .thinking
-
-        let speechTask = makeVoiceSpeechTask()
-        activeSpeechTask = speechTask
-        defer {
-            if activeSpeechTask == speechTask {
-                activeSpeechTask = nil
-            }
-        }
-
-        do {
-            let transcript = try await withTaskCancellationHandler {
-                try await speechTask.value
-            } onCancel: {
-                speechTask.cancel()
-            }
-            try Task.checkCancellation()
-            guard activeSpeechTask == nil || activeSpeechTask == speechTask else {
-                return
-            }
-            applyCapturedTranscript(transcript)
-        } catch {
-            guard activeSpeechTask == nil || activeSpeechTask == speechTask else {
-                return
-            }
-            handleVoiceError(error, speechCancelled: speechTask.isCancelled)
-        }
-    }
 }
 
-private extension AICompanionViewModel {
-    func makeMultimodalUserLabel(trimmedText: String) -> String {
-        if !trimmedText.isEmpty { return trimmedText }
-        let hasImage = gemmaService.attachedImage != nil
-        let hasAudio = !gemmaService.attachedAudioClips.isEmpty
-        if hasImage && hasAudio {
-            return "Attached photo & voice note (\(gemmaService.attachedAudioDurationSeconds)s)"
-        }
-        if hasAudio {
-            return "Voice note (\(gemmaService.attachedAudioDurationSeconds)s)"
-        }
-        return "Attached photo"
-    }
-
+extension AICompanionViewModel {
     static func makeWelcomeMessage(at date: Date = Date()) -> AICompanionMessage {
         let greeting = "Hi, I'm Yolloa AI. Drop a messy brain dump, ask me to break down a task, "
             + "or tell me if you're behind schedule."
@@ -350,7 +299,9 @@ private extension AICompanionViewModel {
             timestamp: date
         )
     }
+}
 
+private extension AICompanionViewModel {
     func submitPromptText(
         _ promptText: String,
         existingTasks: [YolloaTask],
@@ -365,6 +316,7 @@ private extension AICompanionViewModel {
             timestamp: referenceDate
         )
         messages.append(userMessage)
+        persistAppendedMessage(userMessage)
 
         isThinking = true
         orbMood = .thinking
@@ -384,6 +336,7 @@ private extension AICompanionViewModel {
             suggestedAction: plan.suggestedAction
         )
         messages.append(replyMessage)
+        persistAppendedMessage(replyMessage)
         isThinking = false
         orbMood = plan.orbMood
     }
@@ -431,52 +384,5 @@ private extension AICompanionViewModel {
         } catch {
             statusMessage = error.localizedDescription
         }
-    }
-
-    func syncWidgetSnapshots(in context: ModelContext, forDay day: Date) {
-        let allTasks = (try? context.fetch(FetchDescriptor<YolloaTask>())) ?? []
-        let filtered = TodayReshuffleEngine.filterTasks(
-            allTasks,
-            forDay: day,
-            includeAnytime: true,
-            calendar: calendar
-        )
-        let sorted = TodayReshuffleEngine.sortTasks(filtered, by: .chronological)
-        sharedDefaults.saveWidgetTasks(sorted.map { WidgetTaskSnapshot(task: $0) })
-    }
-
-    func makeVoiceSpeechTask() -> Task<String, Error> {
-        Task<String, Error> { [voiceClient] in
-            let authorized = await voiceClient.requestAuthorization()
-            try Task.checkCancellation()
-            guard authorized else {
-                throw TaskVoiceCaptureError.notAuthorized
-            }
-            return try await voiceClient.captureSampleTranscript()
-        }
-    }
-
-    func applyCapturedTranscript(_ transcript: String) {
-        let trimmed = transcript.trimmingCharacters(in: .whitespacesAndNewlines)
-        isListeningVoice = false
-        guard !trimmed.isEmpty else {
-            voiceErrorMessage = TaskVoiceCaptureError.emptyTranscript.localizedDescription
-            orbMood = .idle
-            return
-        }
-
-        let current = draftText.trimmingCharacters(in: .whitespacesAndNewlines)
-        draftText = current.isEmpty ? trimmed : "\(current), \(trimmed)"
-        orbMood = .happy
-    }
-
-    func handleVoiceError(_ error: Error, speechCancelled: Bool) {
-        isListeningVoice = false
-        if error is CancellationError || Task.isCancelled || speechCancelled {
-            orbMood = .idle
-            return
-        }
-        voiceErrorMessage = error.localizedDescription
-        orbMood = .idle
     }
 }

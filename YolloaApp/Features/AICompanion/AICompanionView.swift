@@ -17,6 +17,8 @@ public struct AICompanionView: View {
     @State private var fallbackViewModel = AICompanionViewModel()
     @State private var isShowingPhotoPicker = false
     @State private var isShowingCameraSheet = false
+    @State private var isShowingHistoryDrawer = false
+    @State private var isShowingClearConfirmation = false
     #if canImport(PhotosUI)
     @State private var selectedPhotoItem: PhotosPickerItem?
     #endif
@@ -53,8 +55,19 @@ public struct AICompanionView: View {
 
                 inputBarSection
             }
+
+            if isShowingHistoryDrawer {
+                AICompanionHistoryDrawerOverlay(viewModel: activeViewModel) {
+                    withAnimation(.easeInOut(duration: 0.2)) { isShowingHistoryDrawer = false }
+                }
+            }
         }
         .preferredColorScheme(.dark)
+        .onAppear { activeViewModel.attachModelContextIfNeeded(modelContext) }
+        .confirmationDialog("Clear this chat?", isPresented: $isShowingClearConfirmation, titleVisibility: .visible) {
+            Button("Clear Chat", role: .destructive) { activeViewModel.clearConversation() }
+            Button("Cancel", role: .cancel) {}
+        } message: { Text("This removes all messages in the current conversation.") }
         .onDisappear {
             activeViewModel.cancelVoiceCapture()
             activeViewModel.gemmaService.cancelActiveRecording()
@@ -99,7 +112,20 @@ private extension AICompanionView {
 
     var headerBar: some View {
         HStack(spacing: YolloaSpacing.sm) {
-            YolloaOrbMascotView(mood: activeViewModel.orbMood, size: 46)
+            Button {
+                withAnimation(.easeInOut(duration: 0.2)) { isShowingHistoryDrawer = true }
+            } label: {
+                Image(systemName: "line.3.horizontal")
+                    .font(.system(size: 16, weight: .semibold))
+                    .foregroundStyle(Color.white.opacity(0.9))
+                    .frame(width: 44, height: 44)
+                    .background(Color.white.opacity(0.1), in: Circle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Chat history")
+            .accessibilityHint("Opens past Yolloa AI conversations")
+
+            YolloaOrbMascotView(mood: activeViewModel.orbMood, size: 42)
 
             VStack(alignment: .leading, spacing: 2) {
                 Text("Yolloa AI")
@@ -114,17 +140,17 @@ private extension AICompanionView {
             Spacer(minLength: YolloaSpacing.xs)
 
             Button {
-                activeViewModel.clearConversation()
+                isShowingClearConfirmation = true
             } label: {
-                Image(systemName: "arrow.counterclockwise")
-                    .font(.system(size: 16, weight: .semibold))
+                Image(systemName: "trash")
+                    .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(Color.white.opacity(0.85))
                     .frame(width: 44, height: 44)
                     .background(Color.white.opacity(0.1), in: Circle())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("Reset conversation")
-            .accessibilityHint("Starts a fresh Yolloa AI chat")
+            .accessibilityLabel("Clear chat")
+            .accessibilityHint("Clears all messages in the current Yolloa AI chat")
 
             Button {
                 activeViewModel.cancelVoiceCapture()
@@ -338,9 +364,7 @@ private extension AICompanionView {
                     isShowingCameraSheet = false
                     Task { await activeViewModel.gemmaService.attachImage(rawData: data) }
                 },
-                onCancel: {
-                    isShowingCameraSheet = false
-                }
+                onCancel: { isShowingCameraSheet = false }
             )
         }
         #else
