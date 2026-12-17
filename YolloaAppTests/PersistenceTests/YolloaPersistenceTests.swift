@@ -125,8 +125,8 @@ final class YolloaPersistenceTests: XCTestCase {
         XCTAssertNil(nilSuite.loadFocusSnapshot())
     }
 
-    func testSchemaTypesContainsAllTenModels() {
-        XCTAssertEqual(YolloaModelContainerFactory.schemaTypes.count, 10)
+    func testSchemaTypesContainsAllTwelveModels() {
+        XCTAssertEqual(YolloaModelContainerFactory.schemaTypes.count, 12)
     }
 
     @MainActor
@@ -180,6 +180,9 @@ final class YolloaPersistenceTests: XCTestCase {
 
         context.insert(FocusSessionRecord(taskTitle: "Focus", plannedMinutes: 25))
         context.insert(MoodReflection(mood: .calm))
+        let chatSession = YolloaChatSession(title: "Test Chat")
+        context.insert(chatSession)
+        context.insert(YolloaChatMessage(role: .user, content: "Hello", session: chatSession))
         try context.save()
 
         try YolloaSeedStore.resetAllData(in: context)
@@ -193,6 +196,8 @@ final class YolloaPersistenceTests: XCTestCase {
         XCTAssertEqual(try context.fetchCount(FetchDescriptor<TrophyRecord>()), 0)
         XCTAssertEqual(try context.fetchCount(FetchDescriptor<CalendarConnection>()), 0)
         XCTAssertEqual(try context.fetchCount(FetchDescriptor<UserProfile>()), 0)
+        XCTAssertEqual(try context.fetchCount(FetchDescriptor<YolloaChatMessage>()), 0)
+        XCTAssertEqual(try context.fetchCount(FetchDescriptor<YolloaChatSession>()), 0)
 
         try YolloaSeedStore.seedIfNeeded(in: context, referenceDate: referenceDate)
         XCTAssertEqual(try context.fetchCount(FetchDescriptor<YolloaTask>()), 6)
