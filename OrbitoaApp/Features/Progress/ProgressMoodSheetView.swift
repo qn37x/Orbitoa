@@ -1,195 +1,322 @@
 import SwiftUI
 
-/// Modal check-in sheet for logging a `MoodReflection` with mood, energy (1-5), and note.
+/// Seven-step valence scale for the full-bleed Mood Check-In flow (Screens 08–15).
+public enum MoodCheckInStep: Int, CaseIterable, Identifiable, Sendable {
+    case veryUnpleasant = 1
+    case unpleasant = 2
+    case slightlyUnpleasant = 3
+    case neutral = 4
+    case slightlyPleasant = 5
+    case pleasant = 6
+    case veryPleasant = 7
+
+    public var id: Int { rawValue }
+
+    public var title: String {
+        switch self {
+        case .veryUnpleasant:
+            return "Very Unpleasant"
+        case .unpleasant:
+            return "Unpleasant"
+        case .slightlyUnpleasant:
+            return "Slightly Unpleasant"
+        case .neutral:
+            return "Neutral"
+        case .slightlyPleasant:
+            return "Slightly Pleasant"
+        case .pleasant:
+            return "Pleasant"
+        case .veryPleasant:
+            return "Very Pleasant"
+        }
+    }
+
+    public var mappedMoodKind: MoodKind {
+        switch self {
+        case .veryUnpleasant:
+            return .overwhelmed
+        case .unpleasant, .slightlyUnpleasant:
+            return .tired
+        case .neutral:
+            return .calm
+        case .slightlyPleasant:
+            return .focused
+        case .pleasant:
+            return .grateful
+        case .veryPleasant:
+            return .energized
+        }
+    }
+
+    public var mappedEnergyLevel: Int {
+        switch self {
+        case .veryUnpleasant:
+            return 1
+        case .unpleasant, .slightlyUnpleasant:
+            return 2
+        case .neutral:
+            return 3
+        case .slightlyPleasant, .pleasant:
+            return 4
+        case .veryPleasant:
+            return 5
+        }
+    }
+
+    public static func from(moodKind: MoodKind) -> MoodCheckInStep {
+        switch moodKind {
+        case .overwhelmed:
+            return .veryUnpleasant
+        case .tired:
+            return .unpleasant
+        case .calm:
+            return .neutral
+        case .focused:
+            return .slightlyPleasant
+        case .grateful:
+            return .pleasant
+        case .energized:
+            return .veryPleasant
+        }
+    }
+}
+
+/// Full-bleed 7-step Mood Check-In modal sheet with expressive orb and smooth OLED canvas transitions.
 public struct ProgressMoodSheetView: View {
     @Environment(\.dismiss) private var dismiss
-    @State private var selectedMood: MoodKind
-    @State private var energyValue: Double
-    @State private var note: String
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    @State private var sliderValue: Double
 
     public let onSave: (MoodKind, Int, String) -> Void
     public let onCancel: () -> Void
-
-    private let gridColumns = [
-        GridItem(.flexible(), spacing: OrbitoaSpacing.sm),
-        GridItem(.flexible(), spacing: OrbitoaSpacing.sm),
-        GridItem(.flexible(), spacing: OrbitoaSpacing.sm)
-    ]
 
     public init(
         initialMood: MoodKind = .calm,
         onSave: @escaping (MoodKind, Int, String) -> Void,
         onCancel: @escaping () -> Void = {}
     ) {
-        _selectedMood = State(initialValue: initialMood)
-        _energyValue = State(initialValue: Double(initialMood.energyScore))
-        _note = State(initialValue: "")
+        let initialStep = MoodCheckInStep.from(moodKind: initialMood)
+        _sliderValue = State(initialValue: Double(initialStep.rawValue))
         self.onSave = onSave
         self.onCancel = onCancel
     }
 
+    private var currentStep: MoodCheckInStep {
+        let rounded = min(max(Int(sliderValue.rounded()), 1), 7)
+        return MoodCheckInStep(rawValue: rounded) ?? .neutral
+    }
+
     public var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: OrbitoaSpacing.lg) {
-                    headerSection
-                    moodGridSection
-                    energySection
-                    noteSection
-                    saveButtonSection
-                }
-                .padding(OrbitoaSpacing.md)
+        ZStack {
+            LinearGradient(
+                colors: OrbitoaColor.moodCanvasColors(for: currentStep.rawValue),
+                startPoint: .top,
+                endPoint: .bottom
+            )
+            .ignoresSafeArea()
+            .animation(reduceMotion ? nil : .easeInOut(duration: 0.28), value: currentStep)
+
+            VStack(spacing: 0) {
+                topBar
+                    .padding(.horizontal, OrbitoaSpacing.md)
+                    .padding(.top, OrbitoaSpacing.md)
+
+                Spacer(minLength: OrbitoaSpacing.md)
+
+                Text("How did you feel overall Today?")
+                    .font(OrbitoaTypography.sheetHeadline)
+                    .foregroundStyle(OrbitoaColor.primaryInk)
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, OrbitoaSpacing.lg)
+
+                Spacer(minLength: OrbitoaSpacing.lg)
+
+                MoodStepOrbView(step: currentStep)
+                    .animation(reduceMotion ? nil : .spring(duration: 0.32), value: currentStep)
+
+                Spacer(minLength: OrbitoaSpacing.md)
+
+                Text(currentStep.title)
+                    .font(OrbitoaTypography.moodValueLabel)
+                    .foregroundStyle(OrbitoaColor.primaryInk)
+                    .contentTransition(.numericText())
+                    .accessibilityLabel("Selected mood: \(currentStep.title)")
+
+                sliderSection
+                    .padding(.horizontal, OrbitoaSpacing.xl)
+                    .padding(.top, OrbitoaSpacing.lg)
+
+                Spacer(minLength: OrbitoaSpacing.lg)
+
+                doneButton
+                    .padding(.horizontal, OrbitoaSpacing.md)
+                    .padding(.bottom, OrbitoaSpacing.lg)
             }
-            .background(OrbitoaColor.canvas.ignoresSafeArea())
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button {
-                        onCancel()
-                        dismiss()
-                    } label: {
-                        Image(systemName: "xmark")
-                            .font(.system(.subheadline, weight: .semibold))
-                            .foregroundStyle(OrbitoaColor.primaryInk)
-                            .frame(width: 44, height: 44)
-                            .background(OrbitoaColor.elevatedSurface, in: Circle())
+        }
+        .preferredColorScheme(.dark)
+        .sensoryFeedback(.selection, trigger: currentStep)
+    }
+
+    private var topBar: some View {
+        HStack {
+            Spacer()
+            Button {
+                onCancel()
+                dismiss()
+            } label: {
+                Image(systemName: "chevron.down")
+                    .font(.system(size: 16, weight: .bold))
+                    .foregroundStyle(OrbitoaColor.primaryInk)
+                    .frame(width: 40, height: 40)
+                    .orbitoaGlassCircle(isInteractive: true)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Dismiss mood check-in")
+        }
+    }
+
+    private var sliderSection: some View {
+        VStack(spacing: OrbitoaSpacing.sm) {
+            Slider(value: $sliderValue, in: 1...7, step: 1)
+                .tint(OrbitoaColor.cosmicLatte)
+                .accessibilityLabel("Mood scale")
+                .accessibilityValue("\(currentStep.title), step \(currentStep.rawValue) of 7")
+
+            HStack {
+                ForEach(MoodCheckInStep.allCases) { step in
+                    Circle()
+                        .fill(
+                            step == currentStep
+                                ? OrbitoaColor.cosmicLatte
+                                : OrbitoaColor.primaryInk.opacity(0.25)
+                        )
+                        .frame(width: step == currentStep ? 8 : 5, height: step == currentStep ? 8 : 5)
+                    if step.rawValue < 7 {
+                        Spacer()
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("Close mood check-in")
                 }
             }
-        }
-    }
+            .padding(.horizontal, 6)
 
-    private var headerSection: some View {
-        VStack(alignment: .leading, spacing: OrbitoaSpacing.xxs) {
-            Text("MOOD CHECK-IN")
-                .font(OrbitoaTypography.sectionPill)
-                .tracking(0.8)
-                .foregroundStyle(OrbitoaColor.periwinkleAccent)
-
-            Text("How are you feeling?")
-                .font(OrbitoaTypography.displayTitle)
-                .foregroundStyle(OrbitoaColor.primaryInk)
-
-            Text("Every feeling is welcome here. Logging check-ins gently grows Mindful Week.")
-                .font(OrbitoaTypography.cardSubtitle)
-                .foregroundStyle(OrbitoaColor.secondaryInk)
-        }
-    }
-
-    private var moodGridSection: some View {
-        LazyVGrid(columns: gridColumns, spacing: OrbitoaSpacing.sm) {
-            ForEach(MoodKind.allCases) { mood in
-                moodCard(for: mood)
+            HStack {
+                Text("Very Unpleasant")
+                    .font(OrbitoaTypography.microLabel)
+                    .foregroundStyle(OrbitoaColor.secondaryInk)
+                Spacer()
+                Text("Very Pleasant")
+                    .font(OrbitoaTypography.microLabel)
+                    .foregroundStyle(OrbitoaColor.secondaryInk)
             }
         }
     }
 
-    private func moodCard(for mood: MoodKind) -> some View {
-        let isSelected = selectedMood == mood
-        let shape = RoundedRectangle(cornerRadius: OrbitoaRadius.card, style: .continuous)
-
-        return Button {
-            selectedMood = mood
-            energyValue = Double(mood.energyScore)
+    private var doneButton: some View {
+        Button {
+            onSave(currentStep.mappedMoodKind, currentStep.mappedEnergyLevel, currentStep.title)
+            dismiss()
         } label: {
-            VStack(spacing: OrbitoaSpacing.xs) {
-                Text(mood.emoji)
-                    .font(.system(size: 30))
-                    .accessibilityHidden(true)
-
-                Text(mood.displayName)
-                    .font(OrbitoaTypography.caption)
-                    .fontWeight(isSelected ? .bold : .medium)
-                    .foregroundStyle(isSelected ? mood.badgeColor.foregroundColor : OrbitoaColor.primaryInk)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.85)
-            }
-            .frame(maxWidth: .infinity, minHeight: 88)
-            .padding(.horizontal, OrbitoaSpacing.xs)
-            .background(
-                isSelected ? mood.badgeColor.fillColor : OrbitoaColor.elevatedSurface,
-                in: shape
-            )
-            .overlay(
-                shape.strokeBorder(
-                    isSelected ? OrbitoaColor.periwinkleAccent : OrbitoaColor.divider,
-                    lineWidth: isSelected ? 2 : 1
-                )
-            )
+            Text("Done")
+                .font(OrbitoaTypography.ctaLabel)
+                .foregroundStyle(OrbitoaColor.cosmicLatteInk)
+                .frame(maxWidth: .infinity, minHeight: 54)
+                .background(OrbitoaColor.cosmicLatte, in: Capsule())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("\(mood.displayName) mood")
-        .accessibilityAddTraits(isSelected ? [.isSelected] : [])
-        .accessibilityHint("Selects \(mood.displayName) and suggests energy level \(mood.energyScore)")
+        .accessibilityLabel("Save mood check-in")
     }
+}
 
-    private var energySection: some View {
-        let level = Int(energyValue.rounded())
-        return VStack(alignment: .leading, spacing: OrbitoaSpacing.sm) {
-            HStack {
-                Text("Energy level")
-                    .font(OrbitoaTypography.cardTitle)
-                    .foregroundStyle(OrbitoaColor.primaryInk)
+private struct MoodStepOrbView: View {
+    let step: MoodCheckInStep
 
-                Spacer()
+    private let size: CGFloat = 156
 
-                Text("\(level) / 5")
-                    .font(OrbitoaTypography.sectionPill)
-                    .foregroundStyle(OrbitoaColor.periwinkleAccent)
-                    .padding(.horizontal, OrbitoaSpacing.sm)
-                    .padding(.vertical, OrbitoaSpacing.xxs)
-                    .background(OrbitoaColor.lavenderSurface, in: Capsule())
+    var body: some View {
+        let fill = OrbitoaColor.moodOrbColor(for: step.rawValue)
+        ZStack {
+            Circle()
+                .fill(fill.opacity(0.22))
+                .frame(width: size * 1.24, height: size * 1.24)
+                .blur(radius: 18)
+
+            Circle()
+                .fill(fill)
+                .frame(width: size, height: size)
+                .shadow(color: fill.opacity(0.32), radius: 22, x: 0, y: 10)
+
+            VStack(spacing: 14) {
+                HStack(spacing: 30) {
+                    eyeView
+                    eyeView
+                }
+                mouthView
             }
-
-            Slider(value: $energyValue, in: 1...5, step: 1)
-                .tint(OrbitoaColor.periwinkleAccent)
-                .accessibilityLabel("Energy level")
-                .accessibilityValue("\(level) out of 5")
-
-            HStack {
-                Text("Low battery")
-                    .font(OrbitoaTypography.caption)
-                    .foregroundStyle(OrbitoaColor.secondaryInk)
-                Spacer()
-                Text("Fully charged")
-                    .font(OrbitoaTypography.caption)
-                    .foregroundStyle(OrbitoaColor.secondaryInk)
-            }
+            .offset(y: 4)
         }
-        .padding(OrbitoaSpacing.md)
-        .orbitoaCardStyle()
+        .accessibilityHidden(true)
     }
 
-    private var noteSection: some View {
-        VStack(alignment: .leading, spacing: OrbitoaSpacing.xs) {
-            Text("Gentle note (optional)")
-                .font(OrbitoaTypography.cardTitle)
-                .foregroundStyle(OrbitoaColor.primaryInk)
-
-            TextField("What helped or felt heavy today?", text: $note, axis: .vertical)
-                .font(OrbitoaTypography.cardSubtitle)
-                .foregroundStyle(OrbitoaColor.primaryInk)
-                .lineLimit(3...5)
-                .padding(OrbitoaSpacing.sm)
-                .background(
-                    OrbitoaColor.canvas,
-                    in: RoundedRectangle(cornerRadius: OrbitoaRadius.sm, style: .continuous)
-                )
-                .accessibilityLabel("Reflection note")
+    @ViewBuilder
+    private var eyeView: some View {
+        switch step {
+        case .veryUnpleasant:
+            Capsule()
+                .fill(OrbitoaColor.cosmicLatteInk)
+                .frame(width: 16, height: 6)
+                .rotationEffect(.degrees(12))
+        case .veryPleasant:
+            MoodArcShape(curvature: -1.0)
+                .stroke(OrbitoaColor.cosmicLatteInk, style: StrokeStyle(lineWidth: 4.5, lineCap: .round))
+                .frame(width: 18, height: 10)
+        default:
+            Circle()
+                .fill(OrbitoaColor.cosmicLatteInk)
+                .frame(width: 13, height: 13)
         }
-        .padding(OrbitoaSpacing.md)
-        .orbitoaCardStyle()
     }
 
-    private var saveButtonSection: some View {
-        let clampedEnergy = min(max(Int(energyValue.rounded()), 1), 5)
-        return OrbitoaPrimaryButton(
-            title: "Save reflection",
-            trailingSystemImage: "checkmark"
-        ) {
-            onSave(selectedMood, clampedEnergy, note)
-            dismiss()
+    private var mouthView: some View {
+        let curvature: CGFloat
+        switch step {
+        case .veryUnpleasant:
+            curvature = -1.0
+        case .unpleasant:
+            curvature = -0.65
+        case .slightlyUnpleasant:
+            curvature = -0.3
+        case .neutral:
+            curvature = 0.0
+        case .slightlyPleasant:
+            curvature = 0.35
+        case .pleasant:
+            curvature = 0.7
+        case .veryPleasant:
+            curvature = 1.0
         }
+
+        return MoodArcShape(curvature: curvature)
+            .stroke(OrbitoaColor.cosmicLatteInk, style: StrokeStyle(lineWidth: 5, lineCap: .round))
+            .frame(width: 44, height: 18)
+    }
+}
+
+private struct MoodArcShape: Shape {
+    var curvature: CGFloat
+
+    var animatableData: CGFloat {
+        get { curvature }
+        set { curvature = newValue }
+    }
+
+    func path(in rect: CGRect) -> Path {
+        var path = Path()
+        let midY = rect.midY
+        path.move(to: CGPoint(x: rect.minX, y: midY))
+        path.addQuadCurve(
+            to: CGPoint(x: rect.maxX, y: midY),
+            control: CGPoint(x: rect.midX, y: midY + curvature * rect.height)
+        )
+        return path
     }
 }

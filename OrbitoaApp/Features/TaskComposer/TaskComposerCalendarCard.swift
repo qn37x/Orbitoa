@@ -310,11 +310,10 @@ public struct TaskComposerCalendarCard: View {
     }
 }
 
-/// Travel time card shown beneath Sub-tasks in Calendar `Add task` mode.
+/// Travel time card with Hours + 5-min wheel popover shown beneath Sub-tasks in Calendar `Add task` mode.
 public struct TaskComposerTravelTimeCard: View {
     @Binding var travelTimeMinutes: Int
-
-    private static let options: [Int] = [0, 5, 10, 15, 30, 45, 60]
+    @State private var isShowingPopover = false
 
     public var body: some View {
         HStack {
@@ -322,19 +321,8 @@ public struct TaskComposerTravelTimeCard: View {
                 .font(.system(size: 16, weight: .semibold))
                 .foregroundStyle(OrbitoaColor.primaryInk)
             Spacer()
-            Menu {
-                ForEach(Self.options, id: \.self) { minutes in
-                    Button {
-                        travelTimeMinutes = minutes
-                    } label: {
-                        let label = labelFor(minutes)
-                        if travelTimeMinutes == minutes {
-                            Label(label, systemImage: "checkmark")
-                        } else {
-                            Text(label)
-                        }
-                    }
-                }
+            Button {
+                isShowingPopover.toggle()
             } label: {
                 HStack(spacing: 6) {
                     Image(systemName: "figure.walk")
@@ -347,10 +335,57 @@ public struct TaskComposerTravelTimeCard: View {
                 .frame(height: 34)
                 .background(OrbitoaColor.oledElevated, in: Capsule())
             }
+            .buttonStyle(.plain)
+            .popover(isPresented: $isShowingPopover, attachmentAnchor: .rect(.bounds), arrowEdge: .top) {
+                travelWheelPopover
+                    .preferredColorScheme(.dark)
+                    .presentationCompactAdaptation(.popover)
+            }
         }
         .padding(.horizontal, OrbitoaSpacing.md)
         .padding(.vertical, 14)
         .background(OrbitoaColor.oledSurface, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+    }
+
+    private var travelWheelPopover: some View {
+        let hoursBinding = Binding<Int>(
+            get: { max(0, travelTimeMinutes) / 60 },
+            set: { newHours in
+                let mins = max(0, travelTimeMinutes) % 60
+                travelTimeMinutes = max(0, newHours * 60 + mins)
+            }
+        )
+        let minutesBinding = Binding<Int>(
+            get: { ((max(0, travelTimeMinutes) % 60) / 5) * 5 },
+            set: { newMinutes in
+                let hrs = max(0, travelTimeMinutes) / 60
+                travelTimeMinutes = max(0, hrs * 60 + newMinutes)
+            }
+        )
+
+        return HStack(spacing: 0) {
+            Picker("Hours", selection: hoursBinding) {
+                ForEach(0...6, id: \.self) { hour in
+                    Text(hour == 1 ? "1 hour" : "\(hour) hours")
+                        .tag(hour)
+                }
+            }
+            .pickerStyle(.wheel)
+            .frame(width: 135)
+            .clipped()
+
+            Picker("Minutes", selection: minutesBinding) {
+                ForEach(Array(stride(from: 0, through: 55, by: 5)), id: \.self) { minute in
+                    Text("\(minute) min")
+                        .tag(minute)
+                }
+            }
+            .pickerStyle(.wheel)
+            .frame(width: 135)
+            .clipped()
+        }
+        .frame(width: 280, height: 190)
+        .padding(.horizontal, OrbitoaSpacing.xs)
     }
 
     private func labelFor(_ minutes: Int) -> String {

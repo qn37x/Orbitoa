@@ -227,6 +227,39 @@ public final class TodayPlannerViewModel {
         scheduleTask(task, on: tomorrow, startTime: task.startTime, in: context)
     }
 
+    /// Bulk-moves selected tasks to `date` and optional `section`, updating `statusMessage`.
+    @discardableResult
+    public func moveTasks(
+        _ tasks: [OrbitoaTask],
+        toDate date: Date,
+        section: TimeOfDaySection? = nil,
+        in context: ModelContext
+    ) -> Int {
+        guard !tasks.isEmpty else { return 0 }
+        let dayStart = calendar.startOfDay(for: date)
+        for task in tasks {
+            let targetSection = section ?? task.section
+            if let existingStart = task.startTime, targetSection != .anytime {
+                let hour = calendar.component(.hour, from: existingStart)
+                let minute = calendar.component(.minute, from: existingStart)
+                let shiftedStart = calendar.date(
+                    bySettingHour: hour,
+                    minute: minute,
+                    second: 0,
+                    of: dayStart
+                ) ?? existingStart
+                task.reschedule(to: dayStart, startTime: shiftedStart, section: targetSection)
+            } else {
+                task.reschedule(to: dayStart, startTime: nil, section: targetSection)
+            }
+        }
+        if saveContext(context, operation: "moveTasks") {
+            let noun = tasks.count == 1 ? "task" : "tasks"
+            statusMessage = "Moved \(tasks.count) \(noun)"
+        }
+        return tasks.count
+    }
+
     /// Re-packs incomplete scheduled tasks from `anchor` forward and returns the count updated.
     @discardableResult
     public func reshuffleRemaining(

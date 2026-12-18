@@ -26,6 +26,7 @@ public struct TaskComposerView: View {
         defaultListID: UUID? = nil,
         defaultDurationMinutes: Int = 15,
         defaultPriority: TaskPriority = .medium,
+        defaultRepeatRule: TaskRepeatRule = .none,
         initialTitle: String = "",
         mode: TaskComposerMode? = nil,
         onSaved: @escaping (OrbitoaTask) -> Void = { _ in }
@@ -49,6 +50,7 @@ public struct TaskComposerView: View {
             model.selectedListID = defaultListID
             model.durationMinutes = max(5, resolvedMode == .calendar ? 30 : defaultDurationMinutes)
             model.priority = defaultPriority
+            model.repeatRule = defaultRepeatRule
             model.title = initialTitle
         }
         _viewModel = State(initialValue: model)
@@ -151,7 +153,7 @@ private extension TaskComposerView {
             Spacer()
 
             Text(editingTask == nil ? "Add task" : "Edit task")
-                .font(.system(size: 18, weight: .bold))
+                .font(OrbitoaTypography.modalNavTitle)
                 .foregroundStyle(OrbitoaColor.primaryInk)
 
             Spacer()

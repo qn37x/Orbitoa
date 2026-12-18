@@ -41,6 +41,8 @@
 	<string>Orbitoa uses your calendar to display scheduled events alongside your daily visual timeline.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>Orbitoa uses your camera to capture handwritten lists, schedules, and whiteboards for local AI task planning.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Orbitoa uses your location to show local weather conditions inside Your Daily Brief.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Orbitoa uses your microphone so you can capture tasks and talk with your AI planning companion by voice.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
@@ -49,6 +51,13 @@
 	<string>Orbitoa uses speech recognition to turn your voice notes into structured tasks and routines.</string>
 	<key>NSSupportsLiveActivities</key>
 	<true/>
+	<key>UIAppFonts</key>
+	<array>
+		<string>Outfit-Regular.ttf</string>
+		<string>Outfit-Medium.ttf</string>
+		<string>Outfit-SemiBold.ttf</string>
+		<string>Outfit-Bold.ttf</string>
+	</array>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

@@ -5,22 +5,22 @@ import UIKit
 
 /// Adaptive color tokens aligned with Orbitoa's daylight and pure-black OLED dark palette.
 public enum OrbitoaColor {
-    public static let canvas = adaptive(lightHex: "#FAF9FC", darkHex: "#000000")
+    public static let canvas = adaptive(lightHex: "#FAF9F6", darkHex: "#000000")
     public static let elevatedSurface = adaptive(lightHex: "#FFFFFF", darkHex: "#141414")
     public static let oledSurface = adaptive(lightHex: "#FFFFFF", darkHex: "#141414")
-    public static let oledElevated = adaptive(lightHex: "#F2F2F7", darkHex: "#1F1F1F")
-    public static let lavenderSurface = adaptive(lightHex: "#F2F2F7", darkHex: "#1F1F1F")
+    public static let oledElevated = adaptive(lightHex: "#F2F0EA", darkHex: "#1F1F1F")
+    public static let lavenderSurface = adaptive(lightHex: "#F2F0EA", darkHex: "#1F1F1F")
     public static let cosmicLatte = hex("#FFF8E7")
     public static let cosmicLatteInk = hex("#111111")
     public static let warmCream = adaptive(lightHex: "#111111", darkHex: "#FFF8E7")
     public static let warmCreamSoft = adaptive(lightHex: "#EFE9D5", darkHex: "#2A2720")
     public static let periwinkleAccent = adaptive(lightHex: "#111111", darkHex: "#FFF8E7")
     public static let periwinkleSoft = adaptive(lightHex: "#E5E5EA", darkHex: "#2C2C2E")
-    public static let primaryInk = adaptive(lightHex: "#141418", darkHex: "#FFFFFF")
-    public static let secondaryInk = adaptive(lightHex: "#5A5966", darkHex: "#A1A1A6")
-    public static let tertiaryInk = adaptive(lightHex: "#8C8A99", darkHex: "#6E6E73")
-    public static let divider = adaptive(lightHex: "#E5E5EA", darkHex: "#262626")
-    public static let hairlineBorder = adaptive(lightHex: "#1111111F", darkHex: "#FFFFFF17")
+    public static let primaryInk = adaptive(lightHex: "#111111", darkHex: "#F7F6F2")
+    public static let secondaryInk = adaptive(lightHex: "#57575C", darkHex: "#A3A3A8")
+    public static let tertiaryInk = adaptive(lightHex: "#8E8E93", darkHex: "#6E6E73")
+    public static let divider = adaptive(lightHex: "#1111111F", darkHex: "#FFFFFF1A")
+    public static let hairlineBorder = adaptive(lightHex: "#1111111F", darkHex: "#FFFFFF1A")
     public static let destructive = adaptive(lightHex: "#D94452", darkHex: "#FF6B7B")
     public static let success = adaptive(lightHex: "#239B56", darkHex: "#47C983")
     public static let aiCanvas = adaptive(lightHex: "#0A0A0A", darkHex: "#000000")
@@ -29,16 +29,65 @@ public enum OrbitoaColor {
     public static let aiUserBubble = adaptive(lightHex: "#262626", darkHex: "#262626")
     public static let invertedInk = adaptive(lightHex: "#FFFFFF", darkHex: "#111111")
 
-    // Muted priority & section pill surfaces for pure-black OLED mode
+    // Priority & zero-purple time-of-day section pill surfaces
     public static let priorityHighSurface = adaptive(lightHex: "#FDECEF", darkHex: "#47232A")
     public static let priorityHighInk = adaptive(lightHex: "#B53045", darkHex: "#F7B7C1")
     public static let priorityMediumSurface = adaptive(lightHex: "#FDF4DD", darkHex: "#46391C")
     public static let priorityMediumInk = adaptive(lightHex: "#9A6B13", darkHex: "#F3D999")
     public static let priorityLowSurface = adaptive(lightHex: "#EAF0F7", darkHex: "#27313D")
     public static let priorityLowInk = adaptive(lightHex: "#3C5570", darkHex: "#CBD8E8")
-    public static let morningPillSurface = adaptive(lightHex: "#FDF3D7", darkHex: "#5C4B24")
-    public static let afternoonPillSurface = adaptive(lightHex: "#FCEAED", darkHex: "#5B373E")
-    public static let eveningPillSurface = adaptive(lightHex: "#ECEEFB", darkHex: "#292D46")
+
+    public static let morningPillSurface = adaptive(lightHex: "#F4E9B8", darkHex: "#6E694C")
+    public static let afternoonPillSurface = adaptive(lightHex: "#EAE6DD", darkHex: "#2B2A26")
+    public static let eveningPillSurface = adaptive(lightHex: "#E3E5E8", darkHex: "#1F2124")
+    public static let anytimePillSurface = adaptive(lightHex: "#ECEAE4", darkHex: "#1C1C1E")
+
+    // Semantic icon badge fills paired with `#111111` ink
+    public static let badgeButter = hex("#F4E9B8")
+    public static let badgeSage = hex("#D7E7D0")
+    public static let badgeSky = hex("#C7E2F0")
+    public static let badgePeach = hex("#F5D6C3")
+    public static let badgeCream = hex("#FFF8E7")
+
+    /// Returns the top and bottom OLED gradient stops for a 1...7 mood check-in step.
+    public static func moodCanvasColors(for step: Int) -> [Color] {
+        switch step {
+        case 1:
+            return [hex("#26231D"), hex("#0D0C0A")]
+        case 2:
+            return [hex("#1C2533"), hex("#0B0E14")]
+        case 3:
+            return [hex("#22303C"), hex("#0B0F14")]
+        case 4:
+            return [hex("#1D353A"), hex("#0A1113")]
+        case 5:
+            return [hex("#29331D"), hex("#0E110A")]
+        case 6:
+            return [hex("#3A3319"), hex("#121008")]
+        default:
+            return [hex("#3D261A"), hex("#120C08")]
+        }
+    }
+
+    /// Returns the orb fill color for a 1...7 mood check-in step (step 1 uses Cosmic Latte `#FFF8E7`).
+    public static func moodOrbColor(for step: Int) -> Color {
+        switch step {
+        case 1:
+            return cosmicLatte
+        case 2:
+            return hex("#8CB4F0")
+        case 3:
+            return hex("#9FD4F5")
+        case 4:
+            return hex("#C5EEF5")
+        case 5:
+            return hex("#CFE89B")
+        case 6:
+            return hex("#F7DF86")
+        default:
+            return hex("#F79D71")
+        }
+    }
 
     /// Converts a hex string (`#RRGGBB` or `#RRGGBBAA`) into a SwiftUI `Color`.
     public static func hex(_ hex: String) -> Color {
@@ -77,11 +126,11 @@ public enum OrbitoaColor {
             .trimmingCharacters(in: .whitespacesAndNewlines)
             .replacingOccurrences(of: "#", with: "")
         guard !cleaned.isEmpty, cleaned.allSatisfy(\.isHexDigit) else {
-            return (0.545, 0.471, 1.0, 1.0)
+            return (1.0, 0.973, 0.906, 1.0)
         }
         var value: UInt64 = 0
         guard Scanner(string: cleaned).scanHexInt64(&value) else {
-            return (0.545, 0.471, 1.0, 1.0)
+            return (1.0, 0.973, 0.906, 1.0)
         }
 
         switch cleaned.count {
@@ -97,12 +146,12 @@ public enum OrbitoaColor {
             let alpha = Double(value & 0xFF) / 255.0
             return (red, green, blue, alpha)
         default:
-            return (0.545, 0.471, 1.0, 1.0)
+            return (1.0, 0.973, 0.906, 1.0)
         }
     }
 }
 
-/// Pastel category badge palette for task icons and routines.
+/// Pastel category badge palette for task icons and routines (zero purple; lavender maps to Cosmic Latte).
 public enum OrbitoaBadgeColor: String, CaseIterable, Codable, Sendable, Identifiable {
     case butter
     case sky
@@ -118,21 +167,21 @@ public enum OrbitoaBadgeColor: String, CaseIterable, Codable, Sendable, Identifi
     public var hexValue: String {
         switch self {
         case .butter:
-            return "#FFF2B2"
+            return "#F4E9B8"
         case .sky:
-            return "#D6ECFF"
+            return "#C7E2F0"
         case .sage:
-            return "#DCEFE0"
+            return "#D7E7D0"
         case .lavender:
             return "#FFF8E7"
         case .cream:
-            return "#F9F3E5"
+            return "#FFF8E7"
         case .blush:
-            return "#FFE0E9"
+            return "#F5D6C3"
         case .peach:
-            return "#FFE6D4"
+            return "#F5D6C3"
         case .mint:
-            return "#D7F5EE"
+            return "#D7E7D0"
         }
     }
 
@@ -141,7 +190,7 @@ public enum OrbitoaBadgeColor: String, CaseIterable, Codable, Sendable, Identifi
     }
 
     public var foregroundColor: Color {
-        OrbitoaColor.hex("#141418")
+        OrbitoaColor.cosmicLatteInk
     }
 
     public var displayName: String {
@@ -182,6 +231,7 @@ public enum OrbitoaRadius {
     public static let sm: CGFloat = 12
     public static let md: CGFloat = 16
     public static let card: CGFloat = 20
+    public static let routineCard: CGFloat = 22
     public static let sheet: CGFloat = 28
     public static let pill: CGFloat = 999
 }

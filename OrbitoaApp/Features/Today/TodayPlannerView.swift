@@ -1,10 +1,24 @@
 import SwiftData
 import SwiftUI
 
-private struct CalendarAddTaskRequest: Identifiable {
-    let id = UUID()
-    let section: TimeOfDaySection
-    let date: Date
+private enum TodayPlannerModal: Identifiable {
+    case dailyBrief
+    case remainingTasks
+    case exploreRoutines
+    case quickAdd(section: TimeOfDaySection, date: Date)
+    case fullComposer(QuickAddDraftPayload)
+    case scheduleTask(OrbitoaTask)
+
+    var id: String {
+        switch self {
+        case .dailyBrief: return "dailyBrief"
+        case .remainingTasks: return "remainingTasks"
+        case .exploreRoutines: return "exploreRoutines"
+        case let .quickAdd(section, _): return "quickAdd-\(section.rawValue)"
+        case let .fullComposer(payload): return "fullComposer-\(payload.id.uuidString)"
+        case let .scheduleTask(task): return "scheduleTask-\(task.id.uuidString)"
+        }
+    }
 }
 
 /// Primary visual Calendar planner supporting List and Timeline grouping modes on pure-black OLED.
@@ -16,9 +30,9 @@ public struct TodayPlannerView: View {
     @Query private var profiles: [UserProfile]
 
     @State private var viewModel: TodayPlannerViewModel
-    @State private var taskToSchedule: OrbitoaTask?
-    @State private var addTaskRequest: CalendarAddTaskRequest?
-    @State private var isShowingDailyBrief = false
+    @State private var activeModal: TodayPlannerModal?
+    @State private var pendingFullComposer: QuickAddDraftPayload?
+    @State private var shouldOpenMoodAfterDismiss = false
 
     private let onAddTask: () -> Void
     private let onSelectTask: (OrbitoaTask) -> Void
@@ -50,6 +64,7 @@ public struct TodayPlannerView: View {
     private var use24Hour: Bool { profiles.first?.use24HourClock ?? false }
     private var calendarSections: [TodaySectionGroup] { viewModel.calendarSections(from: allTasks) }
     private var dayTasksForBrief: [OrbitoaTask] { calendarSections.flatMap(\.tasks) }
+    private var incompleteDayTasks: [OrbitoaTask] { dayTasksForBrief.filter { !$0.isCompleted } }
 
     public var body: some View {
         VStack(spacing: OrbitoaSpacing.sm) {
@@ -85,12 +100,12 @@ public struct TodayPlannerView: View {
                 groupingMode: viewModel.groupingMode,
                 showCompleted: viewModel.showCompleted,
                 onJumpToToday: { jumpToToday() },
-                onAddTask: { presentAddTask(for: .anytime) },
+                onAddTask: { presentQuickAdd(for: .anytime) },
                 onSelectSort: { viewModel.sortOption = $0 },
                 onSelectGrouping: { viewModel.groupingMode = $0 },
-                onDailyBrief: { isShowingDailyBrief = true },
-                onReshuffle: { performReshuffle() },
-                onExploreRoutines: onExploreRoutines,
+                onDailyBrief: { activeModal = .dailyBrief },
+                onReshuffle: { activeModal = .remainingTasks },
+                onExploreRoutines: { activeModal = .exploreRoutines },
                 onLogMood: onLogMood,
                 onToggleShowCompleted: { viewModel.showCompleted.toggle() },
                 onOpenSettings: onOpenSettings
@@ -99,26 +114,75 @@ public struct TodayPlannerView: View {
         .onAppear { viewModel.syncWidgetSnapshots(from: allTasks) }
         .onChange(of: viewModel.selectedDate) { viewModel.syncWidgetSnapshots(from: allTasks) }
         .onChange(of: allTasks.map(\.id)) { viewModel.syncWidgetSnapshots(from: allTasks) }
-        .sheet(item: $addTaskRequest) { request in
-            TaskComposerView(
-                defaultSection: request.section,
-                defaultDate: request.date,
-                mode: .calendar
-            ) { _ in
-                viewModel.syncWidgetSnapshots(from: allTasks)
-            }
+        .sheet(item: $activeModal, onDismiss: handleModalDismissal) { modal in
+            modalContent(for: modal)
         }
-        .sheet(isPresented: $isShowingDailyBrief) {
+    }
+}
+
+private extension TodayPlannerView {
+    @ViewBuilder
+    func modalContent(for modal: TodayPlannerModal) -> some View {
+        switch modal {
+        case .dailyBrief:
             TodayDailyBriefSheet(
                 dayTitle: viewModel.selectedDayTitle,
                 monthYearTitle: viewModel.selectedShortMonthYearTitle,
                 tasks: dayTasksForBrief,
-                onStartFocus: onStartFocus
+                onStartFocus: onStartFocus,
+                onLogMood: { shouldOpenMoodAfterDismiss = true }
             )
             .presentationDetents([.medium, .large])
             .presentationDragIndicator(.visible)
-        }
-        .sheet(item: $taskToSchedule) { task in
+
+        case .remainingTasks:
+            RemainingTasksSheetView(
+                tasks: incompleteDayTasks,
+                referenceDate: viewModel.selectedDate,
+                calendar: viewModel.calendar
+            ) { selectedTasks, targetDate, targetSection in
+                viewModel.moveTasks(selectedTasks, toDate: targetDate, section: targetSection, in: modelContext)
+                viewModel.syncWidgetSnapshots(from: allTasks)
+            }
+            .presentationDetents([.medium, .large])
+            .presentationDragIndicator(.visible)
+
+        case .exploreRoutines:
+            ExploreRoutinesSheetView(
+                selectedDate: viewModel.selectedDate,
+                dayTitle: viewModel.selectedDayTitle
+            ) {
+                viewModel.syncWidgetSnapshots(from: allTasks)
+            }
+            .presentationDetents([.large])
+            .presentationDragIndicator(.visible)
+
+        case let .quickAdd(section, date):
+            QuickAddTaskBarSheet(
+                defaultSection: section,
+                selectedDate: date,
+                onTaskCreated: { _ in
+                    viewModel.syncWidgetSnapshots(from: allTasks)
+                },
+                onPromoteToComposer: { payload in
+                    pendingFullComposer = payload
+                }
+            )
+            .presentationDetents([.height(152)])
+            .presentationDragIndicator(.visible)
+
+        case let .fullComposer(payload):
+            TaskComposerView(
+                defaultSection: payload.section,
+                defaultDate: payload.date,
+                defaultRepeatRule: payload.repeatRule,
+                initialTitle: payload.title,
+                mode: .calendar
+            ) { _ in
+                viewModel.syncWidgetSnapshots(from: allTasks)
+            }
+
+        case let .scheduleTask(task):
             TodayScheduleSheet(
                 task: task,
                 initialDate: viewModel.selectedDate,
@@ -134,9 +198,19 @@ public struct TodayPlannerView: View {
             .presentationDetents([.medium, .large])
         }
     }
-}
 
-private extension TodayPlannerView {
+    func handleModalDismissal() {
+        if let payload = pendingFullComposer {
+            pendingFullComposer = nil
+            activeModal = .fullComposer(payload)
+            return
+        }
+        if shouldOpenMoodAfterDismiss {
+            shouldOpenMoodAfterDismiss = false
+            onLogMood()
+        }
+    }
+
     var plannerList: some View {
         List {
             ForEach(calendarSections) { group in
@@ -160,7 +234,7 @@ private extension TodayPlannerView {
                 systemImage: group.section.systemImage,
                 isExpanded: viewModel.isSectionExpanded(group.section),
                 tintSurface: pillSurface(for: group.section),
-                iconTint: OrbitoaColor.primaryInk
+                iconTint: OrbitoaColor.cosmicLatte
             ) {
                 viewModel.toggleSection(group.section)
             }
@@ -169,7 +243,7 @@ private extension TodayPlannerView {
 
             if showHeaderPlus {
                 warmCreamPlusButton(label: "Add task to \(group.section.calendarDisplayTitle)") {
-                    presentAddTask(for: group.section)
+                    presentQuickAdd(for: group.section)
                 }
             }
         }
@@ -194,81 +268,53 @@ private extension TodayPlannerView {
         }
     }
 
-    @ViewBuilder
     var emptyAnytimeRow: some View {
-        if viewModel.groupingMode == .timeline {
-            Button { presentAddTask(for: .anytime) } label: {
-                HStack(spacing: 16) {
+        let isTimeline = viewModel.groupingMode == .timeline
+        return Button { presentQuickAdd(for: .anytime) } label: {
+            HStack(spacing: isTimeline ? 16 : 8) {
+                if isTimeline {
                     Circle()
                         .fill(OrbitoaColor.tertiaryInk.opacity(0.65))
                         .frame(width: 7, height: 7)
                         .padding(.leading, 8)
-                    Text("Add a task for anytime")
-                        .font(.system(size: 16, weight: .medium))
-                        .foregroundStyle(OrbitoaColor.secondaryInk)
-                    Spacer()
-                    Image(systemName: "plus")
-                        .font(.system(size: 14, weight: .bold))
-                        .foregroundStyle(OrbitoaColor.invertedInk)
-                        .frame(width: 28, height: 28)
-                        .background(OrbitoaColor.warmCream, in: Circle())
                 }
-                .padding(.vertical, 8)
-                .contentShape(Rectangle())
+                Text(isTimeline ? "Add a task for anytime" : "Anytime today works")
+                    .font(.system(size: 16, weight: .medium))
+                    .foregroundStyle(OrbitoaColor.secondaryInk)
+                Spacer()
+                Image(systemName: "plus")
+                    .font(.system(size: 14, weight: .bold))
+                    .foregroundStyle(OrbitoaColor.cosmicLatteInk)
+                    .frame(width: 28, height: 28)
+                    .background(OrbitoaColor.cosmicLatte, in: Circle())
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Add a task for anytime")
-        } else {
-            Button { presentAddTask(for: .anytime) } label: {
-                HStack {
-                    Text("Anytime today works")
-                        .font(.system(size: 16, weight: .medium))
-                        .foregroundStyle(OrbitoaColor.secondaryInk)
-                    Spacer()
-                    Image(systemName: "plus")
-                        .font(.system(size: 14, weight: .bold))
-                        .foregroundStyle(OrbitoaColor.invertedInk)
-                        .frame(width: 28, height: 28)
-                        .background(OrbitoaColor.warmCream, in: Circle())
-                }
-                .padding(.horizontal, OrbitoaSpacing.md)
-                .frame(minHeight: 54)
-                .overlay(
+            .padding(.horizontal, isTimeline ? 0 : OrbitoaSpacing.md)
+            .padding(.vertical, isTimeline ? 8 : 0)
+            .frame(minHeight: isTimeline ? 44 : 54)
+            .overlay {
+                if !isTimeline {
                     RoundedRectangle(cornerRadius: 16, style: .continuous)
                         .strokeBorder(OrbitoaColor.divider, style: StrokeStyle(lineWidth: 1.2, dash: [7, 6]))
-                )
-                .contentShape(Rectangle())
+                }
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Anytime today works, add task")
+            .contentShape(Rectangle())
         }
+        .buttonStyle(.plain)
+        .accessibilityLabel(isTimeline ? "Add a task for anytime" : "Anytime today works, add task")
     }
 
     @ViewBuilder
     func timelineGap(after section: TimeOfDaySection) -> some View {
-        switch section {
-        case .morning:
+        if section == .morning || section == .day {
             TodayTimelineGapRow(
-                startLabel: "12:00 AM",
-                endLabel: "12:00 PM",
-                durationSummary: "12h",
-                onAddTask: { presentAddTask(for: .morning) }
+                startLabel: section == .morning ? "12:00 AM" : "12:00 PM",
+                endLabel: section == .morning ? "12:00 PM" : "6:00 PM",
+                durationSummary: section == .morning ? "12h" : "6h",
+                onAddTask: { presentQuickAdd(for: section) }
             )
             .listRowSeparator(.hidden)
             .listRowBackground(Color.clear)
             .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 12))
-        case .day:
-            TodayTimelineGapRow(
-                startLabel: "12:00 PM",
-                endLabel: "6:00 PM",
-                durationSummary: "6h",
-                onAddTask: { presentAddTask(for: .day) }
-            )
-            .listRowSeparator(.hidden)
-            .listRowBackground(Color.clear)
-            .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 12))
-        case .anytime, .evening:
-            EmptyView()
         }
     }
 
@@ -276,9 +322,9 @@ private extension TodayPlannerView {
         Button(action: action) {
             Image(systemName: "plus")
                 .font(.system(size: 14, weight: .bold))
-                .foregroundStyle(OrbitoaColor.invertedInk)
+                .foregroundStyle(OrbitoaColor.cosmicLatteInk)
                 .frame(width: 28, height: 28)
-                .background(OrbitoaColor.warmCream, in: Circle())
+                .background(OrbitoaColor.cosmicLatte, in: Circle())
         }
         .buttonStyle(.plain)
         .frame(width: 44, height: 44)
@@ -288,14 +334,10 @@ private extension TodayPlannerView {
 
     func pillSurface(for section: TimeOfDaySection) -> Color {
         switch section {
-        case .anytime:
-            return OrbitoaColor.oledElevated
-        case .morning:
-            return OrbitoaColor.morningPillSurface
-        case .day:
-            return OrbitoaColor.afternoonPillSurface
-        case .evening:
-            return OrbitoaColor.eveningPillSurface
+        case .anytime: return OrbitoaColor.anytimePillSurface
+        case .morning: return OrbitoaColor.morningPillSurface
+        case .day: return OrbitoaColor.afternoonPillSurface
+        case .evening: return OrbitoaColor.eveningPillSurface
         }
     }
 
@@ -318,7 +360,7 @@ private extension TodayPlannerView {
                 viewModel.moveToTomorrow(task, in: modelContext)
                 viewModel.syncWidgetSnapshots(from: allTasks)
             },
-            onReschedule: { taskToSchedule = task }
+            onReschedule: { activeModal = .scheduleTask(task) }
         )
         .swipeActions(edge: .leading, allowsFullSwipe: true) {
             Button {
@@ -335,13 +377,13 @@ private extension TodayPlannerView {
             Button { onStartFocus(task) } label: {
                 Label("Focus", systemImage: "timer")
             }
-            .tint(OrbitoaColor.warmCream)
+            .tint(OrbitoaColor.cosmicLatte)
         }
         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-            Button { taskToSchedule = task } label: {
+            Button { activeModal = .scheduleTask(task) } label: {
                 Label("Schedule", systemImage: "calendar.badge.clock")
             }
-            .tint(OrbitoaColor.warmCream)
+            .tint(OrbitoaColor.cosmicLatte)
 
             Button {
                 viewModel.moveToTomorrow(task, in: modelContext)
@@ -357,7 +399,7 @@ private extension TodayPlannerView {
         HStack(spacing: OrbitoaSpacing.xs) {
             Image(systemName: "sparkles")
                 .font(.caption.weight(.bold))
-                .foregroundStyle(OrbitoaColor.warmCream)
+                .foregroundStyle(OrbitoaColor.cosmicLatte)
                 .accessibilityHidden(true)
 
             Text(message)
@@ -381,8 +423,8 @@ private extension TodayPlannerView {
         .overlay(Capsule().strokeBorder(OrbitoaColor.divider, lineWidth: 1))
     }
 
-    func presentAddTask(for section: TimeOfDaySection) {
-        addTaskRequest = CalendarAddTaskRequest(section: section, date: viewModel.selectedDate)
+    func presentQuickAdd(for section: TimeOfDaySection) {
+        activeModal = .quickAdd(section: section, date: viewModel.selectedDate)
     }
 
     func jumpToToday() {
@@ -391,17 +433,5 @@ private extension TodayPlannerView {
         } else {
             withAnimation(.snappy(duration: 0.22)) { viewModel.goToToday() }
         }
-    }
-
-    func performReshuffle() {
-        let anchor = Date()
-        if reduceMotion {
-            viewModel.reshuffleRemaining(tasks: allTasks, from: anchor, in: modelContext)
-        } else {
-            withAnimation(.snappy(duration: 0.25)) {
-                _ = viewModel.reshuffleRemaining(tasks: allTasks, from: anchor, in: modelContext)
-            }
-        }
-        viewModel.syncWidgetSnapshots(from: allTasks)
     }
 }

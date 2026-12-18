@@ -22,7 +22,7 @@ public enum TimeOfDaySection: String, CaseIterable, Codable, Sendable, Identifia
         }
     }
 
-    /// Calendar section header label matching the Today planner (`AFTERNOON` for `.day`).
+    /// Calendar section header label matching the Today planner (`NOON` for `.day`).
     public var calendarDisplayTitle: String {
         switch self {
         case .anytime:
@@ -30,7 +30,7 @@ public enum TimeOfDaySection: String, CaseIterable, Codable, Sendable, Identifia
         case .morning:
             return "MORNING"
         case .day:
-            return "AFTERNOON"
+            return "NOON"
         case .evening:
             return "EVENING"
         }
@@ -44,7 +44,7 @@ public enum TimeOfDaySection: String, CaseIterable, Codable, Sendable, Identifia
         case .morning:
             return "Morning"
         case .day:
-            return "Afternoon"
+            return "Noon"
         case .evening:
             return "Evening"
         }
@@ -135,23 +135,41 @@ public enum TaskRepeatRule: String, CaseIterable, Codable, Sendable, Identifiabl
     case none
     case daily
     case weekdays
+    case weekends
     case weekly
+    case biweekly
     case monthly
+    case quarterly
+    case yearly
 
     public var id: String { rawValue }
 
     public var displayName: String {
         switch self {
-        case .none:
-            return "No repeat"
-        case .daily:
-            return "Daily"
-        case .weekdays:
-            return "Weekdays"
-        case .weekly:
-            return "Weekly"
-        case .monthly:
-            return "Monthly"
+        case .none: return "Does not repeat"
+        case .daily: return "Every day"
+        case .weekdays: return "Every weekday"
+        case .weekends: return "Every weekend"
+        case .weekly: return "Every week"
+        case .biweekly: return "Every 2 weeks"
+        case .monthly: return "Every month"
+        case .quarterly: return "Every 3 months"
+        case .yearly: return "Every year"
+        }
+    }
+
+    /// Compact uppercase pill label for the Quick-Add inline bar.
+    public var quickAddLabel: String {
+        switch self {
+        case .none: return "NO"
+        case .daily: return "DAILY"
+        case .weekdays: return "WKDAYS"
+        case .weekends: return "WKENDS"
+        case .weekly: return "WEEKLY"
+        case .biweekly: return "2 WKS"
+        case .monthly: return "MONTHLY"
+        case .quarterly: return "3 MOS"
+        case .yearly: return "YEARLY"
         }
     }
 }
