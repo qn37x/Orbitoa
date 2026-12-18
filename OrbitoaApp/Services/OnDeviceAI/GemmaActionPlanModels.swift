@@ -225,21 +225,29 @@ public struct GemmaDecodedActionPlanPayload: Decodable, Equatable, Sendable {
     }
 }
 
-/// Heuristic detector deciding when Orbitoa should activate local Thinking Mode for strategic decomposition.
+/// Heuristic detector automatically deciding when Orbitoa activates local Thinking Mode for strategic decomposition.
 public enum GemmaThinkingModeDetector: Sendable {
-    public static let audioDurationThresholdSeconds: Double = 12.0
-    public static let wordCountThreshold: Int = 20
+    public static let audioDurationThresholdSeconds: Double = 10.0
+    public static let wordCountThreshold: Int = 14
 
     private static let strategicKeywords: [String] = [
         "estrategia", "lanzamiento", "plan", "proyecto", "roadmap",
         "subtarea", "pasos", "organiza", "divide", "desglosa",
-        "strategy", "launch", "project", "breakdown", "milestone", "milestones"
+        "estructura", "objetivo", "meta", "campaña", "prioriza", "agenda",
+        "strategy", "launch", "project", "breakdown", "break down",
+        "milestone", "milestones", "subtask", "organize", "structure",
+        "steps", "goal", "campaign", "prioritize", "schedule", "brain dump"
+    ]
+
+    private static let chainingConnectors: [String] = [
+        " and ", " then ", " also ", " after that ", " plus ",
+        " y ", " luego ", " después ", " despues ", " también ", " tambien ", " además ", " ademas "
     ]
 
     public static func shouldEnableThinking(
         text: String,
         audioClips: [GemmaAudioClip],
-        userRequestedDeepPlan: Bool
+        userRequestedDeepPlan: Bool = false
     ) -> Bool {
         if userRequestedDeepPlan { return true }
         let validClips = audioClips.filter { !$0.wavData.isEmpty }
@@ -252,8 +260,18 @@ public enum GemmaThinkingModeDetector: Sendable {
         let words = trimmed.split(whereSeparator: { $0.isWhitespace || $0.isNewline })
         if words.count >= wordCountThreshold { return true }
 
-        let lowered = trimmed.lowercased()
-        return strategicKeywords.contains { lowered.contains($0) }
+        let lowered = " \(trimmed.lowercased()) "
+        if strategicKeywords.contains(where: { lowered.contains($0) }) {
+            return true
+        }
+
+        let separatorCount = trimmed.filter { $0 == "," || $0 == ";" || $0 == "\n" }.count
+        if separatorCount >= 2 { return true }
+
+        let connectorHits = chainingConnectors.reduce(0) { count, token in
+            count + (lowered.contains(token) ? 1 : 0)
+        }
+        return connectorHits >= 2
     }
 }
 

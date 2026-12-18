@@ -1,7 +1,7 @@
 import Foundation
 import SwiftUI
 
-/// Adaptive iOS 26 Liquid Glass composer matching idle pill and keyboard-expanded card states.
+/// Adaptive iOS 26 Liquid Glass composer matching idle pill and keyboard/voice-expanded card states.
 public struct AICompanionInputBar: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @FocusState private var isFieldFocused: Bool
@@ -21,8 +21,6 @@ public struct AICompanionInputBar: View {
     public let onCaptureCamera: (() -> Void)?
     public let onRemoveImage: ((UUID) -> Void)?
     public let onClearAudio: (() -> Void)?
-    public let isDeepPlanningEnabled: Bool
-    public let onToggleDeepPlanning: (() -> Void)?
     public let selectedLanguage: AICompanionLanguageOption
     public let onSelectLanguage: ((AICompanionLanguageOption) -> Void)?
     public let onFocusChange: ((Bool) -> Void)?
@@ -43,8 +41,6 @@ public struct AICompanionInputBar: View {
         onCaptureCamera: (() -> Void)? = nil,
         onRemoveImage: ((UUID) -> Void)? = nil,
         onClearAudio: (() -> Void)? = nil,
-        isDeepPlanningEnabled: Bool = false,
-        onToggleDeepPlanning: (() -> Void)? = nil,
         selectedLanguage: AICompanionLanguageOption = .english,
         onSelectLanguage: ((AICompanionLanguageOption) -> Void)? = nil,
         onFocusChange: ((Bool) -> Void)? = nil
@@ -64,8 +60,6 @@ public struct AICompanionInputBar: View {
         self.onCaptureCamera = onCaptureCamera
         self.onRemoveImage = onRemoveImage
         self.onClearAudio = onClearAudio
-        self.isDeepPlanningEnabled = isDeepPlanningEnabled
-        self.onToggleDeepPlanning = onToggleDeepPlanning
         self.selectedLanguage = selectedLanguage
         self.onSelectLanguage = onSelectLanguage
         self.onFocusChange = onFocusChange
@@ -80,7 +74,7 @@ public struct AICompanionInputBar: View {
     }
 
     private var isExpanded: Bool {
-        isFieldFocused || hasAttachments || isRecordingAudioClip
+        isFieldFocused || hasAttachments || isRecordingAudioClip || isListeningVoice
     }
 
     public var body: some View {
@@ -140,8 +134,8 @@ private extension AICompanionInputBar {
             HStack(alignment: .center, spacing: OrbitoaSpacing.xs) {
                 languageAndToolsMenu
 
-                if isDeepPlanningEnabled {
-                    activePlanIndicator
+                if isListeningVoice {
+                    liveTranscriptionIndicator
                 }
 
                 Spacer(minLength: OrbitoaSpacing.xs)
@@ -155,10 +149,11 @@ private extension AICompanionInputBar {
     }
 
     func draftTextField(lineLimit: ClosedRange<Int>) -> some View {
-        TextField(
+        let placeholderText = isListeningVoice ? "Listening…" : "What are your plans for today?"
+        return TextField(
             "",
             text: $draftText,
-            prompt: Text("What are your plans for today?")
+            prompt: Text(placeholderText)
                 .foregroundStyle(Color.white.opacity(0.55)),
             axis: .vertical
         )
@@ -194,19 +189,6 @@ private extension AICompanionInputBar {
                 }
             }
 
-            if let onToggleDeepPlanning {
-                Section("Planning") {
-                    Button {
-                        onToggleDeepPlanning()
-                    } label: {
-                        Label(
-                            isDeepPlanningEnabled ? "Disable Deep Plan" : "Enable Deep Plan (Thinking)",
-                            systemImage: isDeepPlanningEnabled ? "brain.head.profile.fill" : "brain.head.profile"
-                        )
-                    }
-                }
-            }
-
             if onPickPhoto != nil || onCaptureCamera != nil {
                 Section("Attach") {
                     if let onPickPhoto {
@@ -234,23 +216,19 @@ private extension AICompanionInputBar {
         .accessibilityLabel("Language and options, \(selectedLanguage.displayName)")
     }
 
-    var activePlanIndicator: some View {
-        Button {
-            onToggleDeepPlanning?()
-        } label: {
-            HStack(spacing: 4) {
-                Image(systemName: "sparkles")
-                    .font(.system(size: 11, weight: .bold))
-                Text("PLAN")
-                    .font(.system(size: 11, weight: .bold))
-            }
-            .foregroundStyle(OrbitoaColor.warmCream)
-            .padding(.horizontal, 10)
-            .frame(height: 36)
-            .background(OrbitoaColor.warmCream.opacity(0.16), in: Capsule())
+    var liveTranscriptionIndicator: some View {
+        HStack(spacing: 5) {
+            Circle()
+                .fill(OrbitoaColor.destructive)
+                .frame(width: 7, height: 7)
+            Text("Live")
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundStyle(Color.white.opacity(0.82))
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel("Deep Plan active")
+        .padding(.horizontal, 10)
+        .frame(height: 36)
+        .background(Color.white.opacity(0.08), in: Capsule())
+        .accessibilityLabel("Live voice transcription active")
     }
 
     @ViewBuilder
@@ -285,7 +263,7 @@ private extension AICompanionInputBar {
                 .background(OrbitoaColor.destructive, in: Capsule())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("Stop recording")
+            .accessibilityLabel("Stop transcribing")
         } else if hasDraftOrMedia {
             Button {
                 isFieldFocused = false
@@ -320,12 +298,12 @@ private extension AICompanionInputBar {
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Speak to Orbitoa AI")
-            .accessibilityHint("Starts recording a voice note")
+            .accessibilityHint("Starts real-time speech transcription")
         }
     }
 }
 
-/// Leaf view isolating 1 Hz audio-recording countdown ticks and composer text from transcript rendering.
+/// Leaf view isolating composer text and live voice state from transcript rendering.
 struct AICompanionInputBarLeafView: View {
     let viewModel: AICompanionViewModel
     let onToggleVoice: () -> Void
@@ -358,8 +336,6 @@ struct AICompanionInputBarLeafView: View {
             onCaptureCamera: onCaptureCamera,
             onRemoveImage: { id in service.removeAttachedImage(id: id) },
             onClearAudio: { service.clearAttachedAudio() },
-            isDeepPlanningEnabled: viewModel.isDeepPlanningEnabled,
-            onToggleDeepPlanning: { viewModel.isDeepPlanningEnabled.toggle() },
             selectedLanguage: viewModel.selectedLanguage,
             onSelectLanguage: { viewModel.selectedLanguage = $0 },
             onFocusChange: onFocusChange

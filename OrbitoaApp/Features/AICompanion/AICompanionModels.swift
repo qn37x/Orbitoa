@@ -197,6 +197,13 @@ public enum AICompanionLanguageOption: String, CaseIterable, Identifiable, Senda
         case .spanish: return "Español"
         }
     }
+
+    public var localeIdentifier: String {
+        switch self {
+        case .english: return "en-US"
+        case .spanish: return "es-MX"
+        }
+    }
 }
 
 /// Output produced by `AICompanionPlannerEngine` for a single user prompt.

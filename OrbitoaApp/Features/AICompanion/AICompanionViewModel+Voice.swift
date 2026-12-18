@@ -1,7 +1,7 @@
 import Foundation
 
 public extension AICompanionViewModel {
-    /// Launches voice capture in a tracked task so view dismissal can cancel cleanly.
+    /// Launches real-time voice transcription in a tracked task so view dismissal can stop cleanly.
     func beginVoiceCapture() {
         guard !isListeningVoice, voiceCaptureTask == nil else { return }
         voiceCaptureTask = Task { [weak self] in
@@ -13,8 +13,23 @@ public extension AICompanionViewModel {
         }
     }
 
+    /// Stops live voice transcription while preserving all words already transcribed into `draftText`.
+    func stopVoiceCapture() {
+        activeVoiceSessionID = nil
+        voiceCaptureTask?.cancel()
+        voiceCaptureTask = nil
+        activeSpeechTask?.cancel()
+        activeSpeechTask = nil
+        if isListeningVoice {
+            isListeningVoice = false
+            let hasText = !draftText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            orbMood = hasText ? .happy : .idle
+        }
+    }
+
     /// Cancels any active voice capture task and resets listening indicators.
     func cancelVoiceCapture() {
+        activeVoiceSessionID = nil
         voiceCaptureTask?.cancel()
         voiceCaptureTask = nil
         activeSpeechTask?.cancel()
@@ -25,7 +40,7 @@ public extension AICompanionViewModel {
         }
     }
 
-    /// Requests permission and captures spoken brain-dump text into `draftText`.
+    /// Requests permission and streams spoken words in real time into `draftText`.
     func startVoiceCapture() async {
         guard !isListeningVoice else { return }
         guard !Task.isCancelled else {
@@ -33,15 +48,25 @@ public extension AICompanionViewModel {
             return
         }
 
+        let baseDraft = draftText.trimmingCharacters(in: .whitespacesAndNewlines)
+        let voiceSessionID = UUID()
+        activeVoiceSessionID = voiceSessionID
         isListeningVoice = true
         voiceErrorMessage = nil
         orbMood = .thinking
 
-        let speechTask = makeVoiceSpeechTask()
+        let speechTask = makeVoiceSpeechTask(
+            localeIdentifier: selectedLanguage.localeIdentifier,
+            baseDraft: baseDraft,
+            voiceSessionID: voiceSessionID
+        )
         activeSpeechTask = speechTask
         defer {
             if activeSpeechTask == speechTask {
                 activeSpeechTask = nil
+            }
+            if activeVoiceSessionID == voiceSessionID {
+                activeVoiceSessionID = nil
             }
         }
 
@@ -55,7 +80,7 @@ public extension AICompanionViewModel {
             guard activeSpeechTask == nil || activeSpeechTask == speechTask else {
                 return
             }
-            applyCapturedTranscript(transcript)
+            applyCapturedTranscript(transcript, baseDraft: baseDraft)
         } catch {
             guard activeSpeechTask == nil || activeSpeechTask == speechTask else {
                 return
@@ -66,18 +91,39 @@ public extension AICompanionViewModel {
 }
 
 private extension AICompanionViewModel {
-    func makeVoiceSpeechTask() -> Task<String, Error> {
-        Task<String, Error> { [voiceClient] in
+    func makeVoiceSpeechTask(
+        localeIdentifier: String,
+        baseDraft: String,
+        voiceSessionID: UUID
+    ) -> Task<String, Error> {
+        Task<String, Error> { [voiceClient, weak self] in
             let authorized = await voiceClient.requestAuthorization()
             try Task.checkCancellation()
             guard authorized else {
                 throw TaskVoiceCaptureError.notAuthorized
             }
-            return try await voiceClient.captureSampleTranscript()
+            return try await voiceClient.streamLiveTranscript(
+                localeIdentifier: localeIdentifier
+            ) { partial in
+                Task { @MainActor [weak self] in
+                    guard let self,
+                          self.isListeningVoice,
+                          self.activeVoiceSessionID == voiceSessionID else {
+                        return
+                    }
+                    self.applyLivePartialTranscript(partial, baseDraft: baseDraft)
+                }
+            }
         }
     }
 
-    func applyCapturedTranscript(_ transcript: String) {
+    func applyLivePartialTranscript(_ transcript: String, baseDraft: String) {
+        let trimmed = transcript.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return }
+        draftText = baseDraft.isEmpty ? trimmed : "\(baseDraft), \(trimmed)"
+    }
+
+    func applyCapturedTranscript(_ transcript: String, baseDraft: String) {
         let trimmed = transcript.trimmingCharacters(in: .whitespacesAndNewlines)
         isListeningVoice = false
         guard !trimmed.isEmpty else {
@@ -86,8 +132,7 @@ private extension AICompanionViewModel {
             return
         }
 
-        let current = draftText.trimmingCharacters(in: .whitespacesAndNewlines)
-        draftText = current.isEmpty ? trimmed : "\(current), \(trimmed)"
+        draftText = baseDraft.isEmpty ? trimmed : "\(baseDraft), \(trimmed)"
         orbMood = .happy
     }
 

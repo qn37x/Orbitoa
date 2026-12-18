@@ -134,7 +134,7 @@ private extension AICompanionView {
                 } else {
                     AICompanionHeroStageView(
                         isThinking: activeViewModel.isThinking,
-                        isComposerFocused: isComposerFocused,
+                        isComposerFocused: isComposerFocused || activeViewModel.isListeningVoice,
                         onSelectPrompt: { prompt in
                             activeViewModel.sendQuickPrompt(prompt, existingTasks: existingTasks)
                         }
@@ -356,11 +356,11 @@ private extension AICompanionView {
     }
 
     func handleToggleVoice() {
-        let service = activeViewModel.gemmaService
-        if service.isModelReady || service.audioRecorder.isRecording {
-            Task { await service.toggleAudioRecording() }
-        } else if activeViewModel.isListeningVoice {
-            activeViewModel.cancelVoiceCapture()
+        if activeViewModel.gemmaService.audioRecorder.isRecording {
+            activeViewModel.gemmaService.cancelActiveRecording()
+        }
+        if activeViewModel.isListeningVoice {
+            activeViewModel.stopVoiceCapture()
         } else {
             activeViewModel.beginVoiceCapture()
         }

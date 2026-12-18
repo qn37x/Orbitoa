@@ -36,25 +36,43 @@ public enum TaskVoiceCaptureError: Error, LocalizedError, Equatable, Sendable {
     }
 }
 
-/// Injectable speech capture client used to request permission and transcribe a spoken task.
+/// Injectable speech capture client used to request permission and transcribe spoken tasks.
 public protocol TaskVoiceCaptureClient: Sendable {
     func requestAuthorization() async -> Bool
     func captureSampleTranscript() async throws -> String
+    func streamLiveTranscript(
+        localeIdentifier: String?,
+        onPartialTranscript: @escaping @Sendable (String) -> Void
+    ) async throws -> String
+}
+
+public extension TaskVoiceCaptureClient {
+    func streamLiveTranscript(
+        localeIdentifier: String?,
+        onPartialTranscript: @escaping @Sendable (String) -> Void
+    ) async throws -> String {
+        let transcript = try await captureSampleTranscript()
+        onPartialTranscript(transcript)
+        return transcript
+    }
 }
 
 /// Deterministic mock voice capture client for previews and unit tests.
 public struct MockTaskVoiceCaptureClient: TaskVoiceCaptureClient, Equatable, Sendable {
     public let isAuthorized: Bool
     public let sampleTranscript: String
+    public let partialTranscripts: [String]
     public let failureMessage: String?
 
     public init(
         isAuthorized: Bool = true,
         sampleTranscript: String = "Do laundry for 45 minutes in the evening",
+        partialTranscripts: [String] = [],
         failureMessage: String? = nil
     ) {
         self.isAuthorized = isAuthorized
         self.sampleTranscript = sampleTranscript
+        self.partialTranscripts = partialTranscripts
         self.failureMessage = failureMessage
     }
 
@@ -69,6 +87,24 @@ public struct MockTaskVoiceCaptureClient: TaskVoiceCaptureClient, Equatable, Sen
         if let failureMessage {
             throw TaskVoiceCaptureError.captureFailed(failureMessage)
         }
+        return sampleTranscript
+    }
+
+    public func streamLiveTranscript(
+        localeIdentifier: String?,
+        onPartialTranscript: @escaping @Sendable (String) -> Void
+    ) async throws -> String {
+        guard isAuthorized else {
+            throw TaskVoiceCaptureError.notAuthorized
+        }
+        if let failureMessage {
+            throw TaskVoiceCaptureError.captureFailed(failureMessage)
+        }
+        for partial in partialTranscripts {
+            try Task.checkCancellation()
+            onPartialTranscript(partial)
+        }
+        onPartialTranscript(sampleTranscript)
         return sampleTranscript
     }
 }
@@ -93,25 +129,59 @@ public struct LiveTaskVoiceCaptureClient: TaskVoiceCaptureClient, Sendable {
 
     public func captureSampleTranscript() async throws -> String {
         #if canImport(Speech) && canImport(AVFoundation)
-        guard SFSpeechRecognizer.authorizationStatus() == .authorized,
-              AVAudioApplication.shared.recordPermission == .granted else {
-            throw TaskVoiceCaptureError.notAuthorized
-        }
-        guard let recognizer = SFSpeechRecognizer(), recognizer.isAvailable else {
-            throw TaskVoiceCaptureError.recognizerUnavailable
-        }
-
-        let session = LiveSpeechCaptureSession(recognizer: recognizer)
+        let recognizer = try resolveAuthorizedRecognizer(localeIdentifier: nil)
+        let session = LiveSpeechCaptureSession(
+            recognizer: recognizer,
+            timeoutSeconds: 5.0,
+            onPartialTranscript: nil
+        )
         return try await session.capture()
         #else
         throw TaskVoiceCaptureError.recognizerUnavailable
         #endif
     }
+
+    public func streamLiveTranscript(
+        localeIdentifier: String?,
+        onPartialTranscript: @escaping @Sendable (String) -> Void
+    ) async throws -> String {
+        #if canImport(Speech) && canImport(AVFoundation)
+        let recognizer = try resolveAuthorizedRecognizer(localeIdentifier: localeIdentifier)
+        let session = LiveSpeechCaptureSession(
+            recognizer: recognizer,
+            timeoutSeconds: 58.0,
+            onPartialTranscript: onPartialTranscript
+        )
+        return try await session.capture()
+        #else
+        throw TaskVoiceCaptureError.recognizerUnavailable
+        #endif
+    }
+
+    #if canImport(Speech) && canImport(AVFoundation)
+    private func resolveAuthorizedRecognizer(localeIdentifier: String?) throws -> SFSpeechRecognizer {
+        guard SFSpeechRecognizer.authorizationStatus() == .authorized,
+              AVAudioApplication.shared.recordPermission == .granted else {
+            throw TaskVoiceCaptureError.notAuthorized
+        }
+        if let localeIdentifier,
+           let localized = SFSpeechRecognizer(locale: Locale(identifier: localeIdentifier)),
+           localized.isAvailable {
+            return localized
+        }
+        guard let fallback = SFSpeechRecognizer(), fallback.isAvailable else {
+            throw TaskVoiceCaptureError.recognizerUnavailable
+        }
+        return fallback
+    }
+    #endif
 }
 
 #if canImport(Speech) && canImport(AVFoundation)
 private final class LiveSpeechCaptureSession: @unchecked Sendable {
     private let recognizer: SFSpeechRecognizer
+    private let timeoutSeconds: TimeInterval
+    private let onPartialTranscript: (@Sendable (String) -> Void)?
     private let audioEngine = AVAudioEngine()
     private let lock = NSLock()
     private var recognitionRequest: SFSpeechAudioBufferRecognitionRequest?
@@ -121,8 +191,14 @@ private final class LiveSpeechCaptureSession: @unchecked Sendable {
     private var hasCompleted = false
     private var continuation: CheckedContinuation<String, Error>?
 
-    init(recognizer: SFSpeechRecognizer) {
+    init(
+        recognizer: SFSpeechRecognizer,
+        timeoutSeconds: TimeInterval,
+        onPartialTranscript: (@Sendable (String) -> Void)?
+    ) {
         self.recognizer = recognizer
+        self.timeoutSeconds = timeoutSeconds
+        self.onPartialTranscript = onPartialTranscript
     }
 
     func capture() async throws -> String {
@@ -171,6 +247,7 @@ private final class LiveSpeechCaptureSession: @unchecked Sendable {
 
         let request = SFSpeechAudioBufferRecognitionRequest()
         request.shouldReportPartialResults = true
+        request.addsPunctuation = true
 
         lock.lock()
         if hasCompleted || Task.isCancelled {
@@ -217,7 +294,12 @@ private final class LiveSpeechCaptureSession: @unchecked Sendable {
                 let text = result.bestTranscription.formattedString
                 self.lock.lock()
                 self.latestTranscript = text
+                let partialHandler = self.onPartialTranscript
+                let completed = self.hasCompleted
                 self.lock.unlock()
+                if !completed {
+                    partialHandler?(text)
+                }
                 if result.isFinal {
                     self.completeWithLatestTranscript()
                     return
@@ -243,7 +325,7 @@ private final class LiveSpeechCaptureSession: @unchecked Sendable {
         lock.unlock()
 
         DispatchQueue.global(qos: .userInitiated).asyncAfter(
-            deadline: .now() + 5.0,
+            deadline: .now() + timeoutSeconds,
             execute: workItem
         )
     }

@@ -4,36 +4,78 @@ import XCTest
 @testable import OrbitoaApp
 
 final class GemmaActionPlanTests: XCTestCase {
-    func testThinkingModeDetectorActivatesForStrategicPromptsAndLongAudio() {
+    func testThinkingModeDetectorInfersAutomaticallyForStrategicAndMultiTaskPrompts() {
         XCTAssertFalse(
             GemmaThinkingModeDetector.shouldEnableThinking(
                 text: "Comprar leche",
-                audioClips: [],
-                userRequestedDeepPlan: false
+                audioClips: []
+            )
+        )
+        XCTAssertFalse(
+            GemmaThinkingModeDetector.shouldEnableThinking(
+                text: "Buy milk at 5pm",
+                audioClips: []
             )
         )
         XCTAssertTrue(
             GemmaThinkingModeDetector.shouldEnableThinking(
                 text: "Ayúdame con la estrategia de lanzamiento de mi app",
-                audioClips: [],
-                userRequestedDeepPlan: false
+                audioClips: []
             )
         )
         XCTAssertTrue(
             GemmaThinkingModeDetector.shouldEnableThinking(
-                text: "Hola",
-                audioClips: [],
-                userRequestedDeepPlan: true
+                text: "Finish onboarding, record demo video, publish landing page",
+                audioClips: []
             )
         )
-        let longClip = GemmaAudioClip(wavData: Data([0x52, 0x49, 0x46, 0x46]), durationSeconds: 18.0)
+        XCTAssertTrue(
+            GemmaThinkingModeDetector.shouldEnableThinking(
+                text: "Clean desk and reply to investors then prepare pitch deck",
+                audioClips: []
+            )
+        )
+        let longClip = GemmaAudioClip(wavData: Data([0x52, 0x49, 0x46, 0x46]), durationSeconds: 11.0)
         XCTAssertTrue(
             GemmaThinkingModeDetector.shouldEnableThinking(
                 text: "",
-                audioClips: [longClip],
-                userRequestedDeepPlan: false
+                audioClips: [longClip]
             )
         )
+    }
+
+    @MainActor
+    func testLiveVoiceCaptureStreamsPartialWordsAndPreservesTextOnStop() async {
+        let client = MockTaskVoiceCaptureClient(
+            isAuthorized: true,
+            sampleTranscript: "Launch Orbitoa beta and send invites",
+            partialTranscripts: [
+                "Launch",
+                "Launch Orbitoa",
+                "Launch Orbitoa beta"
+            ]
+        )
+        let viewModel = AICompanionViewModel(voiceClient: client)
+        viewModel.selectedLanguage = .spanish
+        XCTAssertEqual(viewModel.selectedLanguage.localeIdentifier, "es-MX")
+
+        await viewModel.startVoiceCapture()
+        XCTAssertFalse(viewModel.isListeningVoice)
+        XCTAssertEqual(viewModel.draftText, "Launch Orbitoa beta and send invites")
+        XCTAssertEqual(viewModel.orbMood, .happy)
+
+        let streamingClient = StreamingHoldVoiceCaptureClient(
+            partialTranscript: "Prepare launch checklist"
+        )
+        let stopVM = AICompanionViewModel(voiceClient: streamingClient)
+        stopVM.beginVoiceCapture()
+        try? await Task.sleep(nanoseconds: 50_000_000)
+        XCTAssertTrue(stopVM.isListeningVoice)
+        XCTAssertEqual(stopVM.draftText, "Prepare launch checklist")
+        stopVM.stopVoiceCapture()
+        XCTAssertFalse(stopVM.isListeningVoice)
+        XCTAssertEqual(stopVM.draftText, "Prepare launch checklist")
+        XCTAssertEqual(stopVM.orbMood, .happy)
     }
 
     func testThoughtSanitizerRemovesLeakedThoughtBlocks() {
@@ -87,5 +129,24 @@ final class GemmaActionPlanTests: XCTestCase {
 
         let persistedBeforeConfirm = try container.mainContext.fetch(FetchDescriptor<OrbitoaTask>())
         XCTAssertTrue(persistedBeforeConfirm.isEmpty)
+    }
+}
+
+private struct StreamingHoldVoiceCaptureClient: TaskVoiceCaptureClient {
+    let partialTranscript: String
+
+    func requestAuthorization() async -> Bool { true }
+
+    func captureSampleTranscript() async throws -> String {
+        partialTranscript
+    }
+
+    func streamLiveTranscript(
+        localeIdentifier: String?,
+        onPartialTranscript: @escaping @Sendable (String) -> Void
+    ) async throws -> String {
+        onPartialTranscript(partialTranscript)
+        try await Task.sleep(nanoseconds: 5_000_000_000)
+        return partialTranscript
     }
 }

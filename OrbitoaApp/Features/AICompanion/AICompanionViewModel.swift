@@ -2,7 +2,7 @@ import Foundation
 import Observation
 import SwiftData
 
-/// Observable coordinator managing Orbitoa AI chat turns, voice capture, and SwiftData scheduling.
+/// Observable coordinator managing Orbitoa AI chat turns, live voice capture, and SwiftData scheduling.
 @Observable
 @MainActor
 public final class AICompanionViewModel {
@@ -10,7 +10,6 @@ public final class AICompanionViewModel {
     public var draftText: String
     public var orbMood: OrbitoaOrbMood
     public var isThinking: Bool
-    public var isDeepPlanningEnabled: Bool
     public var selectedLanguage: AICompanionLanguageOption
     public var isListeningVoice: Bool
     public var voiceErrorMessage: String?
@@ -26,6 +25,7 @@ public final class AICompanionViewModel {
     let calendar: Calendar
     var voiceCaptureTask: Task<Void, Never>?
     var activeSpeechTask: Task<String, Error>?
+    var activeVoiceSessionID: UUID?
     var activeSession: OrbitoaChatSession?
     var sessionGeneration: Int = 0
 
@@ -69,7 +69,6 @@ public final class AICompanionViewModel {
         self.draftText = ""
         self.orbMood = .waving
         self.isThinking = false
-        self.isDeepPlanningEnabled = false
         self.selectedLanguage = .english
         self.isListeningVoice = false
         self.voiceErrorMessage = nil
@@ -81,6 +80,9 @@ public final class AICompanionViewModel {
 
     /// Submits the current `draftText` as a brain dump or request and appends AI proposals.
     public func sendDraft(existingTasks: [OrbitoaTask], referenceDate: Date = Date()) {
+        if isListeningVoice {
+            stopVoiceCapture()
+        }
         let trimmed = draftText.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty, !isThinking else {
             return
@@ -259,13 +261,17 @@ public final class AICompanionViewModel {
 }
 
 public extension AICompanionViewModel {
-    /// Submits text, images, and audio (stopping any active recording first), clearing pills immediately on send.
+    /// Submits text, images, and audio (stopping live voice capture first) and infers Thinking Mode automatically.
     func submitMultimodalTurn(
         existingTasks: [OrbitoaTask],
         in context: ModelContext,
         referenceDate: Date = Date()
     ) async {
         guard !isThinking else { return }
+
+        if isListeningVoice {
+            stopVoiceCapture()
+        }
 
         var snapshottedAudio = gemmaService.attachedAudioClips
         if gemmaService.audioRecorder.isRecording {
@@ -306,7 +312,8 @@ public extension AICompanionViewModel {
         orbMood = .thinking
 
         let shouldThink = GemmaThinkingModeDetector.shouldEnableThinking(
-            text: trimmed, audioClips: snapshottedAudio, userRequestedDeepPlan: isDeepPlanningEnabled
+            text: trimmed,
+            audioClips: snapshottedAudio
         )
         do {
             let response = try await gemmaService.sendTurn(
@@ -407,6 +414,4 @@ private extension AICompanionViewModel {
         isThinking = false
         orbMood = plan.orbMood
     }
-
 }
-
