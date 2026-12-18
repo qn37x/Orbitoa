@@ -348,9 +348,9 @@ private extension TodoOrganizationEngine {
             }
             return compareTieBreaker(lhs, rhs)
         case .alphabetical:
-            return compare(lhs, rhs, using: .alphabetical)
+            return compare(lhs, rhs, using: TaskSortOption.alphabetical)
         case .duration:
-            return compare(lhs, rhs, using: .duration)
+            return compare(lhs, rhs, using: TaskSortOption.duration)
         }
     }
 
