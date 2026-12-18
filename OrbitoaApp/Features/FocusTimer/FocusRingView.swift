@@ -1,9 +1,9 @@
 import SwiftUI
 
-/// Signature thick OLED focus ring with warm cream progress arc, subtle sparkle tip, and inner emoji disc.
+/// Thick OLED focus progress ring with warm cream arc, directional capsule tip, and inner emoji disc.
 public struct FocusRingView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var isSparklePulsing = false
+    @State private var isTipPulsing = false
 
     public let progress: Double
     public let emoji: String
@@ -17,8 +17,8 @@ public struct FocusRingView: View {
         emoji: String,
         badgeColor: OrbitoaBadgeColor = .cream,
         isRunning: Bool = false,
-        size: CGFloat = 264,
-        ringWidth: CGFloat = 26
+        size: CGFloat = 276,
+        ringWidth: CGFloat = 34
     ) {
         self.progress = progress
         self.emoji = emoji
@@ -43,7 +43,13 @@ public struct FocusRingView: View {
 
         ZStack {
             Circle()
-                .fill(badgeColor.fillColor)
+                .fill(OrbitoaColor.warmCream.opacity(0.08))
+                .frame(width: size + 24, height: size + 24)
+                .blur(radius: 18)
+                .accessibilityHidden(true)
+
+            Circle()
+                .fill(badgeColor.fillColor.opacity(isRunning ? 0.96 : 0.72))
                 .frame(width: innerSize, height: innerSize)
                 .overlay(
                     Circle()
@@ -51,28 +57,22 @@ public struct FocusRingView: View {
                 )
 
             Text(emoji)
-                .font(.system(size: innerSize * 0.42))
+                .font(.system(size: innerSize * 0.44))
                 .accessibilityHidden(true)
 
             Circle()
-                .stroke(OrbitoaColor.oledElevated, lineWidth: ringWidth)
+                .stroke(OrbitoaColor.hex("#262624"), lineWidth: ringWidth)
                 .frame(width: ringDiameter, height: ringDiameter)
 
             progressArc(diameter: ringDiameter)
 
-            sparkleTipIndicator(radius: ringRadius)
+            tipCapsuleIndicator(radius: ringRadius)
         }
         .frame(width: size, height: size)
         .animation(reduceMotion ? nil : .easeInOut(duration: 0.35), value: normalizedProgress)
-        .onAppear {
-            updatePulseState()
-        }
-        .onChange(of: isRunning) { _, _ in
-            updatePulseState()
-        }
-        .onChange(of: reduceMotion) { _, _ in
-            updatePulseState()
-        }
+        .onAppear { updatePulseState() }
+        .onChange(of: isRunning) { _, _ in updatePulseState() }
+        .onChange(of: reduceMotion) { _, _ in updatePulseState() }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Focus progress ring for \(emoji)")
         .accessibilityValue("\(Int((normalizedProgress * 100).rounded())) percent complete")
@@ -96,32 +96,28 @@ public struct FocusRingView: View {
                 )
                 .rotationEffect(.degrees(-90))
                 .frame(width: diameter, height: diameter)
-        } else {
-            Circle()
-                .fill(OrbitoaColor.warmCream)
-                .frame(width: ringWidth, height: ringWidth)
-                .offset(y: -diameter / 2)
+                .shadow(color: OrbitoaColor.warmCream.opacity(0.28), radius: 10, x: 0, y: 0)
         }
     }
 
-    private func sparkleTipIndicator(radius: CGFloat) -> some View {
+    private func tipCapsuleIndicator(radius: CGFloat) -> some View {
         let angle = -Double.pi / 2 + normalizedProgress * 2 * Double.pi
         let offsetX = cos(angle) * radius
         let offsetY = sin(angle) * radius
-        let sparkleSize = max(14, ringWidth * 0.68)
-        let shouldPulse = isRunning && !reduceMotion && isSparklePulsing
+        let shouldPulse = isRunning && !reduceMotion && isTipPulsing
 
         return ZStack {
-            Circle()
-                .fill(OrbitoaColor.warmCream.opacity(0.35))
-                .frame(width: sparkleSize * 1.45, height: sparkleSize * 1.45)
-                .blur(radius: 3)
+            Capsule()
+                .fill(OrbitoaColor.warmCream)
+                .frame(width: max(36, ringWidth * 1.4), height: max(22, ringWidth * 0.88))
+                .shadow(color: OrbitoaColor.warmCream.opacity(0.35), radius: 8, x: 0, y: 0)
 
-            FocusSparkleStarShape()
-                .fill(OrbitoaColor.invertedInk)
-                .frame(width: sparkleSize * 0.72, height: sparkleSize * 0.72)
+            Image(systemName: "arrow.right")
+                .font(.system(size: 13, weight: .bold))
+                .foregroundStyle(OrbitoaColor.invertedInk)
         }
-        .scaleEffect(shouldPulse ? 1.15 : 1.0)
+        .rotationEffect(.radians(angle + Double.pi / 2))
+        .scaleEffect(shouldPulse ? 1.05 : 1.0)
         .offset(x: offsetX, y: offsetY)
         .accessibilityHidden(true)
     }
@@ -129,41 +125,10 @@ public struct FocusRingView: View {
     private func updatePulseState() {
         if isRunning && !reduceMotion {
             withAnimation(.easeInOut(duration: 1.4).repeatForever(autoreverses: true)) {
-                isSparklePulsing = true
+                isTipPulsing = true
             }
         } else {
-            isSparklePulsing = false
+            isTipPulsing = false
         }
-    }
-}
-
-private struct FocusSparkleStarShape: Shape {
-    func path(in rect: CGRect) -> Path {
-        let center = CGPoint(x: rect.midX, y: rect.midY)
-        let halfWidth = rect.width / 2
-        let halfHeight = rect.height / 2
-        let pinchX = halfWidth * 0.28
-        let pinchY = halfHeight * 0.28
-
-        var path = Path()
-        path.move(to: CGPoint(x: center.x, y: rect.minY))
-        path.addQuadCurve(
-            to: CGPoint(x: rect.maxX, y: center.y),
-            control: CGPoint(x: center.x + pinchX, y: center.y - pinchY)
-        )
-        path.addQuadCurve(
-            to: CGPoint(x: center.x, y: rect.maxY),
-            control: CGPoint(x: center.x + pinchX, y: center.y + pinchY)
-        )
-        path.addQuadCurve(
-            to: CGPoint(x: rect.minX, y: center.y),
-            control: CGPoint(x: center.x - pinchX, y: center.y + pinchY)
-        )
-        path.addQuadCurve(
-            to: CGPoint(x: center.x, y: rect.minY),
-            control: CGPoint(x: center.x - pinchX, y: center.y - pinchY)
-        )
-        path.closeSubpath()
-        return path
     }
 }

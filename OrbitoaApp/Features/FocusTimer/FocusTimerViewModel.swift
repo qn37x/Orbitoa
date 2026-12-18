@@ -50,6 +50,13 @@ public final class FocusTimerViewModel {
         return formatter
     }()
 
+    private static let liveClockFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.dateFormat = "h:mm a"
+        return formatter
+    }()
+
     public private(set) var state: FocusTimerState {
         didSet {
             if displayPhase != state.phase { displayPhase = state.phase }
@@ -71,8 +78,12 @@ public final class FocusTimerViewModel {
     public private(set) var persistenceErrorMessage: String?
 
     public var markTaskCompleteOnFinish = true
+    public var autoplayMusic = true
+    public var alarmEnabled = false
     public var isSoundscapePickerPresented = false
     public var isPresetPickerPresented = false
+    public var isCustomDurationPresented = false
+    public var isAlarmSheetPresented = false
     public var isShowingCompletionSummary = false
 
     private let soundscapeService: any FocusSoundscapePlaying
@@ -105,8 +116,8 @@ public final class FocusTimerViewModel {
             )
         } else {
             resolvedState = FocusTimerState(
-                taskTitle: "Laundry",
-                taskEmoji: "🧺",
+                taskTitle: "Focus",
+                taskEmoji: "⏳",
                 badgeColor: .cream,
                 totalSeconds: 1_800,
                 soundscape: .lofiBeats
@@ -134,22 +145,25 @@ public final class FocusTimerViewModel {
         return "\(displayPlannedMinutes) min focus"
     }
 
-    /// Indicates whether `-5` minute adjustment is currently available.
+    /// Live session start-to-end range shown during running or paused focus (e.g. `2:38 AM → 3:23 AM`).
+    public var activeSessionTimeRangeText: String {
+        let start = sessionStartedAt ?? now()
+        let end = start.addingTimeInterval(TimeInterval(state.totalSeconds))
+        return "\(Self.liveClockFormatter.string(from: start)) → \(Self.liveClockFormatter.string(from: end))"
+    }
+
     public var canDecreaseTime: Bool {
         state.phase != .completed && state.remainingSeconds > FocusTimerEngine.minTotalSeconds
     }
 
-    /// Indicates whether `+5` minute adjustment is currently available.
     public var canIncreaseTime: Bool {
         state.phase != .completed && state.remainingSeconds < FocusTimerEngine.maxTotalSeconds
     }
 
-    /// Indicates whether ambient soundscape bars should animate.
     public var isSoundscapeActive: Bool {
         state.phase == .running && state.soundscape != .silence
     }
 
-    /// Configures the focus timer for a specific `OrbitoaTask`.
     public func configure(for task: OrbitoaTask) {
         stopLoopAndAudio()
         state = Self.makeTaskState(for: task, soundscape: state.soundscape)
@@ -159,7 +173,6 @@ public final class FocusTimerViewModel {
         persistSnapshot()
     }
 
-    /// Configures a standalone quick-focus session using a preset minute duration.
     public func configureQuickSession(
         title: String,
         emoji: String,
@@ -185,7 +198,6 @@ public final class FocusTimerViewModel {
         persistSnapshot()
     }
 
-    /// Starts, pauses, or resumes the active countdown and synchronized ambient soundscape.
     public func togglePlayPause() {
         switch state.phase {
         case .idle, .paused:
@@ -193,7 +205,9 @@ public final class FocusTimerViewModel {
                 sessionStartedAt = now()
             }
             state = FocusTimerEngine.start(state)
-            soundscapeService.start(soundscape: state.soundscape)
+            if autoplayMusic {
+                soundscapeService.start(soundscape: state.soundscape)
+            }
             startTimerLoop()
             persistSnapshot()
         case .running:
@@ -205,13 +219,11 @@ public final class FocusTimerViewModel {
         }
     }
 
-    /// Adjusts remaining and total session time by `minutes`, clamped within `[60, 10800]` seconds.
     public func adjustTime(minutes: Int) {
         state = FocusTimerEngine.adjustMinutes(state, deltaMinutes: minutes)
         persistSnapshot()
     }
 
-    /// Selects a new ambient soundscape and applies it immediately if the timer is running.
     public func selectSoundscape(_ soundscape: SoundscapeKind) {
         var updated = state
         updated.soundscape = soundscape
@@ -222,7 +234,6 @@ public final class FocusTimerViewModel {
         persistSnapshot()
     }
 
-    /// Resets the current timer back to `.idle` with full planned duration.
     public func reset() {
         stopLoopAndAudio()
         state = FocusTimerEngine.reset(state)
@@ -230,7 +241,6 @@ public final class FocusTimerViewModel {
         persistSnapshot()
     }
 
-    /// Advances the countdown by 1 second, throttling snapshot writes to phase edges and 15s intervals.
     public func tickOnce() {
         state = FocusTimerEngine.tick(state, seconds: 1)
         if state.phase == .completed {
@@ -242,7 +252,6 @@ public final class FocusTimerViewModel {
         }
     }
 
-    /// Ends the active session early and transitions to `.completed` without discarding elapsed seconds.
     public func completeEarly() {
         stopLoopAndAudio()
         state = FocusTimerEngine.completeEarly(state)
@@ -250,7 +259,6 @@ public final class FocusTimerViewModel {
         persistSnapshot()
     }
 
-    /// Persists a completed `FocusSessionRecord` and optionally marks the linked task done.
     @discardableResult
     public func finishSession(in context: ModelContext, markTaskComplete: Bool) -> FocusSessionRecord {
         stopLoopAndAudio()
@@ -293,7 +301,6 @@ public final class FocusTimerViewModel {
         return record
     }
 
-    /// Builds a lightweight `FocusActivitySnapshot` for widgets and Live Activities.
     public func makeActivitySnapshot() -> FocusActivitySnapshot {
         FocusActivitySnapshot(
             taskID: state.taskID,
@@ -318,13 +325,9 @@ private extension FocusTimerViewModel {
                 } catch {
                     break
                 }
-                guard !Task.isCancelled, let self else {
-                    break
-                }
+                guard !Task.isCancelled, let self else { break }
                 self.tickOnce()
-                if self.state.phase != .running {
-                    break
-                }
+                if self.state.phase != .running { break }
             }
         }
         loopBox.replace(with: loopTask)
@@ -344,6 +347,8 @@ private extension FocusTimerViewModel {
     func presentCompletionSummary() {
         isSoundscapePickerPresented = false
         isPresetPickerPresented = false
+        isCustomDurationPresented = false
+        isAlarmSheetPresented = false
         isShowingCompletionSummary = true
     }
 
@@ -352,16 +357,10 @@ private extension FocusTimerViewModel {
     }
 
     func resolveTask(in context: ModelContext) -> OrbitoaTask? {
-        if let linkedTask {
-            return linkedTask
-        }
-        guard let targetID = state.taskID else {
-            return nil
-        }
+        if let linkedTask { return linkedTask }
+        guard let targetID = state.taskID else { return nil }
         var descriptor = FetchDescriptor<OrbitoaTask>(
-            predicate: #Predicate { task in
-                task.id == targetID
-            }
+            predicate: #Predicate { task in task.id == targetID }
         )
         descriptor.fetchLimit = 1
         do {
@@ -388,9 +387,7 @@ private extension FocusTimerViewModel {
     }
 
     static func formattedTimeRange(startTime: Date?, endTime: Date?) -> String? {
-        guard let startTime, let endTime else {
-            return nil
-        }
+        guard let startTime, let endTime else { return nil }
         let formatter = Self.timeRangeFormatter
         return "\(formatter.string(from: startTime)) → \(formatter.string(from: endTime))"
     }
