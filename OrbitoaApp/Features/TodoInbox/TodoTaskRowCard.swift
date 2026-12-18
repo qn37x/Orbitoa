@@ -1,11 +1,12 @@
 import SwiftUI
 
-/// Visual OLED card representing an `OrbitoaTask` in the To-Do inbox with non-truncating metadata chips.
+/// Visual OLED card representing an `OrbitoaTask` in the To-Do inbox with optional duration visibility.
 public struct TodoTaskRowCard: View {
     private let task: OrbitoaTask
     private let listName: String?
     private let lists: [TaskList]
     private let categories: [String]
+    private let showDuration: Bool
     private let onToggleComplete: () -> Void
     private let onEdit: () -> Void
     private let onMoveToList: (UUID?) -> Void
@@ -19,6 +20,7 @@ public struct TodoTaskRowCard: View {
         listName: String?,
         lists: [TaskList],
         categories: [String],
+        showDuration: Bool = true,
         onToggleComplete: @escaping () -> Void,
         onEdit: @escaping () -> Void,
         onMoveToList: @escaping (UUID?) -> Void,
@@ -31,6 +33,7 @@ public struct TodoTaskRowCard: View {
         self.listName = listName
         self.lists = lists
         self.categories = categories
+        self.showDuration = showDuration
         self.onToggleComplete = onToggleComplete
         self.onEdit = onEdit
         self.onMoveToList = onMoveToList
@@ -69,7 +72,7 @@ public struct TodoTaskRowCard: View {
         }
         .padding(.horizontal, OrbitoaSpacing.md)
         .padding(.vertical, OrbitoaSpacing.sm)
-        .orbitoaCardStyle(cornerRadius: OrbitoaRadius.md)
+        .orbitoaCardStyle(cornerRadius: OrbitoaRadius.card)
         .opacity(task.isCompleted ? 0.62 : 1.0)
         .contextMenu {
             quickActionButtons
@@ -82,19 +85,19 @@ private extension TodoTaskRowCard {
         Button(action: onToggleComplete) {
             ZStack {
                 Circle()
-                    .fill(task.isCompleted ? OrbitoaColor.warmCream : Color.clear)
+                    .fill(task.isCompleted ? OrbitoaColor.cosmicLatte : Color.clear)
                     .frame(width: 26, height: 26)
                     .overlay {
                         if !task.isCompleted {
                             Circle()
-                                .strokeBorder(OrbitoaColor.tertiaryInk.opacity(0.75), lineWidth: 1.75)
+                                .strokeBorder(OrbitoaColor.primaryInk.opacity(0.85), lineWidth: 1.75)
                         }
                     }
 
                 if task.isCompleted {
                     Image(systemName: "checkmark")
                         .font(.system(size: 12, weight: .bold))
-                        .foregroundStyle(OrbitoaColor.invertedInk)
+                        .foregroundStyle(OrbitoaColor.cosmicLatteInk)
                 }
             }
             .frame(width: 44, height: 44)
@@ -105,7 +108,11 @@ private extension TodoTaskRowCard {
     }
 
     var taskAccessibilityLabel: String {
-        var parts = [task.title, task.formattedDuration, "\(task.priority.displayName) priority"]
+        var parts = [task.title]
+        if showDuration {
+            parts.append(task.formattedDuration)
+        }
+        parts.append("\(task.priority.displayName) priority")
         if let listName {
             parts.append("in \(listName)")
         }
@@ -136,14 +143,18 @@ private extension TodoTaskRowCard {
     var metadataRow: some View {
         let extras = extraMetadataItems
         if extras.isEmpty {
-            Text(task.formattedDuration)
-                .font(OrbitoaTypography.cardSubtitle)
-                .foregroundStyle(OrbitoaColor.secondaryInk)
-                .lineLimit(1)
+            if showDuration {
+                Text(task.formattedDuration)
+                    .font(OrbitoaTypography.cardSubtitle)
+                    .foregroundStyle(OrbitoaColor.secondaryInk)
+                    .lineLimit(1)
+            }
         } else {
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 6) {
-                    durationLabel
+                    if showDuration {
+                        durationLabel
+                    }
                     ForEach(Array(extras.enumerated()), id: \.offset) { _, item in
                         pillBadge(text: item.text, icon: item.icon)
                     }
@@ -151,7 +162,9 @@ private extension TodoTaskRowCard {
 
                 VStack(alignment: .leading, spacing: 4) {
                     HStack(spacing: 6) {
-                        durationLabel
+                        if showDuration {
+                            durationLabel
+                        }
                         if let first = extras.first {
                             pillBadge(text: first.text, icon: first.icon)
                         }

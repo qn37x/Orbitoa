@@ -10,21 +10,24 @@ public enum OrbitoaColor {
     public static let oledSurface = adaptive(lightHex: "#FFFFFF", darkHex: "#141414")
     public static let oledElevated = adaptive(lightHex: "#F2F2F7", darkHex: "#1F1F1F")
     public static let lavenderSurface = adaptive(lightHex: "#F2F2F7", darkHex: "#1F1F1F")
-    public static let warmCream = adaptive(lightHex: "#141418", darkHex: "#FBF6E2")
+    public static let cosmicLatte = hex("#FFF8E7")
+    public static let cosmicLatteInk = hex("#111111")
+    public static let warmCream = adaptive(lightHex: "#111111", darkHex: "#FFF8E7")
     public static let warmCreamSoft = adaptive(lightHex: "#EFE9D5", darkHex: "#2A2720")
-    public static let periwinkleAccent = adaptive(lightHex: "#8B78FF", darkHex: "#9A89FF")
+    public static let periwinkleAccent = adaptive(lightHex: "#111111", darkHex: "#FFF8E7")
     public static let periwinkleSoft = adaptive(lightHex: "#E5E5EA", darkHex: "#2C2C2E")
     public static let primaryInk = adaptive(lightHex: "#141418", darkHex: "#FFFFFF")
     public static let secondaryInk = adaptive(lightHex: "#5A5966", darkHex: "#A1A1A6")
     public static let tertiaryInk = adaptive(lightHex: "#8C8A99", darkHex: "#6E6E73")
     public static let divider = adaptive(lightHex: "#E5E5EA", darkHex: "#262626")
+    public static let hairlineBorder = adaptive(lightHex: "#1111111F", darkHex: "#FFFFFF17")
     public static let destructive = adaptive(lightHex: "#D94452", darkHex: "#FF6B7B")
     public static let success = adaptive(lightHex: "#239B56", darkHex: "#47C983")
     public static let aiCanvas = adaptive(lightHex: "#0A0A0A", darkHex: "#000000")
     public static let aiGlow = adaptive(lightHex: "#1A1A1A", darkHex: "#141414")
     public static let aiBubble = adaptive(lightHex: "#1F1F1F", darkHex: "#1F1F1F")
     public static let aiUserBubble = adaptive(lightHex: "#262626", darkHex: "#262626")
-    public static let invertedInk = adaptive(lightHex: "#FFFFFF", darkHex: "#000000")
+    public static let invertedInk = adaptive(lightHex: "#FFFFFF", darkHex: "#111111")
 
     // Muted priority & section pill surfaces for pure-black OLED mode
     public static let priorityHighSurface = adaptive(lightHex: "#FDECEF", darkHex: "#47232A")
@@ -121,7 +124,7 @@ public enum OrbitoaBadgeColor: String, CaseIterable, Codable, Sendable, Identifi
         case .sage:
             return "#DCEFE0"
         case .lavender:
-            return "#E8E2FF"
+            return "#FFF8E7"
         case .cream:
             return "#F9F3E5"
         case .blush:
@@ -150,7 +153,7 @@ public enum OrbitoaBadgeColor: String, CaseIterable, Codable, Sendable, Identifi
         case .sage:
             return "Sage"
         case .lavender:
-            return "Lavender"
+            return "Latte"
         case .cream:
             return "Cream"
         case .blush:

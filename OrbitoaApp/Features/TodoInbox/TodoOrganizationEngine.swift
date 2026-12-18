@@ -1,5 +1,180 @@
 import Foundation
 
+/// Grouping modes selectable from the To-Do `...` overflow menu (Screen 04).
+public enum TodoGroupingOption: String, CaseIterable, Codable, Sendable, Identifiable {
+    case none
+    case priority
+    case taskSize
+    case eisenhowerMatrix
+
+    public var id: String { rawValue }
+
+    public var displayName: String {
+        switch self {
+        case .none:
+            return "No grouping"
+        case .priority:
+            return "Priority"
+        case .taskSize:
+            return "Task size"
+        case .eisenhowerMatrix:
+            return "Eisenhower matrix"
+        }
+    }
+
+    public var systemImage: String {
+        switch self {
+        case .none:
+            return "line.3.horizontal"
+        case .priority:
+            return "flag"
+        case .taskSize:
+            return "clock"
+        case .eisenhowerMatrix:
+            return "square.grid.2x2"
+        }
+    }
+}
+
+/// Sort modes selectable from the To-Do `...` overflow menu (Screen 05).
+public enum TodoSortOption: String, CaseIterable, Codable, Sendable, Identifiable {
+    case manual
+    case alphabetical
+    case duration
+
+    public var id: String { rawValue }
+
+    public var displayName: String {
+        switch self {
+        case .manual:
+            return "Manual order"
+        case .alphabetical:
+            return "Alphabetical"
+        case .duration:
+            return "Duration"
+        }
+    }
+
+    public var systemImage: String {
+        switch self {
+        case .manual:
+            return "arrow.up.and.down.text.horizontal"
+        case .alphabetical:
+            return "a.square"
+        case .duration:
+            return "clock"
+        }
+    }
+}
+
+/// Duration-based task size buckets used when `TodoGroupingOption.taskSize` is active.
+public enum TodoTaskSizeBucket: String, CaseIterable, Sendable, Identifiable {
+    case quick
+    case medium
+    case long
+
+    public var id: String { rawValue }
+
+    public var title: String {
+        switch self {
+        case .quick:
+            return "QUICK (<15M)"
+        case .medium:
+            return "MEDIUM (15-45M)"
+        case .long:
+            return "LONG (>45M)"
+        }
+    }
+
+    public var systemImage: String {
+        switch self {
+        case .quick:
+            return "bolt.fill"
+        case .medium:
+            return "clock"
+        case .long:
+            return "hourglass"
+        }
+    }
+
+    public static func bucket(for durationMinutes: Int) -> TodoTaskSizeBucket {
+        if durationMinutes < 15 {
+            return .quick
+        }
+        if durationMinutes <= 45 {
+            return .medium
+        }
+        return .long
+    }
+}
+
+/// Eisenhower matrix quadrants used when `TodoGroupingOption.eisenhowerMatrix` is active.
+public enum TodoEisenhowerQuadrant: String, CaseIterable, Sendable, Identifiable {
+    case doFirst
+    case schedule
+    case delegate
+    case eliminate
+
+    public var id: String { rawValue }
+
+    public var title: String {
+        switch self {
+        case .doFirst:
+            return "DO FIRST"
+        case .schedule:
+            return "SCHEDULE"
+        case .delegate:
+            return "DELEGATE"
+        case .eliminate:
+            return "ELIMINATE"
+        }
+    }
+
+    public var systemImage: String {
+        switch self {
+        case .doFirst:
+            return "flame.fill"
+        case .schedule:
+            return "calendar"
+        case .delegate:
+            return "person.2"
+        case .eliminate:
+            return "archivebox"
+        }
+    }
+
+    public static func quadrant(for task: OrbitoaTask) -> TodoEisenhowerQuadrant {
+        let isUrgent = task.scheduledDate != nil || task.startTime != nil
+        switch (task.priority, isUrgent) {
+        case (.high, true):
+            return .doFirst
+        case (.high, false), (.medium, true):
+            return .schedule
+        case (.medium, false):
+            return .delegate
+        case (.low, _):
+            return .eliminate
+        }
+    }
+}
+
+/// Persisted visibility toggles exposed in the To-Do `View options` submenu (Screen 06).
+public struct TodoViewOptions: Equatable, Sendable {
+    public var showCompletedTasks: Bool
+    public var showSuggestedTasks: Bool
+    public var showTaskDuration: Bool
+
+    public init(
+        showCompletedTasks: Bool = true,
+        showSuggestedTasks: Bool = true,
+        showTaskDuration: Bool = true
+    ) {
+        self.showCompletedTasks = showCompletedTasks
+        self.showSuggestedTasks = showSuggestedTasks
+        self.showTaskDuration = showTaskDuration
+    }
+}
+
 /// Filter and sort configuration applied to the To-Do inbox task list.
 public struct TodoFilterCriteria: Equatable, Sendable {
     public var selectedListID: UUID?
@@ -30,30 +205,21 @@ public enum TodoOrganizationEngine {
         _ tasks: [OrbitoaTask],
         criteria: TodoFilterCriteria
     ) -> [OrbitoaTask] {
-        let normalizedCategory = normalizedNonEmpty(criteria.selectedCategory)
-        let normalizedQuery = criteria.searchQuery.trimmingCharacters(in: .whitespacesAndNewlines)
-
-        let filtered = tasks.filter { task in
-            if !criteria.includeCompleted && task.isCompleted {
-                return false
-            }
-            if let listID = criteria.selectedListID, task.listID != listID {
-                return false
-            }
-            if let category = normalizedCategory {
-                guard let taskCategory = normalizedNonEmpty(task.categoryName),
-                      taskCategory.localizedCaseInsensitiveCompare(category) == .orderedSame else {
-                    return false
-                }
-            }
-            if !normalizedQuery.isEmpty, !matchesSearch(task, query: normalizedQuery) {
-                return false
-            }
-            return true
-        }
-
+        let filtered = filterTasks(tasks, criteria: criteria)
         return filtered.sorted { lhs, rhs in
             compare(lhs, rhs, using: criteria.sortOption)
+        }
+    }
+
+    /// Filters tasks with `criteria` and sorts using Screen 05's `TodoSortOption`.
+    public static func filterAndSort(
+        _ tasks: [OrbitoaTask],
+        criteria: TodoFilterCriteria,
+        todoSortOption: TodoSortOption
+    ) -> [OrbitoaTask] {
+        let filtered = filterTasks(tasks, criteria: criteria)
+        return filtered.sorted { lhs, rhs in
+            compare(lhs, rhs, using: todoSortOption)
         }
     }
 
@@ -133,6 +299,30 @@ public enum TodoOrganizationEngine {
 }
 
 private extension TodoOrganizationEngine {
+    static func filterTasks(_ tasks: [OrbitoaTask], criteria: TodoFilterCriteria) -> [OrbitoaTask] {
+        let normalizedCategory = normalizedNonEmpty(criteria.selectedCategory)
+        let normalizedQuery = criteria.searchQuery.trimmingCharacters(in: .whitespacesAndNewlines)
+
+        return tasks.filter { task in
+            if !criteria.includeCompleted && task.isCompleted {
+                return false
+            }
+            if let listID = criteria.selectedListID, task.listID != listID {
+                return false
+            }
+            if let category = normalizedCategory {
+                guard let taskCategory = normalizedNonEmpty(task.categoryName),
+                      taskCategory.localizedCaseInsensitiveCompare(category) == .orderedSame else {
+                    return false
+                }
+            }
+            if !normalizedQuery.isEmpty, !matchesSearch(task, query: normalizedQuery) {
+                return false
+            }
+            return true
+        }
+    }
+
     static func matchesSearch(_ task: OrbitoaTask, query: String) -> Bool {
         if task.title.localizedCaseInsensitiveContains(query) {
             return true
@@ -144,6 +334,24 @@ private extension TodoOrganizationEngine {
             return true
         }
         return task.subtasks.contains { $0.title.localizedCaseInsensitiveContains(query) }
+    }
+
+    static func compare(
+        _ lhs: OrbitoaTask,
+        _ rhs: OrbitoaTask,
+        using sortOption: TodoSortOption
+    ) -> Bool {
+        switch sortOption {
+        case .manual:
+            if lhs.sortOrder != rhs.sortOrder {
+                return lhs.sortOrder < rhs.sortOrder
+            }
+            return compareTieBreaker(lhs, rhs)
+        case .alphabetical:
+            return compare(lhs, rhs, using: .alphabetical)
+        case .duration:
+            return compare(lhs, rhs, using: .duration)
+        }
     }
 
     static func compare(

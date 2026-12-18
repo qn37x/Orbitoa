@@ -11,6 +11,38 @@ struct TodoSuggestedTask: Identifiable, Equatable, Sendable {
 
     static let catalog: [TodoSuggestedTask] = [
         TodoSuggestedTask(
+            id: "clean-kitchen-counters",
+            title: "Clean kitchen counters",
+            emoji: "🧽",
+            durationMinutes: 15,
+            badgeColor: .sky,
+            priority: .medium
+        ),
+        TodoSuggestedTask(
+            id: "review-todo-list",
+            title: "Review to-do list",
+            emoji: "📋",
+            durationMinutes: 15,
+            badgeColor: .cream,
+            priority: .medium
+        ),
+        TodoSuggestedTask(
+            id: "wash-dishes",
+            title: "Wash dishes",
+            emoji: "🧼",
+            durationMinutes: 15,
+            badgeColor: .mint,
+            priority: .low
+        ),
+        TodoSuggestedTask(
+            id: "take-medication",
+            title: "Take medication",
+            emoji: "💊",
+            durationMinutes: 15,
+            badgeColor: .butter,
+            priority: .high
+        ),
+        TodoSuggestedTask(
             id: "take-out-trash",
             title: "Take out the trash",
             emoji: "🗑️",
@@ -27,30 +59,6 @@ struct TodoSuggestedTask: Identifiable, Equatable, Sendable {
             priority: .low
         ),
         TodoSuggestedTask(
-            id: "set-alarm",
-            title: "Set the alarm for 7:00 AM",
-            emoji: "⏰",
-            durationMinutes: 15,
-            badgeColor: .cream,
-            priority: .medium
-        ),
-        TodoSuggestedTask(
-            id: "check-email",
-            title: "Check email notifications",
-            emoji: "🔔",
-            durationMinutes: 15,
-            badgeColor: .cream,
-            priority: .medium
-        ),
-        TodoSuggestedTask(
-            id: "prepare-breakfast",
-            title: "Prepare breakfast",
-            emoji: "🍞",
-            durationMinutes: 30,
-            badgeColor: .cream,
-            priority: .low
-        ),
-        TodoSuggestedTask(
             id: "desk-surface",
             title: "Organize the desk surface",
             emoji: "🖥️",
@@ -61,7 +69,7 @@ struct TodoSuggestedTask: Identifiable, Equatable, Sendable {
     ]
 }
 
-/// Priority section header pill (`HIGH`, `MEDIUM`, `LOW`, `TO-DO`) with optional trailing `+` action.
+/// Collapsible section header pill (`TO-DO (3)`, `DONE (2)`, `HIGH`, etc.) with optional trailing `+` action.
 struct TodoPrioritySectionHeader: View {
     let title: String
     let count: Int?
@@ -153,10 +161,10 @@ struct TodoDashedPlaceholderRow: View {
             .frame(minHeight: 54)
             .background(
                 OrbitoaColor.elevatedSurface.opacity(0.35),
-                in: RoundedRectangle(cornerRadius: OrbitoaRadius.md, style: .continuous)
+                in: RoundedRectangle(cornerRadius: OrbitoaRadius.card, style: .continuous)
             )
             .overlay(
-                RoundedRectangle(cornerRadius: OrbitoaRadius.md, style: .continuous)
+                RoundedRectangle(cornerRadius: OrbitoaRadius.card, style: .continuous)
                     .strokeBorder(
                         OrbitoaColor.divider,
                         style: StrokeStyle(lineWidth: 1.25, dash: [6, 5])
@@ -199,21 +207,34 @@ struct TodoActiveFiltersBar: View {
                 Image(systemName: "xmark")
                     .font(.caption2.weight(.bold))
             }
-            .foregroundStyle(OrbitoaColor.invertedInk)
+            .foregroundStyle(OrbitoaColor.cosmicLatteInk)
             .padding(.horizontal, OrbitoaSpacing.sm)
             .frame(minHeight: 34)
-            .background(OrbitoaColor.warmCream, in: Capsule())
+            .background(OrbitoaColor.cosmicLatte, in: Capsule())
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Clear filter \(title)")
     }
 }
 
-/// Suggested tasks section modeled after the OLED quick-add inspiration rows with warm-cream `+` circles.
+/// Suggested tasks section with Outfit heading and Cosmic Latte `#FFF8E7` / `#111111` trailing `+` buttons.
 struct TodoSuggestedTasksSection: View {
     let suggestions: [TodoSuggestedTask]
+    let showDuration: Bool
     let onRefresh: () -> Void
     let onAddSuggestion: (TodoSuggestedTask) -> Void
+
+    init(
+        suggestions: [TodoSuggestedTask],
+        showDuration: Bool = true,
+        onRefresh: @escaping () -> Void,
+        onAddSuggestion: @escaping (TodoSuggestedTask) -> Void
+    ) {
+        self.suggestions = suggestions
+        self.showDuration = showDuration
+        self.onRefresh = onRefresh
+        self.onAddSuggestion = onAddSuggestion
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: OrbitoaSpacing.sm) {
@@ -232,7 +253,7 @@ struct TodoSuggestedTasksSection: View {
 
                 Button(action: onRefresh) {
                     Image(systemName: "arrow.clockwise")
-                        .font(.system(size: 16, weight: .semibold))
+                        .font(.system(size: 18, weight: .semibold))
                         .foregroundStyle(OrbitoaColor.primaryInk)
                         .frame(width: 44, height: 44)
                 }
@@ -252,7 +273,7 @@ struct TodoSuggestedTasksSection: View {
     private func suggestionRow(_ item: TodoSuggestedTask) -> some View {
         HStack(spacing: OrbitoaSpacing.sm) {
             HStack(spacing: OrbitoaSpacing.sm) {
-                OrbitoaIconBadge(icon: item.emoji, color: item.badgeColor, size: 38)
+                OrbitoaIconBadge(icon: item.emoji, color: item.badgeColor, size: 40)
 
                 VStack(alignment: .leading, spacing: 2) {
                     Text(item.title)
@@ -260,25 +281,27 @@ struct TodoSuggestedTasksSection: View {
                         .foregroundStyle(OrbitoaColor.primaryInk)
                         .lineLimit(1)
 
-                    Text("\(item.durationMinutes)m")
-                        .font(OrbitoaTypography.cardSubtitle)
-                        .foregroundStyle(OrbitoaColor.secondaryInk)
+                    if showDuration {
+                        Text("\(item.durationMinutes)m")
+                            .font(OrbitoaTypography.cardSubtitle)
+                            .foregroundStyle(OrbitoaColor.secondaryInk)
+                    }
                 }
 
                 Spacer(minLength: OrbitoaSpacing.xs)
             }
-            .padding(.horizontal, OrbitoaSpacing.sm)
+            .padding(.horizontal, OrbitoaSpacing.md)
             .padding(.vertical, OrbitoaSpacing.sm)
-            .orbitoaCardStyle(cornerRadius: OrbitoaRadius.md)
+            .orbitoaCardStyle(cornerRadius: OrbitoaRadius.card)
 
             Button {
                 onAddSuggestion(item)
             } label: {
                 Image(systemName: "plus")
-                    .font(.system(size: 15, weight: .bold))
-                    .foregroundStyle(OrbitoaColor.invertedInk)
-                    .frame(width: 34, height: 34)
-                    .background(OrbitoaColor.warmCream, in: Circle())
+                    .font(.system(size: 14, weight: .bold))
+                    .foregroundStyle(OrbitoaColor.cosmicLatteInk)
+                    .frame(width: 32, height: 32)
+                    .background(OrbitoaColor.cosmicLatte, in: Circle())
             }
             .buttonStyle(.plain)
             .frame(width: 44, height: 44)
@@ -305,7 +328,7 @@ struct TodoEmptyInboxCard: View {
             Text(
                 hasActiveFilters
                     ? "Try clearing your filter to see more tasks."
-                    : "Capture tasks here anytime and group them by priority when ready."
+                    : "Capture tasks here anytime and group them however you like."
             )
             .font(OrbitoaTypography.cardSubtitle)
             .foregroundStyle(OrbitoaColor.secondaryInk)
@@ -348,7 +371,7 @@ struct TodoUndoDeletionBanner: View {
             Button(action: onUndo) {
                 Text("Undo")
                     .font(OrbitoaTypography.caption.weight(.bold))
-                    .foregroundStyle(OrbitoaColor.warmCream)
+                    .foregroundStyle(OrbitoaColor.cosmicLatte)
                     .padding(.horizontal, OrbitoaSpacing.sm)
                     .frame(minHeight: 44)
             }

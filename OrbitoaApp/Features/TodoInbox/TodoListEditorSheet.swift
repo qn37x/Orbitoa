@@ -14,6 +14,7 @@ public struct TodoListEditorSheet: View {
     private let onDeleted: () -> Void
 
     @State private var name: String
+    @State private var details: String
     @State private var emoji: String
     @State private var badgeColor: OrbitoaBadgeColor
     @State private var category: String
@@ -43,8 +44,9 @@ public struct TodoListEditorSheet: View {
         self.onSaved = onSaved
         self.onDeleted = onDeleted
         _name = State(initialValue: editingList?.name ?? "")
+        _details = State(initialValue: editingList?.details ?? "")
         _emoji = State(initialValue: editingList?.emoji ?? "📋")
-        _badgeColor = State(initialValue: editingList?.badgeColor ?? .lavender)
+        _badgeColor = State(initialValue: editingList?.badgeColor ?? .cream)
         _category = State(initialValue: editingList?.category ?? "General")
         _isPinned = State(initialValue: editingList?.isPinned ?? false)
     }
@@ -55,6 +57,7 @@ public struct TodoListEditorSheet: View {
                 VStack(alignment: .leading, spacing: OrbitoaSpacing.lg) {
                     previewCard
                     nameSection
+                    detailsSection
                     emojiSection
                     colorSwatchesSection
                     categorySection
@@ -133,7 +136,7 @@ private extension TodoListEditorSheet {
                     if isPinned {
                         Label("Pinned", systemImage: "pin.fill")
                             .font(OrbitoaTypography.caption)
-                            .foregroundStyle(OrbitoaColor.periwinkleAccent)
+                            .foregroundStyle(OrbitoaColor.cosmicLatte)
                     }
                 }
             }
@@ -152,7 +155,7 @@ private extension TodoListEditorSheet {
                 .font(OrbitoaTypography.cardTitle)
                 .foregroundStyle(OrbitoaColor.primaryInk)
 
-            TextField("e.g. Errands, Creative Projects", text: $name)
+            TextField("e.g. Cleaning, Creative Projects", text: $name)
                 .font(OrbitoaTypography.cardSubtitle)
                 .padding(.horizontal, OrbitoaSpacing.md)
                 .frame(minHeight: 48)
@@ -169,6 +172,26 @@ private extension TodoListEditorSheet {
                     .font(OrbitoaTypography.caption)
                     .foregroundStyle(OrbitoaColor.destructive)
             }
+        }
+    }
+
+    var detailsSection: some View {
+        VStack(alignment: .leading, spacing: OrbitoaSpacing.xs) {
+            Text("Description")
+                .font(OrbitoaTypography.cardTitle)
+                .foregroundStyle(OrbitoaColor.primaryInk)
+
+            TextField(
+                "Describe what belongs in this list (optional)",
+                text: $details,
+                axis: .vertical
+            )
+            .font(OrbitoaTypography.cardSubtitle)
+            .lineLimit(2...5)
+            .padding(.horizontal, OrbitoaSpacing.md)
+            .padding(.vertical, OrbitoaSpacing.sm)
+            .orbitoaCardStyle(cornerRadius: OrbitoaRadius.md)
+            .accessibilityLabel("List description")
         }
     }
 
@@ -210,13 +233,13 @@ private extension TodoListEditorSheet {
                 .font(.title3)
                 .frame(maxWidth: .infinity, minHeight: 44)
                 .background(
-                    isSelected ? OrbitoaColor.lavenderSurface : OrbitoaColor.elevatedSurface,
+                    isSelected ? OrbitoaColor.oledElevated : OrbitoaColor.elevatedSurface,
                     in: RoundedRectangle(cornerRadius: OrbitoaRadius.sm, style: .continuous)
                 )
                 .overlay(
                     RoundedRectangle(cornerRadius: OrbitoaRadius.sm, style: .continuous)
                         .strokeBorder(
-                            isSelected ? OrbitoaColor.periwinkleAccent : OrbitoaColor.divider,
+                            isSelected ? OrbitoaColor.cosmicLatte : OrbitoaColor.divider,
                             lineWidth: isSelected ? 2 : 1
                         )
                 )
@@ -265,13 +288,13 @@ private extension TodoListEditorSheet {
             .padding(.horizontal, OrbitoaSpacing.xs)
             .frame(maxWidth: .infinity, minHeight: 44)
             .background(
-                isSelected ? OrbitoaColor.lavenderSurface : OrbitoaColor.elevatedSurface,
+                isSelected ? OrbitoaColor.oledElevated : OrbitoaColor.elevatedSurface,
                 in: RoundedRectangle(cornerRadius: OrbitoaRadius.sm, style: .continuous)
             )
             .overlay(
                 RoundedRectangle(cornerRadius: OrbitoaRadius.sm, style: .continuous)
                     .strokeBorder(
-                        isSelected ? OrbitoaColor.periwinkleAccent : OrbitoaColor.divider,
+                        isSelected ? OrbitoaColor.cosmicLatte : OrbitoaColor.divider,
                         lineWidth: isSelected ? 2 : 1
                     )
             )
@@ -313,12 +336,12 @@ private extension TodoListEditorSheet {
                                         : OrbitoaTypography.caption
                                 )
                                 .foregroundStyle(
-                                    isSelected ? OrbitoaColor.invertedInk : OrbitoaColor.primaryInk
+                                    isSelected ? OrbitoaColor.cosmicLatteInk : OrbitoaColor.primaryInk
                                 )
                                 .padding(.horizontal, OrbitoaSpacing.sm)
                                 .frame(minHeight: 44)
                                 .background(
-                                    isSelected ? OrbitoaColor.periwinkleAccent : OrbitoaColor.lavenderSurface,
+                                    isSelected ? OrbitoaColor.cosmicLatte : OrbitoaColor.oledElevated,
                                     in: Capsule()
                                 )
                         }
@@ -342,7 +365,7 @@ private extension TodoListEditorSheet {
                     .foregroundStyle(OrbitoaColor.secondaryInk)
             }
         }
-        .tint(OrbitoaColor.periwinkleAccent)
+        .tint(OrbitoaColor.cosmicLatte)
         .padding(OrbitoaSpacing.md)
         .orbitoaCardStyle()
     }
@@ -395,6 +418,7 @@ private extension TodoListEditorSheet {
         if let editingList {
             let draft = TodoListDraft(
                 name: name,
+                details: details,
                 emoji: emoji,
                 color: badgeColor,
                 category: category,
@@ -414,6 +438,7 @@ private extension TodoListEditorSheet {
         } else {
             guard let created = viewModel.createList(
                 name: name,
+                details: details,
                 emoji: emoji,
                 color: badgeColor,
                 category: category,

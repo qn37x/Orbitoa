@@ -19,6 +19,7 @@ private enum TodoInboxLog {
 /// Editable draft payload for updating a `TaskList`.
 public struct TodoListDraft: Equatable, Sendable {
     public var name: String
+    public var details: String
     public var emoji: String
     public var color: OrbitoaBadgeColor
     public var category: String
@@ -26,12 +27,14 @@ public struct TodoListDraft: Equatable, Sendable {
 
     public init(
         name: String,
+        details: String = "",
         emoji: String = "📋",
-        color: OrbitoaBadgeColor = .lavender,
+        color: OrbitoaBadgeColor = .cream,
         category: String = "General",
         isPinned: Bool = false
     ) {
         self.name = name
+        self.details = details
         self.emoji = emoji
         self.color = color
         self.category = category
@@ -140,6 +143,14 @@ public final class TodoInboxViewModel {
         TodoOrganizationEngine.filterAndSort(tasks, criteria: criteria)
     }
 
+    /// Returns tasks filtered by `criteria` and sorted using Screen 05's `TodoSortOption`.
+    public func filteredTasks(
+        from tasks: [OrbitoaTask],
+        todoSortOption: TodoSortOption
+    ) -> [OrbitoaTask] {
+        TodoOrganizationEngine.filterAndSort(tasks, criteria: criteria, todoSortOption: todoSortOption)
+    }
+
     /// Returns unique sorted categories across all tasks and task lists.
     public func availableCategories(from tasks: [OrbitoaTask], lists: [TaskList]) -> [String] {
         TodoOrganizationEngine.extractCategories(from: tasks, lists: lists)
@@ -180,8 +191,9 @@ public final class TodoInboxViewModel {
     @discardableResult
     public func createList(
         name: String,
+        details: String = "",
         emoji: String = "📋",
-        color: OrbitoaBadgeColor = .lavender,
+        color: OrbitoaBadgeColor = .cream,
         category: String = "General",
         isPinned: Bool = false,
         in context: ModelContext
@@ -191,6 +203,7 @@ public final class TodoInboxViewModel {
         }
         let normalizedEmoji = TodoOrganizationEngine.normalizedNonEmpty(emoji) ?? "📋"
         let normalizedCategory = TodoOrganizationEngine.normalizedNonEmpty(category) ?? "General"
+        let normalizedDetails = details.trimmingCharacters(in: .whitespacesAndNewlines)
         var maxOrderDescriptor = FetchDescriptor<TaskList>(
             sortBy: [SortDescriptor(\.sortOrder, order: .reverse)]
         )
@@ -206,6 +219,7 @@ public final class TodoInboxViewModel {
 
         let list = TaskList(
             name: validName,
+            details: normalizedDetails,
             emoji: normalizedEmoji,
             badgeColor: color,
             category: normalizedCategory,
@@ -230,10 +244,20 @@ public final class TodoInboxViewModel {
             return false
         }
         list.name = validName
+        list.details = draft.details.trimmingCharacters(in: .whitespacesAndNewlines)
         list.emoji = TodoOrganizationEngine.normalizedNonEmpty(draft.emoji) ?? "📋"
         list.badgeColor = draft.color
         list.category = TodoOrganizationEngine.normalizedNonEmpty(draft.category) ?? "General"
         list.isPinned = draft.isPinned
+        return saveContext(context)
+    }
+
+    /// Persists a reordered sequence of `TaskList` items by updating each item's `sortOrder`.
+    @discardableResult
+    public func reorderLists(_ orderedLists: [TaskList], in context: ModelContext) -> Bool {
+        for (index, list) in orderedLists.enumerated() {
+            list.sortOrder = index
+        }
         return saveContext(context)
     }
 

@@ -1,7 +1,7 @@
 import SwiftData
 import SwiftUI
 
-/// Refactored To-Do screen with multi-list switcher, inline Liquid Glass quick-add bar, and full Add task flow.
+/// Refactored To-Do screen matching Screens 01–06 with multi-list switcher, overflow options, and Edit lists flow.
 public struct TodoInboxView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -11,16 +11,19 @@ public struct TodoInboxView: View {
 
     @State private var viewModel: TodoInboxViewModel
     @State private var isShowingNewListSheet = false
-    @State private var isShowingEditListsSheet = false
+    @State private var isShowingEditLists = false
     @State private var editingList: TaskList?
     @State private var editingTask: OrbitoaTask?
     @State private var listPendingDeletion: TaskList?
     @State private var categoryTargetTask: OrbitoaTask?
     @State private var customCategoryDraft = ""
-    @State private var groupOption: TodoGroupOption = .priority
+    @State private var groupOption: TodoGroupingOption = .none
+    @State private var todoSortOption: TodoSortOption = .manual
     @State private var showSuggestedTasks = true
-    @State private var collapsedPriorities: Set<TaskPriority> = []
+    @State private var showTaskDuration = true
+    @State private var collapsedSectionKeys: Set<String> = []
     @State private var isTodoBucketExpanded = true
+    @State private var isDoneBucketExpanded = false
     @State private var suggestionSeed = 0
     @State private var isShowingInlineQuickAdd = false
     @State private var quickAddTitle = ""
@@ -50,7 +53,7 @@ public struct TodoInboxView: View {
     public var body: some View {
         let sortedLists = viewModel.sortedLists(from: lists)
         let categories = viewModel.availableCategories(from: tasks, lists: sortedLists)
-        let visibleTasks = viewModel.filteredTasks(from: tasks)
+        let visibleTasks = viewModel.filteredTasks(from: tasks, todoSortOption: todoSortOption)
 
         mainScrollContent(sortedLists: sortedLists, categories: categories, visibleTasks: visibleTasks)
             .background(OrbitoaColor.canvas.ignoresSafeArea())
@@ -60,10 +63,11 @@ public struct TodoInboxView: View {
                     streakDays: profiles.first?.currentStreakDays ?? 0,
                     completedCount: tasks.filter(\.isCompleted).count,
                     groupOption: $groupOption,
-                    sortOption: $viewModel.criteria.sortOption,
+                    sortOption: $todoSortOption,
                     includeCompleted: $viewModel.criteria.includeCompleted,
                     showSuggestedTasks: $showSuggestedTasks,
-                    onEditLists: { isShowingEditListsSheet = true },
+                    showTaskDuration: $showTaskDuration,
+                    onEditLists: { isShowingEditLists = true },
                     onNewList: { isShowingNewListSheet = true },
                     onAddTask: { openInlineQuickAdd(priority: .medium) }
                 )
@@ -79,15 +83,21 @@ public struct TodoInboxView: View {
                     }
                 )
             }
-            .sheet(isPresented: $isShowingEditListsSheet) {
-                TodoEditListsSheet(
+            .fullScreenCover(isPresented: $isShowingEditLists) {
+                TodoEditListsView(
                     lists: sortedLists,
-                    onAddList: { isShowingNewListSheet = true },
+                    onAddList: {
+                        isShowingEditLists = false
+                        isShowingNewListSheet = true
+                    },
                     onEditList: { list in
-                        isShowingEditListsSheet = false
+                        isShowingEditLists = false
                         editingList = list
                     },
-                    onDeleteList: { listPendingDeletion = $0 }
+                    onDeleteList: { listPendingDeletion = $0 },
+                    onReorderLists: { reordered in
+                        _ = viewModel.reorderLists(reordered, in: modelContext)
+                    }
                 )
             }
             .sheet(item: $editingList) { list in
@@ -183,10 +193,13 @@ private extension TodoInboxView {
                     categories: categories,
                     listNamesByID: listNamesByID,
                     activeListLabel: activeListName ?? "TO-DO",
-                    collapsedPriorities: collapsedPriorities,
+                    showTaskDuration: showTaskDuration,
+                    collapsedSectionKeys: collapsedSectionKeys,
                     isTodoBucketExpanded: isTodoBucketExpanded,
-                    onTogglePriority: togglePrioritySection,
+                    isDoneBucketExpanded: isDoneBucketExpanded,
+                    onToggleSection: toggleSectionKey,
                     onToggleTodoBucket: { animateChange { isTodoBucketExpanded.toggle() } },
+                    onToggleDoneBucket: { animateChange { isDoneBucketExpanded.toggle() } },
                     onQuickAdd: openInlineQuickAdd,
                     onToggleComplete: { viewModel.toggleTaskCompletion($0, in: modelContext) },
                     onEdit: { task in
@@ -210,6 +223,7 @@ private extension TodoInboxView {
                 if showSuggestedTasks {
                     TodoSuggestedTasksSection(
                         suggestions: displayedSuggestions,
+                        showDuration: showTaskDuration,
                         onRefresh: { animateChange { suggestionSeed += 1 } },
                         onAddSuggestion: { addSuggestedTask($0) }
                     )
@@ -228,7 +242,7 @@ private extension TodoInboxView {
         guard !pool.isEmpty else { return [] }
         let offset = suggestionSeed % pool.count
         let rotated = Array(pool[offset...]) + Array(pool[..<offset])
-        return Array(rotated.prefix(5))
+        return Array(rotated.prefix(4))
     }
 
     func openInlineQuickAdd(priority: TaskPriority) {
@@ -311,12 +325,12 @@ private extension TodoInboxView {
         try? modelContext.save()
     }
 
-    func togglePrioritySection(_ priority: TaskPriority) {
+    func toggleSectionKey(_ key: String) {
         animateChange {
-            if collapsedPriorities.contains(priority) {
-                collapsedPriorities.remove(priority)
+            if collapsedSectionKeys.contains(key) {
+                collapsedSectionKeys.remove(key)
             } else {
-                collapsedPriorities.insert(priority)
+                collapsedSectionKeys.insert(key)
             }
         }
     }
@@ -398,4 +412,40 @@ private extension TodoInboxView {
     func animateChange(_ action: () -> Void) {
         if reduceMotion { action() } else { withAnimation(.snappy(duration: 0.24)) { action() } }
     }
+}
+
+#Preview("To-do Inbox") {
+    let config = ModelConfiguration(
+        isStoredInMemoryOnly: true,
+        groupContainer: .none,
+        cloudKitDatabase: .none
+    )
+    if let container = try? ModelContainer(
+        for: OrbitoaTask.self,
+        SubTask.self,
+        TaskList.self,
+        UserProfile.self,
+        configurations: config
+    ) {
+        let context = container.mainContext
+        context.insert(
+            TaskList(
+                name: "Cleaning",
+                details: "Specific cleaning and reset tasks, such as laundry, dishes, vacuuming, wiping surfaces.",
+                emoji: "🧽",
+                badgeColor: .sky,
+                category: "Home",
+                sortOrder: 0
+            )
+        )
+        context.insert(OrbitoaTask(title: "Send work emails", emoji: "✉️", badgeColor: .sky, durationMinutes: 15))
+        context.insert(OrbitoaTask(title: "Organize workspace", emoji: "🗂️", badgeColor: .cream, durationMinutes: 30))
+        context.insert(OrbitoaTask(title: "Prepare breakfast", emoji: "🍳", badgeColor: .sage, durationMinutes: 15))
+        return NavigationStack {
+            TodoInboxView()
+        }
+        .modelContainer(container)
+        .preferredColorScheme(.dark)
+    }
+    return EmptyView()
 }

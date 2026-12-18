@@ -6,6 +6,7 @@ import SwiftData
 public final class TaskList {
     public var id: UUID
     public var name: String
+    public var details: String = ""
     public var emoji: String
     public var badgeColorRaw: String
     public var category: String
@@ -14,15 +15,16 @@ public final class TaskList {
     public var createdAt: Date
 
     public var badgeColor: OrbitoaBadgeColor {
-        get { OrbitoaBadgeColor(rawValue: badgeColorRaw) ?? .lavender }
+        get { OrbitoaBadgeColor(rawValue: badgeColorRaw) ?? .cream }
         set { badgeColorRaw = newValue.rawValue }
     }
 
     public init(
         id: UUID = UUID(),
         name: String,
+        details: String = "",
         emoji: String = "📋",
-        badgeColor: OrbitoaBadgeColor = .lavender,
+        badgeColor: OrbitoaBadgeColor = .cream,
         category: String = "General",
         sortOrder: Int = 0,
         isPinned: Bool = false,
@@ -30,6 +32,7 @@ public final class TaskList {
     ) {
         self.id = id
         self.name = name
+        self.details = details
         self.emoji = emoji
         self.badgeColorRaw = badgeColor.rawValue
         self.category = category

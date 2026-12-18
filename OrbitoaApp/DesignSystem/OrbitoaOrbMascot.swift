@@ -8,7 +8,7 @@ public enum OrbitoaOrbMood: String, CaseIterable, Sendable {
     case waving
 }
 
-/// Glowing radial periwinkle orb mascot with mood-aware expression.
+/// Glowing radial Cosmic Latte orb mascot with mood-aware `#111111` ink expression.
 public struct OrbitoaOrbMascotView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var isBreathing = false
@@ -27,16 +27,21 @@ public struct OrbitoaOrbMascotView: View {
                 .fill(
                     RadialGradient(
                         colors: [
-                            OrbitoaColor.periwinkleSoft,
-                            OrbitoaColor.periwinkleAccent,
-                            OrbitoaColor.hex("#6753E8")
+                            OrbitoaColor.cosmicLatte,
+                            OrbitoaColor.hex("#F3E8CE"),
+                            OrbitoaColor.hex("#E4D5B3")
                         ],
                         center: .topLeading,
                         startRadius: size * 0.08,
                         endRadius: size * 0.72
                     )
                 )
-                .shadow(color: OrbitoaColor.periwinkleAccent.opacity(0.35), radius: size * 0.16, x: 0, y: size * 0.06)
+                .shadow(
+                    color: OrbitoaColor.cosmicLatte.opacity(0.28),
+                    radius: size * 0.16,
+                    x: 0,
+                    y: size * 0.06
+                )
 
             faceOverlay
         }
@@ -68,7 +73,7 @@ public struct OrbitoaOrbMascotView: View {
     private var faceOverlay: some View {
         let eyeSize = max(2.5, size * 0.095)
         let eyeSpacing = size * 0.22
-        let ink = Color.white
+        let ink = OrbitoaColor.cosmicLatteInk
 
         VStack(spacing: size * 0.07) {
             HStack(spacing: eyeSpacing) {

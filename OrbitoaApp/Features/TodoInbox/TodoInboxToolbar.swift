@@ -1,28 +1,14 @@
 import SwiftUI
 
-/// Grouping modes selectable from the native `...` menu on the To-Do screen.
-enum TodoGroupOption: String, CaseIterable, Identifiable {
-    case priority
-    case none
-
-    var id: String { rawValue }
-
-    var displayName: String {
-        switch self {
-        case .priority: return "Priority"
-        case .none: return "None"
-        }
-    }
-}
-
-/// Native iOS 26 navigation bar toolbar items for the To-Do screen matching reference screens.
+/// Native iOS 26 navigation bar toolbar items for the To-Do screen matching Screens 01, 02, 04, 05, and 06.
 struct TodoInboxToolbarContent: ToolbarContent {
     let streakDays: Int
     let completedCount: Int
-    @Binding var groupOption: TodoGroupOption
-    @Binding var sortOption: TaskSortOption
+    @Binding var groupOption: TodoGroupingOption
+    @Binding var sortOption: TodoSortOption
     @Binding var includeCompleted: Bool
     @Binding var showSuggestedTasks: Bool
+    @Binding var showTaskDuration: Bool
     let onEditLists: () -> Void
     let onNewList: () -> Void
     let onAddTask: () -> Void
@@ -32,19 +18,19 @@ struct TodoInboxToolbarContent: ToolbarContent {
             HStack(spacing: OrbitoaSpacing.sm) {
                 HStack(spacing: 4) {
                     Image(systemName: "flame.fill")
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(OrbitoaColor.warmCream)
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundStyle(OrbitoaColor.cosmicLatte)
                     Text("\(streakDays)")
-                        .font(.system(size: 14, weight: .semibold).monospacedDigit())
+                        .font(.system(size: 15, weight: .bold).monospacedDigit())
                         .foregroundStyle(OrbitoaColor.primaryInk)
                 }
 
                 HStack(spacing: 4) {
-                    Image(systemName: "star.fill")
-                        .font(.system(size: 12, weight: .semibold))
-                        .foregroundStyle(OrbitoaColor.warmCream)
+                    Image(systemName: "sparkles")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(OrbitoaColor.cosmicLatte)
                     Text("\(completedCount)")
-                        .font(.system(size: 14, weight: .semibold).monospacedDigit())
+                        .font(.system(size: 15, weight: .bold).monospacedDigit())
                         .foregroundStyle(OrbitoaColor.primaryInk)
                 }
             }
@@ -77,49 +63,62 @@ struct TodoInboxToolbarContent: ToolbarContent {
 
             Divider()
 
-            Menu {
-                ForEach(TodoGroupOption.allCases) { option in
-                    Button {
-                        groupOption = option
-                    } label: {
-                        if groupOption == option {
-                            Label(option.displayName, systemImage: "checkmark")
-                        } else {
-                            Text(option.displayName)
-                        }
-                    }
-                }
-            } label: {
-                Label("Group by", systemImage: "square.grid.2x2")
-            }
-
-            Menu {
-                ForEach(TaskSortOption.allCases) { option in
-                    Button {
-                        sortOption = option
-                    } label: {
-                        if sortOption == option {
-                            Label(option.displayName, systemImage: "checkmark")
-                        } else {
-                            Text(option.displayName)
-                        }
-                    }
-                }
-            } label: {
-                Label("Sort by", systemImage: "arrow.up.arrow.down")
-            }
-
-            Menu {
-                Toggle("Show completed", isOn: $includeCompleted)
-                Toggle("Show suggested tasks", isOn: $showSuggestedTasks)
-            } label: {
-                Label("View options", systemImage: "slider.horizontal.3")
-            }
+            groupBySubmenu
+            sortBySubmenu
+            viewOptionsSubmenu
         } label: {
             Image(systemName: "ellipsis")
                 .font(.system(size: 16, weight: .semibold))
         }
         .accessibilityLabel("To-do options")
+    }
+
+    private var groupBySubmenu: some View {
+        Menu {
+            ForEach(TodoGroupingOption.allCases) { option in
+                Button {
+                    groupOption = option
+                } label: {
+                    if groupOption == option {
+                        Label(option.displayName, systemImage: "checkmark")
+                    } else {
+                        Label(option.displayName, systemImage: option.systemImage)
+                    }
+                }
+            }
+        } label: {
+            Label("Group by", systemImage: "square.grid.2x2")
+        }
+    }
+
+    private var sortBySubmenu: some View {
+        Menu {
+            ForEach(TodoSortOption.allCases) { option in
+                Button {
+                    sortOption = option
+                } label: {
+                    if sortOption == option {
+                        Label(option.displayName, systemImage: "checkmark")
+                    } else {
+                        Label(option.displayName, systemImage: option.systemImage)
+                    }
+                }
+            }
+        } label: {
+            Label("Sort by", systemImage: "arrow.up.arrow.down")
+        }
+    }
+
+    private var viewOptionsSubmenu: some View {
+        Menu {
+            Section("Show:") {
+                Toggle("Completed tasks", isOn: $includeCompleted)
+                Toggle("Suggested tasks", isOn: $showSuggestedTasks)
+                Toggle("Task duration", isOn: $showTaskDuration)
+            }
+        } label: {
+            Label("View options", systemImage: "slider.horizontal.3")
+        }
     }
 }
 
