@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Interactive 7-day horizontal week strip with previous/next week navigation and sans-serif OLED styling.
+/// Interactive 7-day horizontal week strip with warm-cream selected pill and swipe navigation.
 public struct TodayWeekStripView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -22,26 +22,34 @@ public struct TodayWeekStripView: View {
     }
 
     public var body: some View {
-        HStack(spacing: OrbitoaSpacing.xxs) {
-            weekChevronButton(
-                systemImage: "chevron.left",
-                label: "Previous week",
-                action: onPreviousWeek
-            )
-
-            HStack(spacing: OrbitoaSpacing.xxs) {
-                ForEach(days) { day in
-                    dayCell(for: day)
-                }
+        HStack(spacing: 4) {
+            ForEach(days) { day in
+                dayCell(for: day)
             }
-
-            weekChevronButton(
-                systemImage: "chevron.right",
-                label: "Next week",
-                action: onNextWeek
-            )
         }
         .padding(.vertical, OrbitoaSpacing.xxs)
+        .contentShape(Rectangle())
+        .gesture(
+            DragGesture(minimumDistance: 28, coordinateSpace: .local)
+                .onEnded { value in
+                    guard abs(value.translation.width) > abs(value.translation.height) else { return }
+                    if value.translation.width < -28 {
+                        performWeekStep(onNextWeek)
+                    } else if value.translation.width > 28 {
+                        performWeekStep(onPreviousWeek)
+                    }
+                }
+        )
+        .accessibilityAdjustableAction { direction in
+            switch direction {
+            case .increment:
+                performWeekStep(onNextWeek)
+            case .decrement:
+                performWeekStep(onPreviousWeek)
+            @unknown default:
+                break
+            }
+        }
     }
 
     private func dayCell(for day: TodayWeekDay) -> some View {
@@ -54,33 +62,22 @@ public struct TodayWeekStripView: View {
                 }
             }
         } label: {
-            VStack(spacing: 4) {
+            VStack(spacing: 5) {
                 Text(day.weekdayLetter)
-                    .font(OrbitoaTypography.caption)
-                    .foregroundStyle(day.isSelected ? OrbitoaColor.warmCream : OrbitoaColor.secondaryInk)
+                    .font(.system(size: 12, weight: day.isSelected ? .bold : .semibold))
+                    .foregroundStyle(day.isSelected ? OrbitoaColor.invertedInk : OrbitoaColor.secondaryInk)
 
                 Text("\(day.dayNumber)")
-                    .font(.system(.title3, design: .default, weight: day.isSelected ? .bold : .medium))
-                    .foregroundStyle(day.isSelected ? OrbitoaColor.primaryInk : OrbitoaColor.secondaryInk)
-                    .monospacedDigit()
+                    .font(.system(size: 20, weight: day.isSelected ? .bold : .medium).monospacedDigit())
+                    .foregroundStyle(day.isSelected ? OrbitoaColor.invertedInk : OrbitoaColor.secondaryInk)
 
-                Capsule()
-                    .fill(day.isToday || day.isSelected ? OrbitoaColor.warmCream : Color.clear)
-                    .frame(width: day.isSelected ? 18 : 6, height: 2.5)
-                    .accessibilityHidden(true)
+                indicatorBar(for: day)
             }
-            .frame(maxWidth: .infinity, minHeight: 56)
-            .padding(.vertical, 4)
+            .frame(maxWidth: .infinity, minHeight: 68)
+            .padding(.vertical, 6)
             .background(
-                RoundedRectangle(cornerRadius: OrbitoaRadius.md, style: .continuous)
-                    .fill(day.isSelected ? OrbitoaColor.oledElevated : Color.clear)
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: OrbitoaRadius.md, style: .continuous)
-                    .strokeBorder(
-                        day.isSelected ? OrbitoaColor.divider : Color.clear,
-                        lineWidth: 1
-                    )
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .fill(day.isSelected ? OrbitoaColor.warmCream : Color.clear)
             )
             .contentShape(Rectangle())
         }
@@ -90,28 +87,33 @@ public struct TodayWeekStripView: View {
         .accessibilityHint("Shows tasks planned for day \(day.dayNumber)")
     }
 
-    private func weekChevronButton(
-        systemImage: String,
-        label: String,
-        action: @escaping () -> Void
-    ) -> some View {
-        Button {
-            if reduceMotion {
-                action()
-            } else {
-                withAnimation(.snappy(duration: 0.22)) {
-                    action()
-                }
-            }
-        } label: {
-            Image(systemName: systemImage)
-                .font(.system(.caption, weight: .bold))
-                .foregroundStyle(OrbitoaColor.secondaryInk)
-                .frame(width: 44, height: 44)
-                .contentShape(Rectangle())
+    @ViewBuilder
+    private func indicatorBar(for day: TodayWeekDay) -> some View {
+        if day.isSelected {
+            Capsule()
+                .fill(OrbitoaColor.invertedInk.opacity(0.85))
+                .frame(width: 24, height: 2.5)
+                .accessibilityHidden(true)
+        } else if day.isToday {
+            Circle()
+                .fill(OrbitoaColor.warmCream.opacity(0.85))
+                .frame(width: 4, height: 4)
+                .accessibilityHidden(true)
+        } else {
+            Color.clear
+                .frame(width: 24, height: 2.5)
+                .accessibilityHidden(true)
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel(label)
+    }
+
+    private func performWeekStep(_ action: @escaping () -> Void) {
+        if reduceMotion {
+            action()
+        } else {
+            withAnimation(.snappy(duration: 0.22)) {
+                action()
+            }
+        }
     }
 
     private func accessibilityLabel(for day: TodayWeekDay) -> String {

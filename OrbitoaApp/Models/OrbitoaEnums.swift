@@ -22,6 +22,34 @@ public enum TimeOfDaySection: String, CaseIterable, Codable, Sendable, Identifia
         }
     }
 
+    /// Calendar section header label matching the Today planner (`AFTERNOON` for `.day`).
+    public var calendarDisplayTitle: String {
+        switch self {
+        case .anytime:
+            return "ANYTIME"
+        case .morning:
+            return "MORNING"
+        case .day:
+            return "AFTERNOON"
+        case .evening:
+            return "EVENING"
+        }
+    }
+
+    /// Title-cased label used inside menus and pickers.
+    public var menuTitle: String {
+        switch self {
+        case .anytime:
+            return "Anytime"
+        case .morning:
+            return "Morning"
+        case .day:
+            return "Afternoon"
+        case .evening:
+            return "Evening"
+        }
+    }
+
     public var systemImage: String {
         switch self {
         case .anytime:
@@ -73,6 +101,58 @@ public enum TimeOfDaySection: String, CaseIterable, Codable, Sendable, Identifia
             return .day
         }
         return .evening
+    }
+}
+
+/// Grouping display layout for the Calendar (Today) planner.
+public enum TodayGroupingMode: String, CaseIterable, Codable, Sendable, Identifiable {
+    case list
+    case timeline
+
+    public var id: String { rawValue }
+
+    public var displayName: String {
+        switch self {
+        case .list:
+            return "List"
+        case .timeline:
+            return "Timeline"
+        }
+    }
+
+    public var systemImage: String {
+        switch self {
+        case .list:
+            return "checklist"
+        case .timeline:
+            return "rectangle.split.1x2"
+        }
+    }
+}
+
+/// Recurrence cadence for a scheduled `OrbitoaTask`.
+public enum TaskRepeatRule: String, CaseIterable, Codable, Sendable, Identifiable {
+    case none
+    case daily
+    case weekdays
+    case weekly
+    case monthly
+
+    public var id: String { rawValue }
+
+    public var displayName: String {
+        switch self {
+        case .none:
+            return "No repeat"
+        case .daily:
+            return "Daily"
+        case .weekdays:
+            return "Weekdays"
+        case .weekly:
+            return "Weekly"
+        case .monthly:
+            return "Monthly"
+        }
     }
 }
 

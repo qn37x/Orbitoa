@@ -1,9 +1,12 @@
 import SwiftUI
 
-/// Date header and week strip for Today (top actions live in `TodayPlannerToolbarContent`).
+/// Date header with interactive native month calendar popover and 7-day week strip.
 public struct TodayPlannerHeaderView: View {
+    @State private var isShowingMonthPopover = false
+
     public let dayTitle: String
     public let monthYearTitle: String
+    public let selectedDate: Date
     public let weekDays: [TodayWeekDay]
     public let onSelectDay: (Date) -> Void
     public let onPreviousWeek: () -> Void
@@ -12,6 +15,7 @@ public struct TodayPlannerHeaderView: View {
     public init(
         dayTitle: String,
         monthYearTitle: String,
+        selectedDate: Date = Date(),
         weekDays: [TodayWeekDay],
         onSelectDay: @escaping (Date) -> Void,
         onPreviousWeek: @escaping () -> Void,
@@ -19,6 +23,7 @@ public struct TodayPlannerHeaderView: View {
     ) {
         self.dayTitle = dayTitle
         self.monthYearTitle = monthYearTitle
+        self.selectedDate = selectedDate
         self.weekDays = weekDays
         self.onSelectDay = onSelectDay
         self.onPreviousWeek = onPreviousWeek
@@ -36,20 +41,8 @@ public struct TodayPlannerHeaderView: View {
 
                 Spacer(minLength: OrbitoaSpacing.sm)
 
-                HStack(spacing: 4) {
-                    Text(monthYearTitle)
-                        .font(OrbitoaTypography.sectionPill)
-                        .tracking(0.8)
-                        .foregroundStyle(OrbitoaColor.secondaryInk)
-
-                    Image(systemName: "chevron.right")
-                        .font(.system(size: 11, weight: .bold))
-                        .foregroundStyle(OrbitoaColor.tertiaryInk)
-                        .accessibilityHidden(true)
-                }
+                monthPopoverButton
             }
-            .accessibilityElement(children: .combine)
-            .accessibilityLabel("\(dayTitle), \(monthYearTitle)")
 
             TodayWeekStripView(
                 days: weekDays,
@@ -59,38 +52,99 @@ public struct TodayPlannerHeaderView: View {
             )
         }
     }
+
+    private var monthPopoverButton: some View {
+        Button {
+            isShowingMonthPopover.toggle()
+        } label: {
+            HStack(spacing: 5) {
+                Text(monthYearTitle)
+                    .font(.system(size: 13, weight: .bold))
+                    .tracking(0.6)
+                    .foregroundStyle(OrbitoaColor.primaryInk)
+
+                Image(systemName: isShowingMonthPopover ? "chevron.down" : "chevron.right")
+                    .font(.system(size: 11, weight: .bold))
+                    .foregroundStyle(OrbitoaColor.secondaryInk)
+                    .accessibilityHidden(true)
+            }
+            .padding(.vertical, 6)
+            .padding(.leading, 8)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("\(monthYearTitle), open month calendar")
+        .popover(isPresented: $isShowingMonthPopover, attachmentAnchor: .rect(.bounds), arrowEdge: .top) {
+            DatePicker(
+                "Select date",
+                selection: Binding(
+                    get: { selectedDate },
+                    set: { newDate in
+                        onSelectDay(newDate)
+                        isShowingMonthPopover = false
+                    }
+                ),
+                displayedComponents: [.date]
+            )
+            .datePickerStyle(.graphical)
+            .labelsHidden()
+            .tint(OrbitoaColor.warmCream)
+            .padding(OrbitoaSpacing.sm)
+            .frame(width: 320)
+            .preferredColorScheme(.dark)
+            .presentationCompactAdaptation(.popover)
+        }
+    }
 }
 
-/// Native navigation bar toolbar items for the Today planner (streak pill, options menu, and add task).
+/// Native iOS 26 navigation bar toolbar items for Calendar (streak + completed badges, `...` menu, and `+`).
 public struct TodayPlannerToolbarContent: ToolbarContent {
     public let streakDays: Int
+    public let completedCount: Int
     public let sortOption: TaskSortOption
+    public let groupingMode: TodayGroupingMode
     public let showCompleted: Bool
     public let onJumpToToday: () -> Void
     public let onAddTask: () -> Void
     public let onSelectSort: (TaskSortOption) -> Void
+    public let onSelectGrouping: (TodayGroupingMode) -> Void
+    public let onDailyBrief: () -> Void
     public let onReshuffle: () -> Void
+    public let onExploreRoutines: () -> Void
+    public let onLogMood: () -> Void
     public let onToggleShowCompleted: () -> Void
     public let onOpenSettings: () -> Void
 
     public init(
         streakDays: Int,
-        sortOption: TaskSortOption,
-        showCompleted: Bool,
+        completedCount: Int = 0,
+        sortOption: TaskSortOption = .chronological,
+        groupingMode: TodayGroupingMode = .list,
+        showCompleted: Bool = true,
         onJumpToToday: @escaping () -> Void,
         onAddTask: @escaping () -> Void,
-        onSelectSort: @escaping (TaskSortOption) -> Void,
+        onSelectSort: @escaping (TaskSortOption) -> Void = { _ in },
+        onSelectGrouping: @escaping (TodayGroupingMode) -> Void = { _ in },
+        onDailyBrief: @escaping () -> Void = {},
         onReshuffle: @escaping () -> Void,
-        onToggleShowCompleted: @escaping () -> Void,
-        onOpenSettings: @escaping () -> Void
+        onExploreRoutines: @escaping () -> Void = {},
+        onLogMood: @escaping () -> Void = {},
+        onToggleShowCompleted: @escaping () -> Void = {},
+        onOpenSettings: @escaping () -> Void = {}
     ) {
         self.streakDays = streakDays
+        self.completedCount = completedCount
         self.sortOption = sortOption
+        self.groupingMode = groupingMode
         self.showCompleted = showCompleted
         self.onJumpToToday = onJumpToToday
         self.onAddTask = onAddTask
         self.onSelectSort = onSelectSort
+        self.onSelectGrouping = onSelectGrouping
+        self.onDailyBrief = onDailyBrief
         self.onReshuffle = onReshuffle
+        self.onExploreRoutines = onExploreRoutines
+        self.onLogMood = onLogMood
         self.onToggleShowCompleted = onToggleShowCompleted
         self.onOpenSettings = onOpenSettings
     }
@@ -98,17 +152,27 @@ public struct TodayPlannerToolbarContent: ToolbarContent {
     public var body: some ToolbarContent {
         ToolbarItem(placement: .topBarLeading) {
             Button(action: onJumpToToday) {
-                HStack(spacing: 5) {
-                    Image(systemName: "flame.fill")
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(OrbitoaColor.warmCream)
-                    Text("\(streakDays)")
-                        .font(OrbitoaTypography.cardTitle)
-                        .foregroundStyle(OrbitoaColor.primaryInk)
-                        .monospacedDigit()
+                HStack(spacing: 12) {
+                    HStack(spacing: 4) {
+                        Image(systemName: "flame.fill")
+                            .font(.system(size: 15, weight: .semibold))
+                            .foregroundStyle(OrbitoaColor.warmCream)
+                        Text("\(streakDays)")
+                            .font(.system(size: 15, weight: .semibold).monospacedDigit())
+                            .foregroundStyle(OrbitoaColor.primaryInk)
+                    }
+
+                    HStack(spacing: 4) {
+                        Image(systemName: "star.fill")
+                            .font(.system(size: 14, weight: .semibold))
+                            .foregroundStyle(OrbitoaColor.warmCream)
+                        Text("\(completedCount)")
+                            .font(.system(size: 15, weight: .semibold).monospacedDigit())
+                            .foregroundStyle(OrbitoaColor.primaryInk)
+                    }
                 }
             }
-            .accessibilityLabel("Streak: \(streakDays) days")
+            .accessibilityLabel("Streak \(streakDays) days, \(completedCount) tasks completed")
             .accessibilityHint("Double tap to jump to today")
         }
 
@@ -117,7 +181,7 @@ public struct TodayPlannerToolbarContent: ToolbarContent {
 
             Button(action: onAddTask) {
                 Image(systemName: "plus")
-                    .font(.system(size: 16, weight: .semibold))
+                    .font(.system(size: 17, weight: .semibold))
             }
             .accessibilityLabel("Add task")
         }
@@ -125,46 +189,43 @@ public struct TodayPlannerToolbarContent: ToolbarContent {
 
     private var overflowMenu: some View {
         Menu {
-            Menu {
-                ForEach(TaskSortOption.allCases) { option in
-                    Button {
-                        onSelectSort(option)
-                    } label: {
-                        if sortOption == option {
-                            Label(option.displayName, systemImage: "checkmark")
-                        } else {
-                            Text(option.displayName)
-                        }
-                    }
-                }
-            } label: {
-                Label("Sort Tasks", systemImage: "arrow.up.arrow.down")
+            Button(action: onDailyBrief) {
+                Label("Your Daily Brief", systemImage: "sunrise")
             }
 
             Button(action: onReshuffle) {
-                Label("Reshuffle Remaining", systemImage: "arrow.triangle.2.circlepath")
+                Label("Reschedule tasks", systemImage: "calendar.badge.clock")
             }
 
-            Button(action: onToggleShowCompleted) {
-                Label(
-                    showCompleted ? "Hide Completed" : "Show Completed",
-                    systemImage: showCompleted ? "eye.slash" : "eye"
-                )
+            Button(action: onExploreRoutines) {
+                Label("Explore routines", systemImage: "magnifyingglass")
             }
 
-            Button(action: onJumpToToday) {
-                Label("Jump to Today", systemImage: "calendar")
+            Button(action: onLogMood) {
+                Label("Log mood", systemImage: "heart.circle")
             }
 
             Divider()
 
-            Button(action: onOpenSettings) {
-                Label("Settings", systemImage: "gearshape")
+            Menu {
+                ForEach(TodayGroupingMode.allCases) { mode in
+                    Button {
+                        onSelectGrouping(mode)
+                    } label: {
+                        if groupingMode == mode {
+                            Label(mode.displayName, systemImage: "checkmark")
+                        } else {
+                            Label(mode.displayName, systemImage: mode.systemImage)
+                        }
+                    }
+                }
+            } label: {
+                Text("Grouping options")
             }
         } label: {
             Image(systemName: "ellipsis")
-                .font(.system(size: 16, weight: .semibold))
+                .font(.system(size: 17, weight: .semibold))
         }
-        .accessibilityLabel("Planner options")
+        .accessibilityLabel("Calendar options")
     }
 }

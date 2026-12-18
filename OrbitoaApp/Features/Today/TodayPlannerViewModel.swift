@@ -49,8 +49,15 @@ public final class TodayPlannerViewModel {
         return formatter
     }()
 
+    private static let shortMonthYearFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.dateFormat = "MMM yyyy"
+        return formatter
+    }()
+
     public var selectedDate: Date
     public var sortOption: TaskSortOption
+    public var groupingMode: TodayGroupingMode
     public var collapsedSections: Set<TimeOfDaySection>
     public var showCompleted: Bool
     public var calendar: Calendar
@@ -59,12 +66,14 @@ public final class TodayPlannerViewModel {
     public init(
         selectedDate: Date = Date(),
         sortOption: TaskSortOption = .chronological,
+        groupingMode: TodayGroupingMode = .list,
         collapsedSections: Set<TimeOfDaySection> = [],
         showCompleted: Bool = true,
         calendar: Calendar = .current
     ) {
         self.selectedDate = calendar.startOfDay(for: selectedDate)
         self.sortOption = sortOption
+        self.groupingMode = groupingMode
         self.collapsedSections = collapsedSections
         self.showCompleted = showCompleted
         self.calendar = calendar
@@ -78,6 +87,13 @@ public final class TodayPlannerViewModel {
 
     public var selectedMonthYearTitle: String {
         let formatter = Self.monthYearFormatter
+        configureFormatter(formatter)
+        return formatter.string(from: selectedDate).uppercased()
+    }
+
+    /// Abbreviated uppercase month-year title for the Calendar header button (e.g. `DEC 2026`).
+    public var selectedShortMonthYearTitle: String {
+        let formatter = Self.shortMonthYearFormatter
         configureFormatter(formatter)
         return formatter.string(from: selectedDate).uppercased()
     }
@@ -131,22 +147,7 @@ public final class TodayPlannerViewModel {
 
     /// Filters, sorts, and groups tasks into ordered non-empty `TodaySectionGroup`s in a single O(N) pass.
     public func groupedTasks(from tasks: [OrbitoaTask]) -> [TodaySectionGroup] {
-        let dayTasks = TodayReshuffleEngine.filterTasks(
-            tasks,
-            forDay: selectedDate,
-            includeAnytime: true,
-            calendar: calendar
-        )
-        var buckets: [TimeOfDaySection: [OrbitoaTask]] = [:]
-        buckets.reserveCapacity(Self.orderedSections.count)
-
-        for task in dayTasks {
-            if !showCompleted && task.isCompleted {
-                continue
-            }
-            buckets[task.section, default: []].append(task)
-        }
-
+        let buckets = bucketedTasks(from: tasks)
         var groups: [TodaySectionGroup] = []
         groups.reserveCapacity(buckets.count)
         for section in Self.orderedSections {
@@ -157,6 +158,16 @@ public final class TodayPlannerViewModel {
             groups.append(TodaySectionGroup(section: section, tasks: sorted))
         }
         return groups
+    }
+
+    /// Returns ordered calendar sections (always including `ANYTIME`, plus all populated or timeline sections).
+    public func calendarSections(from tasks: [OrbitoaTask]) -> [TodaySectionGroup] {
+        let buckets = bucketedTasks(from: tasks)
+        return Self.orderedSections.map { section in
+            let matching = buckets[section] ?? []
+            let sorted = TodayReshuffleEngine.sortTasks(matching, by: sortOption)
+            return TodaySectionGroup(section: section, tasks: sorted)
+        }
     }
 
     /// Toggles task completion and persists the updated state.
@@ -264,6 +275,25 @@ public final class TodayPlannerViewModel {
         )
         let sorted = TodayReshuffleEngine.sortTasks(filtered, by: .chronological)
         defaults.saveWidgetTasks(sorted.map { WidgetTaskSnapshot(task: $0) })
+    }
+
+    private func bucketedTasks(from tasks: [OrbitoaTask]) -> [TimeOfDaySection: [OrbitoaTask]] {
+        let dayTasks = TodayReshuffleEngine.filterTasks(
+            tasks,
+            forDay: selectedDate,
+            includeAnytime: true,
+            calendar: calendar
+        )
+        var buckets: [TimeOfDaySection: [OrbitoaTask]] = [:]
+        buckets.reserveCapacity(Self.orderedSections.count)
+
+        for task in dayTasks {
+            if !showCompleted && task.isCompleted {
+                continue
+            }
+            buckets[task.section, default: []].append(task)
+        }
+        return buckets
     }
 
     private func configureFormatter(_ formatter: DateFormatter) {

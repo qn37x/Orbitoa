@@ -20,6 +20,9 @@ public final class OrbitoaTask {
     public var listID: UUID?
     public var categoryName: String?
     public var calendarEventIdentifier: String?
+    public var repeatRuleRaw: String = TaskRepeatRule.none.rawValue
+    public var hasAlarm: Bool = false
+    public var travelTimeMinutes: Int = 0
     public var createdAt: Date
 
     @Relationship(deleteRule: .cascade, inverse: \SubTask.parentTask)
@@ -38,6 +41,11 @@ public final class OrbitoaTask {
     public var priority: TaskPriority {
         get { TaskPriority(rawValue: priorityRaw) ?? .medium }
         set { priorityRaw = newValue.rawValue }
+    }
+
+    public var repeatRule: TaskRepeatRule {
+        get { TaskRepeatRule(rawValue: repeatRuleRaw) ?? .none }
+        set { repeatRuleRaw = newValue.rawValue }
     }
 
     public var endTime: Date? {
@@ -85,6 +93,9 @@ public final class OrbitoaTask {
         listID: UUID? = nil,
         categoryName: String? = nil,
         calendarEventIdentifier: String? = nil,
+        repeatRule: TaskRepeatRule = .none,
+        hasAlarm: Bool = false,
+        travelTimeMinutes: Int = 0,
         createdAt: Date = Date(),
         subtasks: [SubTask] = []
     ) {
@@ -104,6 +115,9 @@ public final class OrbitoaTask {
         self.listID = listID
         self.categoryName = categoryName
         self.calendarEventIdentifier = calendarEventIdentifier
+        self.repeatRuleRaw = repeatRule.rawValue
+        self.hasAlarm = hasAlarm
+        self.travelTimeMinutes = max(0, travelTimeMinutes)
         self.createdAt = createdAt
         self.subtasks = subtasks
     }

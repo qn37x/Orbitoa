@@ -161,6 +161,12 @@ private extension OrbitoaRootContainerView {
                         },
                         onOpenSettings: {
                             coordinator.router.push(.appSettings, in: .today)
+                        },
+                        onExploreRoutines: {
+                            coordinator.router.push(.routinesLibrary, in: .today)
+                        },
+                        onLogMood: {
+                            coordinator.presentSheet(.moodCheckIn)
                         }
                     )
                 }

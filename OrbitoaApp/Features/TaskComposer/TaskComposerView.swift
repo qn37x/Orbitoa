@@ -1,13 +1,14 @@
 import SwiftData
 import SwiftUI
 
-/// Pure-black OLED "Add task" sheet matching the reference flow with Choose visuals and Tags sheets.
+/// Pure-black OLED "Add task" sheet supporting both To-do and Calendar scheduling flows.
 public struct TaskComposerView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
     @Query(sort: \TaskList.sortOrder) private var taskLists: [TaskList]
 
     @State private var viewModel: TaskComposerViewModel
+    @State private var mode: TaskComposerMode
     @State private var newSubtaskTitle = ""
     @State private var saveErrorMessage: String?
     @State private var isShowingVisualsSheet = false
@@ -26,33 +27,45 @@ public struct TaskComposerView: View {
         defaultDurationMinutes: Int = 15,
         defaultPriority: TaskPriority = .medium,
         initialTitle: String = "",
+        mode: TaskComposerMode? = nil,
         onSaved: @escaping (OrbitoaTask) -> Void = { _ in }
     ) {
         self.editingTask = editingTask
         self.onSaved = onSaved
+        let resolvedMode: TaskComposerMode
+        if let mode {
+            resolvedMode = mode
+        } else if let editingTask {
+            resolvedMode = editingTask.isScheduled ? .calendar : .todo
+        } else {
+            resolvedMode = (defaultDate != nil || defaultSection != .anytime) ? .calendar : .todo
+        }
         let model = TaskComposerViewModel(
             editingTask: editingTask,
             defaultSection: defaultSection,
-            defaultDate: defaultDate
+            defaultDate: defaultDate ?? (resolvedMode == .calendar ? Calendar.current.startOfDay(for: Date()) : nil)
         )
         if editingTask == nil {
             model.selectedListID = defaultListID
-            model.durationMinutes = max(5, defaultDurationMinutes)
+            model.durationMinutes = max(5, resolvedMode == .calendar ? 30 : defaultDurationMinutes)
             model.priority = defaultPriority
             model.title = initialTitle
         }
         _viewModel = State(initialValue: model)
+        _mode = State(initialValue: resolvedMode)
         _hasCustomVisual = State(initialValue: editingTask != nil)
     }
 
     public init(
         viewModel: TaskComposerViewModel,
         editingTask: OrbitoaTask? = nil,
+        mode: TaskComposerMode = .todo,
         onSaved: @escaping (OrbitoaTask) -> Void = { _ in }
     ) {
         self.editingTask = editingTask
         self.onSaved = onSaved
         _viewModel = State(initialValue: viewModel)
+        _mode = State(initialValue: mode)
         _hasCustomVisual = State(initialValue: editingTask != nil)
     }
 
@@ -66,8 +79,25 @@ public struct TaskComposerView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: OrbitoaSpacing.md) {
                     titleAndVisualCard
-                    listAndDurationCard
+
+                    if mode == .calendar {
+                        TaskComposerCalendarCard(viewModel: viewModel) {
+                            viewModel.scheduledDate = nil
+                            viewModel.includeStartTime = false
+                            viewModel.isAllDay = false
+                            viewModel.section = .anytime
+                            mode = .todo
+                        }
+                    } else {
+                        listAndDurationCard
+                    }
+
                     subtasksCard
+
+                    if mode == .calendar {
+                        TaskComposerTravelTimeCard(travelTimeMinutes: $viewModel.travelTimeMinutes)
+                    }
+
                     notesCard
                     tagsActionRow
 
@@ -128,10 +158,12 @@ private extension TaskComposerView {
 
             Button(action: saveAndDismiss) {
                 Image(systemName: "checkmark")
-                    .font(.system(size: 16, weight: .bold))
-                    .foregroundStyle(viewModel.canSave ? OrbitoaColor.primaryInk : OrbitoaColor.tertiaryInk)
+                    .font(.system(size: 17, weight: .bold))
+                    .foregroundStyle(viewModel.canSave ? OrbitoaColor.invertedInk : OrbitoaColor.tertiaryInk)
                     .frame(width: 44, height: 44)
-                    .orbitoaGlassCircle(isInteractive: true)
+                    .background(
+                        Circle().fill(viewModel.canSave ? OrbitoaColor.warmCream : OrbitoaColor.oledElevated)
+                    )
             }
             .buttonStyle(.plain)
             .disabled(!viewModel.canSave)

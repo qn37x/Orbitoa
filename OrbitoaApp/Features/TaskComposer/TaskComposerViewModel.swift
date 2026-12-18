@@ -8,15 +8,17 @@ public struct TaskDraftSubtask: Identifiable, Equatable, Hashable, Sendable {
     public var title: String
     public var isIncluded: Bool
 
-    public init(
-        id: UUID = UUID(),
-        title: String,
-        isIncluded: Bool = true
-    ) {
+    public init(id: UUID = UUID(), title: String, isIncluded: Bool = true) {
         self.id = id
         self.title = title
         self.isIncluded = isIncluded
     }
+}
+
+/// Presentation mode for `TaskComposerView` (unscheduled To-do vs Calendar-scheduled task).
+public enum TaskComposerMode: String, Equatable, Hashable, Sendable {
+    case todo
+    case calendar
 }
 
 /// Validation errors thrown when saving a task from the composer.
@@ -45,8 +47,12 @@ public final class TaskComposerViewModel {
     public var priority: TaskPriority
     public var scheduledDate: Date?
     public var includeStartTime: Bool
+    public var isAllDay: Bool
     public var startTime: Date
     public var durationMinutes: Int
+    public var repeatRule: TaskRepeatRule
+    public var hasAlarm: Bool
+    public var travelTimeMinutes: Int
     public var selectedListID: UUID?
     public var categoryName: String?
     public var draftSubtasks: [TaskDraftSubtask]
@@ -72,7 +78,7 @@ public final class TaskComposerViewModel {
 
     public var scheduledDateValue: Date {
         get { scheduledDate ?? calendar.startOfDay(for: Date()) }
-        set { scheduledDate = newValue }
+        set { scheduledDate = calendar.startOfDay(for: newValue) }
     }
 
     public init(
@@ -96,12 +102,16 @@ public final class TaskComposerViewModel {
             self.priority = editingTask.priority
             self.scheduledDate = editingTask.scheduledDate
             self.includeStartTime = editingTask.startTime != nil
+            self.isAllDay = false
             self.startTime = editingTask.startTime ?? Self.defaultStartTime(
                 for: editingTask.section,
                 on: editingTask.scheduledDate ?? Date(),
                 calendar: calendar
             )
             self.durationMinutes = max(1, editingTask.durationMinutes)
+            self.repeatRule = editingTask.repeatRule
+            self.hasAlarm = editingTask.hasAlarm
+            self.travelTimeMinutes = editingTask.travelTimeMinutes
             self.selectedListID = editingTask.listID
             self.categoryName = editingTask.categoryName
             self.draftSubtasks = editingTask.subtasks
@@ -117,28 +127,29 @@ public final class TaskComposerViewModel {
             let fallbackDate = defaultSection == .anytime ? nil : calendar.startOfDay(for: Date())
             self.scheduledDate = defaultDate ?? fallbackDate
             self.includeStartTime = false
+            self.isAllDay = false
             self.startTime = Self.defaultStartTime(
                 for: defaultSection,
                 on: defaultDate ?? Date(),
                 calendar: calendar
             )
             self.durationMinutes = 30
+            self.repeatRule = .none
+            self.hasAlarm = false
+            self.travelTimeMinutes = 0
             self.selectedListID = nil
             self.categoryName = nil
             self.draftSubtasks = []
         }
     }
 
-    /// Generates neurodiversity-friendly micro-steps and appends non-duplicate draft subtasks.
     public func generateBreakdownSuggestions() {
         isSuggestingBreakdown = true
         defer { isSuggestingBreakdown = false }
-
         let suggestions = TaskBreakdownEngine.suggestSubtasks(forTitle: title, notes: notes)
         let existingNormalized = Set(
             draftSubtasks.map { $0.title.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() }
         )
-
         for step in suggestions {
             let normalized = step.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
             if !normalized.isEmpty, !existingNormalized.contains(normalized) {
@@ -147,62 +158,50 @@ public final class TaskComposerViewModel {
         }
     }
 
-    /// Appends a user-entered custom subtask when non-empty.
     public func addCustomSubtask(_ rawTitle: String) {
         let trimmed = rawTitle.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }
         draftSubtasks.append(TaskDraftSubtask(title: trimmed, isIncluded: true))
     }
 
-    /// Toggles inclusion of a draft subtask by its identifier.
     public func toggleDraftSubtask(_ id: UUID) {
         guard let index = draftSubtasks.firstIndex(where: { $0.id == id }) else { return }
         draftSubtasks[index].isIncluded.toggle()
     }
 
-    /// Toggles inclusion of a specific draft subtask.
-    public func toggleDraftSubtask(_ subtask: TaskDraftSubtask) {
-        toggleDraftSubtask(subtask.id)
-    }
+    public func toggleDraftSubtask(_ subtask: TaskDraftSubtask) { toggleDraftSubtask(subtask.id) }
 
-    /// Removes a draft subtask by its identifier.
     public func removeDraftSubtask(_ id: UUID) {
         draftSubtasks.removeAll { $0.id == id }
     }
 
-    /// Removes a specific draft subtask.
-    public func removeDraftSubtask(_ subtask: TaskDraftSubtask) {
-        removeDraftSubtask(subtask.id)
-    }
+    public func removeDraftSubtask(_ subtask: TaskDraftSubtask) { removeDraftSubtask(subtask.id) }
 
-    /// Updates emoji and pastel badge color based on the current task title.
     public func applyInferredVisualStyle() {
         let style = TaskBreakdownEngine.inferVisualStyle(forTitle: title)
         emoji = style.emoji
         badgeColor = style.color
     }
 
-    /// Formats duration preset chips consistently (`15m`, `30m`, `45m`, `1h`, `90m`).
+    /// Formats duration labels consistently (`15m`, `30m`, `1h`, `1h 30m`).
     public nonisolated static func presetLabel(for minutes: Int) -> String {
-        if minutes == 60 {
-            return "1h"
-        }
-        return "\(minutes)m"
+        let clamped = max(1, minutes)
+        if clamped == 60 { return "1h" }
+        if clamped > 60 && clamped % 60 == 0 { return "\(clamped / 60)h" }
+        if clamped > 60 && clamped != 90 { return "\(clamped / 60)h \(clamped % 60)m" }
+        return "\(clamped)m"
     }
 
     /// Creates a new `OrbitoaTask` or updates an existing one in SwiftData along with included subtasks.
     @discardableResult
     public func saveTask(editing existingTask: OrbitoaTask? = nil, in context: ModelContext) throws -> OrbitoaTask {
         let cleanTitle = title.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !cleanTitle.isEmpty else {
-            throw TaskComposerError.emptyTitle
-        }
+        guard !cleanTitle.isEmpty else { throw TaskComposerError.emptyTitle }
 
         let cleanNotes = notes.trimmingCharacters(in: .whitespacesAndNewlines)
         let cleanCategory = categoryName?.trimmingCharacters(in: .whitespacesAndNewlines)
         let resolvedCategory = (cleanCategory?.isEmpty ?? true) ? nil : cleanCategory
         let clampedDuration = max(1, durationMinutes)
-
         let resolvedSchedule = resolveScheduleFields()
         let includedDrafts = draftSubtasks.filter {
             $0.isIncluded && !$0.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
@@ -218,6 +217,9 @@ public final class TaskComposerViewModel {
             existingTask.scheduledDate = resolvedSchedule.scheduledDate
             existingTask.startTime = resolvedSchedule.startTime
             existingTask.durationMinutes = clampedDuration
+            existingTask.repeatRule = repeatRule
+            existingTask.hasAlarm = hasAlarm
+            existingTask.travelTimeMinutes = max(0, travelTimeMinutes)
             existingTask.listID = selectedListID
             existingTask.categoryName = resolvedCategory
             reconcileSubtasks(for: existingTask, with: includedDrafts, in: context)
@@ -236,7 +238,10 @@ public final class TaskComposerViewModel {
             startTime: resolvedSchedule.startTime,
             durationMinutes: clampedDuration,
             listID: selectedListID,
-            categoryName: resolvedCategory
+            categoryName: resolvedCategory,
+            repeatRule: repeatRule,
+            hasAlarm: hasAlarm,
+            travelTimeMinutes: max(0, travelTimeMinutes)
         )
         context.insert(newTask)
 
@@ -253,7 +258,6 @@ public final class TaskComposerViewModel {
 }
 
 public extension TaskComposerViewModel {
-    /// Parses a natural-language transcript and populates matching task attributes.
     func applyVoiceTranscript(_ transcript: String) {
         let parsed = TaskBreakdownEngine.parseVoiceTranscript(transcript)
         if !parsed.title.isEmpty {
@@ -263,7 +267,6 @@ public extension TaskComposerViewModel {
         }
         section = parsed.section
         durationMinutes = max(1, parsed.durationMinutes)
-
         if let hour = parsed.suggestedHour {
             includeStartTime = true
             let baseDate = scheduledDate ?? calendar.startOfDay(for: Date())
@@ -279,30 +282,23 @@ public extension TaskComposerViewModel {
         }
     }
 
-    /// Launches voice capture in a tracked task so view dismissal can cancel in-flight work.
     func beginVoiceCapture() {
         guard voiceState != .listening, voiceCaptureTask == nil else { return }
         voiceCaptureTask = Task { [weak self] in
             guard let self else { return }
             await self.startVoiceCapture()
-            if !Task.isCancelled {
-                self.voiceCaptureTask = nil
-            }
+            if !Task.isCancelled { self.voiceCaptureTask = nil }
         }
     }
 
-    /// Cancels any active voice capture task and resets listening state cleanly.
     func cancelVoiceCapture() {
         voiceCaptureTask?.cancel()
         voiceCaptureTask = nil
         activeSpeechTask?.cancel()
         activeSpeechTask = nil
-        if voiceState == .listening {
-            voiceState = .idle
-        }
+        if voiceState == .listening { voiceState = .idle }
     }
 
-    /// Requests speech/microphone authorization and captures a spoken task transcript.
     func startVoiceCapture() async {
         guard voiceState != .listening else { return }
         guard !Task.isCancelled else {
@@ -310,15 +306,11 @@ public extension TaskComposerViewModel {
             return
         }
         voiceState = .listening
-
         let speechTask = makeVoiceSpeechTask()
         activeSpeechTask = speechTask
         defer {
-            if activeSpeechTask == speechTask {
-                activeSpeechTask = nil
-            }
+            if activeSpeechTask == speechTask { activeSpeechTask = nil }
         }
-
         do {
             let transcript = try await withTaskCancellationHandler {
                 try await speechTask.value
@@ -344,9 +336,7 @@ private extension TaskComposerViewModel {
         Task<String, Error> { [voiceClient] in
             let authorized = await voiceClient.requestAuthorization()
             try Task.checkCancellation()
-            guard authorized else {
-                throw TaskVoiceCaptureError.notAuthorized
-            }
+            guard authorized else { throw TaskVoiceCaptureError.notAuthorized }
             return try await voiceClient.captureSampleTranscript()
         }
     }
@@ -373,11 +363,7 @@ private extension TaskComposerViewModel {
         voiceState = .failed(error.localizedDescription)
     }
 
-    static func defaultStartTime(
-        for section: TimeOfDaySection,
-        on date: Date,
-        calendar: Calendar
-    ) -> Date {
+    static func defaultStartTime(for section: TimeOfDaySection, on date: Date, calendar: Calendar) -> Date {
         let hour = section.defaultStartHour ?? 9
         return calendar.date(bySettingHour: hour, minute: 0, second: 0, of: date) ?? date
     }
@@ -393,21 +379,12 @@ private extension TaskComposerViewModel {
                 second: 0,
                 of: baseDate
             ) ?? startTime
-            let resolvedSection = section == .anytime
-                ? TimeOfDaySection.section(forHour: hour)
-                : section
-            return ResolvedSchedule(
-                section: resolvedSection,
-                scheduledDate: baseDate,
-                startTime: combinedStart
-            )
+            let resolvedSection = section == .anytime ? TimeOfDaySection.section(forHour: hour) : section
+            return ResolvedSchedule(section: resolvedSection, scheduledDate: baseDate, startTime: combinedStart)
         }
-
-        let resolvedDate: Date? = if section == .anytime {
-            scheduledDate
-        } else {
-            scheduledDate ?? calendar.startOfDay(for: Date())
-        }
+        let resolvedDate: Date? = section == .anytime
+            ? scheduledDate
+            : (scheduledDate ?? calendar.startOfDay(for: Date()))
         return ResolvedSchedule(section: section, scheduledDate: resolvedDate, startTime: nil)
     }
 
@@ -416,16 +393,11 @@ private extension TaskComposerViewModel {
         with includedDrafts: [TaskDraftSubtask],
         in context: ModelContext
     ) {
-        let existingByID = Dictionary(
-            task.subtasks.map { ($0.id, $0) },
-            uniquingKeysWith: { first, _ in first }
-        )
+        let existingByID = Dictionary(task.subtasks.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         let retainedIDs = Set(includedDrafts.map(\.id))
-
         for oldSubtask in task.subtasks where !retainedIDs.contains(oldSubtask.id) {
             context.delete(oldSubtask)
         }
-
         var updatedList: [SubTask] = []
         for (index, draft) in includedDrafts.enumerated() {
             let subtaskTitle = draft.title.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -435,12 +407,7 @@ private extension TaskComposerViewModel {
                 retained.parentTask = task
                 updatedList.append(retained)
             } else {
-                let inserted = SubTask(
-                    id: draft.id,
-                    title: subtaskTitle,
-                    isCompleted: false,
-                    sortOrder: index
-                )
+                let inserted = SubTask(id: draft.id, title: subtaskTitle, isCompleted: false, sortOrder: index)
                 context.insert(inserted)
                 inserted.parentTask = task
                 updatedList.append(inserted)

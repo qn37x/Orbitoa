@@ -1,7 +1,13 @@
 import SwiftData
 import SwiftUI
 
-/// Primary visual day planner matching Orbitoa's OLED Today timeline and week strip.
+private struct CalendarAddTaskRequest: Identifiable {
+    let id = UUID()
+    let section: TimeOfDaySection
+    let date: Date
+}
+
+/// Primary visual Calendar planner supporting List and Timeline grouping modes on pure-black OLED.
 @MainActor
 public struct TodayPlannerView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -11,35 +17,46 @@ public struct TodayPlannerView: View {
 
     @State private var viewModel: TodayPlannerViewModel
     @State private var taskToSchedule: OrbitoaTask?
+    @State private var addTaskRequest: CalendarAddTaskRequest?
+    @State private var isShowingDailyBrief = false
 
     private let onAddTask: () -> Void
     private let onSelectTask: (OrbitoaTask) -> Void
     private let onStartFocus: (OrbitoaTask) -> Void
     private let onOpenSettings: () -> Void
+    private let onExploreRoutines: () -> Void
+    private let onLogMood: () -> Void
 
     public init(
         viewModel: TodayPlannerViewModel? = nil,
         onAddTask: @escaping () -> Void = {},
         onSelectTask: @escaping (OrbitoaTask) -> Void = { _ in },
         onStartFocus: @escaping (OrbitoaTask) -> Void = { _ in },
-        onOpenSettings: @escaping () -> Void = {}
+        onOpenSettings: @escaping () -> Void = {},
+        onExploreRoutines: @escaping () -> Void = {},
+        onLogMood: @escaping () -> Void = {}
     ) {
         _viewModel = State(initialValue: viewModel ?? TodayPlannerViewModel())
         self.onAddTask = onAddTask
         self.onSelectTask = onSelectTask
         self.onStartFocus = onStartFocus
         self.onOpenSettings = onOpenSettings
+        self.onExploreRoutines = onExploreRoutines
+        self.onLogMood = onLogMood
     }
 
     private var streakDays: Int { profiles.first?.currentStreakDays ?? 0 }
+    private var completedCount: Int { allTasks.filter(\.isCompleted).count }
     private var use24Hour: Bool { profiles.first?.use24HourClock ?? false }
-    private var sectionGroups: [TodaySectionGroup] { viewModel.groupedTasks(from: allTasks) }
+    private var calendarSections: [TodaySectionGroup] { viewModel.calendarSections(from: allTasks) }
+    private var dayTasksForBrief: [OrbitoaTask] { calendarSections.flatMap(\.tasks) }
 
     public var body: some View {
         VStack(spacing: OrbitoaSpacing.sm) {
             TodayPlannerHeaderView(
                 dayTitle: viewModel.selectedDayTitle,
-                monthYearTitle: viewModel.selectedMonthYearTitle,
+                monthYearTitle: viewModel.selectedShortMonthYearTitle,
+                selectedDate: viewModel.selectedDate,
                 weekDays: viewModel.weekDays(),
                 onSelectDay: { viewModel.selectDate($0) },
                 onPreviousWeek: { viewModel.goToPreviousWeek() },
@@ -56,19 +73,25 @@ public struct TodayPlannerView: View {
                     }
             }
 
-            plannerContent
+            plannerList
         }
         .background(OrbitoaColor.canvas.ignoresSafeArea())
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             TodayPlannerToolbarContent(
                 streakDays: streakDays,
+                completedCount: completedCount,
                 sortOption: viewModel.sortOption,
+                groupingMode: viewModel.groupingMode,
                 showCompleted: viewModel.showCompleted,
                 onJumpToToday: { jumpToToday() },
-                onAddTask: onAddTask,
+                onAddTask: { presentAddTask(for: .anytime) },
                 onSelectSort: { viewModel.sortOption = $0 },
+                onSelectGrouping: { viewModel.groupingMode = $0 },
+                onDailyBrief: { isShowingDailyBrief = true },
                 onReshuffle: { performReshuffle() },
+                onExploreRoutines: onExploreRoutines,
+                onLogMood: onLogMood,
                 onToggleShowCompleted: { viewModel.showCompleted.toggle() },
                 onOpenSettings: onOpenSettings
             )
@@ -76,6 +99,25 @@ public struct TodayPlannerView: View {
         .onAppear { viewModel.syncWidgetSnapshots(from: allTasks) }
         .onChange(of: viewModel.selectedDate) { viewModel.syncWidgetSnapshots(from: allTasks) }
         .onChange(of: allTasks.map(\.id)) { viewModel.syncWidgetSnapshots(from: allTasks) }
+        .sheet(item: $addTaskRequest) { request in
+            TaskComposerView(
+                defaultSection: request.section,
+                defaultDate: request.date,
+                mode: .calendar
+            ) { _ in
+                viewModel.syncWidgetSnapshots(from: allTasks)
+            }
+        }
+        .sheet(isPresented: $isShowingDailyBrief) {
+            TodayDailyBriefSheet(
+                dayTitle: viewModel.selectedDayTitle,
+                monthYearTitle: viewModel.selectedShortMonthYearTitle,
+                tasks: dayTasksForBrief,
+                onStartFocus: onStartFocus
+            )
+            .presentationDetents([.medium, .large])
+            .presentationDragIndicator(.visible)
+        }
         .sheet(item: $taskToSchedule) { task in
             TodayScheduleSheet(
                 task: task,
@@ -95,61 +137,153 @@ public struct TodayPlannerView: View {
 }
 
 private extension TodayPlannerView {
-    @ViewBuilder
-    var plannerContent: some View {
-        if sectionGroups.isEmpty {
-            emptyDayState
-        } else {
-            List {
-                ForEach(sectionGroups) { group in
-                    sectionBlock(for: group)
+    var plannerList: some View {
+        List {
+            ForEach(calendarSections) { group in
+                sectionBlock(for: group)
+                if viewModel.groupingMode == .timeline {
+                    timelineGap(after: group.section)
                 }
             }
-            .listStyle(.plain)
-            .scrollContentBackground(.hidden)
         }
+        .listStyle(.plain)
+        .scrollContentBackground(.hidden)
     }
 
     @ViewBuilder
     func sectionBlock(for group: TodaySectionGroup) -> some View {
+        let showHeaderPlus = !(group.section == .anytime && group.tasks.isEmpty)
         HStack {
             OrbitoaSectionPillHeader(
-                title: group.section.displayTitle,
+                title: group.section.calendarDisplayTitle,
                 count: group.tasks.count,
                 systemImage: group.section.systemImage,
                 isExpanded: viewModel.isSectionExpanded(group.section),
                 tintSurface: pillSurface(for: group.section),
-                iconTint: OrbitoaColor.warmCream
+                iconTint: OrbitoaColor.primaryInk
             ) {
                 viewModel.toggleSection(group.section)
             }
 
             Spacer()
 
-            Button(action: onAddTask) {
-                Image(systemName: "plus")
-                    .font(.system(size: 13, weight: .bold))
-                    .foregroundStyle(OrbitoaColor.secondaryInk)
-                    .frame(width: 30, height: 30)
-                    .background(OrbitoaColor.oledElevated, in: Circle())
+            if showHeaderPlus {
+                warmCreamPlusButton(label: "Add task to \(group.section.calendarDisplayTitle)") {
+                    presentAddTask(for: group.section)
+                }
             }
-            .buttonStyle(.plain)
-            .frame(width: 44, height: 44)
-            .contentShape(Rectangle())
-            .accessibilityLabel("Add task to \(group.section.displayTitle)")
         }
         .listRowSeparator(.hidden)
         .listRowBackground(Color.clear)
-        .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 2, trailing: 12))
+        .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 4, trailing: 12))
 
         if viewModel.isSectionExpanded(group.section) {
-            ForEach(group.tasks) { task in
-                taskRow(for: task)
+            if group.section == .anytime && group.tasks.isEmpty {
+                emptyAnytimeRow
                     .listRowSeparator(.hidden)
                     .listRowBackground(Color.clear)
-                    .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
+                    .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 6, trailing: 16))
+            } else {
+                ForEach(group.tasks) { task in
+                    taskRow(for: task)
+                        .listRowSeparator(.hidden)
+                        .listRowBackground(Color.clear)
+                        .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
+                }
             }
         }
+    }
+
+    @ViewBuilder
+    var emptyAnytimeRow: some View {
+        if viewModel.groupingMode == .timeline {
+            Button { presentAddTask(for: .anytime) } label: {
+                HStack(spacing: 16) {
+                    Circle()
+                        .fill(OrbitoaColor.tertiaryInk.opacity(0.65))
+                        .frame(width: 7, height: 7)
+                        .padding(.leading, 8)
+                    Text("Add a task for anytime")
+                        .font(.system(size: 16, weight: .medium))
+                        .foregroundStyle(OrbitoaColor.secondaryInk)
+                    Spacer()
+                    Image(systemName: "plus")
+                        .font(.system(size: 14, weight: .bold))
+                        .foregroundStyle(OrbitoaColor.invertedInk)
+                        .frame(width: 28, height: 28)
+                        .background(OrbitoaColor.warmCream, in: Circle())
+                }
+                .padding(.vertical, 8)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Add a task for anytime")
+        } else {
+            Button { presentAddTask(for: .anytime) } label: {
+                HStack {
+                    Text("Anytime today works")
+                        .font(.system(size: 16, weight: .medium))
+                        .foregroundStyle(OrbitoaColor.secondaryInk)
+                    Spacer()
+                    Image(systemName: "plus")
+                        .font(.system(size: 14, weight: .bold))
+                        .foregroundStyle(OrbitoaColor.invertedInk)
+                        .frame(width: 28, height: 28)
+                        .background(OrbitoaColor.warmCream, in: Circle())
+                }
+                .padding(.horizontal, OrbitoaSpacing.md)
+                .frame(minHeight: 54)
+                .overlay(
+                    RoundedRectangle(cornerRadius: 16, style: .continuous)
+                        .strokeBorder(OrbitoaColor.divider, style: StrokeStyle(lineWidth: 1.2, dash: [7, 6]))
+                )
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Anytime today works, add task")
+        }
+    }
+
+    @ViewBuilder
+    func timelineGap(after section: TimeOfDaySection) -> some View {
+        switch section {
+        case .morning:
+            TodayTimelineGapRow(
+                startLabel: "12:00 AM",
+                endLabel: "12:00 PM",
+                durationSummary: "12h",
+                onAddTask: { presentAddTask(for: .morning) }
+            )
+            .listRowSeparator(.hidden)
+            .listRowBackground(Color.clear)
+            .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 12))
+        case .day:
+            TodayTimelineGapRow(
+                startLabel: "12:00 PM",
+                endLabel: "6:00 PM",
+                durationSummary: "6h",
+                onAddTask: { presentAddTask(for: .day) }
+            )
+            .listRowSeparator(.hidden)
+            .listRowBackground(Color.clear)
+            .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 12))
+        case .anytime, .evening:
+            EmptyView()
+        }
+    }
+
+    func warmCreamPlusButton(label: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: "plus")
+                .font(.system(size: 14, weight: .bold))
+                .foregroundStyle(OrbitoaColor.invertedInk)
+                .frame(width: 28, height: 28)
+                .background(OrbitoaColor.warmCream, in: Circle())
+        }
+        .buttonStyle(.plain)
+        .frame(width: 44, height: 44)
+        .contentShape(Rectangle())
+        .accessibilityLabel(label)
     }
 
     func pillSurface(for section: TimeOfDaySection) -> Color {
@@ -169,6 +303,7 @@ private extension TodayPlannerView {
         TodayTaskRowView(
             task: task,
             use24Hour: use24Hour,
+            layoutMode: viewModel.groupingMode,
             onToggleComplete: {
                 viewModel.toggleCompletion(for: task, in: modelContext)
                 viewModel.syncWidgetSnapshots(from: allTasks)
@@ -218,29 +353,6 @@ private extension TodayPlannerView {
         }
     }
 
-    var emptyDayState: some View {
-        ScrollView {
-            VStack(spacing: OrbitoaSpacing.md) {
-                OrbitoaOrbMascotView(mood: .happy, size: 64)
-
-                Text("A calm open day")
-                    .font(OrbitoaTypography.editorialHeadline)
-                    .foregroundStyle(OrbitoaColor.primaryInk)
-
-                Text("Nothing scheduled for \(viewModel.selectedDayTitle). Add a gentle task or reshuffle later.")
-                    .font(OrbitoaTypography.cardSubtitle)
-                    .foregroundStyle(OrbitoaColor.secondaryInk)
-                    .multilineTextAlignment(.center)
-
-                OrbitoaPrimaryButton(title: "Plan a task", trailingSystemImage: "plus", action: onAddTask)
-            }
-            .padding(OrbitoaSpacing.xl)
-            .frame(maxWidth: .infinity)
-            .orbitoaCardStyle()
-            .padding(OrbitoaSpacing.md)
-        }
-    }
-
     func statusBanner(message: String) -> some View {
         HStack(spacing: OrbitoaSpacing.xs) {
             Image(systemName: "sparkles")
@@ -267,6 +379,10 @@ private extension TodayPlannerView {
         .padding(.trailing, OrbitoaSpacing.xxs)
         .background(OrbitoaColor.oledElevated, in: Capsule())
         .overlay(Capsule().strokeBorder(OrbitoaColor.divider, lineWidth: 1))
+    }
+
+    func presentAddTask(for section: TimeOfDaySection) {
+        addTaskRequest = CalendarAddTaskRequest(section: section, date: viewModel.selectedDate)
     }
 
     func jumpToToday() {
