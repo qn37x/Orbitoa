@@ -16,16 +16,19 @@ public struct GemmaBackendSelectionOptions: Equatable, Sendable {
     public let forceCPUBackend: Bool
     public let maxNumTokens: Int
     public let cacheDir: String?
+    public let enableThinking: Bool
 
     public init(
         isSimulator: Bool, preferCPUForVision: Bool = false, forceCPUBackend: Bool = false,
-        maxNumTokens: Int = GemmaRuntimeConfiguration.defaultMaxNumTokens, cacheDir: String? = nil
+        maxNumTokens: Int = GemmaRuntimeConfiguration.defaultMaxNumTokens, cacheDir: String? = nil,
+        enableThinking: Bool = false
     ) {
         self.isSimulator = isSimulator
         self.preferCPUForVision = preferCPUForVision
         self.forceCPUBackend = forceCPUBackend
         self.maxNumTokens = maxNumTokens
         self.cacheDir = cacheDir
+        self.enableThinking = enableThinking
     }
 }
 
@@ -107,13 +110,15 @@ public struct GemmaRuntimeConfiguration: Equatable, Sendable {
         if options.isSimulator || options.forceCPUBackend {
             return GemmaRuntimeConfiguration(
                 modelPath: modelPath, backend: .cpu, visionBackend: .cpu, audioBackend: .cpu,
-                maxNumTokens: options.maxNumTokens, cacheDir: options.cacheDir, enableThinking: false
+                maxNumTokens: options.maxNumTokens, cacheDir: options.cacheDir,
+                enableThinking: options.enableThinking
             )
         }
         return GemmaRuntimeConfiguration(
             modelPath: modelPath, backend: .gpu,
             visionBackend: options.preferCPUForVision ? .cpu : .gpu, audioBackend: .cpu,
-            maxNumTokens: options.maxNumTokens, cacheDir: options.cacheDir, enableThinking: false
+            maxNumTokens: options.maxNumTokens, cacheDir: options.cacheDir,
+            enableThinking: options.enableThinking
         )
     }
 }
@@ -199,29 +204,44 @@ public struct GemmaInferenceResponse: Equatable, Sendable {
     public let usedCPUBackendFallback: Bool
     public let wasInterruptedByMemoryWarning: Bool
     public let createdTasks: [GemmaCreatedTaskResult]
+    public let proposedPlans: [GemmaProposedActionPlan]
+    public let usedThinkingMode: Bool
 
     public init(
         replyText: String, usedCPUFallbackForVision: Bool = false,
         usedCPUBackendFallback: Bool = false, wasInterruptedByMemoryWarning: Bool = false,
-        createdTasks: [GemmaCreatedTaskResult] = []
+        createdTasks: [GemmaCreatedTaskResult] = [],
+        proposedPlans: [GemmaProposedActionPlan] = [],
+        usedThinkingMode: Bool = false
     ) {
         self.replyText = replyText
         self.usedCPUFallbackForVision = usedCPUFallbackForVision
         self.usedCPUBackendFallback = usedCPUBackendFallback
         self.wasInterruptedByMemoryWarning = wasInterruptedByMemoryWarning
         self.createdTasks = createdTasks
+        self.proposedPlans = proposedPlans
+        self.usedThinkingMode = usedThinkingMode
     }
 
     /// Detects blank or raw tool-call/JSON replies that should be replaced with clean user confirmation.
     public static func isDegradedReply(_ text: String) -> Bool {
-        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmed = GemmaThoughtSanitizer.stripThoughtBlocks(from: text)
         if trimmed.isEmpty { return true }
         let lowered = trimmed.lowercased()
         let rawPrefixes = [
-            "{", "[", "```json", "<tool_call", "<|call:",
-            "call:default_api", "call:create_task", "call:add_subtasks_to_task", "call:list_today_tasks"
+            "{", "[", "```json", "<tool_call", "<|call:", "call:default_api",
+            "call:create_task", "call:add_subtasks_to_task", "call:list_today_tasks", "call:create_action_plan"
         ]
         return rawPrefixes.contains { lowered.hasPrefix($0) }
+    }
+
+    /// Builds a concise preview confirmation message for structured plans awaiting user approval.
+    public static func planPreviewConfirmationText(for plans: [GemmaProposedActionPlan]) -> String {
+        guard let first = plans.first else { return "Orbitoa prepared a structured plan for your review." }
+        let taskCount = plans.reduce(0) { $0 + $1.tasks.count }
+        let subCount = plans.reduce(0) { $0 + $1.totalSubtaskCount }
+        return "Organicé "\(first.planTitle)" en \(taskCount) tareas principales y \(subCount) subtareas. "
+            + "Revísalo abajo y confirma cuando quieras agregarlo."
     }
 
     /// Builds a concise, positive confirmation message listing tasks persisted during the turn.

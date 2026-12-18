@@ -20,6 +20,8 @@ public struct AICompanionInputBar: View {
     public let onCaptureCamera: (() -> Void)?
     public let onRemoveImage: ((UUID) -> Void)?
     public let onClearAudio: (() -> Void)?
+    public let isDeepPlanningEnabled: Bool
+    public let onToggleDeepPlanning: (() -> Void)?
 
     public init(
         draftText: Binding<String>,
@@ -36,7 +38,9 @@ public struct AICompanionInputBar: View {
         onPickPhoto: (() -> Void)? = nil,
         onCaptureCamera: (() -> Void)? = nil,
         onRemoveImage: ((UUID) -> Void)? = nil,
-        onClearAudio: (() -> Void)? = nil
+        onClearAudio: (() -> Void)? = nil,
+        isDeepPlanningEnabled: Bool = false,
+        onToggleDeepPlanning: (() -> Void)? = nil
     ) {
         _draftText = draftText
         self.isListeningVoice = isListeningVoice
@@ -53,6 +57,8 @@ public struct AICompanionInputBar: View {
         self.onCaptureCamera = onCaptureCamera
         self.onRemoveImage = onRemoveImage
         self.onClearAudio = onClearAudio
+        self.isDeepPlanningEnabled = isDeepPlanningEnabled
+        self.onToggleDeepPlanning = onToggleDeepPlanning
     }
 
     public var isSendEnabled: Bool {
@@ -61,6 +67,10 @@ public struct AICompanionInputBar: View {
 
     public var body: some View {
         VStack(alignment: .leading, spacing: OrbitoaSpacing.xs) {
+            if let onToggleDeepPlanning {
+                deepPlanTogglePill(action: onToggleDeepPlanning)
+            }
+
             if hasAttachments {
                 AICompanionAttachmentStripView(
                     attachedImages: attachedImages,
@@ -94,6 +104,29 @@ public struct AICompanionInputBar: View {
 }
 
 private extension AICompanionInputBar {
+    func deepPlanTogglePill(action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 6) {
+                Image(systemName: isDeepPlanningEnabled ? "brain.head.profile.fill" : "brain.head.profile")
+                    .font(.system(size: 12, weight: .semibold))
+                Text(isDeepPlanningEnabled ? "Modo Plan activo" : "Modo Plan")
+                    .font(OrbitoaTypography.caption.weight(.semibold))
+            }
+            .foregroundStyle(isDeepPlanningEnabled ? OrbitoaColor.invertedInk : OrbitoaColor.warmCream)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 6)
+            .background(
+                Capsule().fill(isDeepPlanningEnabled ? OrbitoaColor.warmCream : OrbitoaColor.oledElevated)
+            )
+            .overlay(
+                Capsule().strokeBorder(OrbitoaColor.warmCream.opacity(isDeepPlanningEnabled ? 0 : 0.28), lineWidth: 1)
+            )
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(isDeepPlanningEnabled ? "Desactivar Modo Plan" : "Activar Modo Plan")
+        .accessibilityHint("Activa el modo thinking local para dividir metas en tareas principales y subtareas")
+    }
+
     var hasAttachments: Bool {
         !attachedImages.isEmpty || attachedAudioDurationSeconds != nil || isRecordingAudioClip
     }
@@ -209,5 +242,61 @@ private extension AICompanionInputBar {
         .disabled(!isSendEnabled)
         .accessibilityLabel(isRecordingAudioClip ? "Stop recording and send to Orbitoa AI" : "Send to Orbitoa AI")
         .accessibilityHint("Generates calm scheduled task proposals from your message")
+    }
+}
+
+/// Leaf view isolating recording-status subtitle updates from the parent `AICompanionView` body.
+struct AICompanionHeaderSubtitleLeafView: View {
+    let viewModel: AICompanionViewModel
+
+    var body: some View {
+        Text(subtitleText)
+            .font(OrbitoaTypography.caption)
+            .foregroundStyle(Color.white.opacity(0.72))
+    }
+
+    private var subtitleText: String {
+        if viewModel.gemmaService.audioRecorder.isRecording {
+            return "Recording voice note..."
+        }
+        return viewModel.isListeningVoice ? "Listening to your thoughts..." : "Brain dump to calm plan"
+    }
+}
+
+/// Leaf view isolating 1 Hz audio-recording countdown ticks and composer text from transcript rendering.
+struct AICompanionInputBarLeafView: View {
+    let viewModel: AICompanionViewModel
+    let onToggleVoice: () -> Void
+    let onSend: () -> Void
+    let onPickPhoto: () -> Void
+    let onCaptureCamera: (() -> Void)?
+
+    var body: some View {
+        let service = viewModel.gemmaService
+        let draftBinding = Binding<String>(
+            get: { viewModel.draftText },
+            set: { viewModel.draftText = $0 }
+        )
+
+        AICompanionInputBar(
+            draftText: draftBinding,
+            isListeningVoice: viewModel.isListeningVoice,
+            isThinking: viewModel.isThinking,
+            canSend: viewModel.canSendCurrentInput,
+            onToggleVoice: onToggleVoice,
+            onSend: onSend,
+            isRecordingAudioClip: service.audioRecorder.isRecording,
+            audioCountdownSeconds: service.audioRecorder.remainingSeconds,
+            audioElapsedSeconds: service.audioRecorder.elapsedSeconds,
+            attachedImages: service.attachedImages,
+            attachedAudioDurationSeconds: service.attachedAudioClips.isEmpty
+                ? nil : service.attachedAudioDurationSeconds,
+            onPickPhoto: onPickPhoto,
+            onCaptureCamera: onCaptureCamera,
+            onRemoveImage: { id in service.removeAttachedImage(id: id) },
+            onClearAudio: { service.clearAttachedAudio() },
+            isDeepPlanningEnabled: viewModel.isDeepPlanningEnabled,
+            onToggleDeepPlanning: { viewModel.isDeepPlanningEnabled.toggle() }
+        )
     }
 }

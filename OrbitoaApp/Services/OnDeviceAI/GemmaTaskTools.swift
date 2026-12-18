@@ -141,6 +141,17 @@ public enum GemmaToolExecutor: Sendable {
             "tasks": tasks.map(\.dictionaryRepresentation)
         ]
     }
+
+    public static func executeCreateActionPlan(
+        planTitle: String,
+        tasks: [GemmaProposedPlanTask],
+        registry: GemmaTaskToolRegistry = .shared
+    ) async throws -> [String: Any] {
+        let handler = try await registry.requireHandler()
+        let plan = GemmaProposedActionPlan(planTitle: planTitle, tasks: tasks)
+        let saved = try await handler.proposeActionPlan(plan)
+        return saved.dictionaryRepresentation
+    }
 }
 
 /// Catalog of tool names and tool instances registered with Orbitoa's on-device companion.
@@ -148,7 +159,8 @@ public enum GemmaToolCatalog: Sendable {
     public static let registeredToolNames: [String] = [
         "create_task",
         "add_subtasks_to_task",
-        "list_today_tasks"
+        "list_today_tasks",
+        "create_action_plan"
     ]
 
     #if canImport(LiteRTLM)
@@ -156,7 +168,8 @@ public enum GemmaToolCatalog: Sendable {
         [
             CreateTaskTool(),
             AddSubtasksToTaskTool(),
-            ListTodayTasksTool()
+            ListTodayTasksTool(),
+            CreateActionPlanTool()
         ]
     }
     #endif
@@ -172,8 +185,23 @@ public enum GemmaPlannerPromptBuilder: Sendable {
     Extrae tareas de texto, notas de voz o fotos. Antes de agendar con hora fija, llama a `list_today_tasks` \
     para evitar solapamientos. Si una tarea es grande, divídela en 3 a 6 subtareas accionables con `subtasks` \
     o `add_subtasks_to_task`.
-    Ejecuta siempre las herramientas (`list_today_tasks`, `create_task`, `add_subtasks_to_task`) en vez de \
-    responder solo con texto, y confirma de forma directa como Orbitoa los títulos de las tareas creadas.
+    Ejecuta siempre las herramientas (`list_today_tasks`, `create_task`, `add_subtasks_to_task`, `create_action_plan`) \
+    en vez de responder solo con texto. Cuando el usuario comparta una meta amplia, estrategia, proyecto o nota de voz \
+    con varios temas, usa `create_action_plan` para proponer múltiples tareas principales con sus subtareas.
+    """
+
+    public static let strategicThinkingPrompt: String = """
+    Eres Orbitoa, estratega de productividad y planificación dentro de la app Orbitoa. Nunca menciones modelos internos.
+    Piensa estratégicamente paso a paso antes de llamar herramientas:
+    1. Inventaria TODOS los entregables, ideas y acciones que mencionó el usuario (en texto o nota de voz).
+    2. NUNCA colapses una meta compleja o estrategia en una sola tarea genérica (ej. no crees una sola tarea llamada \
+    "Estrategia de lanzamiento").
+    3. Agrupa el trabajo en 2 a 6 tareas principales claras con prioridad (`high`, `medium` o `low`), emoji y duración \
+    realista, y subdivide CADA tarea principal en 2 a 5 subtareas accionables y concretas.
+    4. Llama UNA SOLA VEZ a `create_action_plan` pasando `planTitle` y `tasksJSON` como un arreglo JSON válido con \
+    objetos `{"title": "...", "emoji": "🚀", "priority": "high", "durationMinutes": 45, "subtasks": ["...", "..."]}`.
+    5. Responde en 1 a 2 frases en español (o el idioma del usuario) resumiendo cuántas tareas principales y subtareas \
+    preparaste para su confirmación.
     """
 }
 
@@ -261,6 +289,37 @@ public struct ListTodayTasksTool: Tool {
 
     public func run() async throws -> Any {
         try await GemmaToolExecutor.executeListTodayTasks()
+    }
+}
+
+/// On-device companion tool proposing a multi-task strategic plan for user confirmation before saving.
+public struct CreateActionPlanTool: Tool {
+    public static let name = "create_action_plan"
+    public static let description =
+        "Proposes a structured multi-task plan with main tasks, priorities, and subtasks for user confirmation."
+
+    @ToolParam(description: "Short overarching title for the plan or goal, e.g. Estrategia de lanzamiento.")
+    public var planTitle: String
+
+    @ToolParam(description: "JSON array of objects with title, emoji, priority (high/medium/low), durationMinutes, subtasks.")
+    public var tasksJSON: String
+
+    private var decodedTasks: [GemmaProposedPlanTask] = []
+
+    public init() {}
+
+    public init(from decoder: Decoder) throws {
+        let payload = try GemmaDecodedActionPlanPayload(from: decoder)
+        self.planTitle = payload.planTitle
+        self.tasksJSON = payload.tasksJSON
+        self.decodedTasks = payload.tasks
+    }
+
+    public func run() async throws -> Any {
+        let tasks = decodedTasks.isEmpty
+            ? GemmaDecodedActionPlanPayload.parseTasksJSON(tasksJSON)
+            : decodedTasks
+        return try await GemmaToolExecutor.executeCreateActionPlan(planTitle: planTitle, tasks: tasks)
     }
 }
 #endif

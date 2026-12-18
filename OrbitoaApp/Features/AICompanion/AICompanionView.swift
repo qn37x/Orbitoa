@@ -185,10 +185,19 @@ private extension AICompanionView {
     var statusBannerSection: some View {
         if let errorText = activeViewModel.voiceErrorMessage {
             bannerPill(text: errorText, icon: "mic.slash.fill", tint: OrbitoaColor.destructive)
+                .orbitoaAutoDismiss(id: "voice-\(errorText)", after: .seconds(4.5)) {
+                    activeViewModel.voiceErrorMessage = nil
+                }
         } else if let mediaError = activeViewModel.gemmaService.mediaErrorMessage {
             bannerPill(text: mediaError, icon: "exclamationmark.circle.fill", tint: OrbitoaColor.destructive)
+                .orbitoaAutoDismiss(id: "media-\(mediaError)", after: .seconds(4.5)) {
+                    activeViewModel.gemmaService.clearMediaError()
+                }
         } else if let statusText = activeViewModel.statusMessage {
             bannerPill(text: statusText, icon: "checkmark.circle.fill", tint: OrbitoaColor.success)
+                .orbitoaAutoDismiss(id: "status-\(statusText)", after: .seconds(3.5)) {
+                    activeViewModel.statusMessage = nil
+                }
         }
     }
 
@@ -247,6 +256,9 @@ private extension AICompanionView {
                                     tasks: existingTasks,
                                     in: modelContext
                                 )
+                            },
+                            onDismissPlan: {
+                                activeViewModel.dismissProposedPlan(in: message.id)
                             }
                         )
                         .id(message.id)
@@ -387,59 +399,5 @@ private extension AICompanionView {
         #else
         content
         #endif
-    }
-}
-
-/// Leaf view isolating recording-status subtitle updates from the parent `AICompanionView` body.
-private struct AICompanionHeaderSubtitleLeafView: View {
-    let viewModel: AICompanionViewModel
-
-    var body: some View {
-        Text(subtitleText)
-            .font(OrbitoaTypography.caption)
-            .foregroundStyle(Color.white.opacity(0.72))
-    }
-
-    private var subtitleText: String {
-        if viewModel.gemmaService.audioRecorder.isRecording {
-            return "Recording voice note..."
-        }
-        return viewModel.isListeningVoice ? "Listening to your thoughts..." : "Brain dump to calm plan"
-    }
-}
-
-/// Leaf view isolating 1 Hz audio-recording countdown ticks and composer text from transcript rendering.
-private struct AICompanionInputBarLeafView: View {
-    let viewModel: AICompanionViewModel
-    let onToggleVoice: () -> Void
-    let onSend: () -> Void
-    let onPickPhoto: () -> Void
-    let onCaptureCamera: (() -> Void)?
-
-    var body: some View {
-        let service = viewModel.gemmaService
-        let draftBinding = Binding<String>(
-            get: { viewModel.draftText },
-            set: { viewModel.draftText = $0 }
-        )
-
-        AICompanionInputBar(
-            draftText: draftBinding,
-            isListeningVoice: viewModel.isListeningVoice,
-            isThinking: viewModel.isThinking,
-            canSend: viewModel.canSendCurrentInput,
-            onToggleVoice: onToggleVoice,
-            onSend: onSend,
-            isRecordingAudioClip: service.audioRecorder.isRecording,
-            audioCountdownSeconds: service.audioRecorder.remainingSeconds,
-            audioElapsedSeconds: service.audioRecorder.elapsedSeconds,
-            attachedImages: service.attachedImages,
-            attachedAudioDurationSeconds: service.attachedAudioClips.isEmpty
-                ? nil : service.attachedAudioDurationSeconds,
-            onPickPhoto: onPickPhoto,
-            onCaptureCamera: onCaptureCamera,
-            onRemoveImage: { id in service.removeAttachedImage(id: id) },
-            onClearAudio: { service.clearAttachedAudio() }
-        )
     }
 }

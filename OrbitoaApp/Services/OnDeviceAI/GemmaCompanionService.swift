@@ -248,6 +248,11 @@ public final class GemmaCompanionService {
         attachedAudioClips = []
     }
 
+    /// Dismisses any transient media error banner.
+    public func clearMediaError() {
+        mediaErrorMessage = nil
+    }
+
     /// Clears all pending media attachments and transient media errors.
     public func clearPendingMedia() {
         imageProcessingTaskBox.replace(with: nil)
@@ -265,7 +270,8 @@ public final class GemmaCompanionService {
         calendar: Calendar = .current,
         referenceDate: Date = Date(),
         imagesOverride: [Data]? = nil,
-        audioClipsOverride: [GemmaAudioClip]? = nil
+        audioClipsOverride: [GemmaAudioClip]? = nil,
+        enableThinking: Bool? = nil
     ) async throws -> GemmaInferenceResponse {
         guard let modelURL = downloadManager.state.modelURL else {
             let expectedPath = (try? ModelStorageLocator.modelFileURL().path) ?? GemmaModelSpec.modelFileName
@@ -289,14 +295,24 @@ public final class GemmaCompanionService {
             nowProvider: { referenceDate }
         )
 
+        let shouldThink = enableThinking ?? GemmaThinkingModeDetector.shouldEnableThinking(
+            text: text, audioClips: audioClips, userRequestedDeepPlan: false
+        )
         do {
-            return try await engine.send(request, modelURL: modelURL, taskStore: store)
+            return try await engine.send(
+                request, modelURL: modelURL, taskStore: store, enableThinking: shouldThink
+            )
         } catch let engineError as GemmaPlannerEngineError {
-            if !store.createdTasks.isEmpty {
+            if !store.createdTasks.isEmpty || !store.proposedPlans.isEmpty {
                 clearPendingMedia()
+                let reply = !store.proposedPlans.isEmpty
+                    ? GemmaInferenceResponse.planPreviewConfirmationText(for: store.proposedPlans)
+                    : GemmaInferenceResponse.positiveConfirmationText(for: store.createdTasks)
                 return GemmaInferenceResponse(
-                    replyText: GemmaInferenceResponse.positiveConfirmationText(for: store.createdTasks),
-                    createdTasks: store.createdTasks
+                    replyText: reply,
+                    createdTasks: store.createdTasks,
+                    proposedPlans: store.proposedPlans,
+                    usedThinkingMode: shouldThink
                 )
             }
             switch engineError {

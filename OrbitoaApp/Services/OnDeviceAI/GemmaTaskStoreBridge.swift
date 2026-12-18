@@ -152,10 +152,14 @@ public protocol GemmaTaskStoreServing: Sendable {
     func addSubtasks(taskID: String, steps: [String]) async throws -> GemmaAddedSubtasksResult
     func listTodayTasks() async throws -> [GemmaTodayTaskSummary]
     func recordedCreatedTasks() async -> [GemmaCreatedTaskResult]
+    func proposeActionPlan(_ plan: GemmaProposedActionPlan) async throws -> GemmaProposedActionPlan
+    func recordedProposedPlans() async -> [GemmaProposedActionPlan]
 }
 
 public extension GemmaTaskStoreServing {
     func recordedCreatedTasks() async -> [GemmaCreatedTaskResult] { [] }
+    func proposeActionPlan(_ plan: GemmaProposedActionPlan) async throws -> GemmaProposedActionPlan { plan }
+    func recordedProposedPlans() async -> [GemmaProposedActionPlan] { [] }
 }
 
 /// Actor registry holding the active `GemmaTaskStoreServing` instance for tool invocations.
@@ -297,6 +301,7 @@ public final class SwiftDataGemmaTaskStore: GemmaTaskStoreServing {
     private let calendar: Calendar
     private let nowProvider: @Sendable () -> Date
     public private(set) var createdTasks: [GemmaCreatedTaskResult] = []
+    public private(set) var proposedPlans: [GemmaProposedActionPlan] = []
 
     public init(
         modelContext: ModelContext,
@@ -346,9 +351,13 @@ public final class SwiftDataGemmaTaskStore: GemmaTaskStoreServing {
         return created
     }
 
-    public func recordedCreatedTasks() async -> [GemmaCreatedTaskResult] {
-        createdTasks
+    public func recordedCreatedTasks() async -> [GemmaCreatedTaskResult] { createdTasks }
+    public func proposeActionPlan(_ plan: GemmaProposedActionPlan) async throws -> GemmaProposedActionPlan {
+        guard !plan.tasks.isEmpty else { throw GemmaTaskToolError.emptySteps }
+        proposedPlans.append(plan)
+        return plan
     }
+    public func recordedProposedPlans() async -> [GemmaProposedActionPlan] { proposedPlans }
 
     public func addSubtasks(taskID: String, steps: [String]) async throws -> GemmaAddedSubtasksResult {
         let trimmedID = taskID.trimmingCharacters(in: .whitespacesAndNewlines)

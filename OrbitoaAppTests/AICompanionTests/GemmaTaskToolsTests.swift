@@ -336,7 +336,10 @@ final class GemmaTaskToolCatalogTests: XCTestCase {
         for toolName in GemmaToolCatalog.registeredToolNames {
             XCTAssertTrue(prompt.contains(toolName), "Prompt missing \(toolName)")
         }
-        XCTAssertEqual(GemmaToolCatalog.registeredToolNames, ["create_task", "add_subtasks_to_task", "list_today_tasks"])
+        XCTAssertEqual(
+            GemmaToolCatalog.registeredToolNames,
+            ["create_task", "add_subtasks_to_task", "list_today_tasks", "create_action_plan"]
+        )
 
         let decoder = JSONDecoder()
         let snakeJSON = Data(

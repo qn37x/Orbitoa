@@ -39,6 +39,8 @@ public struct AICompanionProposedTask: Identifiable, Equatable, Sendable {
     public let emoji: String
     public let badgeColor: OrbitoaBadgeColor
     public let section: TimeOfDaySection
+    public let priority: TaskPriority
+    public let categoryName: String?
     public let durationMinutes: Int
     public let suggestedStartTime: Date?
     public let subtasks: [String]
@@ -50,6 +52,8 @@ public struct AICompanionProposedTask: Identifiable, Equatable, Sendable {
         emoji: String,
         badgeColor: OrbitoaBadgeColor,
         section: TimeOfDaySection,
+        priority: TaskPriority = .medium,
+        categoryName: String? = nil,
         durationMinutes: Int,
         suggestedStartTime: Date? = nil,
         subtasks: [String] = [],
@@ -60,6 +64,8 @@ public struct AICompanionProposedTask: Identifiable, Equatable, Sendable {
         self.emoji = emoji
         self.badgeColor = badgeColor
         self.section = section
+        self.priority = priority
+        self.categoryName = categoryName
         self.durationMinutes = max(1, durationMinutes)
         self.suggestedStartTime = suggestedStartTime
         self.subtasks = subtasks
@@ -73,6 +79,7 @@ public struct AICompanionMessage: Identifiable, Equatable, Sendable {
     public let role: AICompanionRole
     public let text: String
     public let timestamp: Date
+    public var planTitle: String?
     public var proposals: [AICompanionProposedTask]
     public var suggestedAction: AICompanionSuggestedAction?
 
@@ -81,6 +88,7 @@ public struct AICompanionMessage: Identifiable, Equatable, Sendable {
         role: AICompanionRole,
         text: String,
         timestamp: Date = Date(),
+        planTitle: String? = nil,
         proposals: [AICompanionProposedTask] = [],
         suggestedAction: AICompanionSuggestedAction? = nil
     ) {
@@ -88,6 +96,7 @@ public struct AICompanionMessage: Identifiable, Equatable, Sendable {
         self.role = role
         self.text = text
         self.timestamp = timestamp
+        self.planTitle = planTitle
         self.proposals = proposals
         self.suggestedAction = suggestedAction
     }
@@ -166,6 +175,8 @@ private struct PersistedProposedTaskDTO: Codable {
     let emoji: String
     let badgeColorRaw: String
     let sectionRaw: String
+    let priorityRaw: String?
+    let categoryName: String?
     let durationMinutes: Int
     let suggestedStartTime: Date?
     let subtasks: [String]
@@ -177,6 +188,8 @@ private struct PersistedProposedTaskDTO: Codable {
         self.emoji = proposal.emoji
         self.badgeColorRaw = proposal.badgeColor.rawValue
         self.sectionRaw = proposal.section.rawValue
+        self.priorityRaw = proposal.priority.rawValue
+        self.categoryName = proposal.categoryName
         self.durationMinutes = proposal.durationMinutes
         self.suggestedStartTime = proposal.suggestedStartTime
         self.subtasks = proposal.subtasks
@@ -190,6 +203,8 @@ private struct PersistedProposedTaskDTO: Codable {
             emoji: emoji,
             badgeColor: OrbitoaBadgeColor(rawValue: badgeColorRaw) ?? .lavender,
             section: TimeOfDaySection(rawValue: sectionRaw) ?? .anytime,
+            priority: priorityRaw.flatMap(TaskPriority.init(rawValue:)) ?? .medium,
+            categoryName: categoryName,
             durationMinutes: durationMinutes,
             suggestedStartTime: suggestedStartTime,
             subtasks: subtasks,
@@ -222,6 +237,7 @@ private struct PersistedReshuffleSlotDTO: Codable {
 }
 
 private struct PersistedMessageMetadataDTO: Codable {
+    let planTitle: String?
     let proposals: [PersistedProposedTaskDTO]
     let reshuffleSlots: [PersistedReshuffleSlotDTO]?
     let reshuffleApplied: Bool?
@@ -230,10 +246,12 @@ private struct PersistedMessageMetadataDTO: Codable {
 public extension AICompanionMessage {
     /// Restores an `AICompanionMessage` from a persisted SwiftData `OrbitoaChatMessage`.
     init(persisted: OrbitoaChatMessage) {
+        var decodedPlanTitle: String?
         var decodedProposals: [AICompanionProposedTask] = []
         var decodedAction: AICompanionSuggestedAction?
         if let data = persisted.metadataJSON,
            let dto = try? JSONDecoder().decode(PersistedMessageMetadataDTO.self, from: data) {
+            decodedPlanTitle = dto.planTitle
             decodedProposals = dto.proposals.map { $0.toProposedTask() }
             if let slots = dto.reshuffleSlots {
                 decodedAction = .reshuffleDay(
@@ -247,6 +265,7 @@ public extension AICompanionMessage {
             role: persisted.role,
             text: persisted.content,
             timestamp: persisted.timestamp,
+            planTitle: decodedPlanTitle,
             proposals: decodedProposals,
             suggestedAction: decodedAction
         )
@@ -254,7 +273,7 @@ public extension AICompanionMessage {
 
     /// Encodes optional proposal cards and suggested actions into JSON for SwiftData storage.
     func encodeMetadata() -> Data? {
-        guard !proposals.isEmpty || suggestedAction != nil else { return nil }
+        guard !proposals.isEmpty || suggestedAction != nil || planTitle != nil else { return nil }
         var slotsDTO: [PersistedReshuffleSlotDTO]?
         var applied: Bool?
         if case .reshuffleDay(let slots, let isApplied) = suggestedAction {
@@ -262,6 +281,7 @@ public extension AICompanionMessage {
             applied = isApplied
         }
         let dto = PersistedMessageMetadataDTO(
+            planTitle: planTitle,
             proposals: proposals.map { PersistedProposedTaskDTO(from: $0) },
             reshuffleSlots: slotsDTO,
             reshuffleApplied: applied

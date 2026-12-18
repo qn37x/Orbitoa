@@ -7,19 +7,22 @@ public struct AICompanionMessageRow: View {
     public let onAcceptProposal: (UUID) -> Void
     public let onAcceptAll: () -> Void
     public let onApplyReshuffle: () -> Void
+    public let onDismissPlan: () -> Void
 
     public init(
         message: AICompanionMessage,
         use24Hour: Bool = false,
         onAcceptProposal: @escaping (UUID) -> Void = { _ in },
         onAcceptAll: @escaping () -> Void = {},
-        onApplyReshuffle: @escaping () -> Void = {}
+        onApplyReshuffle: @escaping () -> Void = {},
+        onDismissPlan: @escaping () -> Void = {}
     ) {
         self.message = message
         self.use24Hour = use24Hour
         self.onAcceptProposal = onAcceptProposal
         self.onAcceptAll = onAcceptAll
         self.onApplyReshuffle = onApplyReshuffle
+        self.onDismissPlan = onDismissPlan
     }
 
     private var unacceptedCount: Int {
@@ -33,7 +36,16 @@ public struct AICompanionMessageRow: View {
         ) {
             bubbleRow
 
-            if !message.proposals.isEmpty {
+            if let planTitle = message.planTitle, !message.proposals.isEmpty {
+                AICompanionActionPlanCard(
+                    planTitle: planTitle,
+                    proposals: message.proposals,
+                    onConfirmAll: onAcceptAll,
+                    onAcceptTask: onAcceptProposal,
+                    onDismissPlan: onDismissPlan
+                )
+                .padding(.leading, 36)
+            } else if !message.proposals.isEmpty {
                 proposalsSection
             }
 

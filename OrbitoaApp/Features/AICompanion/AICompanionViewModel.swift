@@ -10,6 +10,7 @@ public final class AICompanionViewModel {
     public var draftText: String
     public var orbMood: OrbitoaOrbMood
     public var isThinking: Bool
+    public var isDeepPlanningEnabled: Bool
     public var isListeningVoice: Bool
     public var voiceErrorMessage: String?
     public var statusMessage: String?
@@ -56,6 +57,7 @@ public final class AICompanionViewModel {
         self.draftText = ""
         self.orbMood = .waving
         self.isThinking = false
+        self.isDeepPlanningEnabled = false
         self.isListeningVoice = false
         self.voiceErrorMessage = nil
         self.statusMessage = nil
@@ -140,15 +142,26 @@ public final class AICompanionViewModel {
 
         persistUpdatedMessage(messages[messageIndex])
         let noun = insertedCount == 1 ? "task" : "tasks"
+        let hasCategory = messages[messageIndex].planTitle != nil
+        let targetText = hasCategory ? "Added \(insertedCount) \(noun) to your plan" : "Added \(insertedCount) \(noun) to Today"
         statusMessage = AICompanionTaskPersistence.persistAndSync(
             context: context,
             sharedDefaults: sharedDefaults,
             calendar: calendar,
             syncDay: syncDay ?? Date(),
-            successText: "Added \(insertedCount) \(noun) to Today"
+            successText: targetText
         )
         orbMood = .happy
         return insertedCount
+    }
+
+    /// Discards an unconfirmed strategic action plan preview card from the transcript.
+    public func dismissProposedPlan(in messageID: UUID) {
+        guard let index = messages.firstIndex(where: { $0.id == messageID }) else { return }
+        messages[index].planTitle = nil
+        messages[index].proposals = []
+        persistUpdatedMessage(messages[index])
+        statusMessage = "Plan descartado"
     }
 
     /// Re-packs incomplete scheduled tasks from `anchor` forward and persists updates.
@@ -279,6 +292,9 @@ public extension AICompanionViewModel {
         isThinking = true
         orbMood = .thinking
 
+        let shouldThink = GemmaThinkingModeDetector.shouldEnableThinking(
+            text: trimmed, audioClips: snapshottedAudio, userRequestedDeepPlan: isDeepPlanningEnabled
+        )
         do {
             let response = try await gemmaService.sendTurn(
                 text: trimmed,
@@ -287,19 +303,33 @@ public extension AICompanionViewModel {
                 calendar: calendar,
                 referenceDate: referenceDate,
                 imagesOverride: snapshottedImages,
-                audioClipsOverride: snapshottedAudio
+                audioClipsOverride: snapshottedAudio,
+                enableThinking: shouldThink
             )
             guard sessionGeneration == turnGeneration else { return }
+            let mappedPlan = AICompanionTaskPersistence.makeProposedTasks(from: response.proposedPlans)
             let cleanedReply = response.replyText.trimmingCharacters(in: .whitespacesAndNewlines)
-            let fallbackText = GemmaInferenceResponse.positiveConfirmationText(for: response.createdTasks)
-            let replyText = cleanedReply.isEmpty ? fallbackText : response.replyText
-            let assistantMessage = AICompanionMessage(role: .assistant, text: replyText, timestamp: referenceDate)
+            let fallbackText = !response.proposedPlans.isEmpty
+                ? GemmaInferenceResponse.planPreviewConfirmationText(for: response.proposedPlans)
+                : GemmaInferenceResponse.positiveConfirmationText(for: response.createdTasks)
+            let replyText = cleanedReply.isEmpty ? fallbackText : cleanedReply
+            let assistantMessage = AICompanionMessage(
+                role: .assistant,
+                text: replyText,
+                timestamp: referenceDate,
+                planTitle: mappedPlan.title,
+                proposals: mappedPlan.tasks
+            )
             messages.append(assistantMessage)
             persistAppendedMessage(assistantMessage)
             isThinking = false
             orbMood = .happy
             voiceErrorMessage = nil
-            statusMessage = GemmaInferenceResponse.positiveStatusSummary(for: response.createdTasks)
+            if !response.createdTasks.isEmpty {
+                statusMessage = GemmaInferenceResponse.positiveStatusSummary(for: response.createdTasks)
+            } else if !response.proposedPlans.isEmpty {
+                statusMessage = "Plan listo para confirmar"
+            }
         } catch {
             guard sessionGeneration == turnGeneration else { return }
             isThinking = false
@@ -311,71 +341,9 @@ public extension AICompanionViewModel {
             }
         }
     }
-    /// Launches voice capture in a tracked task so view dismissal can cancel cleanly.
-    func beginVoiceCapture() {
-        guard !isListeningVoice, voiceCaptureTask == nil else { return }
-        voiceCaptureTask = Task { [weak self] in
-            guard let self else { return }
-            await self.startVoiceCapture()
-            if !Task.isCancelled {
-                self.voiceCaptureTask = nil
-            }
-        }
-    }
-
-    /// Cancels any active voice capture task and resets listening indicators.
-    func cancelVoiceCapture() {
-        voiceCaptureTask?.cancel()
-        voiceCaptureTask = nil
-        activeSpeechTask?.cancel()
-        activeSpeechTask = nil
-        if isListeningVoice {
-            isListeningVoice = false
-            orbMood = .idle
-        }
-    }
-
-    /// Requests permission and captures spoken brain-dump text into `draftText`.
-    func startVoiceCapture() async {
-        guard !isListeningVoice else { return }
-        guard !Task.isCancelled else {
-            isListeningVoice = false
-            return
-        }
-
-        isListeningVoice = true
-        voiceErrorMessage = nil
-        orbMood = .thinking
-
-        let speechTask = makeVoiceSpeechTask()
-        activeSpeechTask = speechTask
-        defer {
-            if activeSpeechTask == speechTask {
-                activeSpeechTask = nil
-            }
-        }
-
-        do {
-            let transcript = try await withTaskCancellationHandler {
-                try await speechTask.value
-            } onCancel: {
-                speechTask.cancel()
-            }
-            try Task.checkCancellation()
-            guard activeSpeechTask == nil || activeSpeechTask == speechTask else {
-                return
-            }
-            applyCapturedTranscript(transcript)
-        } catch {
-            guard activeSpeechTask == nil || activeSpeechTask == speechTask else {
-                return
-            }
-            handleVoiceError(error, speechCancelled: speechTask.isCancelled)
-        }
-    }
 }
 
-private extension AICompanionViewModel {
+extension AICompanionViewModel {
     static func makeWelcomeMessage(at date: Date = Date()) -> AICompanionMessage {
         let greeting = "Hi, I'm Orbitoa AI. Drop a messy brain dump, ask me to break down a task, "
             + "or tell me if you're behind schedule."
@@ -427,38 +395,5 @@ private extension AICompanionViewModel {
         orbMood = plan.orbMood
     }
 
-    func makeVoiceSpeechTask() -> Task<String, Error> {
-        Task<String, Error> { [voiceClient] in
-            let authorized = await voiceClient.requestAuthorization()
-            try Task.checkCancellation()
-            guard authorized else {
-                throw TaskVoiceCaptureError.notAuthorized
-            }
-            return try await voiceClient.captureSampleTranscript()
-        }
-    }
-
-    func applyCapturedTranscript(_ transcript: String) {
-        let trimmed = transcript.trimmingCharacters(in: .whitespacesAndNewlines)
-        isListeningVoice = false
-        guard !trimmed.isEmpty else {
-            voiceErrorMessage = TaskVoiceCaptureError.emptyTranscript.localizedDescription
-            orbMood = .idle
-            return
-        }
-
-        let current = draftText.trimmingCharacters(in: .whitespacesAndNewlines)
-        draftText = current.isEmpty ? trimmed : "\(current), \(trimmed)"
-        orbMood = .happy
-    }
-
-    func handleVoiceError(_ error: Error, speechCancelled: Bool) {
-        isListeningVoice = false
-        if error is CancellationError || Task.isCancelled || speechCancelled {
-            orbMood = .idle
-            return
-        }
-        voiceErrorMessage = error.localizedDescription
-        orbMood = .idle
-    }
 }
+

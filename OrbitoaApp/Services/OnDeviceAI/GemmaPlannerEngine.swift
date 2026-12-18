@@ -12,7 +12,14 @@ public protocol GemmaInferenceRuntime: Sendable {
     func initialize(configuration: GemmaRuntimeConfiguration, systemPrompt: String) async throws
     func send(parts: [GemmaMessagePart]) async throws -> String
     func resetConversation(systemPrompt: String) async throws
+    func reconfigureConversation(systemPrompt: String, enableThinking: Bool) async throws
     func close() async
+}
+
+public extension GemmaInferenceRuntime {
+    func reconfigureConversation(systemPrompt: String, enableThinking: Bool) async throws {
+        try await resetConversation(systemPrompt: systemPrompt)
+    }
 }
 
 #if canImport(LiteRTLM)
@@ -62,6 +69,21 @@ public actor LiveLiteRTLMRuntime: GemmaInferenceRuntime {
         self.conversation = try await makeConversation(
             with: engine, configuration: activeConfiguration, systemPrompt: systemPrompt
         )
+    }
+
+    public func reconfigureConversation(systemPrompt: String, enableThinking: Bool) async throws {
+        guard let engine, let activeConfiguration else { throw GemmaPlannerEngineError.runtimeUnavailable }
+        let updated = GemmaRuntimeConfiguration(
+            modelPath: activeConfiguration.modelPath, backend: activeConfiguration.backend,
+            visionBackend: activeConfiguration.visionBackend, audioBackend: activeConfiguration.audioBackend,
+            maxNumTokens: activeConfiguration.maxNumTokens, cacheDir: activeConfiguration.cacheDir,
+            enableThinking: enableThinking
+        )
+        self.conversation = nil
+        self.conversation = try await makeConversation(
+            with: engine, configuration: updated, systemPrompt: systemPrompt
+        )
+        self.activeConfiguration = updated
     }
 
     public func close() async { conversation = nil; engine = nil; activeConfiguration = nil }
@@ -121,6 +143,7 @@ public actor GemmaPlannerEngine {
     private let cacheDirectoryOverride: String?
     private var loadedModelPath: String?
     private var activeConfiguration: GemmaRuntimeConfiguration?
+    private var activeThinkingMode = false
     private var interruptedDuringActiveTurn = false
 
     public init(
@@ -177,7 +200,10 @@ public actor GemmaPlannerEngine {
 
     /// Sends a multimodal request through `runtime` while binding `taskStore` to `taskToolRegistry`.
     public func send(
-        _ request: GemmaMultimodalRequest, modelURL: URL, taskStore: any GemmaTaskStoreServing
+        _ request: GemmaMultimodalRequest,
+        modelURL: URL,
+        taskStore: any GemmaTaskStoreServing,
+        enableThinking: Bool = false
     ) async throws -> GemmaInferenceResponse {
         try Task.checkCancellation()
         let parts = request.orderedParts()
@@ -186,33 +212,37 @@ public actor GemmaPlannerEngine {
         if !isSessionLoaded || loadedModelPath != canonicalPath { try await prepare(modelURL: modelURL) }
         guard let runtime else { throw GemmaPlannerEngineError.runtimeUnavailable }
 
+        let activePrompt = enableThinking ? GemmaPlannerPromptBuilder.strategicThinkingPrompt : systemPrompt
+        if activeThinkingMode != enableThinking {
+            try await runtime.reconfigureConversation(systemPrompt: activePrompt, enableThinking: enableThinking)
+            activeThinkingMode = enableThinking
+        }
+
         interruptedDuringActiveTurn = false
         let validAudioClips = request.audioClips.filter { !$0.wavData.isEmpty }
-        let activePrompt = systemPrompt
-        let baselineCreatedCount = await taskStore.recordedCreatedTasks().count
+        let baselineCreated = await taskStore.recordedCreatedTasks().count
+        let baselinePlans = await taskStore.recordedProposedPlans().count
         let rawReplyText: String
         do {
             rawReplyText = try await taskToolRegistry.withHandler(taskStore) {
                 try Task.checkCancellation()
                 if validAudioClips.count <= 1 { return try await runtime.send(parts: parts) }
                 return try await Self.sendChunkedAudioRequest(
-                    request, validAudioClips: validAudioClips, runtime: runtime, systemPrompt: activePrompt
+                    request, validAudioClips: validAudioClips, runtime: runtime,
+                    systemPrompt: activePrompt, enableThinking: enableThinking
                 )
             }
         } catch is CancellationError {
             throw CancellationError()
         } catch {
-            let newlyCreated = Array((await taskStore.recordedCreatedTasks()).dropFirst(baselineCreatedCount))
-            if !newlyCreated.isEmpty {
+            let newlyCreated = Array((await taskStore.recordedCreatedTasks()).dropFirst(baselineCreated))
+            let newPlans = Array((await taskStore.recordedProposedPlans()).dropFirst(baselinePlans))
+            if !newlyCreated.isEmpty || !newPlans.isEmpty {
                 OrbitoaEngineDiagnostics.logEngineFailure(
                     stage: "send_post_tool_recovered", configuration: activeConfiguration, error: error
                 )
-                return GemmaInferenceResponse(
-                    replyText: GemmaInferenceResponse.positiveConfirmationText(for: newlyCreated),
-                    usedCPUFallbackForVision: didFallbackToCPUVision,
-                    usedCPUBackendFallback: didFallbackToCPUBackend,
-                    wasInterruptedByMemoryWarning: interruptedDuringActiveTurn,
-                    createdTasks: newlyCreated
+                return makeResponse(
+                    rawReply: "", newlyCreated: newlyCreated, newPlans: newPlans, usedThinking: enableThinking
                 )
             }
             OrbitoaEngineDiagnostics.logEngineFailure(stage: "send", configuration: activeConfiguration, error: error)
@@ -220,15 +250,33 @@ public actor GemmaPlannerEngine {
             throw GemmaPlannerEngineError.inferenceFailed(error.localizedDescription)
         }
 
-        let newlyCreated = Array((await taskStore.recordedCreatedTasks()).dropFirst(baselineCreatedCount))
-        let finalReply = (!newlyCreated.isEmpty && GemmaInferenceResponse.isDegradedReply(rawReplyText))
-            ? GemmaInferenceResponse.positiveConfirmationText(for: newlyCreated)
-            : rawReplyText
+        let newlyCreated = Array((await taskStore.recordedCreatedTasks()).dropFirst(baselineCreated))
+        let newPlans = Array((await taskStore.recordedProposedPlans()).dropFirst(baselinePlans))
+        return makeResponse(
+            rawReply: rawReplyText, newlyCreated: newlyCreated, newPlans: newPlans, usedThinking: enableThinking
+        )
+    }
+
+    private func makeResponse(
+        rawReply: String,
+        newlyCreated: [GemmaCreatedTaskResult],
+        newPlans: [GemmaProposedActionPlan],
+        usedThinking: Bool
+    ) -> GemmaInferenceResponse {
+        let sanitized = GemmaThoughtSanitizer.stripThoughtBlocks(from: rawReply)
+        let finalReply: String
+        if !newPlans.isEmpty && GemmaInferenceResponse.isDegradedReply(sanitized) {
+            finalReply = GemmaInferenceResponse.planPreviewConfirmationText(for: newPlans)
+        } else if !newlyCreated.isEmpty && GemmaInferenceResponse.isDegradedReply(sanitized) {
+            finalReply = GemmaInferenceResponse.positiveConfirmationText(for: newlyCreated)
+        } else {
+            finalReply = sanitized.isEmpty ? rawReply : sanitized
+        }
         return GemmaInferenceResponse(
             replyText: finalReply, usedCPUFallbackForVision: didFallbackToCPUVision,
             usedCPUBackendFallback: didFallbackToCPUBackend,
             wasInterruptedByMemoryWarning: interruptedDuringActiveTurn,
-            createdTasks: newlyCreated
+            createdTasks: newlyCreated, proposedPlans: newPlans, usedThinkingMode: usedThinking
         )
     }
 
@@ -273,7 +321,8 @@ public actor GemmaPlannerEngine {
         return specs.map { spec in
             let options = GemmaBackendSelectionOptions(
                 isSimulator: deviceCapabilities.isSimulator, preferCPUForVision: spec.preferCPUVision,
-                forceCPUBackend: spec.forceCPU, cacheDir: cacheDirectoryOverride
+                forceCPUBackend: spec.forceCPU, maxNumTokens: GemmaRuntimeConfiguration.maximumSafeNumTokens,
+                cacheDir: cacheDirectoryOverride
             )
             return GemmaRuntimeConfiguration.resolve(modelPath: canonicalPath, options: options)
         }
@@ -281,19 +330,20 @@ public actor GemmaPlannerEngine {
 
     private static func sendChunkedAudioRequest(
         _ request: GemmaMultimodalRequest, validAudioClips: [GemmaAudioClip],
-        runtime: any GemmaInferenceRuntime, systemPrompt: String
+        runtime: any GemmaInferenceRuntime, systemPrompt: String, enableThinking: Bool
     ) async throws -> String {
         let total = validAudioClips.count
         var accumulatedContext: [String] = []
         accumulatedContext.reserveCapacity(max(0, total - 1))
         for index in 0 ..< (total - 1) {
             try Task.checkCancellation()
-            let prompt = "Audio part \(index + 1) of \(total): summarize the key tasks and timing details concisely."
+            let prompt = "Audio part \(index + 1) of \(total): list EVERY task, deliverable, "
+                + "subtask, milestone, and timing detail mentioned as concise bullet points without omitting items."
             let chunkReply = try await runtime.send(parts: [.audio(validAudioClips[index].wavData), .text(prompt)])
-            let trimmed = chunkReply.trimmingCharacters(in: .whitespacesAndNewlines)
+            let trimmed = GemmaThoughtSanitizer.stripThoughtBlocks(from: chunkReply)
             if !trimmed.isEmpty { accumulatedContext.append(trimmed) }
             do {
-                try await runtime.resetConversation(systemPrompt: systemPrompt)
+                try await runtime.reconfigureConversation(systemPrompt: systemPrompt, enableThinking: enableThinking)
             } catch {
                 OrbitoaEngineDiagnostics.logEngineFailure(stage: "chunkReset", configuration: nil, error: error)
             }
@@ -320,6 +370,7 @@ public actor GemmaPlannerEngine {
         isSessionLoaded = true
         loadedModelPath = path
         activeConfiguration = configuration
+        activeThinkingMode = configuration.enableThinking
         didFallbackToCPUVision = !deviceCapabilities.isSimulator && configuration.visionBackend == .cpu
         didFallbackToCPUBackend = !deviceCapabilities.isSimulator && configuration.backend == .cpu
     }

@@ -15,16 +15,18 @@ enum AICompanionTaskPersistence {
             emoji: proposal.emoji,
             badgeColor: proposal.badgeColor,
             section: proposal.section,
+            priority: proposal.priority,
             scheduledDate: scheduledDay,
             startTime: proposal.suggestedStartTime,
-            durationMinutes: proposal.durationMinutes
+            durationMinutes: proposal.durationMinutes,
+            categoryName: proposal.categoryName
         )
         context.insert(task)
 
         for (index, step) in proposal.subtasks.enumerated() {
             let cleanStep = step.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !cleanStep.isEmpty else { continue }
-            let subtask = SubTask(title: cleanStep, isCompleted: false, sortOrder: index)
+            let subtask = SubTask(title: cleanStep, isCompleted: false, sortOrder: index, parentTask: task)
             context.insert(subtask)
             task.subtasks.append(subtask)
         }
@@ -81,5 +83,25 @@ enum AICompanionTaskPersistence {
             return "Voice note (\(audioSeconds)s)"
         }
         return photoLabel
+    }
+
+    static func makeProposedTasks(from plans: [GemmaProposedActionPlan]) -> (title: String?, tasks: [AICompanionProposedTask]) {
+        guard let firstPlan = plans.first else { return (nil, []) }
+        let proposals = plans.flatMap { plan in
+            plan.tasks.map { item in
+                AICompanionProposedTask(
+                    title: item.title,
+                    emoji: item.emoji,
+                    badgeColor: GemmaBadgeColorMapper.nearestBadgeColor(forHex: item.colorHex),
+                    section: .anytime,
+                    priority: item.resolvedPriority,
+                    categoryName: plan.planTitle,
+                    durationMinutes: item.durationMinutes,
+                    suggestedStartTime: nil,
+                    subtasks: item.subtasks
+                )
+            }
+        }
+        return (firstPlan.planTitle, proposals)
     }
 }
