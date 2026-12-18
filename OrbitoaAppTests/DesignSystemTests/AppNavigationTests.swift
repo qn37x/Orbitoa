@@ -207,4 +207,29 @@ final class AppNavigationTests: XCTestCase {
             XCTAssertEqual(router.selectedTab, tab)
         }
     }
+
+    @MainActor
+    func testRouterMaintainsIndependentNavigationPathsPerTab() async {
+        let router = AppRouter(selectedTab: .today)
+        router.push(.appSettings, in: .today)
+        router.push(.routinesLibrary, in: .progress)
+
+        XCTAssertEqual(router.navigationPath(for: .today), [.appSettings])
+        XCTAssertEqual(router.navigationPath(for: .progress), [.routinesLibrary])
+        XCTAssertTrue(router.navigationPath(for: .todo).isEmpty)
+        XCTAssertEqual(router.navigationPath, [.appSettings])
+
+        router.selectedTab = .progress
+        XCTAssertEqual(router.navigationPath, [.routinesLibrary])
+
+        router.pop(in: .today)
+        XCTAssertTrue(router.navigationPath(for: .today).isEmpty)
+        XCTAssertEqual(router.navigationPath(for: .progress), [.routinesLibrary])
+
+        router.push(.calendarSettings, in: .todo)
+        router.popAllToRoot()
+        for tab in AppTab.allCases {
+            XCTAssertTrue(router.navigationPath(for: tab).isEmpty)
+        }
+    }
 }

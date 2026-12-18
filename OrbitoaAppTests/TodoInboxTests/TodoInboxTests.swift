@@ -252,4 +252,37 @@ final class TodoInboxTests: XCTestCase {
         _ = rowCard.body
         XCTAssertEqual(viewModel.sortedLists(from: [list]).count, 1)
     }
+
+    @MainActor
+    func testPrioritySectionHeadersPlaceholdersAndSuggestionsInstantiateCleanly() {
+        XCTAssertFalse(TodoSuggestedTask.catalog.isEmpty)
+        XCTAssertEqual(TodoPriorityBucketDescriptor.all.map(\.priority), [.high, .medium, .low])
+
+        let header = TodoPrioritySectionHeader(
+            title: "HIGH",
+            count: 2,
+            systemImage: "arrowtriangle.up.fill",
+            surfaceColor: OrbitoaColor.priorityHighSurface,
+            inkColor: OrbitoaColor.priorityHighInk,
+            isExpanded: true,
+            onToggle: {},
+            onAdd: {}
+        )
+        let placeholder = TodoDashedPlaceholderRow(placeholder: "Need focus", onTap: {})
+        let filtersBar = TodoActiveFiltersBar(
+            selectedListName: "Work",
+            selectedCategory: "Design",
+            onClearList: {},
+            onClearCategory: {}
+        )
+        let suggestions = TodoSuggestedTasksSection(
+            suggestions: Array(TodoSuggestedTask.catalog.prefix(2)),
+            onRefresh: {},
+            onAddSuggestion: { _ in }
+        )
+        _ = header.body
+        _ = placeholder.body
+        _ = filtersBar.body
+        _ = suggestions.body
+    }
 }

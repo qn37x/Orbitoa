@@ -394,4 +394,44 @@ final class TodayPlannerActionsTests: XCTestCase {
         _ = toolbar.body
         _ = plannerView.body
     }
+
+    @MainActor
+    func testTodayTaskRowWithSubtasksAndWeekStripInstantiateCleanly() throws {
+        let container = try OrbitoaModelContainerFactory.makeContainer(inMemory: true)
+        let context = container.mainContext
+        let calendar = makeUTCGregorianCalendar()
+        let refDate = calendar.date(
+            from: DateComponents(timeZone: calendar.timeZone, year: 2026, month: 12, day: 14, hour: 10)
+        ) ?? Date()
+        let task = OrbitoaTask(
+            title: "Deep work session",
+            section: .morning,
+            priority: .high,
+            scheduledDate: refDate,
+            startTime: refDate,
+            durationMinutes: 90
+        )
+        context.insert(task)
+        let subtask = SubTask(title: "Outline architecture", isCompleted: true, sortOrder: 0, parentTask: task)
+        context.insert(subtask)
+        task.subtasks = [subtask]
+        try context.save()
+
+        let row = TodayTaskRowView(
+            task: task,
+            use24Hour: false,
+            onToggleComplete: {},
+            onSelect: {}
+        )
+        let viewModel = TodayPlannerViewModel(selectedDate: refDate, calendar: calendar)
+        let strip = TodayWeekStripView(
+            days: viewModel.weekDays(today: refDate),
+            onSelectDay: { _ in },
+            onPreviousWeek: {},
+            onNextWeek: {}
+        )
+        XCTAssertEqual(task.completedSubtaskCount, 1)
+        _ = row.body
+        _ = strip.body
+    }
 }

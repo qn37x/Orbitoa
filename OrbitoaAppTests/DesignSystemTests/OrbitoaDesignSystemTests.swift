@@ -286,4 +286,22 @@ final class OrbitoaDesignSystemTests: XCTestCase {
         XCTAssertEqual(container.spacing, OrbitoaSpacing.sm)
         _ = container.body
     }
+
+    @MainActor
+    func testOLEDPriorityAndSectionPillTokensInstantiateCleanly() {
+        XCTAssertNotEqual(OrbitoaColor.priorityHighSurface, OrbitoaColor.priorityLowSurface)
+        XCTAssertNotEqual(OrbitoaColor.morningPillSurface, OrbitoaColor.eveningPillSurface)
+        XCTAssertNotEqual(OrbitoaColor.warmCream, OrbitoaColor.warmCreamSoft)
+
+        let tintedHeader = OrbitoaSectionPillHeader(
+            title: "Morning",
+            count: 2,
+            systemImage: "sunrise",
+            isExpanded: true,
+            tintSurface: OrbitoaColor.morningPillSurface,
+            iconTint: OrbitoaColor.warmCream
+        ) {}
+        XCTAssertEqual(tintedHeader.count, 2)
+        _ = tintedHeader.body
+    }
 }
