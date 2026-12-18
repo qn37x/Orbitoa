@@ -89,21 +89,22 @@ public final class FocusTimerViewModel {
         tickNanoseconds: UInt64 = 1_000_000_000,
         now: @escaping () -> Date = { Date() }
     ) {
+        let resolvedState: FocusTimerState
         if let initialState {
-            self.state = initialState
+            resolvedState = initialState
             self.linkedTask = initialTask
             self.taskTimeRangeText = initialTask.flatMap {
                 Self.formattedTimeRange(startTime: $0.startTime, endTime: $0.endTime)
             }
         } else if let initialTask {
-            self.state = Self.makeTaskState(for: initialTask, soundscape: .lofiBeats)
+            resolvedState = Self.makeTaskState(for: initialTask, soundscape: .lofiBeats)
             self.linkedTask = initialTask
             self.taskTimeRangeText = Self.formattedTimeRange(
                 startTime: initialTask.startTime,
                 endTime: initialTask.endTime
             )
         } else {
-            self.state = FocusTimerState(
+            resolvedState = FocusTimerState(
                 taskTitle: "Laundry",
                 taskEmoji: "🧺",
                 badgeColor: .cream,
@@ -113,11 +114,12 @@ public final class FocusTimerViewModel {
             self.linkedTask = nil
             self.taskTimeRangeText = nil
         }
-        self.displayPhase = self.state.phase
-        self.displaySoundscape = self.state.soundscape
-        self.displayTaskTitle = self.state.taskTitle
-        self.displayPlannedMinutes = self.state.plannedMinutes
-        self.displayTaskID = self.state.taskID
+        self.state = resolvedState
+        self.displayPhase = resolvedState.phase
+        self.displaySoundscape = resolvedState.soundscape
+        self.displayTaskTitle = resolvedState.taskTitle
+        self.displayPlannedMinutes = resolvedState.plannedMinutes
+        self.displayTaskID = resolvedState.taskID
         self.soundscapeService = soundscapeService
         self.sharedDefaults = sharedDefaults
         self.tickNanoseconds = max(1_000_000, tickNanoseconds)
