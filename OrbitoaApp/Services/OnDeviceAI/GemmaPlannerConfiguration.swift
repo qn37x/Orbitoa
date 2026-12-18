@@ -240,7 +240,7 @@ public struct GemmaInferenceResponse: Equatable, Sendable {
         guard let first = plans.first else { return "Orbitoa prepared a structured plan for your review." }
         let taskCount = plans.reduce(0) { $0 + $1.tasks.count }
         let subCount = plans.reduce(0) { $0 + $1.totalSubtaskCount }
-        return "Organicé "\(first.planTitle)" en \(taskCount) tareas principales y \(subCount) subtareas. "
+        return "Organicé \"\(first.planTitle)\" en \(taskCount) tareas principales y \(subCount) subtareas. "
             + "Revísalo abajo y confirma cuando quieras agregarlo."
     }
 
