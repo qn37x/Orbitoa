@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - ci/unsigned-ipa
+      - gemini/orbitoa-ios26-ui-overhaul
 
 jobs:
   build-unsigned-ipa:
@@ -38,6 +39,8 @@ jobs:
 
       - name: Archive unsigned iOS app
         run: |
+          mkdir -p build
+          set +e
           xcodebuild archive \
             -project Orbitoa.xcodeproj \
             -scheme OrbitoaApp \
@@ -46,7 +49,15 @@ jobs:
             -archivePath build/OrbitoaApp.xcarchive \
             CODE_SIGN_IDENTITY="" \
             CODE_SIGNING_REQUIRED=NO \
-            CODE_SIGNING_ALLOWED=NO
+            CODE_SIGNING_ALLOWED=NO 2>&1 | tee build/archive.log
+          BUILD_STATUS=${PIPESTATUS[0]}
+          set -e
+          if [ "$BUILD_STATUS" -ne 0 ]; then
+            grep -E "error:|fatal error:|BUILD FAILED" build/archive.log | head -n 30 | while IFS= read -r line; do
+              echo "::error::${line}"
+            done
+            exit "$BUILD_STATUS"
+          fi
 
       - name: Package unsigned IPA
         run: |
