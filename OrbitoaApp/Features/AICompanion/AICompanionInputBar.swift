@@ -1,7 +1,7 @@
 import Foundation
 import SwiftUI
 
-/// Adaptive iOS 26 Liquid Glass composer matching idle pill and keyboard/voice-expanded card states.
+/// Adaptive iOS 26 Liquid Glass composer with a single persistent TextField to prevent focus-loop freezes.
 public struct AICompanionInputBar: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @FocusState private var isFieldFocused: Bool
@@ -69,12 +69,16 @@ public struct AICompanionInputBar: View {
         !isThinking && (canSend || isRecordingAudioClip)
     }
 
+    private var hasDraftText: Bool {
+        !draftText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
     private var hasDraftOrMedia: Bool {
-        !draftText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || hasAttachments
+        hasDraftText || hasAttachments
     }
 
     private var isExpanded: Bool {
-        isFieldFocused || hasAttachments || isRecordingAudioClip || isListeningVoice
+        isFieldFocused || hasDraftText || hasAttachments || isRecordingAudioClip || isListeningVoice
     }
 
     public var body: some View {
@@ -91,16 +95,11 @@ public struct AICompanionInputBar: View {
                 )
             }
 
-            if isExpanded {
-                expandedComposerCard
-            } else {
-                collapsedComposerPill
-            }
+            composerContainer
         }
         .onChange(of: isFieldFocused) { _, focused in
             onFocusChange?(focused)
         }
-        .animation(reduceMotion ? nil : .snappy(duration: 0.24), value: isExpanded)
     }
 }
 
@@ -113,42 +112,50 @@ private extension AICompanionInputBar {
         isListeningVoice || isRecordingAudioClip
     }
 
-    var collapsedComposerPill: some View {
-        HStack(alignment: .center, spacing: OrbitoaSpacing.sm) {
-            draftTextField(lineLimit: 1...2)
-                .padding(.leading, 8)
+    var composerContainer: some View {
+        VStack(alignment: .leading, spacing: isExpanded ? OrbitoaSpacing.md : 0) {
+            HStack(alignment: .center, spacing: OrbitoaSpacing.sm) {
+                draftTextField
+                    .padding(.leading, isExpanded ? 4 : 8)
 
-            primaryActionPill
+                if !isExpanded {
+                    primaryActionPill
+                }
+            }
+
+            if isExpanded {
+                expandedFooterRow
+            }
         }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 9)
+        .padding(.horizontal, isExpanded ? 14 : 10)
+        .padding(.vertical, isExpanded ? 14 : 9)
         .frame(minHeight: 58)
-        .orbitoaGlassCapsule(isInteractive: true)
+        .orbitoaGlassSurface(cornerRadius: isExpanded ? 24 : 29)
+        .animation(reduceMotion ? nil : .snappy(duration: 0.22), value: isExpanded)
+        .animation(reduceMotion ? nil : .snappy(duration: 0.18), value: hasDraftText)
     }
 
-    var expandedComposerCard: some View {
-        VStack(alignment: .leading, spacing: OrbitoaSpacing.md) {
-            draftTextField(lineLimit: 1...5)
-                .padding(.horizontal, 4)
-
-            HStack(alignment: .center, spacing: OrbitoaSpacing.xs) {
+    var expandedFooterRow: some View {
+        HStack(alignment: .center, spacing: OrbitoaSpacing.xs) {
+            if !hasDraftText || isVoiceActive {
                 languageAndToolsMenu
 
                 if isListeningVoice {
                     liveTranscriptionIndicator
                 }
-
-                Spacer(minLength: OrbitoaSpacing.xs)
-
-                primaryActionPill
             }
+
+            Spacer(minLength: OrbitoaSpacing.xs)
+
+            if hasDraftText && !isVoiceActive && !isThinking {
+                resetDraftButton
+            }
+
+            primaryActionPill
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 14)
-        .orbitoaGlassSurface(cornerRadius: 24)
     }
 
-    func draftTextField(lineLimit: ClosedRange<Int>) -> some View {
+    var draftTextField: some View {
         let placeholderText = isListeningVoice ? "Listening…" : "What are your plans for today?"
         return TextField(
             "",
@@ -160,7 +167,7 @@ private extension AICompanionInputBar {
         .font(.system(size: 16, weight: .regular))
         .foregroundStyle(Color.white)
         .tint(OrbitoaColor.warmCream)
-        .lineLimit(lineLimit)
+        .lineLimit(1...5)
         .focused($isFieldFocused)
         .submitLabel(.send)
         .onSubmit {
@@ -171,6 +178,26 @@ private extension AICompanionInputBar {
         }
         .accessibilityLabel("Brain dump message")
         .accessibilityHint("Type tasks, times, or ask Orbitoa AI to organize your day")
+    }
+
+    var resetDraftButton: some View {
+        Button {
+            draftText = ""
+        } label: {
+            HStack(spacing: 6) {
+                Image(systemName: "arrow.counterclockwise")
+                    .font(.system(size: 13, weight: .semibold))
+                Text("Reset")
+                    .font(.system(size: 14, weight: .semibold))
+            }
+            .foregroundStyle(Color.white.opacity(0.92))
+            .padding(.horizontal, 14)
+            .frame(height: 40)
+            .background(Color.white.opacity(0.14), in: Capsule())
+            .overlay(Capsule().strokeBorder(Color.white.opacity(0.12), lineWidth: 1))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Reset draft")
     }
 
     var languageAndToolsMenu: some View {

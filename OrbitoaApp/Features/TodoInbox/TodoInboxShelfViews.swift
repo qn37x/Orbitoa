@@ -11,14 +11,6 @@ struct TodoSuggestedTask: Identifiable, Equatable, Sendable {
 
     static let catalog: [TodoSuggestedTask] = [
         TodoSuggestedTask(
-            id: "desk-surface",
-            title: "Organize the desk surface",
-            emoji: "🖥️",
-            durationMinutes: 15,
-            badgeColor: .sky,
-            priority: .low
-        ),
-        TodoSuggestedTask(
             id: "take-out-trash",
             title: "Take out the trash",
             emoji: "🗑️",
@@ -30,25 +22,41 @@ struct TodoSuggestedTask: Identifiable, Equatable, Sendable {
             id: "fill-water",
             title: "Fill the water bottle",
             emoji: "💧",
-            durationMinutes: 5,
-            badgeColor: .mint,
+            durationMinutes: 15,
+            badgeColor: .sky,
             priority: .low
         ),
         TodoSuggestedTask(
-            id: "plan-tomorrow",
-            title: "Review tomorrow's priorities",
-            emoji: "📝",
-            durationMinutes: 10,
-            badgeColor: .butter,
+            id: "set-alarm",
+            title: "Set the alarm for 7:00 AM",
+            emoji: "⏰",
+            durationMinutes: 15,
+            badgeColor: .cream,
             priority: .medium
         ),
         TodoSuggestedTask(
-            id: "inbox-zero",
-            title: "Clear unread messages",
-            emoji: "📥",
+            id: "check-email",
+            title: "Check email notifications",
+            emoji: "🔔",
             durationMinutes: 15,
-            badgeColor: .peach,
+            badgeColor: .cream,
             priority: .medium
+        ),
+        TodoSuggestedTask(
+            id: "prepare-breakfast",
+            title: "Prepare breakfast",
+            emoji: "🍞",
+            durationMinutes: 30,
+            badgeColor: .cream,
+            priority: .low
+        ),
+        TodoSuggestedTask(
+            id: "desk-surface",
+            title: "Organize the desk surface",
+            emoji: "🖥️",
+            durationMinutes: 15,
+            badgeColor: .sky,
+            priority: .low
         )
     ]
 }
@@ -83,7 +91,7 @@ struct TodoPrioritySectionHeader: View {
                     Image(systemName: "chevron.down")
                         .font(.system(size: 10, weight: .bold))
                         .foregroundStyle(inkColor.opacity(0.85))
-                        .rotationEffect(.degrees(isExpanded ? 0 : -90))
+                        .rotationEffect(.degrees(isExpanded ? 0 : -180))
                         .accessibilityHidden(true)
                 }
                 .padding(.horizontal, OrbitoaSpacing.sm)
@@ -161,7 +169,7 @@ struct TodoDashedPlaceholderRow: View {
     }
 }
 
-/// Compact active-filter pill strip shown only when a list or category filter is applied.
+/// Compact active-filter pill strip shown only when a category filter is applied.
 struct TodoActiveFiltersBar: View {
     let selectedListName: String?
     let selectedCategory: String?
@@ -169,12 +177,9 @@ struct TodoActiveFiltersBar: View {
     let onClearCategory: () -> Void
 
     var body: some View {
-        if selectedListName != nil || selectedCategory != nil {
+        if selectedCategory != nil {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: OrbitoaSpacing.xs) {
-                    if let selectedListName {
-                        filterPill(icon: "folder", title: selectedListName, onClear: onClearList)
-                    }
                     if let selectedCategory {
                         filterPill(icon: "tag", title: selectedCategory, onClear: onClearCategory)
                     }
@@ -204,7 +209,7 @@ struct TodoActiveFiltersBar: View {
     }
 }
 
-/// Suggested tasks section modeled after the OLED quick-add inspiration rows.
+/// Suggested tasks section modeled after the OLED quick-add inspiration rows with warm-cream `+` circles.
 struct TodoSuggestedTasksSection: View {
     let suggestions: [TodoSuggestedTask]
     let onRefresh: () -> Void
@@ -270,11 +275,10 @@ struct TodoSuggestedTasksSection: View {
                 onAddSuggestion(item)
             } label: {
                 Image(systemName: "plus")
-                    .font(.system(size: 14, weight: .bold))
-                    .foregroundStyle(OrbitoaColor.primaryInk)
+                    .font(.system(size: 15, weight: .bold))
+                    .foregroundStyle(OrbitoaColor.invertedInk)
                     .frame(width: 34, height: 34)
-                    .background(OrbitoaColor.oledElevated, in: Circle())
-                    .overlay(Circle().strokeBorder(OrbitoaColor.divider, lineWidth: 1))
+                    .background(OrbitoaColor.warmCream, in: Circle())
             }
             .buttonStyle(.plain)
             .frame(width: 44, height: 44)
@@ -300,7 +304,7 @@ struct TodoEmptyInboxCard: View {
 
             Text(
                 hasActiveFilters
-                    ? "Try clearing your search or filter to see more tasks."
+                    ? "Try clearing your filter to see more tasks."
                     : "Capture tasks here anytime and group them by priority when ready."
             )
             .font(OrbitoaTypography.cardSubtitle)

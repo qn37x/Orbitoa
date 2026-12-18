@@ -1,9 +1,8 @@
 import SwiftData
 import SwiftUI
 
-/// Visual task creation and editing sheet with voice capture and AI breakdown suggestions.
+/// Pure-black OLED "Add task" sheet matching the reference flow with Choose visuals and Tags sheets.
 public struct TaskComposerView: View {
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
     @Query(sort: \TaskList.sortOrder) private var taskLists: [TaskList]
@@ -11,25 +10,39 @@ public struct TaskComposerView: View {
     @State private var viewModel: TaskComposerViewModel
     @State private var newSubtaskTitle = ""
     @State private var saveErrorMessage: String?
+    @State private var isShowingVisualsSheet = false
+    @State private var isShowingTagsSheet = false
+    @State private var hasCustomVisual: Bool
 
     private let editingTask: OrbitoaTask?
     private let onSaved: (OrbitoaTask) -> Void
+    private static let durationOptions: [Int] = [5, 10, 15, 25, 30, 45, 60, 90, 120]
 
     public init(
         editingTask: OrbitoaTask? = nil,
         defaultSection: TimeOfDaySection = .anytime,
         defaultDate: Date? = nil,
+        defaultListID: UUID? = nil,
+        defaultDurationMinutes: Int = 15,
+        defaultPriority: TaskPriority = .medium,
+        initialTitle: String = "",
         onSaved: @escaping (OrbitoaTask) -> Void = { _ in }
     ) {
         self.editingTask = editingTask
         self.onSaved = onSaved
-        _viewModel = State(
-            initialValue: TaskComposerViewModel(
-                editingTask: editingTask,
-                defaultSection: defaultSection,
-                defaultDate: defaultDate
-            )
+        let model = TaskComposerViewModel(
+            editingTask: editingTask,
+            defaultSection: defaultSection,
+            defaultDate: defaultDate
         )
+        if editingTask == nil {
+            model.selectedListID = defaultListID
+            model.durationMinutes = max(5, defaultDurationMinutes)
+            model.priority = defaultPriority
+            model.title = initialTitle
+        }
+        _viewModel = State(initialValue: model)
+        _hasCustomVisual = State(initialValue: editingTask != nil)
     }
 
     public init(
@@ -40,59 +53,23 @@ public struct TaskComposerView: View {
         self.editingTask = editingTask
         self.onSaved = onSaved
         _viewModel = State(initialValue: viewModel)
+        _hasCustomVisual = State(initialValue: editingTask != nil)
     }
 
     public var body: some View {
-        NavigationStack {
+        VStack(spacing: 0) {
+            topNavigationBar
+                .padding(.horizontal, OrbitoaSpacing.md)
+                .padding(.top, OrbitoaSpacing.md)
+                .padding(.bottom, OrbitoaSpacing.sm)
+
             ScrollView {
                 VStack(alignment: .leading, spacing: OrbitoaSpacing.md) {
-                    headerInputCard
-
-                    TaskComposerVoiceCaptureCard(voiceState: viewModel.voiceState) {
-                        viewModel.beginVoiceCapture()
-                    }
-
-                    TaskComposerStylePickerCard(
-                        selectedEmoji: $viewModel.emoji,
-                        selectedColor: $viewModel.badgeColor,
-                        onAutoMatchStyle: {
-                            viewModel.applyInferredVisualStyle()
-                        }
-                    )
-
-                    TaskComposerBreakdownCard(
-                        newSubtaskTitle: $newSubtaskTitle,
-                        draftSubtasks: viewModel.draftSubtasks,
-                        isSuggesting: viewModel.isSuggestingBreakdown,
-                        onSuggestBreakdown: {
-                            viewModel.generateBreakdownSuggestions()
-                        },
-                        onToggleSubtask: { id in
-                            viewModel.toggleDraftSubtask(id)
-                        },
-                        onRemoveSubtask: { id in
-                            viewModel.removeDraftSubtask(id)
-                        },
-                        onAddCustomSubtask: {
-                            viewModel.addCustomSubtask(newSubtaskTitle)
-                            newSubtaskTitle = ""
-                        }
-                    )
-
-                    TaskComposerScheduleCard(
-                        durationMinutes: $viewModel.durationMinutes,
-                        section: $viewModel.section,
-                        includeStartTime: $viewModel.includeStartTime,
-                        scheduledDate: $viewModel.scheduledDateValue,
-                        startTime: $viewModel.startTime
-                    )
-
-                    TaskComposerDetailsCard(
-                        priority: $viewModel.priority,
-                        selectedListID: $viewModel.selectedListID,
-                        categoryText: $viewModel.categoryText,
-                        taskLists: taskLists
-                    )
+                    titleAndVisualCard
+                    listAndDurationCard
+                    subtasksCard
+                    notesCard
+                    tagsActionRow
 
                     if let saveErrorMessage {
                         Label(saveErrorMessage, systemImage: "exclamationmark.triangle.fill")
@@ -102,90 +79,319 @@ public struct TaskComposerView: View {
                     }
                 }
                 .padding(.horizontal, OrbitoaSpacing.md)
-                .padding(.top, OrbitoaSpacing.sm)
+                .padding(.top, OrbitoaSpacing.xs)
                 .padding(.bottom, OrbitoaSpacing.xl)
             }
-            .background(OrbitoaColor.canvas.ignoresSafeArea())
-            .navigationTitle(editingTask == nil ? "New Task" : "Edit Task")
-            #if os(iOS)
-            .navigationBarTitleDisplayMode(.inline)
-            #endif
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") {
-                        viewModel.cancelVoiceCapture()
-                        dismiss()
+            .scrollDismissesKeyboard(.interactively)
+        }
+        .background(OrbitoaColor.canvas.ignoresSafeArea())
+        .preferredColorScheme(.dark)
+        .sheet(isPresented: $isShowingVisualsSheet) {
+            TaskVisualsPickerSheet(
+                selectedEmoji: $viewModel.emoji,
+                selectedBadgeColor: $viewModel.badgeColor,
+                hasCustomVisual: $hasCustomVisual
+            )
+        }
+        .sheet(isPresented: $isShowingTagsSheet) {
+            TaskTagsPickerSheet(selectedCategory: $viewModel.categoryName, taskTitle: viewModel.title)
+                .presentationDetents([.medium, .large])
+                .presentationDragIndicator(.visible)
+        }
+        .onDisappear { viewModel.cancelVoiceCapture() }
+    }
+}
+
+private extension TaskComposerView {
+    var topNavigationBar: some View {
+        HStack {
+            Button {
+                viewModel.cancelVoiceCapture()
+                dismiss()
+            } label: {
+                Image(systemName: "xmark")
+                    .font(.system(size: 16, weight: .bold))
+                    .foregroundStyle(OrbitoaColor.primaryInk)
+                    .frame(width: 44, height: 44)
+                    .orbitoaGlassCircle(isInteractive: true)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Cancel and close task composer")
+
+            Spacer()
+
+            Text(editingTask == nil ? "Add task" : "Edit task")
+                .font(.system(size: 18, weight: .bold))
+                .foregroundStyle(OrbitoaColor.primaryInk)
+
+            Spacer()
+
+            Button(action: saveAndDismiss) {
+                Image(systemName: "checkmark")
+                    .font(.system(size: 16, weight: .bold))
+                    .foregroundStyle(viewModel.canSave ? OrbitoaColor.primaryInk : OrbitoaColor.tertiaryInk)
+                    .frame(width: 44, height: 44)
+                    .orbitoaGlassCircle(isInteractive: true)
+            }
+            .buttonStyle(.plain)
+            .disabled(!viewModel.canSave)
+            .accessibilityLabel(editingTask == nil ? "Create task" : "Save changes")
+        }
+    }
+
+    var titleAndVisualCard: some View {
+        HStack(spacing: OrbitoaSpacing.sm) {
+            TextField(
+                "",
+                text: $viewModel.title,
+                prompt: Text("Task title").foregroundStyle(OrbitoaColor.tertiaryInk)
+            )
+            .font(.system(size: 18, weight: .medium))
+            .foregroundStyle(OrbitoaColor.primaryInk)
+            .tint(OrbitoaColor.warmCream)
+            .submitLabel(.done)
+            .accessibilityLabel("Task title")
+
+            Button {
+                isShowingVisualsSheet = true
+            } label: {
+                Circle()
+                    .fill(hasCustomVisual ? viewModel.badgeColor.fillColor : OrbitoaColor.hex("#2A2A2A"))
+                    .frame(width: 40, height: 40)
+                    .overlay {
+                        if hasCustomVisual && !viewModel.emoji.isEmpty {
+                            Text(viewModel.emoji).font(.system(size: 19))
+                        }
                     }
-                    .frame(minWidth: 44, minHeight: 44)
-                    .accessibilityLabel("Cancel and close task composer")
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Choose task visuals")
+        }
+        .padding(.horizontal, OrbitoaSpacing.md)
+        .padding(.vertical, 14)
+        .background(OrbitoaColor.oledSurface, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+    }
+
+    var listAndDurationCard: some View {
+        VStack(spacing: 0) {
+            HStack {
+                Text("List")
+                    .font(.system(size: 16, weight: .semibold))
+                    .foregroundStyle(OrbitoaColor.primaryInk)
+                Spacer()
+                Menu {
+                    Button {
+                        viewModel.selectedListID = nil
+                    } label: {
+                        Label("To-do", systemImage: viewModel.selectedListID == nil ? "checkmark" : "checklist")
+                    }
+                    ForEach(taskLists) { list in
+                        Button {
+                            viewModel.selectedListID = list.id
+                        } label: {
+                            Label(list.name, systemImage: viewModel.selectedListID == list.id ? "checkmark" : "folder")
+                        }
+                    }
+                } label: {
+                    Text(selectedListTitle)
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundStyle(OrbitoaColor.primaryInk)
+                        .padding(.horizontal, 14)
+                        .frame(height: 34)
+                        .background(OrbitoaColor.oledElevated, in: Capsule())
                 }
             }
-            .safeAreaInset(edge: .bottom, spacing: 0) {
-                bottomSaveBar
-            }
-            .onDisappear {
-                viewModel.cancelVoiceCapture()
-            }
-        }
-    }
+            .padding(.horizontal, OrbitoaSpacing.md)
+            .padding(.vertical, 14)
 
-    private var headerInputCard: some View {
-        VStack(alignment: .leading, spacing: OrbitoaSpacing.sm) {
-            HStack(spacing: OrbitoaSpacing.md) {
-                OrbitoaIconBadge(
-                    icon: viewModel.emoji,
-                    color: viewModel.badgeColor,
-                    size: 56
-                )
+            Divider().overlay(OrbitoaColor.divider).padding(.horizontal, OrbitoaSpacing.md)
 
-                TextField("What would you like to do?", text: $viewModel.title)
-                    .font(OrbitoaTypography.editorialHeadline)
+            HStack {
+                Text("Duration")
+                    .font(.system(size: 16, weight: .semibold))
                     .foregroundStyle(OrbitoaColor.primaryInk)
-                    .submitLabel(.done)
-                    .accessibilityLabel("Task title")
-            }
-
-            Divider()
-                .overlay(OrbitoaColor.divider)
-
-            TextField(
-                "Add calm notes or context (optional)…",
-                text: $viewModel.notes,
-                axis: .vertical
-            )
-            .font(OrbitoaTypography.cardSubtitle)
-            .foregroundStyle(OrbitoaColor.secondaryInk)
-            .lineLimit(2...5)
-            .accessibilityLabel("Task notes")
-        }
-        .padding(OrbitoaSpacing.md)
-        .orbitoaCardStyle()
-    }
-
-    private var bottomSaveBar: some View {
-        VStack(spacing: 0) {
-            Divider()
-                .overlay(OrbitoaColor.divider)
-
-            OrbitoaPrimaryButton(
-                title: editingTask == nil ? "Create task" : "Save changes",
-                trailingSystemImage: "checkmark",
-                isEnabled: viewModel.canSave
-            ) {
-                saveAndDismiss()
+                Spacer()
+                Menu {
+                    ForEach(Self.durationOptions, id: \.self) { minutes in
+                        Button {
+                            viewModel.durationMinutes = minutes
+                        } label: {
+                            let label = TaskComposerViewModel.presetLabel(for: minutes)
+                            if viewModel.durationMinutes == minutes {
+                                Label(label, systemImage: "checkmark")
+                            } else {
+                                Text(label)
+                            }
+                        }
+                    }
+                } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: "clock").font(.system(size: 13, weight: .semibold))
+                        Text(TaskComposerViewModel.presetLabel(for: viewModel.durationMinutes))
+                            .font(.system(size: 14, weight: .semibold).monospacedDigit())
+                    }
+                    .foregroundStyle(OrbitoaColor.primaryInk)
+                    .padding(.horizontal, 14)
+                    .frame(height: 34)
+                    .background(OrbitoaColor.oledElevated, in: Capsule())
+                }
             }
             .padding(.horizontal, OrbitoaSpacing.md)
-            .padding(.vertical, OrbitoaSpacing.sm)
+            .padding(.vertical, 14)
         }
-        .background(
-            reduceTransparency
-                ? AnyShapeStyle(OrbitoaColor.elevatedSurface)
-                : AnyShapeStyle(.ultraThinMaterial)
-        )
+        .background(OrbitoaColor.oledSurface, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
     }
 
-    private func saveAndDismiss() {
+    var subtasksCard: some View {
+        VStack(alignment: .leading, spacing: OrbitoaSpacing.sm) {
+            HStack {
+                Text("Sub-tasks")
+                    .font(.system(size: 16, weight: .semibold))
+                    .foregroundStyle(OrbitoaColor.primaryInk)
+                Spacer()
+                if !viewModel.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                    Button { viewModel.generateBreakdownSuggestions() } label: {
+                        Image(systemName: "sparkles")
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundStyle(OrbitoaColor.warmCream)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Suggest sub-tasks")
+                }
+            }
+
+            ForEach(viewModel.draftSubtasks) { subtask in
+                HStack(spacing: OrbitoaSpacing.xs) {
+                    Button { viewModel.toggleDraftSubtask(subtask.id) } label: {
+                        Image(systemName: subtask.isIncluded ? "checkmark.circle.fill" : "circle")
+                            .foregroundStyle(subtask.isIncluded ? OrbitoaColor.warmCream : OrbitoaColor.tertiaryInk)
+                    }
+                    .buttonStyle(.plain)
+
+                    Text(subtask.title)
+                        .font(.system(size: 15))
+                        .foregroundStyle(OrbitoaColor.primaryInk)
+                        .lineLimit(2)
+
+                    Spacer()
+
+                    Button { viewModel.removeDraftSubtask(subtask.id) } label: {
+                        Image(systemName: "xmark")
+                            .font(.system(size: 11, weight: .bold))
+                            .foregroundStyle(OrbitoaColor.tertiaryInk)
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+
+            HStack(spacing: OrbitoaSpacing.xs) {
+                TextField(
+                    "",
+                    text: $newSubtaskTitle,
+                    prompt: Text("Add a sub-task…").foregroundStyle(OrbitoaColor.tertiaryInk)
+                )
+                .font(.system(size: 15))
+                .foregroundStyle(OrbitoaColor.primaryInk)
+                .tint(OrbitoaColor.warmCream)
+                .submitLabel(.done)
+                .onSubmit(commitNewSubtask)
+
+                if !newSubtaskTitle.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                    Button(action: commitNewSubtask) {
+                        Image(systemName: "plus.circle.fill").foregroundStyle(OrbitoaColor.warmCream)
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .padding(.horizontal, OrbitoaSpacing.sm)
+            .frame(minHeight: 46)
+            .overlay(
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .strokeBorder(OrbitoaColor.divider, style: StrokeStyle(lineWidth: 1.2, dash: [6, 5]))
+            )
+        }
+        .padding(OrbitoaSpacing.md)
+        .background(OrbitoaColor.oledSurface, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+    }
+
+    var notesCard: some View {
+        TextField(
+            "",
+            text: $viewModel.notes,
+            prompt: Text("Write your notes here...").foregroundStyle(OrbitoaColor.tertiaryInk),
+            axis: .vertical
+        )
+        .font(.system(size: 16))
+        .foregroundStyle(OrbitoaColor.primaryInk)
+        .tint(OrbitoaColor.warmCream)
+        .lineLimit(4...8)
+        .padding(OrbitoaSpacing.md)
+        .frame(minHeight: 110, alignment: .topLeading)
+        .background(OrbitoaColor.oledSurface, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .accessibilityLabel("Task notes")
+    }
+
+    var tagsActionRow: some View {
+        HStack(spacing: OrbitoaSpacing.sm) {
+            Button { isShowingTagsSheet = true } label: {
+                Image(systemName: "plus")
+                    .font(.system(size: 18, weight: .semibold))
+                    .foregroundStyle(OrbitoaColor.invertedInk)
+                    .frame(width: 44, height: 44)
+                    .background(OrbitoaColor.warmCream, in: Circle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Add tag")
+
+            if let category = viewModel.categoryName,
+               !category.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                Button { isShowingTagsSheet = true } label: {
+                    HStack(spacing: 6) {
+                        Text(tagEmoji(for: category))
+                        Text(category)
+                            .font(.system(size: 14, weight: .semibold))
+                            .foregroundStyle(OrbitoaColor.primaryInk)
+                    }
+                    .padding(.horizontal, 14)
+                    .frame(height: 38)
+                    .background(OrbitoaColor.oledSurface, in: Capsule())
+                    .overlay(Capsule().strokeBorder(Color.white.opacity(0.2), lineWidth: 1))
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(.top, OrbitoaSpacing.xs)
+    }
+
+    var selectedListTitle: String {
+        if let listID = viewModel.selectedListID,
+           let matched = taskLists.first(where: { $0.id == listID }) {
+            return matched.name
+        }
+        return "To-do"
+    }
+
+    func tagEmoji(for category: String) -> String {
+        OrbitoaTagPreset.defaults.first {
+            $0.name.localizedCaseInsensitiveCompare(category) == .orderedSame
+        }?.emoji ?? "🏷️"
+    }
+
+    func commitNewSubtask() {
+        let trimmed = newSubtaskTitle.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return }
+        viewModel.addCustomSubtask(trimmed)
+        newSubtaskTitle = ""
+    }
+
+    func saveAndDismiss() {
         saveErrorMessage = nil
+        if !newSubtaskTitle.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            commitNewSubtask()
+        }
+        if !hasCustomVisual {
+            viewModel.applyInferredVisualStyle()
+        }
         do {
             let savedTask = try viewModel.saveTask(editing: editingTask, in: modelContext)
             onSaved(savedTask)

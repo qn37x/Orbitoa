@@ -1,113 +1,125 @@
 import SwiftUI
 
-/// Native navigation bar toolbar items for the To-Do inbox (streak badge, options menu, and quick add).
+/// Grouping modes selectable from the native `...` menu on the To-Do screen.
+enum TodoGroupOption: String, CaseIterable, Identifiable {
+    case priority
+    case none
+
+    var id: String { rawValue }
+
+    var displayName: String {
+        switch self {
+        case .priority: return "Priority"
+        case .none: return "None"
+        }
+    }
+}
+
+/// Native iOS 26 navigation bar toolbar items for the To-Do screen matching reference screens.
 struct TodoInboxToolbarContent: ToolbarContent {
     let streakDays: Int
-    let sortedLists: [TaskList]
-    let categories: [String]
-    let selectedListID: UUID?
-    let selectedCategory: String?
+    let completedCount: Int
+    @Binding var groupOption: TodoGroupOption
     @Binding var sortOption: TaskSortOption
     @Binding var includeCompleted: Bool
+    @Binding var showSuggestedTasks: Bool
+    let onEditLists: () -> Void
     let onNewList: () -> Void
-    let onSelectList: (UUID?) -> Void
-    let onSelectCategory: (String?) -> Void
     let onAddTask: () -> Void
 
     var body: some ToolbarContent {
         ToolbarItem(placement: .topBarLeading) {
-            HStack(spacing: 5) {
-                Image(systemName: "flame.fill")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(OrbitoaColor.warmCream)
-                Text("\(streakDays)")
-                    .font(OrbitoaTypography.cardTitle)
-                    .foregroundStyle(OrbitoaColor.primaryInk)
-                    .monospacedDigit()
+            HStack(spacing: OrbitoaSpacing.sm) {
+                HStack(spacing: 4) {
+                    Image(systemName: "flame.fill")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(OrbitoaColor.warmCream)
+                    Text("\(streakDays)")
+                        .font(.system(size: 14, weight: .semibold).monospacedDigit())
+                        .foregroundStyle(OrbitoaColor.primaryInk)
+                }
+
+                HStack(spacing: 4) {
+                    Image(systemName: "star.fill")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(OrbitoaColor.warmCream)
+                    Text("\(completedCount)")
+                        .font(.system(size: 14, weight: .semibold).monospacedDigit())
+                        .foregroundStyle(OrbitoaColor.primaryInk)
+                }
             }
             .accessibilityElement(children: .combine)
-            .accessibilityLabel("Streak: \(streakDays) days")
+            .accessibilityLabel("Streak \(streakDays) days, \(completedCount) completed")
         }
 
         ToolbarItemGroup(placement: .topBarTrailing) {
+            Button(action: onNewList) {
+                Image(systemName: "rectangle.stack.badge.plus")
+                    .font(.system(size: 15, weight: .semibold))
+            }
+            .accessibilityLabel("Create new list")
+
             optionsMenu
 
             Button(action: onAddTask) {
                 Image(systemName: "plus")
                     .font(.system(size: 16, weight: .semibold))
             }
-            .accessibilityLabel("Add to-do")
+            .accessibilityLabel("Quick add to-do")
         }
     }
 
     private var optionsMenu: some View {
         Menu {
-            Button(action: onNewList) {
-                Label("New List", systemImage: "folder.badge.plus")
-            }
-
-            if !sortedLists.isEmpty {
-                listsSubmenu
-            }
-
-            if !categories.isEmpty {
-                categoriesSubmenu
-            }
-
-            Picker("Sort by", selection: $sortOption) {
-                ForEach(TaskSortOption.allCases) { option in
-                    Text(option.displayName).tag(option)
-                }
+            Button(action: onEditLists) {
+                Label("Edit lists", systemImage: "pencil")
             }
 
             Divider()
 
-            Toggle("Show Completed", isOn: $includeCompleted)
+            Menu {
+                ForEach(TodoGroupOption.allCases) { option in
+                    Button {
+                        groupOption = option
+                    } label: {
+                        if groupOption == option {
+                            Label(option.displayName, systemImage: "checkmark")
+                        } else {
+                            Text(option.displayName)
+                        }
+                    }
+                }
+            } label: {
+                Label("Group by", systemImage: "square.grid.2x2")
+            }
+
+            Menu {
+                ForEach(TaskSortOption.allCases) { option in
+                    Button {
+                        sortOption = option
+                    } label: {
+                        if sortOption == option {
+                            Label(option.displayName, systemImage: "checkmark")
+                        } else {
+                            Text(option.displayName)
+                        }
+                    }
+                }
+            } label: {
+                Label("Sort by", systemImage: "arrow.up.arrow.down")
+            }
+
+            Menu {
+                Toggle("Show completed", isOn: $includeCompleted)
+                Toggle("Show suggested tasks", isOn: $showSuggestedTasks)
+            } label: {
+                Label("View options", systemImage: "slider.horizontal.3")
+            }
         } label: {
             Image(systemName: "ellipsis")
                 .font(.system(size: 16, weight: .semibold))
         }
         .accessibilityLabel("To-do options")
-    }
-
-    private var listsSubmenu: some View {
-        Menu {
-            Button {
-                onSelectList(nil)
-            } label: {
-                Label("All Lists", systemImage: selectedListID == nil ? "checkmark" : "tray")
-            }
-            ForEach(sortedLists) { list in
-                Button {
-                    onSelectList(list.id)
-                } label: {
-                    let isCurrent = selectedListID == list.id
-                    Label("\(list.emoji) \(list.name)", systemImage: isCurrent ? "checkmark" : "folder")
-                }
-            }
-        } label: {
-            Label("Lists", systemImage: "list.bullet")
-        }
-    }
-
-    private var categoriesSubmenu: some View {
-        Menu {
-            Button {
-                onSelectCategory(nil)
-            } label: {
-                Label("All Categories", systemImage: selectedCategory == nil ? "checkmark" : "tag")
-            }
-            ForEach(categories, id: \.self) { category in
-                Button {
-                    onSelectCategory(category)
-                } label: {
-                    let isCurrent = selectedCategory?.localizedCaseInsensitiveCompare(category) == .orderedSame
-                    Label(category, systemImage: isCurrent ? "checkmark" : "tag")
-                }
-            }
-        } label: {
-            Label("Categories", systemImage: "tag")
-        }
     }
 }
 

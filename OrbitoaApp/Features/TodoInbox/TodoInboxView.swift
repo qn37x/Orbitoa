@@ -1,7 +1,7 @@
 import SwiftData
 import SwiftUI
 
-/// Main To-Do Inbox screen featuring pure-black OLED priority groups, dashed quick-add slots, and suggested tasks.
+/// Refactored To-Do screen with multi-list switcher, inline Liquid Glass quick-add bar, and full Add task flow.
 public struct TodoInboxView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -11,14 +11,25 @@ public struct TodoInboxView: View {
 
     @State private var viewModel: TodoInboxViewModel
     @State private var isShowingNewListSheet = false
+    @State private var isShowingEditListsSheet = false
     @State private var editingList: TaskList?
     @State private var editingTask: OrbitoaTask?
     @State private var listPendingDeletion: TaskList?
     @State private var categoryTargetTask: OrbitoaTask?
     @State private var customCategoryDraft = ""
+    @State private var groupOption: TodoGroupOption = .priority
+    @State private var showSuggestedTasks = true
     @State private var collapsedPriorities: Set<TaskPriority> = []
     @State private var isTodoBucketExpanded = true
     @State private var suggestionSeed = 0
+    @State private var isShowingInlineQuickAdd = false
+    @State private var quickAddTitle = ""
+    @State private var quickAddDuration = 15
+    @State private var quickAddListID: UUID?
+    @State private var quickAddPriority: TaskPriority = .medium
+    @State private var isShowingFullComposerSheet = false
+    @State private var isQuickAddListening = false
+    @State private var quickAddVoiceTask: Task<Void, Never>?
 
     private let onAddTask: () -> Void
     private let onSelectTask: (OrbitoaTask) -> Void
@@ -47,21 +58,37 @@ public struct TodoInboxView: View {
             .toolbar {
                 TodoInboxToolbarContent(
                     streakDays: profiles.first?.currentStreakDays ?? 0,
-                    sortedLists: sortedLists,
-                    categories: categories,
-                    selectedListID: viewModel.criteria.selectedListID,
-                    selectedCategory: viewModel.criteria.selectedCategory,
+                    completedCount: tasks.filter(\.isCompleted).count,
+                    groupOption: $groupOption,
                     sortOption: $viewModel.criteria.sortOption,
                     includeCompleted: $viewModel.criteria.includeCompleted,
+                    showSuggestedTasks: $showSuggestedTasks,
+                    onEditLists: { isShowingEditListsSheet = true },
                     onNewList: { isShowingNewListSheet = true },
-                    onSelectList: { listID in animateChange { viewModel.selectList(listID) } },
-                    onSelectCategory: { category in animateChange { viewModel.selectCategory(category) } },
-                    onAddTask: onAddTask
+                    onAddTask: { openInlineQuickAdd(priority: .medium) }
                 )
             }
+            .safeAreaInset(edge: .bottom, spacing: 0) { inlineQuickAddBar(sortedLists: sortedLists) }
             .overlay(alignment: .bottom) { undoOverlay }
             .sheet(isPresented: $isShowingNewListSheet) {
-                TodoListEditorSheet(viewModel: viewModel, availableCategories: categories)
+                TodoListEditorSheet(
+                    viewModel: viewModel,
+                    availableCategories: categories,
+                    onSaved: { created in
+                        if let created { animateChange { viewModel.selectList(created.id) } }
+                    }
+                )
+            }
+            .sheet(isPresented: $isShowingEditListsSheet) {
+                TodoEditListsSheet(
+                    lists: sortedLists,
+                    onAddList: { isShowingNewListSheet = true },
+                    onEditList: { list in
+                        isShowingEditListsSheet = false
+                        editingList = list
+                    },
+                    onDeleteList: { listPendingDeletion = $0 }
+                )
             }
             .sheet(item: $editingList) { list in
                 TodoListEditorSheet(
@@ -70,6 +97,15 @@ public struct TodoInboxView: View {
                     availableCategories: categories,
                     onDeleted: { editingList = nil }
                 )
+            }
+            .sheet(isPresented: $isShowingFullComposerSheet) {
+                TaskComposerView(
+                    defaultSection: .anytime,
+                    defaultListID: quickAddListID ?? viewModel.criteria.selectedListID,
+                    defaultDurationMinutes: quickAddDuration,
+                    defaultPriority: quickAddPriority,
+                    initialTitle: quickAddTitle
+                ) { _ in quickAddTitle = "" }
             }
             .sheet(item: $editingTask) { task in
                 detailSheet(for: task, sortedLists: sortedLists, categories: categories)
@@ -88,10 +124,32 @@ public struct TodoInboxView: View {
             } message: {
                 Text("Tasks inside this list will stay in your inbox without a list.")
             }
+            .onDisappear { stopQuickAddVoice() }
     }
 }
 
 private extension TodoInboxView {
+    @ViewBuilder
+    func inlineQuickAddBar(sortedLists: [TaskList]) -> some View {
+        if isShowingInlineQuickAdd {
+            TodoInlineQuickAddBar(
+                title: $quickAddTitle,
+                selectedListID: $quickAddListID,
+                durationMinutes: $quickAddDuration,
+                lists: sortedLists,
+                isListeningVoice: isQuickAddListening,
+                onOpenFullComposer: {
+                    stopQuickAddVoice()
+                    isShowingInlineQuickAdd = false
+                    isShowingFullComposerSheet = true
+                },
+                onToggleVoice: toggleQuickAddVoice,
+                onSave: commitInlineQuickAdd,
+                onDismiss: dismissInlineQuickAdd
+            )
+        }
+    }
+
     func mainScrollContent(
         sortedLists: [TaskList],
         categories: [String],
@@ -102,11 +160,14 @@ private extension TodoInboxView {
 
         return ScrollView {
             VStack(alignment: .leading, spacing: OrbitoaSpacing.md) {
-                Text(activeListName ?? "To-do")
-                    .font(OrbitoaTypography.displayTitle)
-                    .foregroundStyle(OrbitoaColor.primaryInk)
-
-                searchBar
+                TodoListsHeaderBar(
+                    lists: sortedLists,
+                    selectedListID: viewModel.criteria.selectedListID,
+                    onSelectList: { listID in animateChange { viewModel.selectList(listID) } },
+                    onAddList: { isShowingNewListSheet = true },
+                    onEditList: { editingList = $0 },
+                    onDeleteList: { listPendingDeletion = $0 }
+                )
 
                 TodoActiveFiltersBar(
                     selectedListName: activeListName,
@@ -115,22 +176,38 @@ private extension TodoInboxView {
                     onClearCategory: { animateChange { viewModel.selectCategory(nil) } }
                 )
 
-                if visibleTasks.isEmpty && hasActiveFilters {
-                    TodoEmptyInboxCard(
-                        hasActiveFilters: true,
-                        onClearFilters: { animateChange { viewModel.clearFilters() } },
-                        onAddTask: onAddTask
-                    )
-                } else {
-                    prioritySections(
-                        visibleTasks: visibleTasks,
-                        sortedLists: sortedLists,
-                        categories: categories,
-                        listNamesByID: listNamesByID
-                    )
-                }
+                TodoInboxTaskSectionsView(
+                    groupOption: groupOption,
+                    visibleTasks: visibleTasks,
+                    sortedLists: sortedLists,
+                    categories: categories,
+                    listNamesByID: listNamesByID,
+                    activeListLabel: activeListName ?? "TO-DO",
+                    collapsedPriorities: collapsedPriorities,
+                    isTodoBucketExpanded: isTodoBucketExpanded,
+                    onTogglePriority: togglePrioritySection,
+                    onToggleTodoBucket: { animateChange { isTodoBucketExpanded.toggle() } },
+                    onQuickAdd: openInlineQuickAdd,
+                    onToggleComplete: { viewModel.toggleTaskCompletion($0, in: modelContext) },
+                    onEdit: { task in
+                        onSelectTask(task)
+                        editingTask = task
+                    },
+                    onMoveToList: { task, targetListID in
+                        animateChange { viewModel.moveTask(task, toListID: targetListID, in: modelContext) }
+                    },
+                    onAssignCategory: { task, category in
+                        animateChange { viewModel.assignCategory(category, to: task, in: modelContext) }
+                    },
+                    onRequestCustomCategory: { task in
+                        customCategoryDraft = task.categoryName ?? ""
+                        categoryTargetTask = task
+                    },
+                    onStartFocus: onStartFocus,
+                    onDelete: { task in animateChange { viewModel.deleteTask(task, in: modelContext) } }
+                )
 
-                if viewModel.criteria.searchQuery.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                if showSuggestedTasks {
                     TodoSuggestedTasksSection(
                         suggestions: displayedSuggestions,
                         onRefresh: { animateChange { suggestionSeed += 1 } },
@@ -141,112 +218,7 @@ private extension TodoInboxView {
             .padding(.horizontal, OrbitoaSpacing.md)
             .padding(.vertical, OrbitoaSpacing.sm)
         }
-    }
-
-    func prioritySections(
-        visibleTasks: [OrbitoaTask],
-        sortedLists: [TaskList],
-        categories: [String],
-        listNamesByID: [UUID: String]
-    ) -> some View {
-        VStack(alignment: .leading, spacing: OrbitoaSpacing.md) {
-            ForEach(TodoPriorityBucketDescriptor.all) { bucket in
-                priorityBlock(
-                    bucket: bucket,
-                    sectionTasks: visibleTasks.filter { $0.priority == bucket.priority },
-                    sortedLists: sortedLists,
-                    categories: categories,
-                    listNamesByID: listNamesByID
-                )
-            }
-
-            VStack(alignment: .leading, spacing: OrbitoaSpacing.xs) {
-                TodoPrioritySectionHeader(
-                    title: "TO-DO",
-                    count: nil,
-                    systemImage: nil,
-                    surfaceColor: OrbitoaColor.oledElevated,
-                    inkColor: OrbitoaColor.primaryInk,
-                    isExpanded: isTodoBucketExpanded,
-                    onToggle: { animateChange { isTodoBucketExpanded.toggle() } },
-                    onAdd: nil
-                )
-                if isTodoBucketExpanded {
-                    TodoDashedPlaceholderRow(placeholder: "Add it to your list", onTap: onAddTask)
-                }
-            }
-        }
-    }
-
-    @ViewBuilder
-    func priorityBlock(
-        bucket: TodoPriorityBucketDescriptor,
-        sectionTasks: [OrbitoaTask],
-        sortedLists: [TaskList],
-        categories: [String],
-        listNamesByID: [UUID: String]
-    ) -> some View {
-        let isExpanded = !collapsedPriorities.contains(bucket.priority)
-        VStack(alignment: .leading, spacing: OrbitoaSpacing.xs) {
-            TodoPrioritySectionHeader(
-                title: bucket.title,
-                count: sectionTasks.count,
-                systemImage: bucket.icon,
-                surfaceColor: bucket.surface,
-                inkColor: bucket.ink,
-                isExpanded: isExpanded,
-                onToggle: { togglePrioritySection(bucket.priority) },
-                onAdd: onAddTask
-            )
-
-            if isExpanded {
-                if sectionTasks.isEmpty {
-                    TodoDashedPlaceholderRow(placeholder: bucket.placeholder, onTap: onAddTask)
-                } else {
-                    LazyVStack(spacing: OrbitoaSpacing.xs) {
-                        ForEach(sectionTasks) { task in
-                            taskCard(
-                                for: task,
-                                sortedLists: sortedLists,
-                                categories: categories,
-                                listNamesByID: listNamesByID
-                            )
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    func taskCard(
-        for task: OrbitoaTask,
-        sortedLists: [TaskList],
-        categories: [String],
-        listNamesByID: [UUID: String]
-    ) -> some View {
-        TodoTaskRowCard(
-            task: task,
-            listName: task.listID.flatMap { listNamesByID[$0] },
-            lists: sortedLists,
-            categories: categories,
-            onToggleComplete: { viewModel.toggleTaskCompletion(task, in: modelContext) },
-            onEdit: {
-                onSelectTask(task)
-                editingTask = task
-            },
-            onMoveToList: { targetListID in
-                animateChange { viewModel.moveTask(task, toListID: targetListID, in: modelContext) }
-            },
-            onAssignCategory: { category in
-                animateChange { viewModel.assignCategory(category, to: task, in: modelContext) }
-            },
-            onRequestCustomCategory: {
-                customCategoryDraft = task.categoryName ?? ""
-                categoryTargetTask = task
-            },
-            onStartFocus: { onStartFocus(task) },
-            onDelete: { animateChange { viewModel.deleteTask(task, in: modelContext) } }
-        )
+        .scrollDismissesKeyboard(.interactively)
     }
 
     var displayedSuggestions: [TodoSuggestedTask] {
@@ -256,7 +228,72 @@ private extension TodoInboxView {
         guard !pool.isEmpty else { return [] }
         let offset = suggestionSeed % pool.count
         let rotated = Array(pool[offset...]) + Array(pool[..<offset])
-        return Array(rotated.prefix(2))
+        return Array(rotated.prefix(5))
+    }
+
+    func openInlineQuickAdd(priority: TaskPriority) {
+        quickAddPriority = priority
+        quickAddListID = viewModel.criteria.selectedListID
+        quickAddDuration = 15
+        animateChange { isShowingInlineQuickAdd = true }
+    }
+
+    func dismissInlineQuickAdd() {
+        stopQuickAddVoice()
+        animateChange { isShowingInlineQuickAdd = false }
+    }
+
+    func commitInlineQuickAdd() {
+        stopQuickAddVoice()
+        let trimmed = quickAddTitle.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else {
+            dismissInlineQuickAdd()
+            return
+        }
+        let style = TaskBreakdownEngine.inferVisualStyle(forTitle: trimmed)
+        let task = OrbitoaTask(
+            title: trimmed,
+            emoji: style.emoji,
+            badgeColor: style.color,
+            section: .anytime,
+            priority: quickAddPriority,
+            durationMinutes: quickAddDuration,
+            listID: quickAddListID,
+            categoryName: viewModel.criteria.selectedCategory
+        )
+        modelContext.insert(task)
+        try? modelContext.save()
+        quickAddTitle = ""
+        animateChange { isShowingInlineQuickAdd = false }
+    }
+
+    func toggleQuickAddVoice() {
+        if isQuickAddListening {
+            stopQuickAddVoice()
+            return
+        }
+        isQuickAddListening = true
+        let client = LiveTaskVoiceCaptureClient()
+        quickAddVoiceTask = Task { @MainActor in
+            let authorized = await client.requestAuthorization()
+            guard authorized, !Task.isCancelled else {
+                isQuickAddListening = false
+                return
+            }
+            _ = try? await client.streamLiveTranscript(localeIdentifier: nil) { partial in
+                Task { @MainActor in
+                    guard isQuickAddListening else { return }
+                    quickAddTitle = partial
+                }
+            }
+            isQuickAddListening = false
+        }
+    }
+
+    func stopQuickAddVoice() {
+        quickAddVoiceTask?.cancel()
+        quickAddVoiceTask = nil
+        isQuickAddListening = false
     }
 
     func addSuggestedTask(_ suggestion: TodoSuggestedTask) {
@@ -286,7 +323,7 @@ private extension TodoInboxView {
 
     @ViewBuilder
     var undoOverlay: some View {
-        if let deleted = viewModel.recentlyDeletedTask {
+        if let deleted = viewModel.recentlyDeletedTask, !isShowingInlineQuickAdd {
             TodoUndoDeletionBanner(
                 deletedTitle: deleted.title,
                 onUndo: { animateChange { _ = viewModel.restoreLastDeletedTask(in: modelContext) } },
@@ -338,9 +375,7 @@ private extension TodoInboxView {
     @ViewBuilder
     var listDeleteDialogActions: some View {
         Button("Delete List", role: .destructive) {
-            if let target = listPendingDeletion {
-                viewModel.deleteList(target, in: modelContext)
-            }
+            if let target = listPendingDeletion { viewModel.deleteList(target, in: modelContext) }
             listPendingDeletion = nil
         }
         Button("Cancel", role: .cancel) { listPendingDeletion = nil }
@@ -349,64 +384,18 @@ private extension TodoInboxView {
     var isShowingCategoryAlert: Binding<Bool> {
         Binding(
             get: { categoryTargetTask != nil },
-            set: { newValue in
-                if !newValue {
-                    categoryTargetTask = nil
-                    customCategoryDraft = ""
-                }
-            }
+            set: { if !$0 { categoryTargetTask = nil; customCategoryDraft = "" } }
         )
     }
 
     var isShowingListDeleteConfirmation: Binding<Bool> {
         Binding(
             get: { listPendingDeletion != nil },
-            set: { newValue in
-                if !newValue { listPendingDeletion = nil }
-            }
+            set: { if !$0 { listPendingDeletion = nil } }
         )
     }
 
-    var hasActiveFilters: Bool {
-        viewModel.criteria.selectedListID != nil
-            || TodoOrganizationEngine.normalizedNonEmpty(viewModel.criteria.selectedCategory) != nil
-            || !viewModel.criteria.searchQuery.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-    }
-
-    var searchBar: some View {
-        HStack(spacing: OrbitoaSpacing.xs) {
-            Image(systemName: "magnifyingglass")
-                .foregroundStyle(OrbitoaColor.tertiaryInk)
-                .accessibilityHidden(true)
-
-            TextField("Search to-dos", text: $viewModel.criteria.searchQuery)
-                .font(OrbitoaTypography.cardSubtitle)
-                .foregroundStyle(OrbitoaColor.primaryInk)
-                .accessibilityLabel("Search to-dos")
-
-            if !viewModel.criteria.searchQuery.isEmpty {
-                Button {
-                    viewModel.criteria.searchQuery = ""
-                } label: {
-                    Image(systemName: "xmark.circle.fill")
-                        .foregroundStyle(OrbitoaColor.tertiaryInk)
-                        .frame(width: 44, height: 44)
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Clear search")
-            }
-        }
-        .padding(.leading, OrbitoaSpacing.md)
-        .padding(.trailing, viewModel.criteria.searchQuery.isEmpty ? OrbitoaSpacing.md : OrbitoaSpacing.xxs)
-        .frame(minHeight: 44)
-        .orbitoaCardStyle(cornerRadius: OrbitoaRadius.pill)
-    }
-
     func animateChange(_ action: () -> Void) {
-        if reduceMotion {
-            action()
-        } else {
-            withAnimation(.snappy(duration: 0.24)) { action() }
-        }
+        if reduceMotion { action() } else { withAnimation(.snappy(duration: 0.24)) { action() } }
     }
 }
