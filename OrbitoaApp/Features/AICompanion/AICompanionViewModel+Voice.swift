@@ -96,24 +96,27 @@ private extension AICompanionViewModel {
         baseDraft: String,
         voiceSessionID: UUID
     ) -> Task<String, Error> {
-        Task<String, Error> { [voiceClient, weak self] in
+        let onPartial: @Sendable (String) -> Void = { [weak self] partial in
+            let target = self
+            Task { @MainActor in
+                guard let target,
+                      target.isListeningVoice,
+                      target.activeVoiceSessionID == voiceSessionID else {
+                    return
+                }
+                target.applyLivePartialTranscript(partial, baseDraft: baseDraft)
+            }
+        }
+        return Task<String, Error> { [voiceClient] in
             let authorized = await voiceClient.requestAuthorization()
             try Task.checkCancellation()
             guard authorized else {
                 throw TaskVoiceCaptureError.notAuthorized
             }
             return try await voiceClient.streamLiveTranscript(
-                localeIdentifier: localeIdentifier
-            ) { partial in
-                Task { @MainActor [weak self] in
-                    guard let self,
-                          self.isListeningVoice,
-                          self.activeVoiceSessionID == voiceSessionID else {
-                        return
-                    }
-                    self.applyLivePartialTranscript(partial, baseDraft: baseDraft)
-                }
-            }
+                localeIdentifier: localeIdentifier,
+                onPartialTranscript: onPartial
+            )
         }
     }
 
