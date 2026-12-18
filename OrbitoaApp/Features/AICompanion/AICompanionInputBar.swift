@@ -1,9 +1,10 @@
 import Foundation
 import SwiftUI
 
-/// Floating Liquid Glass input bar with multiline brain-dump field, multimodal capture, and send action.
+/// Adaptive iOS 26 Liquid Glass composer matching idle pill and keyboard-expanded card states.
 public struct AICompanionInputBar: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @FocusState private var isFieldFocused: Bool
 
     @Binding public var draftText: String
     public let isListeningVoice: Bool
@@ -22,6 +23,9 @@ public struct AICompanionInputBar: View {
     public let onClearAudio: (() -> Void)?
     public let isDeepPlanningEnabled: Bool
     public let onToggleDeepPlanning: (() -> Void)?
+    public let selectedLanguage: AICompanionLanguageOption
+    public let onSelectLanguage: ((AICompanionLanguageOption) -> Void)?
+    public let onFocusChange: ((Bool) -> Void)?
 
     public init(
         draftText: Binding<String>,
@@ -40,7 +44,10 @@ public struct AICompanionInputBar: View {
         onRemoveImage: ((UUID) -> Void)? = nil,
         onClearAudio: (() -> Void)? = nil,
         isDeepPlanningEnabled: Bool = false,
-        onToggleDeepPlanning: (() -> Void)? = nil
+        onToggleDeepPlanning: (() -> Void)? = nil,
+        selectedLanguage: AICompanionLanguageOption = .english,
+        onSelectLanguage: ((AICompanionLanguageOption) -> Void)? = nil,
+        onFocusChange: ((Bool) -> Void)? = nil
     ) {
         _draftText = draftText
         self.isListeningVoice = isListeningVoice
@@ -59,18 +66,25 @@ public struct AICompanionInputBar: View {
         self.onClearAudio = onClearAudio
         self.isDeepPlanningEnabled = isDeepPlanningEnabled
         self.onToggleDeepPlanning = onToggleDeepPlanning
+        self.selectedLanguage = selectedLanguage
+        self.onSelectLanguage = onSelectLanguage
+        self.onFocusChange = onFocusChange
     }
 
     public var isSendEnabled: Bool {
         !isThinking && (canSend || isRecordingAudioClip)
     }
 
+    private var hasDraftOrMedia: Bool {
+        !draftText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || hasAttachments
+    }
+
+    private var isExpanded: Bool {
+        isFieldFocused || hasAttachments || isRecordingAudioClip
+    }
+
     public var body: some View {
         VStack(alignment: .leading, spacing: OrbitoaSpacing.xs) {
-            if let onToggleDeepPlanning {
-                deepPlanTogglePill(action: onToggleDeepPlanning)
-            }
-
             if hasAttachments {
                 AICompanionAttachmentStripView(
                     attachedImages: attachedImages,
@@ -83,50 +97,20 @@ public struct AICompanionInputBar: View {
                 )
             }
 
-            OrbitoaGlassEffectContainer(spacing: OrbitoaSpacing.xs) {
-                HStack(alignment: .bottom, spacing: OrbitoaSpacing.xs) {
-                    voiceButton
-
-                    if onPickPhoto != nil {
-                        mediaPickerButton
-                    }
-
-                    draftTextField
-
-                    sendButton
-                }
-                .padding(.horizontal, OrbitoaSpacing.xs)
-                .padding(.vertical, 6)
-                .orbitoaGlassSurface(cornerRadius: OrbitoaRadius.sheet)
+            if isExpanded {
+                expandedComposerCard
+            } else {
+                collapsedComposerPill
             }
         }
+        .onChange(of: isFieldFocused) { _, focused in
+            onFocusChange?(focused)
+        }
+        .animation(reduceMotion ? nil : .snappy(duration: 0.24), value: isExpanded)
     }
 }
 
 private extension AICompanionInputBar {
-    func deepPlanTogglePill(action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            HStack(spacing: 6) {
-                Image(systemName: isDeepPlanningEnabled ? "brain.head.profile.fill" : "brain.head.profile")
-                    .font(.system(size: 12, weight: .semibold))
-                Text(isDeepPlanningEnabled ? "Modo Plan activo" : "Modo Plan")
-                    .font(OrbitoaTypography.caption.weight(.semibold))
-            }
-            .foregroundStyle(isDeepPlanningEnabled ? OrbitoaColor.invertedInk : OrbitoaColor.warmCream)
-            .padding(.horizontal, 12)
-            .padding(.vertical, 6)
-            .background(
-                Capsule().fill(isDeepPlanningEnabled ? OrbitoaColor.warmCream : OrbitoaColor.oledElevated)
-            )
-            .overlay(
-                Capsule().strokeBorder(OrbitoaColor.warmCream.opacity(isDeepPlanningEnabled ? 0 : 0.28), lineWidth: 1)
-            )
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(isDeepPlanningEnabled ? "Desactivar Modo Plan" : "Activar Modo Plan")
-        .accessibilityHint("Activa el modo thinking local para dividir metas en tareas principales y subtareas")
-    }
-
     var hasAttachments: Bool {
         !attachedImages.isEmpty || attachedAudioDurationSeconds != nil || isRecordingAudioClip
     }
@@ -135,131 +119,209 @@ private extension AICompanionInputBar {
         isListeningVoice || isRecordingAudioClip
     }
 
-    var draftTextField: some View {
+    var collapsedComposerPill: some View {
+        HStack(alignment: .center, spacing: OrbitoaSpacing.sm) {
+            draftTextField(lineLimit: 1...2)
+                .padding(.leading, 8)
+
+            primaryActionPill
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 9)
+        .frame(minHeight: 58)
+        .orbitoaGlassCapsule(isInteractive: true)
+    }
+
+    var expandedComposerCard: some View {
+        VStack(alignment: .leading, spacing: OrbitoaSpacing.md) {
+            draftTextField(lineLimit: 1...5)
+                .padding(.horizontal, 4)
+
+            HStack(alignment: .center, spacing: OrbitoaSpacing.xs) {
+                languageAndToolsMenu
+
+                if isDeepPlanningEnabled {
+                    activePlanIndicator
+                }
+
+                Spacer(minLength: OrbitoaSpacing.xs)
+
+                primaryActionPill
+            }
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 14)
+        .orbitoaGlassSurface(cornerRadius: 24)
+    }
+
+    func draftTextField(lineLimit: ClosedRange<Int>) -> some View {
         TextField(
-            "What are your plans for today?",
+            "",
             text: $draftText,
+            prompt: Text("What are your plans for today?")
+                .foregroundStyle(Color.white.opacity(0.55)),
             axis: .vertical
         )
-        .font(OrbitoaTypography.cardSubtitle)
+        .font(.system(size: 16, weight: .regular))
         .foregroundStyle(Color.white)
         .tint(OrbitoaColor.warmCream)
-        .lineLimit(1...4)
-        .padding(.vertical, 10)
+        .lineLimit(lineLimit)
+        .focused($isFieldFocused)
         .submitLabel(.send)
         .onSubmit {
             if isSendEnabled {
+                isFieldFocused = false
                 onSend()
             }
         }
         .accessibilityLabel("Brain dump message")
-        .accessibilityHint("Type tasks, times, or ask Orbitoa AI to reshuffle your day")
+        .accessibilityHint("Type tasks, times, or ask Orbitoa AI to organize your day")
     }
 
-    var voiceButton: some View {
-        Button(action: onToggleVoice) {
-            HStack(spacing: 4) {
-                Image(systemName: isVoiceActive ? "stop.circle.fill" : "mic.fill")
-                    .font(.system(size: 18, weight: .semibold))
-                if isRecordingAudioClip {
-                    Text(audioElapsedSeconds.map(GemmaAudioRecorder.formattedDuration) ?? "\(audioCountdownSeconds)s")
-                        .font(OrbitoaTypography.caption.monospacedDigit())
+    var languageAndToolsMenu: some View {
+        Menu {
+            Section("Language") {
+                ForEach(AICompanionLanguageOption.allCases) { option in
+                    Button {
+                        onSelectLanguage?(option)
+                    } label: {
+                        if option == selectedLanguage {
+                            Label(option.displayName, systemImage: "checkmark")
+                        } else {
+                            Text(option.displayName)
+                        }
+                    }
                 }
             }
-            .foregroundStyle(isVoiceActive ? OrbitoaColor.destructive : OrbitoaColor.warmCream)
-            .padding(.horizontal, isRecordingAudioClip ? OrbitoaSpacing.sm : 0)
-            .frame(minWidth: 44, minHeight: 44)
-            .background(
-                Capsule().fill(
-                    isVoiceActive
-                        ? OrbitoaColor.destructive.opacity(0.22)
-                        : OrbitoaColor.oledElevated
-                )
-            )
-            .scaleEffect(isVoiceActive && !reduceMotion ? 1.04 : 1.0)
+
+            if let onToggleDeepPlanning {
+                Section("Planning") {
+                    Button {
+                        onToggleDeepPlanning()
+                    } label: {
+                        Label(
+                            isDeepPlanningEnabled ? "Disable Deep Plan" : "Enable Deep Plan (Thinking)",
+                            systemImage: isDeepPlanningEnabled ? "brain.head.profile.fill" : "brain.head.profile"
+                        )
+                    }
+                }
+            }
+
+            if onPickPhoto != nil || onCaptureCamera != nil {
+                Section("Attach") {
+                    if let onPickPhoto {
+                        Button("Photo Library", systemImage: "photo.on.rectangle", action: onPickPhoto)
+                    }
+                    if let onCaptureCamera {
+                        Button("Camera", systemImage: "camera", action: onCaptureCamera)
+                    }
+                }
+            }
+        } label: {
+            HStack(spacing: 6) {
+                Image(systemName: "globe")
+                    .font(.system(size: 13, weight: .semibold))
+                Text(selectedLanguage.pillLabel)
+                    .font(.system(size: 12, weight: .bold))
+                    .tracking(0.4)
+            }
+            .foregroundStyle(Color.white.opacity(0.9))
+            .padding(.horizontal, 12)
+            .frame(height: 36)
+            .background(Color.white.opacity(0.1), in: Capsule())
+            .overlay(Capsule().strokeBorder(Color.white.opacity(0.12), lineWidth: 1))
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel(voiceAccessibilityLabel)
-        .accessibilityHint("Dictate tasks or record a voice note for Orbitoa")
+        .accessibilityLabel("Language and options, \(selectedLanguage.displayName)")
     }
 
-    var voiceAccessibilityLabel: String {
-        if isRecordingAudioClip {
-            if let elapsed = audioElapsedSeconds {
-                return "Stop voice note recording, \(GemmaAudioRecorder.formattedDuration(elapsed)) elapsed"
+    var activePlanIndicator: some View {
+        Button {
+            onToggleDeepPlanning?()
+        } label: {
+            HStack(spacing: 4) {
+                Image(systemName: "sparkles")
+                    .font(.system(size: 11, weight: .bold))
+                Text("PLAN")
+                    .font(.system(size: 11, weight: .bold))
             }
-            return "Stop voice note recording, \(audioCountdownSeconds) seconds remaining"
+            .foregroundStyle(OrbitoaColor.warmCream)
+            .padding(.horizontal, 10)
+            .frame(height: 36)
+            .background(OrbitoaColor.warmCream.opacity(0.16), in: Capsule())
         }
-        return isListeningVoice ? "Stop voice capture" : "Start voice brain dump"
+        .buttonStyle(.plain)
+        .accessibilityLabel("Deep Plan active")
     }
 
     @ViewBuilder
-    var mediaPickerButton: some View {
-        if let onPickPhoto, let onCaptureCamera {
-            Menu {
-                Button("Photo Library", systemImage: "photo.on.rectangle") {
-                    onPickPhoto()
-                }
-                Button("Camera", systemImage: "camera") {
-                    onCaptureCamera()
-                }
-            } label: {
-                mediaPickerIcon
+    var primaryActionPill: some View {
+        if isThinking {
+            HStack(spacing: 6) {
+                ProgressView()
+                    .tint(OrbitoaColor.invertedInk)
+                    .scaleEffect(0.8)
+                Text("Thinking")
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(OrbitoaColor.invertedInk)
             }
-            .accessibilityLabel("Attach photos")
-            .accessibilityHint("Choose up to \(GemmaCompanionService.maxAttachedImages) photos or capture with camera")
-        } else if let onPickPhoto {
-            Button(action: onPickPhoto) {
-                mediaPickerIcon
+            .padding(.horizontal, 16)
+            .frame(height: 40)
+            .background(OrbitoaColor.warmCream.opacity(0.85), in: Capsule())
+        } else if isVoiceActive {
+            Button(action: onToggleVoice) {
+                HStack(spacing: 6) {
+                    Image(systemName: "stop.circle.fill")
+                        .font(.system(size: 15, weight: .semibold))
+                    Text(
+                        isRecordingAudioClip
+                            ? (audioElapsedSeconds.map(GemmaAudioRecorder.formattedDuration) ?? "\(audioCountdownSeconds)s")
+                            : "Stop"
+                    )
+                    .font(.system(size: 15, weight: .semibold).monospacedDigit())
+                }
+                .foregroundStyle(Color.white)
+                .padding(.horizontal, 16)
+                .frame(height: 40)
+                .background(OrbitoaColor.destructive, in: Capsule())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("Attach photos")
-            .accessibilityHint("Choose up to \(GemmaCompanionService.maxAttachedImages) photos from your library")
+            .accessibilityLabel("Stop recording")
+        } else if hasDraftOrMedia {
+            Button {
+                isFieldFocused = false
+                onSend()
+            } label: {
+                HStack(spacing: 6) {
+                    Image(systemName: "arrow.up")
+                        .font(.system(size: 14, weight: .bold))
+                    Text("Send")
+                        .font(.system(size: 15, weight: .semibold))
+                }
+                .foregroundStyle(OrbitoaColor.invertedInk)
+                .padding(.horizontal, 16)
+                .frame(height: 40)
+                .background(OrbitoaColor.warmCream, in: Capsule())
+            }
+            .buttonStyle(.plain)
+            .disabled(!isSendEnabled)
+            .accessibilityLabel("Send to Orbitoa AI")
+        } else {
+            Button(action: onToggleVoice) {
+                HStack(spacing: 6) {
+                    Image(systemName: "waveform")
+                        .font(.system(size: 15, weight: .semibold))
+                    Text("Speak")
+                        .font(.system(size: 15, weight: .semibold))
+                }
+                .foregroundStyle(OrbitoaColor.invertedInk)
+                .padding(.horizontal, 16)
+                .frame(height: 40)
+                .background(OrbitoaColor.warmCream, in: Capsule())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Speak to Orbitoa AI")
+            .accessibilityHint("Starts recording a voice note")
         }
-    }
-
-    var mediaPickerIcon: some View {
-        Image(systemName: "photo.badge.plus")
-            .font(.system(size: 17, weight: .semibold))
-            .foregroundStyle(OrbitoaColor.warmCream)
-            .frame(width: 44, height: 44)
-            .background(Circle().fill(OrbitoaColor.oledElevated))
-    }
-
-    var sendButton: some View {
-        Button(action: onSend) {
-            Image(systemName: isThinking ? "hourglass" : "arrow.up")
-                .font(.system(size: 17, weight: .bold))
-                .foregroundStyle(isSendEnabled ? OrbitoaColor.invertedInk : Color.white.opacity(0.5))
-                .frame(width: 44, height: 44)
-                .background(
-                    Circle().fill(
-                        isSendEnabled ? OrbitoaColor.warmCream : OrbitoaColor.oledElevated
-                    )
-                )
-        }
-        .buttonStyle(.plain)
-        .disabled(!isSendEnabled)
-        .accessibilityLabel(isRecordingAudioClip ? "Stop recording and send to Orbitoa AI" : "Send to Orbitoa AI")
-        .accessibilityHint("Generates calm scheduled task proposals from your message")
-    }
-}
-
-/// Leaf view isolating recording-status subtitle updates from the parent `AICompanionView` body.
-struct AICompanionHeaderSubtitleLeafView: View {
-    let viewModel: AICompanionViewModel
-
-    var body: some View {
-        Text(subtitleText)
-            .font(OrbitoaTypography.caption)
-            .foregroundStyle(Color.white.opacity(0.72))
-    }
-
-    private var subtitleText: String {
-        if viewModel.gemmaService.audioRecorder.isRecording {
-            return "Recording voice note..."
-        }
-        return viewModel.isListeningVoice ? "Listening to your thoughts..." : "Brain dump to calm plan"
     }
 }
 
@@ -270,6 +332,7 @@ struct AICompanionInputBarLeafView: View {
     let onSend: () -> Void
     let onPickPhoto: () -> Void
     let onCaptureCamera: (() -> Void)?
+    let onFocusChange: (Bool) -> Void
 
     var body: some View {
         let service = viewModel.gemmaService
@@ -296,7 +359,10 @@ struct AICompanionInputBarLeafView: View {
             onRemoveImage: { id in service.removeAttachedImage(id: id) },
             onClearAudio: { service.clearAttachedAudio() },
             isDeepPlanningEnabled: viewModel.isDeepPlanningEnabled,
-            onToggleDeepPlanning: { viewModel.isDeepPlanningEnabled.toggle() }
+            onToggleDeepPlanning: { viewModel.isDeepPlanningEnabled.toggle() },
+            selectedLanguage: viewModel.selectedLanguage,
+            onSelectLanguage: { viewModel.selectedLanguage = $0 },
+            onFocusChange: onFocusChange
         )
     }
 }

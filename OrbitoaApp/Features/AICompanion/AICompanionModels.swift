@@ -108,17 +108,20 @@ public struct AICompanionQuickPrompt: Identifiable, Equatable, Sendable {
     public let title: String
     public let promptText: String
     public let systemImage: String
+    public let emoji: String?
 
     public init(
         id: String,
         title: String,
         promptText: String,
-        systemImage: String
+        systemImage: String,
+        emoji: String? = nil
     ) {
         self.id = id
         self.title = title
         self.promptText = promptText
         self.systemImage = systemImage
+        self.emoji = emoji
     }
 
     public static let defaultPrompts: [AICompanionQuickPrompt] = [
@@ -147,6 +150,53 @@ public struct AICompanionQuickPrompt: Identifiable, Equatable, Sendable {
             systemImage: "tray.and.arrow.down"
         )
     ]
+
+    public static let heroPrompts: [AICompanionQuickPrompt] = [
+        AICompanionQuickPrompt(
+            id: "organize-thoughts",
+            title: "Organize my thoughts",
+            promptText: "Ask what’s on my mind, then help turn it into actionable tasks and choose one small next step. "
+                + "Ask one question at a time. Confirm before adding or changing tasks.",
+            systemImage: "brain",
+            emoji: "🧠"
+        ),
+        AICompanionQuickPrompt(
+            id: "prioritize-todos",
+            title: "Prioritize my to-dos",
+            promptText: "Help me prioritize my to-dos by impact and urgency, and suggest what to tackle first.",
+            systemImage: "checkmark.square.fill",
+            emoji: "✅"
+        ),
+        AICompanionQuickPrompt(
+            id: "plan-my-day",
+            title: "Plan my day",
+            promptText: "Help me plan my day into calm, focused blocks with short breaks.",
+            systemImage: "calendar",
+            emoji: "📅"
+        )
+    ]
+}
+
+/// Spoken/typed language preference shown in the focused AI composer pill.
+public enum AICompanionLanguageOption: String, CaseIterable, Identifiable, Sendable {
+    case english
+    case spanish
+
+    public var id: String { rawValue }
+
+    public var pillLabel: String {
+        switch self {
+        case .english: return "ENGLISH"
+        case .spanish: return "ESPAÑOL"
+        }
+    }
+
+    public var displayName: String {
+        switch self {
+        case .english: return "English"
+        case .spanish: return "Español"
+        }
+    }
 }
 
 /// Output produced by `AICompanionPlannerEngine` for a single user prompt.

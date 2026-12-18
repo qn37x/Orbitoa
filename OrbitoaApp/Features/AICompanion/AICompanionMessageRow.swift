@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Renders a single assistant or user chat bubble, attached proposal cards, or reshuffle CTA.
+/// Renders a single assistant or user chat bubble, attached plan confirmation card, or reshuffle CTA.
 public struct AICompanionMessageRow: View {
     public let message: AICompanionMessage
     public let use24Hour: Bool
@@ -44,7 +44,6 @@ public struct AICompanionMessageRow: View {
                     onAcceptTask: onAcceptProposal,
                     onDismissPlan: onDismissPlan
                 )
-                .padding(.leading, 36)
             } else if !message.proposals.isEmpty {
                 proposalsSection
             }
@@ -57,30 +56,31 @@ public struct AICompanionMessageRow: View {
     }
 
     private var bubbleRow: some View {
-        HStack(alignment: .bottom, spacing: OrbitoaSpacing.xs) {
+        HStack(alignment: .bottom, spacing: 0) {
             if message.role == .user {
-                Spacer(minLength: 44)
+                Spacer(minLength: 56)
                 messageTextBubble
             } else {
-                OrbitoaOrbMascotView(mood: .idle, size: 28)
-                    .padding(.bottom, 2)
                 messageTextBubble
-                Spacer(minLength: 28)
+                Spacer(minLength: 56)
             }
         }
     }
 
     private var messageTextBubble: some View {
-        let shape = RoundedRectangle(cornerRadius: OrbitoaRadius.card, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: 20, style: .continuous)
+        let fillColor: Color = message.role == .user
+            ? OrbitoaColor.hex("#1A1A1C")
+            : Color.white.opacity(0.11)
+
         return Text(message.text)
-            .font(OrbitoaTypography.cardSubtitle)
+            .font(.system(size: 17, weight: .regular))
+            .lineSpacing(3)
             .foregroundStyle(Color.white)
             .fixedSize(horizontal: false, vertical: true)
-            .padding(.horizontal, OrbitoaSpacing.md)
-            .padding(.vertical, OrbitoaSpacing.sm)
-            .background(
-                shape.fill(message.role == .user ? OrbitoaColor.aiUserBubble : OrbitoaColor.aiBubble)
-            )
+            .padding(.horizontal, 16)
+            .padding(.vertical, 13)
+            .background(shape.fill(fillColor))
             .accessibilityLabel("\(message.role == .user ? "You" : "Orbitoa AI"): \(message.text)")
     }
 
@@ -104,16 +104,15 @@ public struct AICompanionMessageRow: View {
                         Text("Add all to Today (\(unacceptedCount))")
                             .font(OrbitoaTypography.ctaLabel)
                     }
-                    .foregroundStyle(Color.white)
+                    .foregroundStyle(OrbitoaColor.invertedInk)
                     .frame(maxWidth: .infinity, minHeight: 48)
-                    .background(OrbitoaColor.aiUserBubble, in: Capsule())
+                    .background(OrbitoaColor.warmCream, in: Capsule())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Add all \(unacceptedCount) proposed tasks to Today")
                 .accessibilityHint("Inserts every unscheduled proposal onto your Today timeline")
             }
         }
-        .padding(.leading, 36)
     }
 
     private func reshuffleActionCard(for action: AICompanionSuggestedAction) -> some View {
@@ -125,7 +124,7 @@ public struct AICompanionMessageRow: View {
                 OrbitoaIconBadge(
                     icon: "arrow.triangle.2.circlepath",
                     isSystemImage: true,
-                    color: .lavender,
+                    color: .cream,
                     size: 40
                 )
 
@@ -136,7 +135,7 @@ public struct AICompanionMessageRow: View {
 
                     Text(reshuffleDetailText(for: action))
                         .font(OrbitoaTypography.caption)
-                        .foregroundStyle(Color.white.opacity(0.78))
+                        .foregroundStyle(Color.white.opacity(0.74))
                 }
             }
 
@@ -149,13 +148,13 @@ public struct AICompanionMessageRow: View {
                     Text(action.isApplied ? "Day reshuffled" : "Reshuffle Today")
                         .font(OrbitoaTypography.ctaLabel)
                 }
-                .foregroundStyle(action.isApplied ? OrbitoaColor.success : Color.white)
+                .foregroundStyle(action.isApplied ? OrbitoaColor.success : OrbitoaColor.invertedInk)
                 .frame(maxWidth: .infinity, minHeight: 44)
                 .background(
                     Capsule().fill(
                         action.isApplied
                             ? OrbitoaColor.success.opacity(0.18)
-                            : OrbitoaColor.periwinkleAccent
+                            : OrbitoaColor.warmCream
                     )
                 )
             }
@@ -165,9 +164,8 @@ public struct AICompanionMessageRow: View {
             .accessibilityHint("Applies the repacked timeline slots to your tasks")
         }
         .padding(OrbitoaSpacing.md)
-        .background(shape.fill(OrbitoaColor.hex("#252038")))
+        .background(shape.fill(OrbitoaColor.oledSurface))
         .overlay(shape.strokeBorder(Color.white.opacity(0.12), lineWidth: 1))
-        .padding(.leading, 36)
     }
 
     private func reshuffleDetailText(for action: AICompanionSuggestedAction) -> String {

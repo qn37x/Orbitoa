@@ -4,7 +4,7 @@ import PhotosUI
 import SwiftData
 import SwiftUI
 
-/// Pure-black OLED conversational AI companion turning messy brain dumps into calm scheduled plans.
+/// Warm-noir OLED conversational AI companion matching reference screens with native iOS 26 Liquid Glass.
 @MainActor
 public struct AICompanionView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -19,7 +19,7 @@ public struct AICompanionView: View {
     @State private var isShowingPhotoPicker = false
     @State private var isShowingCameraSheet = false
     @State private var isShowingHistoryDrawer = false
-    @State private var isShowingClearConfirmation = false
+    @State private var isComposerFocused = false
     #if canImport(PhotosUI)
     @State private var selectedPhotoItems: [PhotosPickerItem] = []
     #endif
@@ -36,39 +36,59 @@ public struct AICompanionView: View {
     }
 
     public var body: some View {
-        let baseContent = ZStack {
-            oledBackground
+        let baseContent = GeometryReader { proxy in
+            let drawerWidth = min(proxy.size.width * 0.76, 316)
 
-            VStack(spacing: 0) {
-                headerBar
-                    .padding(.horizontal, OrbitoaSpacing.md)
-                    .padding(.top, OrbitoaSpacing.sm)
-                    .padding(.bottom, OrbitoaSpacing.xs)
+            ZStack(alignment: .leading) {
+                AICompanionHistoryDrawerView(
+                    sessions: activeViewModel.chatSessions,
+                    activeSessionID: activeViewModel.activeSessionID,
+                    onNewChat: {
+                        _ = activeViewModel.startNewChat()
+                        setHistoryDrawer(open: false)
+                    },
+                    onSelectSession: { session in
+                        activeViewModel.selectSession(session)
+                        setHistoryDrawer(open: false)
+                    },
+                    onDeleteSession: { session in
+                        activeViewModel.deleteSession(session)
+                    },
+                    onClose: { setHistoryDrawer(open: false) }
+                )
+                .frame(width: drawerWidth)
 
-                modelStatusBanner
-
-                statusBannerSection
-
-                transcriptScrollView
-
-                quickPromptsRow
-                    .padding(.top, OrbitoaSpacing.xs)
-
-                inputBarSection
+                mainChatStage
+                    .frame(width: proxy.size.width, height: proxy.size.height)
+                    .clipShape(
+                        RoundedRectangle(
+                            cornerRadius: isShowingHistoryDrawer ? 28 : 0,
+                            style: .continuous
+                        )
+                    )
+                    .overlay(
+                        RoundedRectangle(
+                            cornerRadius: isShowingHistoryDrawer ? 28 : 0,
+                            style: .continuous
+                        )
+                        .strokeBorder(
+                            Color.white.opacity(isShowingHistoryDrawer ? 0.14 : 0),
+                            lineWidth: 1
+                        )
+                    )
+                    .offset(x: isShowingHistoryDrawer ? drawerWidth : 0)
+                    .overlay {
+                        if isShowingHistoryDrawer {
+                            Color.black.opacity(0.08)
+                                .offset(x: drawerWidth)
+                                .onTapGesture { setHistoryDrawer(open: false) }
+                        }
+                    }
             }
-
-            if isShowingHistoryDrawer {
-                AICompanionHistoryDrawerOverlay(viewModel: activeViewModel) {
-                    withAnimation(.easeInOut(duration: 0.2)) { isShowingHistoryDrawer = false }
-                }
-            }
+            .background(OrbitoaColor.hex("#161616").ignoresSafeArea())
         }
         .preferredColorScheme(.dark)
         .onAppear { activeViewModel.attachModelContextIfNeeded(modelContext) }
-        .confirmationDialog("Clear this chat?", isPresented: $isShowingClearConfirmation, titleVisibility: .visible) {
-            Button("Clear Chat", role: .destructive) { activeViewModel.clearConversation() }
-            Button("Cancel", role: .cancel) {}
-        } message: { Text("This removes all messages in the current conversation.") }
         .onDisappear {
             activeViewModel.cancelVoiceCapture()
             activeViewModel.gemmaService.cancelActiveRecording()
@@ -87,84 +107,100 @@ private extension AICompanionView {
         profiles.first?.use24HourClock ?? false
     }
 
-    var oledBackground: some View {
+    func setHistoryDrawer(open: Bool) {
+        if reduceMotion {
+            isShowingHistoryDrawer = open
+        } else {
+            withAnimation(.snappy(duration: 0.28)) {
+                isShowingHistoryDrawer = open
+            }
+        }
+    }
+
+    var mainChatStage: some View {
         ZStack {
-            OrbitoaColor.aiCanvas.ignoresSafeArea()
+            warmNoirBackground
+
+            VStack(spacing: 0) {
+                topBar
+                    .padding(.horizontal, OrbitoaSpacing.md)
+                    .padding(.top, OrbitoaSpacing.xs)
+
+                modelStatusBanner
+                statusBannerSection
+
+                if activeViewModel.hasUserConversation {
+                    transcriptScrollView
+                } else {
+                    AICompanionHeroStageView(
+                        isThinking: activeViewModel.isThinking,
+                        isComposerFocused: isComposerFocused,
+                        onSelectPrompt: { prompt in
+                            activeViewModel.sendQuickPrompt(prompt, existingTasks: existingTasks)
+                        }
+                    )
+                }
+
+                inputBarSection
+            }
+        }
+    }
+
+    var warmNoirBackground: some View {
+        ZStack {
+            Color.black.ignoresSafeArea()
 
             RadialGradient(
                 colors: [
-                    OrbitoaColor.aiGlow.opacity(0.65),
-                    OrbitoaColor.aiCanvas.opacity(0.0)
+                    OrbitoaColor.hex("#4B3922").opacity(0.82),
+                    OrbitoaColor.hex("#2A1F12").opacity(0.56),
+                    OrbitoaColor.hex("#110D08").opacity(0.24),
+                    Color.clear
                 ],
-                center: .top,
-                startRadius: 20,
-                endRadius: 360
+                center: UnitPoint(x: 0.22, y: 0.02),
+                startRadius: 16,
+                endRadius: 460
             )
             .ignoresSafeArea()
         }
     }
 
-    var headerBar: some View {
-        HStack(spacing: OrbitoaSpacing.sm) {
+    var topBar: some View {
+        HStack {
             Button {
-                withAnimation(.easeInOut(duration: 0.2)) { isShowingHistoryDrawer = true }
+                setHistoryDrawer(open: !isShowingHistoryDrawer)
             } label: {
-                Image(systemName: "line.3.horizontal")
-                    .font(.system(size: 16, weight: .semibold))
-                    .foregroundStyle(Color.white.opacity(0.9))
-                    .frame(width: 44, height: 44)
-                    .background(Color.white.opacity(0.1), in: Circle())
+                VStack(alignment: .leading, spacing: 5) {
+                    Capsule()
+                        .fill(Color.white.opacity(0.92))
+                        .frame(width: 16, height: 2)
+                    Capsule()
+                        .fill(Color.white.opacity(0.92))
+                        .frame(width: 10, height: 2)
+                }
+                .frame(width: 44, height: 44)
+                .orbitoaGlassCircle(isInteractive: true)
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Chat history")
             .accessibilityHint("Opens past Orbitoa AI conversations")
 
-            OrbitoaOrbMascotView(mood: activeViewModel.orbMood, size: 42)
+            Spacer()
 
-            VStack(alignment: .leading, spacing: 2) {
-                Text("Orbitoa AI")
-                    .font(OrbitoaTypography.editorialHeadline)
-                    .foregroundStyle(Color.white)
-
-                AICompanionHeaderSubtitleLeafView(viewModel: activeViewModel)
-            }
-
-            Spacer(minLength: OrbitoaSpacing.xs)
-
-            OrbitoaGlassEffectContainer(spacing: OrbitoaSpacing.xs) {
-                HStack(spacing: OrbitoaSpacing.xs) {
-                    Button {
-                        isShowingClearConfirmation = true
-                    } label: {
-                        Image(systemName: "trash")
-                            .font(.system(size: 15, weight: .semibold))
-                            .foregroundStyle(Color.white.opacity(0.9))
-                            .frame(width: 44, height: 44)
-                            .orbitoaGlassCircle(isInteractive: true)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("Clear chat")
-                    .accessibilityHint("Clears all messages in the current Orbitoa AI chat")
-
-                    Button {
-                        activeViewModel.cancelVoiceCapture()
-                        activeViewModel.gemmaService.cancelActiveRecording()
-                        if let onDismiss {
-                            onDismiss()
-                        } else {
-                            dismiss()
-                        }
-                    } label: {
-                        Image(systemName: "xmark")
-                            .font(.system(size: 16, weight: .semibold))
-                            .foregroundStyle(Color.white.opacity(0.9))
-                            .frame(width: 44, height: 44)
-                            .orbitoaGlassCircle(isInteractive: true)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("Close Orbitoa AI")
-                    .accessibilityHint("Dismisses the AI planning companion")
+            if let onDismiss {
+                Button {
+                    activeViewModel.cancelVoiceCapture()
+                    activeViewModel.gemmaService.cancelActiveRecording()
+                    onDismiss()
+                } label: {
+                    Image(systemName: "xmark")
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(Color.white.opacity(0.9))
+                        .frame(width: 44, height: 44)
+                        .orbitoaGlassCircle(isInteractive: true)
                 }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Close Orbitoa AI")
             }
         }
     }
@@ -226,14 +262,14 @@ private extension AICompanionView {
                 .strokeBorder(tint.opacity(0.35), lineWidth: 1)
         )
         .padding(.horizontal, OrbitoaSpacing.md)
-        .padding(.bottom, OrbitoaSpacing.xs)
+        .padding(.top, OrbitoaSpacing.xs)
     }
 
     var transcriptScrollView: some View {
         ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(spacing: OrbitoaSpacing.md) {
-                    ForEach(activeViewModel.messages) { message in
+                    ForEach(activeViewModel.conversationMessages) { message in
                         AICompanionMessageRow(
                             message: message,
                             use24Hour: use24Hour,
@@ -265,10 +301,12 @@ private extension AICompanionView {
                     }
                 }
                 .padding(.horizontal, OrbitoaSpacing.md)
-                .padding(.vertical, OrbitoaSpacing.sm)
+                .padding(.top, OrbitoaSpacing.md)
+                .padding(.bottom, OrbitoaSpacing.md)
             }
+            .scrollDismissesKeyboard(.interactively)
             .onChange(of: activeViewModel.messages.count) {
-                guard let lastID = activeViewModel.messages.last?.id else { return }
+                guard let lastID = activeViewModel.conversationMessages.last?.id else { return }
                 if reduceMotion {
                     proxy.scrollTo(lastID, anchor: .bottom)
                 } else {
@@ -276,38 +314,6 @@ private extension AICompanionView {
                         proxy.scrollTo(lastID, anchor: .bottom)
                     }
                 }
-            }
-        }
-    }
-
-    var quickPromptsRow: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            OrbitoaGlassEffectContainer(spacing: OrbitoaSpacing.xs) {
-                HStack(spacing: OrbitoaSpacing.xs) {
-                    ForEach(activeViewModel.quickPrompts) { prompt in
-                        Button {
-                            activeViewModel.sendQuickPrompt(prompt, existingTasks: existingTasks)
-                        } label: {
-                            HStack(spacing: 6) {
-                                Image(systemName: prompt.systemImage)
-                                    .font(.system(.caption, weight: .semibold))
-                                    .foregroundStyle(OrbitoaColor.warmCream)
-                                    .accessibilityHidden(true)
-
-                                Text(prompt.title)
-                                    .font(OrbitoaTypography.caption)
-                                    .foregroundStyle(Color.white)
-                            }
-                            .padding(.horizontal, OrbitoaSpacing.sm)
-                            .frame(minHeight: 44)
-                            .orbitoaGlassCapsule(isInteractive: true)
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel(prompt.title)
-                        .accessibilityHint("Sends the quick prompt to Orbitoa AI")
-                    }
-                }
-                .padding(.horizontal, OrbitoaSpacing.md)
             }
         }
     }
@@ -333,11 +339,20 @@ private extension AICompanionView {
                 }
             },
             onPickPhoto: { isShowingPhotoPicker = true },
-            onCaptureCamera: cameraCaptureAction
+            onCaptureCamera: cameraCaptureAction,
+            onFocusChange: { focused in
+                if reduceMotion {
+                    isComposerFocused = focused
+                } else {
+                    withAnimation(.snappy(duration: 0.22)) {
+                        isComposerFocused = focused
+                    }
+                }
+            }
         )
         .padding(.horizontal, OrbitoaSpacing.md)
         .padding(.top, OrbitoaSpacing.xs)
-        .padding(.bottom, OrbitoaSpacing.md)
+        .padding(.bottom, OrbitoaSpacing.sm)
     }
 
     func handleToggleVoice() {

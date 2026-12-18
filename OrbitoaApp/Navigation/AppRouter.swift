@@ -6,6 +6,7 @@ import Observation
 @MainActor
 public final class AppRouter {
     public var selectedTab: AppTab
+    public var isAICompanionSelected: Bool = false
     public var activeSheet: AppSheet?
     public var isShowingOnboarding: Bool
 

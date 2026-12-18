@@ -132,7 +132,7 @@ private extension OrbitoaRootContainerView {
         OrbitoaTabShellView(
             router: coordinator.router,
             onTapAICompanion: {
-                coordinator.presentSheet(.aiCompanion)
+                coordinator.router.isAICompanionSelected = true
             },
             todo: {
                 tabNavigationStack(for: .todo, coordinator: coordinator) {
@@ -183,6 +183,9 @@ private extension OrbitoaRootContainerView {
                         }
                     )
                 }
+            },
+            aiCompanion: {
+                AICompanionView()
             }
         )
     }

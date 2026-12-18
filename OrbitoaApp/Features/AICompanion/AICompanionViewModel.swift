@@ -11,6 +11,7 @@ public final class AICompanionViewModel {
     public var orbMood: OrbitoaOrbMood
     public var isThinking: Bool
     public var isDeepPlanningEnabled: Bool
+    public var selectedLanguage: AICompanionLanguageOption
     public var isListeningVoice: Bool
     public var voiceErrorMessage: String?
     public var statusMessage: String?
@@ -27,6 +28,17 @@ public final class AICompanionViewModel {
     var activeSpeechTask: Task<String, Error>?
     var activeSession: OrbitoaChatSession?
     var sessionGeneration: Int = 0
+
+    public var hasUserConversation: Bool {
+        messages.contains { $0.role == .user }
+    }
+
+    public var conversationMessages: [AICompanionMessage] {
+        guard let firstUserIndex = messages.firstIndex(where: { $0.role == .user }) else {
+            return []
+        }
+        return Array(messages[firstUserIndex...])
+    }
 
     public var canSendDraft: Bool {
         !isThinking && !draftText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
@@ -58,6 +70,7 @@ public final class AICompanionViewModel {
         self.orbMood = .waving
         self.isThinking = false
         self.isDeepPlanningEnabled = false
+        self.selectedLanguage = .english
         self.isListeningVoice = false
         self.voiceErrorMessage = nil
         self.statusMessage = nil
