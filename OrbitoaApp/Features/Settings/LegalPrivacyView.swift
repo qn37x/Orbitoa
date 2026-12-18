@@ -186,6 +186,9 @@ private extension LegalPrivacyView {
 
             if let copiedMessage {
                 SettingsFeedbackBanner(text: copiedMessage, isError: false)
+                    .orbitoaAutoDismiss(id: copiedMessage, after: .seconds(3.5)) {
+                        self.copiedMessage = nil
+                    }
             }
         }
     }

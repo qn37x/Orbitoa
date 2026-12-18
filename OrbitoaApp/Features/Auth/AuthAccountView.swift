@@ -43,8 +43,14 @@ public struct AuthAccountView: View {
 
                 if let errorMessage = viewModel.errorMessage {
                     AuthFeedbackBanner(text: errorMessage, isError: true)
+                        .orbitoaAutoDismiss(id: "err-\(errorMessage)", after: .seconds(4.5)) {
+                            viewModel.clearFeedback()
+                        }
                 } else if let statusMessage = viewModel.statusMessage {
                     AuthFeedbackBanner(text: statusMessage, isError: false)
+                        .orbitoaAutoDismiss(id: "status-\(statusMessage)", after: .seconds(3.5)) {
+                            viewModel.clearFeedback()
+                        }
                 }
 
                 if !showGuestOption || profile.isAuthenticated {

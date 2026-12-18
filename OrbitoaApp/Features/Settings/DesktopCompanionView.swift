@@ -116,10 +116,19 @@ private extension DesktopCompanionView {
     var feedbackSection: some View {
         if let error = activeViewModel.errorMessage, !error.isEmpty {
             SettingsFeedbackBanner(text: error, isError: true)
+                .orbitoaAutoDismiss(id: "err-\(error)", after: .seconds(4.5)) {
+                    activeViewModel.errorMessage = nil
+                }
         } else if let copiedFeedback, !copiedFeedback.isEmpty {
             SettingsFeedbackBanner(text: copiedFeedback, isError: false)
+                .orbitoaAutoDismiss(id: "copy-\(copiedFeedback)", after: .seconds(3.5)) {
+                    self.copiedFeedback = nil
+                }
         } else if let status = activeViewModel.statusMessage, !status.isEmpty {
             SettingsFeedbackBanner(text: status, isError: false)
+                .orbitoaAutoDismiss(id: "status-\(status)", after: .seconds(3.5)) {
+                    activeViewModel.statusMessage = nil
+                }
         }
     }
 

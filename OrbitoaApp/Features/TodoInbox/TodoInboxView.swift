@@ -292,6 +292,9 @@ private extension TodoInboxView {
                 onUndo: { animateChange { _ = viewModel.restoreLastDeletedTask(in: modelContext) } },
                 onDismiss: { animateChange { viewModel.dismissUndoBanner() } }
             )
+            .orbitoaAutoDismiss(id: deleted.title, after: .seconds(5.0)) {
+                viewModel.dismissUndoBanner()
+            }
         }
     }
 

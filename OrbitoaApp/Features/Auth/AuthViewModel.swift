@@ -122,6 +122,11 @@ public final class AuthViewModel {
     public private(set) var isLoading: Bool = false
     public private(set) var errorMessage: String?
     public private(set) var statusMessage: String?
+
+    public func clearFeedback() {
+        errorMessage = nil
+        statusMessage = nil
+    }
     public var isShowingSignOutConfirmation: Bool = false
     public var isShowingDeleteConfirmation: Bool = false
 

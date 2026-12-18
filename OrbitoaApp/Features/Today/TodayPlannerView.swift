@@ -51,6 +51,9 @@ public struct TodayPlannerView: View {
             if let message = viewModel.statusMessage {
                 statusBanner(message: message)
                     .padding(.horizontal, OrbitoaSpacing.md)
+                    .orbitoaAutoDismiss(id: message, after: .seconds(3.5)) {
+                        viewModel.statusMessage = nil
+                    }
             }
 
             plannerContent

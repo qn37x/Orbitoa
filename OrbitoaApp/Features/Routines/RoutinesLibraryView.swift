@@ -51,6 +51,9 @@ public struct RoutinesLibraryView: View {
                 headerRow
                 if let message = activeViewModel.statusMessage {
                     statusBanner(message: message)
+                        .orbitoaAutoDismiss(id: message, after: .seconds(3.5)) {
+                            activeViewModel.statusMessage = nil
+                        }
                 }
                 searchBar
                 sectionFilterRow

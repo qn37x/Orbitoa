@@ -88,6 +88,9 @@ public struct RoutineDetailView: View {
         VStack(alignment: .leading, spacing: OrbitoaSpacing.lg) {
             if let message = activeViewModel.statusMessage {
                 statusBanner(message: message)
+                    .orbitoaAutoDismiss(id: message, after: .seconds(3.5)) {
+                        activeViewModel.statusMessage = nil
+                    }
             }
             heroCard(for: routine)
             cadenceCard(for: routine)

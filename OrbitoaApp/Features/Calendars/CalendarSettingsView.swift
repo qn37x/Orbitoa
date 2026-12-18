@@ -187,8 +187,14 @@ private extension CalendarSettingsView {
                 VStack(alignment: .leading, spacing: OrbitoaSpacing.xs) {
                     if let error = activeViewModel.errorMessage, !error.isEmpty {
                         bannerView(text: error, isError: true)
+                            .orbitoaAutoDismiss(id: "err-\(error)", after: .seconds(4.5)) {
+                                activeViewModel.errorMessage = nil
+                            }
                     } else if let status = activeViewModel.statusMessage, !status.isEmpty {
                         bannerView(text: status, isError: false)
+                            .orbitoaAutoDismiss(id: "status-\(status)", after: .seconds(3.5)) {
+                                activeViewModel.statusMessage = nil
+                            }
                     }
 
                     if let summary = activeViewModel.lastSyncSummary {
