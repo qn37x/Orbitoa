@@ -3,7 +3,7 @@ import SwiftUI
 import UIKit
 #endif
 
-/// Adaptive color tokens aligned with Orbitoa's editorial daylight and pure-black OLED dark palette.
+/// Adaptive color tokens aligned with Orbitoa's daylight and pure-black OLED dark palette.
 public enum OrbitoaColor {
     public static let canvas = adaptive(lightHex: "#FAF9FC", darkHex: "#000000")
     public static let elevatedSurface = adaptive(lightHex: "#FFFFFF", darkHex: "#141414")
@@ -11,6 +11,7 @@ public enum OrbitoaColor {
     public static let oledElevated = adaptive(lightHex: "#F2F2F7", darkHex: "#1F1F1F")
     public static let lavenderSurface = adaptive(lightHex: "#F2F2F7", darkHex: "#1F1F1F")
     public static let warmCream = adaptive(lightHex: "#141418", darkHex: "#FBF6E2")
+    public static let warmCreamSoft = adaptive(lightHex: "#EFE9D5", darkHex: "#2A2720")
     public static let periwinkleAccent = adaptive(lightHex: "#8B78FF", darkHex: "#9A89FF")
     public static let periwinkleSoft = adaptive(lightHex: "#E5E5EA", darkHex: "#2C2C2E")
     public static let primaryInk = adaptive(lightHex: "#141418", darkHex: "#FFFFFF")
@@ -24,6 +25,17 @@ public enum OrbitoaColor {
     public static let aiBubble = adaptive(lightHex: "#1F1F1F", darkHex: "#1F1F1F")
     public static let aiUserBubble = adaptive(lightHex: "#262626", darkHex: "#262626")
     public static let invertedInk = adaptive(lightHex: "#FFFFFF", darkHex: "#000000")
+
+    // Muted priority & section pill surfaces for pure-black OLED mode
+    public static let priorityHighSurface = adaptive(lightHex: "#FDECEF", darkHex: "#47232A")
+    public static let priorityHighInk = adaptive(lightHex: "#B53045", darkHex: "#F7B7C1")
+    public static let priorityMediumSurface = adaptive(lightHex: "#FDF4DD", darkHex: "#46391C")
+    public static let priorityMediumInk = adaptive(lightHex: "#9A6B13", darkHex: "#F3D999")
+    public static let priorityLowSurface = adaptive(lightHex: "#EAF0F7", darkHex: "#27313D")
+    public static let priorityLowInk = adaptive(lightHex: "#3C5570", darkHex: "#CBD8E8")
+    public static let morningPillSurface = adaptive(lightHex: "#FDF3D7", darkHex: "#5C4B24")
+    public static let afternoonPillSurface = adaptive(lightHex: "#FCEAED", darkHex: "#5B373E")
+    public static let eveningPillSurface = adaptive(lightHex: "#ECEEFB", darkHex: "#292D46")
 
     /// Converts a hex string (`#RRGGBB` or `#RRGGBBAA`) into a SwiftUI `Color`.
     public static func hex(_ hex: String) -> Color {

@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Visual card representing a `OrbitoaTask` in the To-Do inbox with quick organization actions.
+/// Visual OLED card representing an `OrbitoaTask` in the To-Do inbox with non-truncating metadata chips.
 public struct TodoTaskRowCard: View {
     private let task: OrbitoaTask
     private let listName: String?
@@ -41,57 +41,36 @@ public struct TodoTaskRowCard: View {
     }
 
     public var body: some View {
-        HStack(alignment: .top, spacing: OrbitoaSpacing.sm) {
-            Button(action: onToggleComplete) {
-                Image(systemName: task.isCompleted ? "checkmark.circle.fill" : "circle")
-                    .font(.system(size: 22, weight: .semibold))
-                    .foregroundStyle(task.isCompleted ? OrbitoaColor.success : OrbitoaColor.tertiaryInk)
-                    .frame(width: 44, height: 44)
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(task.isCompleted ? "Mark \(task.title) incomplete" : "Complete \(task.title)")
-
+        HStack(alignment: .center, spacing: OrbitoaSpacing.sm) {
             Button(action: onEdit) {
-                HStack(alignment: .top, spacing: OrbitoaSpacing.sm) {
-                    OrbitoaIconBadge(icon: task.emoji, color: task.badgeColor, size: 42)
+                HStack(alignment: .center, spacing: OrbitoaSpacing.sm) {
+                    OrbitoaIconBadge(icon: task.emoji, color: task.badgeColor, size: 40)
 
                     VStack(alignment: .leading, spacing: OrbitoaSpacing.xxs) {
                         Text(task.title)
                             .font(OrbitoaTypography.cardTitle)
                             .foregroundStyle(task.isCompleted ? OrbitoaColor.secondaryInk : OrbitoaColor.primaryInk)
                             .strikethrough(task.isCompleted)
+                            .lineLimit(2)
                             .multilineTextAlignment(.leading)
 
-                        if !task.notes.isEmpty {
-                            Text(task.notes)
-                                .font(OrbitoaTypography.cardSubtitle)
-                                .foregroundStyle(OrbitoaColor.secondaryInk)
-                                .lineLimit(2)
-                                .multilineTextAlignment(.leading)
-                        }
-
-                        metadataPills
+                        metadataRow
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 .frame(minHeight: 44)
+                .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel(taskAccessibilityLabel)
             .accessibilityHint("Double tap to edit to-do details")
 
-            Menu {
-                quickActionButtons
-            } label: {
-                Image(systemName: "ellipsis")
-                    .font(.system(size: 16, weight: .semibold))
-                    .foregroundStyle(OrbitoaColor.secondaryInk)
-                    .frame(width: 44, height: 44)
-            }
-            .accessibilityLabel("Actions for \(task.title)")
+            completionCheckbox
         }
-        .padding(OrbitoaSpacing.sm)
-        .orbitoaCardStyle()
+        .padding(.horizontal, OrbitoaSpacing.md)
+        .padding(.vertical, OrbitoaSpacing.sm)
+        .orbitoaCardStyle(cornerRadius: OrbitoaRadius.md)
+        .opacity(task.isCompleted ? 0.62 : 1.0)
         .contextMenu {
             quickActionButtons
         }
@@ -99,6 +78,32 @@ public struct TodoTaskRowCard: View {
 }
 
 private extension TodoTaskRowCard {
+    var completionCheckbox: some View {
+        Button(action: onToggleComplete) {
+            ZStack {
+                Circle()
+                    .fill(task.isCompleted ? OrbitoaColor.warmCream : Color.clear)
+                    .frame(width: 26, height: 26)
+                    .overlay {
+                        if !task.isCompleted {
+                            Circle()
+                                .strokeBorder(OrbitoaColor.tertiaryInk.opacity(0.75), lineWidth: 1.75)
+                        }
+                    }
+
+                if task.isCompleted {
+                    Image(systemName: "checkmark")
+                        .font(.system(size: 12, weight: .bold))
+                        .foregroundStyle(OrbitoaColor.invertedInk)
+                }
+            }
+            .frame(width: 44, height: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(task.isCompleted ? "Mark \(task.title) incomplete" : "Complete \(task.title)")
+    }
+
     var taskAccessibilityLabel: String {
         var parts = [task.title, task.formattedDuration, "\(task.priority.displayName) priority"]
         if let listName {
@@ -113,48 +118,78 @@ private extension TodoTaskRowCard {
         return parts.joined(separator: ", ")
     }
 
-    var metadataPills: some View {
-        HStack(spacing: OrbitoaSpacing.xs) {
-            pillBadge(text: task.formattedDuration, icon: "clock")
-
-            if task.priority == .high {
-                pillBadge(text: "High", icon: "exclamationmark.circle", tint: OrbitoaColor.primaryInk)
-            }
-
-            if let listName {
-                pillBadge(text: listName, icon: "folder")
-            }
-
-            if let category = TodoOrganizationEngine.normalizedNonEmpty(task.categoryName) {
-                pillBadge(text: category, icon: "tag", tint: OrbitoaColor.primaryInk)
-            }
-
-            if !task.subtasks.isEmpty {
-                pillBadge(
-                    text: "\(task.completedSubtaskCount)/\(task.subtasks.count)",
-                    icon: "checklist"
-                )
-            }
+    var extraMetadataItems: [(icon: String, text: String)] {
+        var items: [(String, String)] = []
+        if let listName {
+            items.append(("folder", listName))
         }
-        .padding(.top, 2)
+        if let category = TodoOrganizationEngine.normalizedNonEmpty(task.categoryName) {
+            items.append(("tag", category))
+        }
+        if !task.subtasks.isEmpty {
+            items.append(("checklist", "\(task.completedSubtaskCount)/\(task.subtasks.count)"))
+        }
+        return items
     }
 
-    func pillBadge(
-        text: String,
-        icon: String,
-        tint: Color = OrbitoaColor.secondaryInk
-    ) -> some View {
-        HStack(spacing: 3) {
+    @ViewBuilder
+    var metadataRow: some View {
+        let extras = extraMetadataItems
+        if extras.isEmpty {
+            Text(task.formattedDuration)
+                .font(OrbitoaTypography.cardSubtitle)
+                .foregroundStyle(OrbitoaColor.secondaryInk)
+                .lineLimit(1)
+        } else {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 6) {
+                    durationLabel
+                    ForEach(Array(extras.enumerated()), id: \.offset) { _, item in
+                        pillBadge(text: item.text, icon: item.icon)
+                    }
+                }
+
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack(spacing: 6) {
+                        durationLabel
+                        if let first = extras.first {
+                            pillBadge(text: first.text, icon: first.icon)
+                        }
+                    }
+                    if extras.count > 1 {
+                        HStack(spacing: 6) {
+                            ForEach(Array(extras.dropFirst().enumerated()), id: \.offset) { _, item in
+                                pillBadge(text: item.text, icon: item.icon)
+                            }
+                        }
+                    }
+                }
+            }
+            .padding(.top, 1)
+        }
+    }
+
+    var durationLabel: some View {
+        Text(task.formattedDuration)
+            .font(OrbitoaTypography.cardSubtitle)
+            .foregroundStyle(OrbitoaColor.secondaryInk)
+            .lineLimit(1)
+            .fixedSize(horizontal: true, vertical: false)
+    }
+
+    func pillBadge(text: String, icon: String) -> some View {
+        HStack(spacing: 4) {
             Image(systemName: icon)
                 .font(.caption2.weight(.semibold))
             Text(text)
-                .font(OrbitoaTypography.caption.weight(.bold))
+                .font(OrbitoaTypography.caption.weight(.semibold))
                 .lineLimit(1)
         }
-        .foregroundStyle(tint)
-        .padding(.horizontal, OrbitoaSpacing.xs)
+        .foregroundStyle(OrbitoaColor.secondaryInk)
+        .fixedSize(horizontal: true, vertical: false)
+        .padding(.horizontal, 7)
         .padding(.vertical, 3)
-        .background(OrbitoaColor.lavenderSurface.opacity(0.65), in: Capsule())
+        .background(OrbitoaColor.oledElevated, in: Capsule())
     }
 
     @ViewBuilder

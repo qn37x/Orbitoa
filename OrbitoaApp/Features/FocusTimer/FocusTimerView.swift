@@ -1,7 +1,7 @@
 import SwiftData
 import SwiftUI
 
-/// Primary visual focus timer screen with ambient soundscape pill, periwinkle progress ring, and session controls.
+/// Primary visual focus timer screen with ambient soundscape pill, warm cream progress ring, and session controls.
 public struct FocusTimerView: View {
     @Environment(\.modelContext) private var modelContext
     @Query(filter: #Predicate<OrbitoaTask> { !$0.isCompleted }, sort: \OrbitoaTask.sortOrder)
@@ -53,6 +53,7 @@ public struct FocusTimerView: View {
             .padding(.vertical, OrbitoaSpacing.md)
         }
         .background(OrbitoaColor.canvas.ignoresSafeArea())
+        .toolbar(.hidden, for: .navigationBar)
         .sheet(isPresented: $bindableModel.isSoundscapePickerPresented) {
             soundscapeSheetContent
         }
@@ -113,7 +114,7 @@ private struct FocusTimerCountdownLeafView: View {
 
                 if viewModel.state.phase == .paused {
                     Text("Paused")
-                        .font(OrbitoaTypography.caption)
+                        .font(OrbitoaTypography.cardTitle)
                         .foregroundStyle(OrbitoaColor.secondaryInk)
                 }
             }
@@ -142,7 +143,7 @@ private struct FocusTimerPrimaryControlsLeafView: View {
                 }
                 .foregroundStyle(OrbitoaColor.invertedInk)
                 .frame(maxWidth: .infinity, minHeight: 56)
-                .background(Capsule().fill(OrbitoaColor.primaryInk))
+                .background(Capsule().fill(OrbitoaColor.warmCream))
             }
             .buttonStyle(.plain)
             .disabled(viewModel.displayPhase == .completed)
@@ -230,41 +231,43 @@ private extension FocusTimerView {
     }
 
     var topBar: some View {
-        HStack(spacing: OrbitoaSpacing.sm) {
-            Button {
-                viewModel.isSoundscapePickerPresented = true
-            } label: {
-                HStack(spacing: OrbitoaSpacing.xs) {
-                    Text("♪ \(viewModel.displaySoundscape.displayName)")
-                        .font(OrbitoaTypography.caption.weight(.semibold))
-                        .foregroundStyle(OrbitoaColor.primaryInk)
-                        .lineLimit(2)
-                        .minimumScaleFactor(0.85)
+        OrbitoaGlassEffectContainer(spacing: OrbitoaSpacing.sm) {
+            HStack(spacing: OrbitoaSpacing.sm) {
+                Button {
+                    viewModel.isSoundscapePickerPresented = true
+                } label: {
+                    HStack(spacing: OrbitoaSpacing.xs) {
+                        Text("♪ \(viewModel.displaySoundscape.displayName)")
+                            .font(OrbitoaTypography.caption.weight(.semibold))
+                            .foregroundStyle(OrbitoaColor.primaryInk)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.85)
 
-                    FocusEqualizerView(isAnimating: viewModel.isSoundscapeActive)
+                        FocusEqualizerView(isAnimating: viewModel.isSoundscapeActive)
+                    }
+                    .padding(.horizontal, OrbitoaSpacing.md)
+                    .frame(minHeight: 44)
+                    .orbitoaGlassCapsule(isInteractive: true)
                 }
-                .padding(.horizontal, OrbitoaSpacing.md)
-                .frame(minHeight: 44)
-                .orbitoaGlassSurface(cornerRadius: OrbitoaRadius.pill)
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Ambient soundscape: \(viewModel.displaySoundscape.displayName)")
-            .accessibilityHint("Opens soundscape picker")
+                .buttonStyle(.plain)
+                .accessibilityLabel("Ambient soundscape: \(viewModel.displaySoundscape.displayName)")
+                .accessibilityHint("Opens soundscape picker")
 
-            Spacer()
+                Spacer()
 
-            Button {
-                viewModel.isPresetPickerPresented = true
-            } label: {
-                Image(systemName: "timer")
-                    .font(.system(size: 18, weight: .semibold))
-                    .foregroundStyle(OrbitoaColor.primaryInk)
-                    .frame(width: 44, height: 44)
-                    .orbitoaGlassSurface(cornerRadius: OrbitoaRadius.pill)
+                Button {
+                    viewModel.isPresetPickerPresented = true
+                } label: {
+                    Image(systemName: "timer")
+                        .font(.system(size: 18, weight: .semibold))
+                        .foregroundStyle(OrbitoaColor.primaryInk)
+                        .frame(width: 44, height: 44)
+                        .orbitoaGlassCircle(isInteractive: true)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Choose task or focus preset")
+                .accessibilityHint("Opens preset durations and active tasks")
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Choose task or focus preset")
-            .accessibilityHint("Opens preset durations and active tasks")
         }
     }
 
@@ -302,7 +305,11 @@ private extension FocusTimerView {
                         .frame(minHeight: 44)
                         .background(
                             Capsule()
-                                .fill(isSelected ? OrbitoaColor.periwinkleAccent : OrbitoaColor.lavenderSurface)
+                                .fill(isSelected ? OrbitoaColor.warmCream : OrbitoaColor.oledElevated)
+                        )
+                        .overlay(
+                            Capsule()
+                                .strokeBorder(isSelected ? Color.clear : OrbitoaColor.divider, lineWidth: 1)
                         )
                 }
                 .buttonStyle(.plain)
@@ -320,6 +327,7 @@ private extension FocusTimerView {
             ) {
                 viewModel.reset()
             }
+            .frame(maxWidth: .infinity)
 
             OrbitoaSecondaryButton(
                 title: "Complete",
@@ -334,6 +342,7 @@ private extension FocusTimerView {
                 )
                 onSessionCompleted(record)
             }
+            .frame(maxWidth: .infinity)
             .disabled(viewModel.displayPhase == .completed)
             .opacity(viewModel.displayPhase == .completed ? 0.5 : 1.0)
         }
@@ -357,7 +366,7 @@ private extension FocusTimerView {
                 .font(OrbitoaTypography.cardSubtitle)
                 .foregroundStyle(OrbitoaColor.secondaryInk)
         }
-        .tint(OrbitoaColor.periwinkleAccent)
+        .tint(OrbitoaColor.warmCream)
         .padding(.horizontal, OrbitoaSpacing.md)
         .frame(minHeight: 44)
         .orbitoaCardStyle()

@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Elevated Orbitoa task card row with icon badge, time range, completion toggle, and quick actions.
+/// Elevated OLED Orbitoa task card row with icon badge, non-truncating time range, completion toggle, and quick actions.
 public struct TodayTaskRowView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -51,7 +51,7 @@ public struct TodayTaskRowView: View {
         }
         .padding(.horizontal, OrbitoaSpacing.md)
         .padding(.vertical, OrbitoaSpacing.sm)
-        .orbitoaCardStyle(cornerRadius: OrbitoaRadius.card)
+        .orbitoaCardStyle(cornerRadius: OrbitoaRadius.md)
         .opacity(task.isCompleted ? 0.62 : 1.0)
         .contextMenu {
             contextMenuItems
@@ -63,7 +63,7 @@ public struct TodayTaskRowView: View {
             OrbitoaIconBadge(
                 icon: task.emoji,
                 color: task.badgeColor,
-                size: 44
+                size: 42
             )
 
             VStack(alignment: .leading, spacing: OrbitoaSpacing.xxs) {
@@ -77,33 +77,48 @@ public struct TodayTaskRowView: View {
 
                     if task.priority == .high && !task.isCompleted {
                         Circle()
-                            .fill(OrbitoaColor.periwinkleAccent)
-                            .frame(width: 7, height: 7)
+                            .fill(OrbitoaColor.warmCream)
+                            .frame(width: 6, height: 6)
                             .accessibilityLabel("High priority")
                     }
                 }
 
-                HStack(spacing: OrbitoaSpacing.xs) {
-                    Text(timeLabel)
-                        .font(OrbitoaTypography.cardSubtitle)
-                        .foregroundStyle(OrbitoaColor.secondaryInk)
-                        .lineLimit(1)
-
-                    if !task.subtasks.isEmpty {
-                        Label(
-                            "\(task.completedSubtaskCount)/\(task.subtasks.count)",
-                            systemImage: "checklist"
-                        )
-                        .font(OrbitoaTypography.caption)
-                        .foregroundStyle(OrbitoaColor.tertiaryInk)
-                    }
-                }
+                timeAndSubtasksMetadata(timeLabel: timeLabel)
             }
 
-            Spacer(minLength: OrbitoaSpacing.xs)
+            Spacer(minLength: OrbitoaSpacing.xxs)
         }
         .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
         .contentShape(Rectangle())
+    }
+
+    @ViewBuilder
+    private func timeAndSubtasksMetadata(timeLabel: String) -> some View {
+        if task.subtasks.isEmpty {
+            Text(timeLabel)
+                .font(OrbitoaTypography.cardSubtitle)
+                .foregroundStyle(OrbitoaColor.secondaryInk)
+                .lineLimit(1)
+                .minimumScaleFactor(0.85)
+        } else {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(timeLabel)
+                    .font(OrbitoaTypography.cardSubtitle)
+                    .foregroundStyle(OrbitoaColor.secondaryInk)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.85)
+
+                HStack(spacing: 4) {
+                    Image(systemName: "checklist")
+                        .font(.caption2.weight(.semibold))
+                    Text("\(task.completedSubtaskCount)/\(task.subtasks.count)")
+                        .font(OrbitoaTypography.caption.weight(.semibold))
+                        .monospacedDigit()
+                }
+                .foregroundStyle(OrbitoaColor.tertiaryInk)
+                .fixedSize(horizontal: true, vertical: false)
+            }
+        }
     }
 
     private var completionCheckbox: some View {
@@ -118,12 +133,12 @@ public struct TodayTaskRowView: View {
         } label: {
             ZStack {
                 Circle()
-                    .fill(task.isCompleted ? OrbitoaColor.periwinkleAccent : Color.clear)
+                    .fill(task.isCompleted ? OrbitoaColor.warmCream : Color.clear)
                     .frame(width: 26, height: 26)
                     .overlay {
                         if !task.isCompleted {
                             Circle()
-                                .strokeBorder(OrbitoaColor.tertiaryInk.opacity(0.65), lineWidth: 2)
+                                .strokeBorder(OrbitoaColor.tertiaryInk.opacity(0.75), lineWidth: 1.75)
                         }
                     }
 

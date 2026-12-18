@@ -1,7 +1,7 @@
 import SwiftData
 import SwiftUI
 
-/// Primary visual day planner matching Orbitoa's editorial Today timeline and week strip.
+/// Primary visual day planner matching Orbitoa's OLED Today timeline and week strip.
 @MainActor
 public struct TodayPlannerView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -31,17 +31,9 @@ public struct TodayPlannerView: View {
         self.onOpenSettings = onOpenSettings
     }
 
-    private var streakDays: Int {
-        profiles.first?.currentStreakDays ?? 0
-    }
-
-    private var use24Hour: Bool {
-        profiles.first?.use24HourClock ?? false
-    }
-
-    private var sectionGroups: [TodaySectionGroup] {
-        viewModel.groupedTasks(from: allTasks)
-    }
+    private var streakDays: Int { profiles.first?.currentStreakDays ?? 0 }
+    private var use24Hour: Bool { profiles.first?.use24HourClock ?? false }
+    private var sectionGroups: [TodaySectionGroup] { viewModel.groupedTasks(from: allTasks) }
 
     public var body: some View {
         VStack(spacing: OrbitoaSpacing.sm) {
@@ -54,7 +46,7 @@ public struct TodayPlannerView: View {
                 onNextWeek: { viewModel.goToNextWeek() }
             )
             .padding(.horizontal, OrbitoaSpacing.md)
-            .padding(.top, OrbitoaSpacing.xs)
+            .padding(.top, OrbitoaSpacing.xxs)
 
             if let message = viewModel.statusMessage {
                 statusBanner(message: message)
@@ -78,15 +70,9 @@ public struct TodayPlannerView: View {
                 onOpenSettings: onOpenSettings
             )
         }
-        .onAppear {
-            viewModel.syncWidgetSnapshots(from: allTasks)
-        }
-        .onChange(of: viewModel.selectedDate) {
-            viewModel.syncWidgetSnapshots(from: allTasks)
-        }
-        .onChange(of: allTasks.map(\.id)) {
-            viewModel.syncWidgetSnapshots(from: allTasks)
-        }
+        .onAppear { viewModel.syncWidgetSnapshots(from: allTasks) }
+        .onChange(of: viewModel.selectedDate) { viewModel.syncWidgetSnapshots(from: allTasks) }
+        .onChange(of: allTasks.map(\.id)) { viewModel.syncWidgetSnapshots(from: allTasks) }
         .sheet(item: $taskToSchedule) { task in
             TodayScheduleSheet(
                 task: task,
@@ -103,9 +89,11 @@ public struct TodayPlannerView: View {
             .presentationDetents([.medium, .large])
         }
     }
+}
 
+private extension TodayPlannerView {
     @ViewBuilder
-    private var plannerContent: some View {
+    var plannerContent: some View {
         if sectionGroups.isEmpty {
             emptyDayState
         } else {
@@ -120,30 +108,61 @@ public struct TodayPlannerView: View {
     }
 
     @ViewBuilder
-    private func sectionBlock(for group: TodaySectionGroup) -> some View {
-        OrbitoaSectionPillHeader(
-            title: group.section.displayTitle,
-            count: group.tasks.count,
-            systemImage: group.section.systemImage,
-            isExpanded: viewModel.isSectionExpanded(group.section)
-        ) {
-            viewModel.toggleSection(group.section)
+    func sectionBlock(for group: TodaySectionGroup) -> some View {
+        HStack {
+            OrbitoaSectionPillHeader(
+                title: group.section.displayTitle,
+                count: group.tasks.count,
+                systemImage: group.section.systemImage,
+                isExpanded: viewModel.isSectionExpanded(group.section),
+                tintSurface: pillSurface(for: group.section),
+                iconTint: OrbitoaColor.warmCream
+            ) {
+                viewModel.toggleSection(group.section)
+            }
+
+            Spacer()
+
+            Button(action: onAddTask) {
+                Image(systemName: "plus")
+                    .font(.system(size: 13, weight: .bold))
+                    .foregroundStyle(OrbitoaColor.secondaryInk)
+                    .frame(width: 30, height: 30)
+                    .background(OrbitoaColor.oledElevated, in: Circle())
+            }
+            .buttonStyle(.plain)
+            .frame(width: 44, height: 44)
+            .contentShape(Rectangle())
+            .accessibilityLabel("Add task to \(group.section.displayTitle)")
         }
         .listRowSeparator(.hidden)
         .listRowBackground(Color.clear)
-        .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 4, trailing: 16))
+        .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 2, trailing: 12))
 
         if viewModel.isSectionExpanded(group.section) {
             ForEach(group.tasks) { task in
                 taskRow(for: task)
                     .listRowSeparator(.hidden)
                     .listRowBackground(Color.clear)
-                    .listRowInsets(EdgeInsets(top: 5, leading: 16, bottom: 5, trailing: 16))
+                    .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
             }
         }
     }
 
-    private func taskRow(for task: OrbitoaTask) -> some View {
+    func pillSurface(for section: TimeOfDaySection) -> Color {
+        switch section {
+        case .anytime:
+            return OrbitoaColor.oledElevated
+        case .morning:
+            return OrbitoaColor.morningPillSurface
+        case .day:
+            return OrbitoaColor.afternoonPillSurface
+        case .evening:
+            return OrbitoaColor.eveningPillSurface
+        }
+    }
+
+    func taskRow(for task: OrbitoaTask) -> some View {
         TodayTaskRowView(
             task: task,
             use24Hour: use24Hour,
@@ -175,20 +194,16 @@ public struct TodayPlannerView: View {
             }
             .tint(OrbitoaColor.success)
 
-            Button {
-                onStartFocus(task)
-            } label: {
+            Button { onStartFocus(task) } label: {
                 Label("Focus", systemImage: "timer")
             }
-            .tint(OrbitoaColor.periwinkleAccent)
+            .tint(OrbitoaColor.warmCream)
         }
         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-            Button {
-                taskToSchedule = task
-            } label: {
+            Button { taskToSchedule = task } label: {
                 Label("Schedule", systemImage: "calendar.badge.clock")
             }
-            .tint(OrbitoaColor.periwinkleAccent)
+            .tint(OrbitoaColor.warmCream)
 
             Button {
                 viewModel.moveToTomorrow(task, in: modelContext)
@@ -200,7 +215,7 @@ public struct TodayPlannerView: View {
         }
     }
 
-    private var emptyDayState: some View {
+    var emptyDayState: some View {
         ScrollView {
             VStack(spacing: OrbitoaSpacing.md) {
                 OrbitoaOrbMascotView(mood: .happy, size: 64)
@@ -214,11 +229,7 @@ public struct TodayPlannerView: View {
                     .foregroundStyle(OrbitoaColor.secondaryInk)
                     .multilineTextAlignment(.center)
 
-                OrbitoaPrimaryButton(
-                    title: "Plan a task",
-                    trailingSystemImage: "plus",
-                    action: onAddTask
-                )
+                OrbitoaPrimaryButton(title: "Plan a task", trailingSystemImage: "plus", action: onAddTask)
             }
             .padding(OrbitoaSpacing.xl)
             .frame(maxWidth: .infinity)
@@ -227,7 +238,7 @@ public struct TodayPlannerView: View {
         }
     }
 
-    private func statusBanner(message: String) -> some View {
+    func statusBanner(message: String) -> some View {
         HStack(spacing: OrbitoaSpacing.xs) {
             Image(systemName: "sparkles")
                 .font(.caption.weight(.bold))
@@ -240,9 +251,7 @@ public struct TodayPlannerView: View {
 
             Spacer()
 
-            Button {
-                viewModel.statusMessage = nil
-            } label: {
+            Button { viewModel.statusMessage = nil } label: {
                 Image(systemName: "xmark")
                     .font(.caption2.weight(.bold))
                     .foregroundStyle(OrbitoaColor.secondaryInk)
@@ -257,17 +266,15 @@ public struct TodayPlannerView: View {
         .overlay(Capsule().strokeBorder(OrbitoaColor.divider, lineWidth: 1))
     }
 
-    private func jumpToToday() {
+    func jumpToToday() {
         if reduceMotion {
             viewModel.goToToday()
         } else {
-            withAnimation(.snappy(duration: 0.22)) {
-                viewModel.goToToday()
-            }
+            withAnimation(.snappy(duration: 0.22)) { viewModel.goToToday() }
         }
     }
 
-    private func performReshuffle() {
+    func performReshuffle() {
         let anchor = Date()
         if reduceMotion {
             viewModel.reshuffleRemaining(tasks: allTasks, from: anchor, in: modelContext)

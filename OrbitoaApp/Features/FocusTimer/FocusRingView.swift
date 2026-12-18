@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Signature thick periwinkle focus ring with a glowing sparkle star riding the arc tip and inner emoji disc.
+/// Signature thick OLED focus ring with warm cream progress arc, subtle sparkle tip, and inner emoji disc.
 public struct FocusRingView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var isSparklePulsing = false
@@ -55,7 +55,7 @@ public struct FocusRingView: View {
                 .accessibilityHidden(true)
 
             Circle()
-                .stroke(OrbitoaColor.lavenderSurface, lineWidth: ringWidth)
+                .stroke(OrbitoaColor.oledElevated, lineWidth: ringWidth)
                 .frame(width: ringDiameter, height: ringDiameter)
 
             progressArc(diameter: ringDiameter)
@@ -86,8 +86,8 @@ public struct FocusRingView: View {
                 .stroke(
                     LinearGradient(
                         colors: [
-                            OrbitoaColor.periwinkleAccent,
-                            OrbitoaColor.hex("#A190FF")
+                            OrbitoaColor.warmCream,
+                            OrbitoaColor.hex("#E6D9B5")
                         ],
                         startPoint: .top,
                         endPoint: .bottomTrailing
@@ -98,7 +98,7 @@ public struct FocusRingView: View {
                 .frame(width: diameter, height: diameter)
         } else {
             Circle()
-                .fill(OrbitoaColor.periwinkleAccent)
+                .fill(OrbitoaColor.warmCream)
                 .frame(width: ringWidth, height: ringWidth)
                 .offset(y: -diameter / 2)
         }
@@ -113,14 +113,13 @@ public struct FocusRingView: View {
 
         return ZStack {
             Circle()
-                .fill(OrbitoaColor.periwinkleAccent.opacity(0.35))
+                .fill(OrbitoaColor.warmCream.opacity(0.35))
                 .frame(width: sparkleSize * 1.45, height: sparkleSize * 1.45)
                 .blur(radius: 3)
 
             FocusSparkleStarShape()
-                .fill(Color.white)
-                .frame(width: sparkleSize, height: sparkleSize)
-                .shadow(color: Color.white.opacity(0.95), radius: 4)
+                .fill(OrbitoaColor.invertedInk)
+                .frame(width: sparkleSize * 0.72, height: sparkleSize * 0.72)
         }
         .scaleEffect(shouldPulse ? 1.15 : 1.0)
         .offset(x: offsetX, y: offsetY)

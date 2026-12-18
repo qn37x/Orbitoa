@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Interactive 7-day horizontal week strip with previous/next week navigation.
+/// Interactive 7-day horizontal week strip with previous/next week navigation and sans-serif OLED styling.
 public struct TodayWeekStripView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -57,27 +57,28 @@ public struct TodayWeekStripView: View {
             VStack(spacing: 4) {
                 Text(day.weekdayLetter)
                     .font(OrbitoaTypography.caption)
-                    .foregroundStyle(day.isSelected ? OrbitoaColor.periwinkleAccent : OrbitoaColor.secondaryInk)
+                    .foregroundStyle(day.isSelected ? OrbitoaColor.warmCream : OrbitoaColor.secondaryInk)
 
                 Text("\(day.dayNumber)")
-                    .font(.system(.title3, design: .serif, weight: day.isSelected ? .bold : .medium))
+                    .font(.system(.title3, design: .default, weight: day.isSelected ? .bold : .medium))
                     .foregroundStyle(day.isSelected ? OrbitoaColor.primaryInk : OrbitoaColor.secondaryInk)
+                    .monospacedDigit()
 
-                Circle()
-                    .fill(day.isToday ? OrbitoaColor.periwinkleAccent : Color.clear)
-                    .frame(width: 5, height: 5)
+                Capsule()
+                    .fill(day.isToday || day.isSelected ? OrbitoaColor.warmCream : Color.clear)
+                    .frame(width: day.isSelected ? 18 : 6, height: 2.5)
                     .accessibilityHidden(true)
             }
             .frame(maxWidth: .infinity, minHeight: 56)
             .padding(.vertical, 4)
             .background(
                 RoundedRectangle(cornerRadius: OrbitoaRadius.md, style: .continuous)
-                    .fill(day.isSelected ? OrbitoaColor.lavenderSurface : Color.clear)
+                    .fill(day.isSelected ? OrbitoaColor.oledElevated : Color.clear)
             )
             .overlay(
                 RoundedRectangle(cornerRadius: OrbitoaRadius.md, style: .continuous)
                     .strokeBorder(
-                        day.isSelected ? OrbitoaColor.periwinkleAccent.opacity(0.45) : Color.clear,
+                        day.isSelected ? OrbitoaColor.divider : Color.clear,
                         lineWidth: 1
                     )
             )

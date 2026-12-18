@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Editorial date header and week strip for Today (top actions live in `TodayPlannerToolbarContent`).
+/// Date header and week strip for Today (top actions live in `TodayPlannerToolbarContent`).
 public struct TodayPlannerHeaderView: View {
     public let dayTitle: String
     public let monthYearTitle: String
@@ -36,10 +36,17 @@ public struct TodayPlannerHeaderView: View {
 
                 Spacer(minLength: OrbitoaSpacing.sm)
 
-                Text(monthYearTitle)
-                    .font(OrbitoaTypography.sectionPill)
-                    .tracking(0.9)
-                    .foregroundStyle(OrbitoaColor.secondaryInk)
+                HStack(spacing: 4) {
+                    Text(monthYearTitle)
+                        .font(OrbitoaTypography.sectionPill)
+                        .tracking(0.8)
+                        .foregroundStyle(OrbitoaColor.secondaryInk)
+
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 11, weight: .bold))
+                        .foregroundStyle(OrbitoaColor.tertiaryInk)
+                        .accessibilityHidden(true)
+                }
             }
             .accessibilityElement(children: .combine)
             .accessibilityLabel("\(dayTitle), \(monthYearTitle)")

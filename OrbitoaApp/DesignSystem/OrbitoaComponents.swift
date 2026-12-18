@@ -138,6 +138,8 @@ public struct OrbitoaSectionPillHeader: View {
     public let count: Int
     public let systemImage: String
     public let isExpanded: Bool
+    public let tintSurface: Color
+    public let iconTint: Color
     public let onToggle: () -> Void
 
     public init(
@@ -145,12 +147,16 @@ public struct OrbitoaSectionPillHeader: View {
         count: Int,
         systemImage: String,
         isExpanded: Bool,
+        tintSurface: Color = OrbitoaColor.oledElevated,
+        iconTint: Color = OrbitoaColor.warmCream,
         onToggle: @escaping () -> Void
     ) {
         self.title = title
         self.count = count
         self.systemImage = systemImage
         self.isExpanded = isExpanded
+        self.tintSurface = tintSurface
+        self.iconTint = iconTint
         self.onToggle = onToggle
     }
 
@@ -167,7 +173,7 @@ public struct OrbitoaSectionPillHeader: View {
             HStack(spacing: OrbitoaSpacing.xs) {
                 Image(systemName: systemImage)
                     .font(.system(.caption, weight: .bold))
-                    .foregroundStyle(OrbitoaColor.warmCream)
+                    .foregroundStyle(iconTint)
                     .accessibilityHidden(true)
 
                 Text("\(title.uppercased()) (\(count))")
@@ -183,9 +189,9 @@ public struct OrbitoaSectionPillHeader: View {
             }
             .padding(.horizontal, OrbitoaSpacing.sm)
             .padding(.vertical, OrbitoaSpacing.xs)
-            .frame(minHeight: 44)
-            .background(OrbitoaColor.oledElevated, in: Capsule())
-            .overlay(Capsule().strokeBorder(OrbitoaColor.divider, lineWidth: 1))
+            .frame(minHeight: 36)
+            .background(tintSurface, in: Capsule())
+            .overlay(Capsule().strokeBorder(OrbitoaColor.divider.opacity(0.65), lineWidth: 1))
         }
         .buttonStyle(.plain)
         .accessibilityLabel("\(title), \(count) items")
