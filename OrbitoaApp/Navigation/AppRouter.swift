@@ -1,14 +1,21 @@
 import Foundation
 import Observation
 
-/// Central navigation coordinator for tab selection, stack routes, modal sheets, and deep links.
+/// Central navigation coordinator for tab selection, per-tab stack routes, modal sheets, and deep links.
 @Observable
 @MainActor
 public final class AppRouter {
     public var selectedTab: AppTab
-    public var navigationPath: [AppRoute]
     public var activeSheet: AppSheet?
     public var isShowingOnboarding: Bool
+
+    private var tabNavigationPaths: [AppTab: [AppRoute]]
+
+    /// Active navigation stack path for the currently selected tab.
+    public var navigationPath: [AppRoute] {
+        get { tabNavigationPaths[selectedTab] ?? [] }
+        set { tabNavigationPaths[selectedTab] = newValue }
+    }
 
     public init(
         selectedTab: AppTab = .today,
@@ -17,22 +24,40 @@ public final class AppRouter {
         isShowingOnboarding: Bool = false
     ) {
         self.selectedTab = selectedTab
-        self.navigationPath = navigationPath
+        self.tabNavigationPaths = navigationPath.isEmpty ? [:] : [selectedTab: navigationPath]
         self.activeSheet = activeSheet
         self.isShowingOnboarding = isShowingOnboarding
     }
 
-    public func push(_ route: AppRoute) {
-        navigationPath.append(route)
+    public func navigationPath(for tab: AppTab) -> [AppRoute] {
+        tabNavigationPaths[tab] ?? []
     }
 
-    public func pop() {
-        guard !navigationPath.isEmpty else { return }
-        navigationPath.removeLast()
+    public func setNavigationPath(_ path: [AppRoute], for tab: AppTab) {
+        tabNavigationPaths[tab] = path
     }
 
-    public func popToRoot() {
-        navigationPath.removeAll()
+    public func push(_ route: AppRoute, in tab: AppTab? = nil) {
+        let targetTab = tab ?? selectedTab
+        var path = tabNavigationPaths[targetTab] ?? []
+        path.append(route)
+        tabNavigationPaths[targetTab] = path
+    }
+
+    public func pop(in tab: AppTab? = nil) {
+        let targetTab = tab ?? selectedTab
+        guard var path = tabNavigationPaths[targetTab], !path.isEmpty else { return }
+        path.removeLast()
+        tabNavigationPaths[targetTab] = path
+    }
+
+    public func popToRoot(in tab: AppTab? = nil) {
+        let targetTab = tab ?? selectedTab
+        tabNavigationPaths[targetTab] = []
+    }
+
+    public func popAllToRoot() {
+        tabNavigationPaths.removeAll()
     }
 
     public func present(_ sheet: AppSheet) {
@@ -53,13 +78,13 @@ public final class AppRouter {
         switch deepLink {
         case .tab(let tab):
             selectedTab = tab
-            popToRoot()
+            popToRoot(in: tab)
             dismissSheet()
         case .aiCompanion:
             present(.aiCompanion)
         case .task(let taskID):
             selectedTab = .today
-            navigationPath = [.taskDetail(taskID)]
+            setNavigationPath([.taskDetail(taskID)], for: .today)
             dismissSheet()
         case .route(let route):
             push(route)

@@ -15,7 +15,7 @@ private enum RootModalDestination: Identifiable {
     }
 }
 
-/// Root container connecting `OrbitoaRootCoordinator`, `OrbitoaTabShellView`, routes, sheets, and onboarding.
+/// Root container connecting `OrbitoaRootCoordinator`, `OrbitoaTabShellView`, per-tab stacks, sheets, and onboarding.
 public struct OrbitoaRootContainerView: View {
     @Environment(\.modelContext) private var modelContext
     @Query private var profiles: [UserProfile]
@@ -49,25 +49,20 @@ public struct OrbitoaRootContainerView: View {
         let coordinator = activeCoordinator
         @Bindable var bindableRouter = coordinator.router
 
-        NavigationStack(path: $bindableRouter.navigationPath) {
-            tabShell(using: coordinator)
-                .navigationDestination(for: AppRoute.self) { route in
-                    OrbitoaRouteDestinationView(route: route, coordinator: coordinator)
-                }
-        }
-        .sheet(item: unifiedModalBinding(for: coordinator)) { destination in
-            modalContent(for: destination, coordinator: coordinator)
-        }
-        .fullScreenCover(isPresented: $bindableRouter.isShowingOnboarding) {
-            onboardingCover(for: coordinator)
-        }
-        .preferredColorScheme(coordinator.preferredColorScheme(for: activeProfile))
-        .onOpenURL { url in
-            coordinator.handleIncomingURL(url)
-        }
-        .task {
-            coordinator.bootstrapIfNeeded(in: modelContext)
-        }
+        tabShell(using: coordinator)
+            .sheet(item: unifiedModalBinding(for: coordinator)) { destination in
+                modalContent(for: destination, coordinator: coordinator)
+            }
+            .fullScreenCover(isPresented: $bindableRouter.isShowingOnboarding) {
+                onboardingCover(for: coordinator)
+            }
+            .preferredColorScheme(coordinator.preferredColorScheme(for: activeProfile))
+            .onOpenURL { url in
+                coordinator.handleIncomingURL(url)
+            }
+            .task {
+                coordinator.bootstrapIfNeeded(in: modelContext)
+            }
     }
 }
 
@@ -113,6 +108,26 @@ private extension OrbitoaRootContainerView {
         }
     }
 
+    func pathBinding(for tab: AppTab, router: AppRouter) -> Binding<[AppRoute]> {
+        Binding(
+            get: { router.navigationPath(for: tab) },
+            set: { router.setNavigationPath($0, for: tab) }
+        )
+    }
+
+    func tabNavigationStack<Content: View>(
+        for tab: AppTab,
+        coordinator: OrbitoaRootCoordinator,
+        @ViewBuilder content: () -> Content
+    ) -> some View {
+        NavigationStack(path: pathBinding(for: tab, router: coordinator.router)) {
+            content()
+                .navigationDestination(for: AppRoute.self) { route in
+                    OrbitoaRouteDestinationView(route: route, coordinator: coordinator)
+                }
+        }
+    }
+
     func tabShell(using coordinator: OrbitoaRootCoordinator) -> some View {
         OrbitoaTabShellView(
             router: coordinator.router,
@@ -120,46 +135,54 @@ private extension OrbitoaRootContainerView {
                 coordinator.presentSheet(.aiCompanion)
             },
             todo: {
-                TodoInboxView(
-                    onAddTask: {
-                        coordinator.openTaskComposer()
-                    },
-                    onSelectTask: { _ in },
-                    onStartFocus: { task in
-                        coordinator.startFocus(for: task)
-                    }
-                )
+                tabNavigationStack(for: .todo, coordinator: coordinator) {
+                    TodoInboxView(
+                        onAddTask: {
+                            coordinator.openTaskComposer()
+                        },
+                        onSelectTask: { _ in },
+                        onStartFocus: { task in
+                            coordinator.startFocus(for: task)
+                        }
+                    )
+                }
             },
             today: {
-                TodayPlannerView(
-                    onAddTask: {
-                        coordinator.openTaskComposer()
-                    },
-                    onSelectTask: { task in
-                        coordinator.openTaskDetail(for: task)
-                    },
-                    onStartFocus: { task in
-                        coordinator.startFocus(for: task)
-                    },
-                    onOpenSettings: {
-                        coordinator.router.push(.appSettings)
-                    }
-                )
+                tabNavigationStack(for: .today, coordinator: coordinator) {
+                    TodayPlannerView(
+                        onAddTask: {
+                            coordinator.openTaskComposer()
+                        },
+                        onSelectTask: { task in
+                            coordinator.openTaskDetail(for: task)
+                        },
+                        onStartFocus: { task in
+                            coordinator.startFocus(for: task)
+                        },
+                        onOpenSettings: {
+                            coordinator.router.push(.appSettings, in: .today)
+                        }
+                    )
+                }
             },
             focus: {
-                FocusTimerView(
-                    initialTask: coordinator.focusedTask,
-                    onSessionCompleted: { _ in
-                        coordinator.syncWidgetTasks(from: tasks)
-                    }
-                )
+                tabNavigationStack(for: .focus, coordinator: coordinator) {
+                    FocusTimerView(
+                        initialTask: coordinator.focusedTask,
+                        onSessionCompleted: { _ in
+                            coordinator.syncWidgetTasks(from: tasks)
+                        }
+                    )
+                }
             },
             progress: {
-                ProgressHubView(
-                    onOpenSettings: {
-                        coordinator.router.push(.appSettings)
-                    }
-                )
+                tabNavigationStack(for: .progress, coordinator: coordinator) {
+                    ProgressHubView(
+                        onOpenSettings: {
+                            coordinator.router.push(.appSettings, in: .progress)
+                        }
+                    )
+                }
             }
         )
     }
