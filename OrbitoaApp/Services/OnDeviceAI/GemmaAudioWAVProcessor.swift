@@ -303,7 +303,7 @@ private extension GemmaAudioWAVProcessor {
     #if canImport(AVFoundation)
     static func exportChunkWAVData(
         from inputFile: AVAudioFile, readFormat: AVAudioFormat, sampleRate: Int,
-        channelCount: Int, frameRange: (startFrame: Int, frameCount: Int)
+        channelCount: Int, frameRange: GemmaAudioChunkRange
     ) throws -> (wavData: Data, frameCount: Int)? {
         let startFrame = frameRange.startFrame
         let frameCount = frameRange.frameCount
