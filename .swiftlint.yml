@@ -1,6 +1,6 @@
 included:
-  - YolloaApp
-  - YolloaAppTests
+  - OrbitoaApp
+  - OrbitoaAppTests
 
 excluded:
   - .build

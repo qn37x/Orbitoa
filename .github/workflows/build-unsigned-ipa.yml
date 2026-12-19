@@ -5,14 +5,25 @@ on:
   push:
     branches:
       - ci/unsigned-ipa
+      - gemini/orbitoa-ios26-ui-overhaul
 
 jobs:
   build-unsigned-ipa:
     name: Build Unsigned IPA
-    runs-on: macos-15
+    runs-on: macos-26
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Select Xcode 26 and verify iOS 26 SDK
+        run: |
+          XCODE_26_APP=$(ls -d /Applications/Xcode_26*.app /Applications/Xcode-26*.app 2>/dev/null | sort -V | tail -n 1 || true)
+          if [ -n "$XCODE_26_APP" ]; then
+            sudo xcode-select -s "$XCODE_26_APP/Contents/Developer"
+          fi
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+          swift --version
 
       - name: Install XcodeGen
         run: brew install xcodegen
@@ -23,36 +34,46 @@ jobs:
       - name: Resolve Swift Package Manager dependencies
         run: |
           xcodebuild -resolvePackageDependencies \
-            -project Yolloa.xcodeproj \
-            -scheme YolloaApp
+            -project Orbitoa.xcodeproj \
+            -scheme OrbitoaApp
 
       - name: Archive unsigned iOS app
         run: |
+          mkdir -p build
+          set +e
           xcodebuild archive \
-            -project Yolloa.xcodeproj \
-            -scheme YolloaApp \
+            -project Orbitoa.xcodeproj \
+            -scheme OrbitoaApp \
             -configuration Release \
             -destination "generic/platform=iOS" \
-            -archivePath build/YolloaApp.xcarchive \
+            -archivePath build/OrbitoaApp.xcarchive \
             CODE_SIGN_IDENTITY="" \
             CODE_SIGNING_REQUIRED=NO \
-            CODE_SIGNING_ALLOWED=NO
+            CODE_SIGNING_ALLOWED=NO 2>&1 | tee build/archive.log
+          BUILD_STATUS=${PIPESTATUS[0]}
+          set -e
+          if [ "$BUILD_STATUS" -ne 0 ]; then
+            grep -E "error:|fatal error:|BUILD FAILED" build/archive.log | head -n 30 | while IFS= read -r line; do
+              echo "::error::${line}"
+            done
+            exit "$BUILD_STATUS"
+          fi
 
       - name: Package unsigned IPA
         run: |
-          rm -rf Payload YolloaApp-unsigned.ipa
+          rm -rf Payload OrbitoaApp-unsigned.ipa
           mkdir -p Payload
-          cp -R build/YolloaApp.xcarchive/Products/Applications/YolloaApp.app Payload/
-          zip -r -y YolloaApp-unsigned.ipa Payload
-          if [ ! -s YolloaApp-unsigned.ipa ]; then
-            echo "YolloaApp-unsigned.ipa was not created or is empty" >&2
+          cp -R build/OrbitoaApp.xcarchive/Products/Applications/OrbitoaApp.app Payload/
+          zip -r -y OrbitoaApp-unsigned.ipa Payload
+          if [ ! -s OrbitoaApp-unsigned.ipa ]; then
+            echo "OrbitoaApp-unsigned.ipa was not created or is empty" >&2
             exit 1
           fi
-          ls -lh YolloaApp-unsigned.ipa
+          ls -lh OrbitoaApp-unsigned.ipa
 
       - name: Upload unsigned IPA artifact
         uses: actions/upload-artifact@v4
         with:
-          name: YolloaApp-unsigned-ipa
-          path: YolloaApp-unsigned.ipa
+          name: OrbitoaApp-unsigned-ipa
+          path: OrbitoaApp-unsigned.ipa
           if-no-files-found: error

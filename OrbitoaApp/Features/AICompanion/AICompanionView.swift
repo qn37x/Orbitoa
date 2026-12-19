@@ -1,0 +1,418 @@
+#if canImport(PhotosUI)
+import PhotosUI
+#endif
+import SwiftData
+import SwiftUI
+
+/// Warm-noir OLED conversational AI companion matching reference screens with native iOS 26 Liquid Glass.
+@MainActor
+public struct AICompanionView: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.modelContext) private var modelContext
+
+    @Query(sort: \OrbitoaTask.sortOrder) private var existingTasks: [OrbitoaTask]
+    @Query private var profiles: [UserProfile]
+
+    @State private var fallbackViewModel = AICompanionViewModel()
+    @State private var isShowingPhotoPicker = false
+    @State private var isShowingCameraSheet = false
+    @State private var isShowingHistoryDrawer = false
+    @State private var isComposerFocused = false
+    #if canImport(PhotosUI)
+    @State private var selectedPhotoItems: [PhotosPickerItem] = []
+    #endif
+
+    private let injectedViewModel: AICompanionViewModel?
+    private let onDismiss: (() -> Void)?
+
+    public init(
+        viewModel: AICompanionViewModel? = nil,
+        onDismiss: (() -> Void)? = nil
+    ) {
+        self.injectedViewModel = viewModel
+        self.onDismiss = onDismiss
+    }
+
+    public var body: some View {
+        let baseContent = GeometryReader { proxy in
+            let drawerWidth = min(proxy.size.width * 0.76, 316)
+
+            ZStack(alignment: .leading) {
+                AICompanionHistoryDrawerView(
+                    sessions: activeViewModel.chatSessions,
+                    activeSessionID: activeViewModel.activeSessionID,
+                    onNewChat: {
+                        _ = activeViewModel.startNewChat()
+                        setHistoryDrawer(open: false)
+                    },
+                    onSelectSession: { session in
+                        activeViewModel.selectSession(session)
+                        setHistoryDrawer(open: false)
+                    },
+                    onDeleteSession: { session in
+                        activeViewModel.deleteSession(session)
+                    },
+                    onClose: { setHistoryDrawer(open: false) }
+                )
+                .frame(width: drawerWidth)
+
+                mainChatStage
+                    .frame(width: proxy.size.width, height: proxy.size.height)
+                    .clipShape(
+                        RoundedRectangle(
+                            cornerRadius: isShowingHistoryDrawer ? 28 : 0,
+                            style: .continuous
+                        )
+                    )
+                    .overlay(
+                        RoundedRectangle(
+                            cornerRadius: isShowingHistoryDrawer ? 28 : 0,
+                            style: .continuous
+                        )
+                        .strokeBorder(
+                            Color.white.opacity(isShowingHistoryDrawer ? 0.14 : 0),
+                            lineWidth: 1
+                        )
+                    )
+                    .offset(x: isShowingHistoryDrawer ? drawerWidth : 0)
+                    .overlay {
+                        if isShowingHistoryDrawer {
+                            Color.black.opacity(0.08)
+                                .offset(x: drawerWidth)
+                                .onTapGesture { setHistoryDrawer(open: false) }
+                        }
+                    }
+            }
+            .background(OrbitoaColor.hex("#161616").ignoresSafeArea())
+        }
+        .preferredColorScheme(.dark)
+        .onAppear { activeViewModel.attachModelContextIfNeeded(modelContext) }
+        .onDisappear {
+            activeViewModel.cancelVoiceCapture()
+            activeViewModel.gemmaService.cancelActiveRecording()
+        }
+
+        return attachMediaSheets(to: baseContent)
+    }
+}
+
+private extension AICompanionView {
+    var activeViewModel: AICompanionViewModel {
+        injectedViewModel ?? fallbackViewModel
+    }
+
+    var use24Hour: Bool {
+        profiles.first?.use24HourClock ?? false
+    }
+
+    func setHistoryDrawer(open: Bool) {
+        if reduceMotion {
+            isShowingHistoryDrawer = open
+        } else {
+            withAnimation(.snappy(duration: 0.28)) {
+                isShowingHistoryDrawer = open
+            }
+        }
+    }
+
+    var mainChatStage: some View {
+        ZStack {
+            warmNoirBackground
+
+            VStack(spacing: 0) {
+                topBar
+                    .padding(.horizontal, OrbitoaSpacing.md)
+                    .padding(.top, OrbitoaSpacing.xs)
+
+                modelStatusBanner
+                statusBannerSection
+
+                if activeViewModel.hasUserConversation {
+                    transcriptScrollView
+                } else {
+                    AICompanionHeroStageView(
+                        isThinking: activeViewModel.isThinking,
+                        isComposerFocused: isComposerFocused || activeViewModel.isListeningVoice,
+                        onSelectPrompt: { prompt in
+                            activeViewModel.sendQuickPrompt(prompt, existingTasks: existingTasks)
+                        }
+                    )
+                }
+
+                inputBarSection
+            }
+        }
+    }
+
+    var warmNoirBackground: some View {
+        ZStack {
+            Color.black.ignoresSafeArea()
+
+            RadialGradient(
+                colors: [
+                    OrbitoaColor.hex("#4B3922").opacity(0.82),
+                    OrbitoaColor.hex("#2A1F12").opacity(0.56),
+                    OrbitoaColor.hex("#110D08").opacity(0.24),
+                    Color.clear
+                ],
+                center: UnitPoint(x: 0.22, y: 0.02),
+                startRadius: 16,
+                endRadius: 460
+            )
+            .ignoresSafeArea()
+        }
+    }
+
+    var topBar: some View {
+        HStack {
+            Button {
+                setHistoryDrawer(open: !isShowingHistoryDrawer)
+            } label: {
+                VStack(alignment: .leading, spacing: 5) {
+                    Capsule()
+                        .fill(Color.white.opacity(0.92))
+                        .frame(width: 16, height: 2)
+                    Capsule()
+                        .fill(Color.white.opacity(0.92))
+                        .frame(width: 10, height: 2)
+                }
+                .frame(width: 44, height: 44)
+                .orbitoaGlassCircle(isInteractive: true)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Chat history")
+            .accessibilityHint("Opens past Orbitoa AI conversations")
+
+            Spacer()
+
+            if let onDismiss {
+                Button {
+                    activeViewModel.cancelVoiceCapture()
+                    activeViewModel.gemmaService.cancelActiveRecording()
+                    onDismiss()
+                } label: {
+                    Image(systemName: "xmark")
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(Color.white.opacity(0.9))
+                        .frame(width: 44, height: 44)
+                        .orbitoaGlassCircle(isInteractive: true)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Close Orbitoa AI")
+            }
+        }
+    }
+
+    var modelStatusBanner: some View {
+        let downloadManager = activeViewModel.gemmaService.downloadManager
+        return GemmaModelStatusBannerView(
+            downloadState: downloadManager.state,
+            ramWarningMessage: activeViewModel.gemmaService.ramWarningMessage,
+            onDownload: { downloadManager.startDownload() },
+            onPause: { downloadManager.pauseDownload() },
+            onResume: { downloadManager.resumeDownload() },
+            onRetry: { downloadManager.retryDownload() }
+        )
+    }
+
+    @ViewBuilder
+    var statusBannerSection: some View {
+        if let errorText = activeViewModel.voiceErrorMessage {
+            bannerPill(text: errorText, icon: "mic.slash.fill", tint: OrbitoaColor.destructive)
+                .orbitoaAutoDismiss(id: "voice-\(errorText)", after: .seconds(4.5)) {
+                    activeViewModel.voiceErrorMessage = nil
+                }
+        } else if let mediaError = activeViewModel.gemmaService.mediaErrorMessage {
+            bannerPill(text: mediaError, icon: "exclamationmark.circle.fill", tint: OrbitoaColor.destructive)
+                .orbitoaAutoDismiss(id: "media-\(mediaError)", after: .seconds(4.5)) {
+                    activeViewModel.gemmaService.clearMediaError()
+                }
+        } else if let statusText = activeViewModel.statusMessage {
+            bannerPill(text: statusText, icon: "checkmark.circle.fill", tint: OrbitoaColor.success)
+                .orbitoaAutoDismiss(id: "status-\(statusText)", after: .seconds(3.5)) {
+                    activeViewModel.statusMessage = nil
+                }
+        }
+    }
+
+    func bannerPill(text: String, icon: String, tint: Color) -> some View {
+        HStack(spacing: OrbitoaSpacing.xs) {
+            Image(systemName: icon)
+                .font(.system(.caption, weight: .semibold))
+                .foregroundStyle(tint)
+                .accessibilityHidden(true)
+
+            Text(text)
+                .font(OrbitoaTypography.caption)
+                .foregroundStyle(Color.white)
+                .lineLimit(2)
+
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, OrbitoaSpacing.sm)
+        .padding(.vertical, OrbitoaSpacing.xs)
+        .background(
+            reduceTransparency ? OrbitoaColor.elevatedSurface : tint.opacity(0.18),
+            in: RoundedRectangle(cornerRadius: OrbitoaRadius.sm, style: .continuous)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: OrbitoaRadius.sm, style: .continuous)
+                .strokeBorder(tint.opacity(0.35), lineWidth: 1)
+        )
+        .padding(.horizontal, OrbitoaSpacing.md)
+        .padding(.top, OrbitoaSpacing.xs)
+    }
+
+    var transcriptScrollView: some View {
+        ScrollViewReader { proxy in
+            ScrollView {
+                LazyVStack(spacing: OrbitoaSpacing.md) {
+                    ForEach(activeViewModel.conversationMessages) { message in
+                        AICompanionMessageRow(
+                            message: message,
+                            use24Hour: use24Hour,
+                            onAcceptProposal: { proposalID in
+                                activeViewModel.acceptProposal(
+                                    messageID: message.id,
+                                    proposalID: proposalID,
+                                    in: modelContext
+                                )
+                            },
+                            onAcceptAll: {
+                                activeViewModel.acceptAllProposals(
+                                    in: message.id,
+                                    in: modelContext
+                                )
+                            },
+                            onApplyReshuffle: {
+                                activeViewModel.applyReshuffleAction(
+                                    messageID: message.id,
+                                    tasks: existingTasks,
+                                    in: modelContext
+                                )
+                            },
+                            onDismissPlan: {
+                                activeViewModel.dismissProposedPlan(in: message.id)
+                            }
+                        )
+                        .id(message.id)
+                    }
+                }
+                .padding(.horizontal, OrbitoaSpacing.md)
+                .padding(.top, OrbitoaSpacing.md)
+                .padding(.bottom, OrbitoaSpacing.md)
+            }
+            .scrollDismissesKeyboard(.interactively)
+            .onChange(of: activeViewModel.messages.count) {
+                guard let lastID = activeViewModel.conversationMessages.last?.id else { return }
+                if reduceMotion {
+                    proxy.scrollTo(lastID, anchor: .bottom)
+                } else {
+                    withAnimation(.easeOut(duration: 0.25)) {
+                        proxy.scrollTo(lastID, anchor: .bottom)
+                    }
+                }
+            }
+        }
+    }
+
+    var cameraCaptureAction: (() -> Void)? {
+        #if canImport(UIKit)
+        return GemmaCameraPickerSheet.isCameraAvailable ? { isShowingCameraSheet = true } : nil
+        #else
+        return nil
+        #endif
+    }
+
+    var inputBarSection: some View {
+        AICompanionInputBarLeafView(
+            viewModel: activeViewModel,
+            onToggleVoice: handleToggleVoice,
+            onSend: {
+                Task {
+                    await activeViewModel.submitMultimodalTurn(
+                        existingTasks: existingTasks,
+                        in: modelContext
+                    )
+                }
+            },
+            onPickPhoto: { isShowingPhotoPicker = true },
+            onCaptureCamera: cameraCaptureAction,
+            onFocusChange: { focused in
+                if reduceMotion {
+                    isComposerFocused = focused
+                } else {
+                    withAnimation(.snappy(duration: 0.22)) {
+                        isComposerFocused = focused
+                    }
+                }
+            }
+        )
+        .padding(.horizontal, OrbitoaSpacing.md)
+        .padding(.top, OrbitoaSpacing.xs)
+        .padding(.bottom, OrbitoaSpacing.sm)
+    }
+
+    func handleToggleVoice() {
+        if activeViewModel.gemmaService.audioRecorder.isRecording {
+            activeViewModel.gemmaService.cancelActiveRecording()
+        }
+        if activeViewModel.isListeningVoice {
+            activeViewModel.stopVoiceCapture()
+        } else {
+            activeViewModel.beginVoiceCapture()
+        }
+    }
+
+    @ViewBuilder
+    func attachMediaSheets<Content: View>(to content: Content) -> some View {
+        let withPhotoPicker = applyPhotoPicker(to: content)
+        #if canImport(UIKit)
+        withPhotoPicker.sheet(isPresented: $isShowingCameraSheet) {
+            GemmaCameraPickerSheet(
+                onCapture: { data in
+                    isShowingCameraSheet = false
+                    Task { await activeViewModel.gemmaService.attachImage(rawData: data) }
+                },
+                onCancel: { isShowingCameraSheet = false }
+            )
+        }
+        #else
+        withPhotoPicker
+        #endif
+    }
+
+    @ViewBuilder
+    func applyPhotoPicker<Content: View>(to content: Content) -> some View {
+        #if canImport(PhotosUI)
+        content
+            .photosPicker(
+                isPresented: $isShowingPhotoPicker,
+                selection: $selectedPhotoItems,
+                maxSelectionCount: GemmaCompanionService.maxAttachedImages,
+                selectionBehavior: .ordered,
+                matching: .images
+            )
+            .onChange(of: selectedPhotoItems) { _, newItems in
+                guard !newItems.isEmpty else { return }
+                selectedPhotoItems = []
+                Task {
+                    var loadedData: [Data] = []
+                    loadedData.reserveCapacity(newItems.count)
+                    for item in newItems {
+                        if let data = try? await item.loadTransferable(type: Data.self) {
+                            loadedData.append(data)
+                        }
+                    }
+                    if !loadedData.isEmpty {
+                        await activeViewModel.gemmaService.attachImages(loadedData)
+                    }
+                }
+            }
+        #else
+        content
+        #endif
+    }
+}

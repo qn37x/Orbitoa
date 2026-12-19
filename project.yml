@@ -1,10 +1,10 @@
-name: Yolloa
+name: Orbitoa
 
 options:
-  bundleIdPrefix: com.yolloa
+  bundleIdPrefix: com.orbitoa
   deploymentTarget:
     iOS: "18.0"
-  xcodeVersion: "16.2"
+  xcodeVersion: "26.0"
 
 settings:
   base:
@@ -18,69 +18,69 @@ packages:
     from: 0.20.1
 
 targets:
-  YolloaApp:
+  OrbitoaApp:
     type: application
     platform: iOS
     sources:
-      - path: YolloaApp
+      - path: OrbitoaApp
         excludes:
           - "**/*.md"
           - "**/*.plist"
           - "**/*.entitlements"
     dependencies:
-      - target: YolloaWidgets
+      - target: OrbitoaWidgets
         embed: true
       - package: LiteRTLM
         product: LiteRTLM
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.yolloa.app
+        PRODUCT_BUNDLE_IDENTIFIER: com.orbitoa.app
         TARGETED_DEVICE_FAMILY: "1,2"
-        INFOPLIST_FILE: YolloaApp/App/Info.plist
-        CODE_SIGN_ENTITLEMENTS: YolloaApp/App/YolloaApp.entitlements
+        INFOPLIST_FILE: OrbitoaApp/App/Info.plist
+        CODE_SIGN_ENTITLEMENTS: OrbitoaApp/App/OrbitoaApp.entitlements
 
-  YolloaWidgets:
+  OrbitoaWidgets:
     type: app-extension
     platform: iOS
     sources:
-      - path: YolloaWidgets
+      - path: OrbitoaWidgets
         excludes:
           - "**/*.md"
           - "**/*.plist"
           - "**/*.entitlements"
-      - path: YolloaApp/SystemIntegrations/YolloaFocusActivityAttributes.swift
+      - path: OrbitoaApp/SystemIntegrations/OrbitoaFocusActivityAttributes.swift
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.yolloa.app.widgets
+        PRODUCT_BUNDLE_IDENTIFIER: com.orbitoa.app.widgets
         TARGETED_DEVICE_FAMILY: "1,2"
-        INFOPLIST_FILE: YolloaWidgets/Info.plist
-        CODE_SIGN_ENTITLEMENTS: YolloaWidgets/YolloaWidgets.entitlements
+        INFOPLIST_FILE: OrbitoaWidgets/Info.plist
+        CODE_SIGN_ENTITLEMENTS: OrbitoaWidgets/OrbitoaWidgets.entitlements
         SKIP_INSTALL: YES
         APPLICATION_EXTENSION_API_ONLY: YES
         LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks"
 
-  YolloaAppTests:
+  OrbitoaAppTests:
     type: bundle.unit-test
     platform: iOS
     sources:
-      - path: YolloaAppTests
+      - path: OrbitoaAppTests
     dependencies:
-      - target: YolloaApp
+      - target: OrbitoaApp
     settings:
       base:
         GENERATE_INFOPLIST_FILE: YES
-        PRODUCT_BUNDLE_IDENTIFIER: com.yolloa.app.tests
-        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/YolloaApp.app/YolloaApp"
+        PRODUCT_BUNDLE_IDENTIFIER: com.orbitoa.app.tests
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/OrbitoaApp.app/OrbitoaApp"
         BUNDLE_LOADER: "$(TEST_HOST)"
 
 schemes:
-  YolloaApp:
+  OrbitoaApp:
     build:
       targets:
-        YolloaApp: all
-        YolloaWidgets: all
-        YolloaAppTests:
+        OrbitoaApp: all
+        OrbitoaWidgets: all
+        OrbitoaAppTests:
           - test
     test:
       targets:
-        - YolloaAppTests
+        - OrbitoaAppTests
