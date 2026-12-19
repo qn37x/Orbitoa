@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Side menu listing persisted Orbitoa AI chat sessions matching the reference dark-charcoal drawer.
+/// Side menu listing persisted Orbitoa AI chat sessions matching the flat dark-charcoal drawer.
 @MainActor
 public struct AICompanionHistoryDrawerView: View {
     public let sessions: [OrbitoaChatSession]
@@ -35,7 +35,7 @@ public struct AICompanionHistoryDrawerView: View {
         .padding(.top, OrbitoaSpacing.sm)
         .padding(.bottom, OrbitoaSpacing.md)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(OrbitoaColor.hex("#161616").ignoresSafeArea())
+        .background(OrbitoaColor.oledSurface.ignoresSafeArea())
     }
 }
 
@@ -43,15 +43,15 @@ private extension AICompanionHistoryDrawerView {
     var drawerHeader: some View {
         HStack(alignment: .center) {
             Text("Chat history")
-                .font(.system(size: 22, weight: .bold))
-                .foregroundStyle(Color.white)
+                .font(OrbitoaTypography.outfit(size: 24, weight: .semibold, relativeTo: .title2))
+                .foregroundStyle(OrbitoaColor.primaryInk)
 
             Spacer()
 
             Button(action: onNewChat) {
                 Image(systemName: "square.and.pencil")
                     .font(.system(size: 17, weight: .medium))
-                    .foregroundStyle(Color.white)
+                    .foregroundStyle(OrbitoaColor.primaryInk)
                     .frame(width: 44, height: 44)
                     .orbitoaGlassCircle(isInteractive: true)
             }
@@ -67,10 +67,10 @@ private extension AICompanionHistoryDrawerView {
             VStack(alignment: .leading, spacing: OrbitoaSpacing.xs) {
                 Text("No saved chats yet")
                     .font(OrbitoaTypography.cardTitle)
-                    .foregroundStyle(Color.white.opacity(0.85))
+                    .foregroundStyle(OrbitoaColor.primaryInk.opacity(0.85))
                 Text("Your conversations with Orbitoa stay private on this device.")
                     .font(OrbitoaTypography.caption)
-                    .foregroundStyle(Color.white.opacity(0.55))
+                    .foregroundStyle(OrbitoaColor.secondaryInk)
             }
             .padding(.top, OrbitoaSpacing.sm)
             Spacer()
@@ -80,7 +80,7 @@ private extension AICompanionHistoryDrawerView {
                     sessionRow(session)
                         .listRowBackground(Color.clear)
                         .listRowSeparator(.hidden)
-                        .listRowInsets(EdgeInsets(top: 5, leading: 0, bottom: 5, trailing: 0))
+                        .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
                         .swipeActions(edge: .trailing, allowsFullSwipe: true) {
                             Button(role: .destructive) {
                                 onDeleteSession(session)
@@ -97,31 +97,28 @@ private extension AICompanionHistoryDrawerView {
 
     func sessionRow(_ session: OrbitoaChatSession) -> some View {
         let isActive = session.id == activeSessionID
-        let shape = RoundedRectangle(cornerRadius: 16, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: OrbitoaRadius.sm, style: .continuous)
 
         return Button {
             onSelectSession(session)
         } label: {
-            VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .leading, spacing: 4) {
                 Text(session.title)
                     .font(.system(size: 17, weight: .semibold))
-                    .foregroundStyle(Color.white)
+                    .foregroundStyle(OrbitoaColor.primaryInk)
                     .lineLimit(1)
 
                 Text(relativeTimeText(for: session.updatedAt))
                     .font(.system(size: 14, weight: .regular))
-                    .foregroundStyle(Color.white.opacity(0.55))
+                    .foregroundStyle(OrbitoaColor.secondaryInk)
                     .lineLimit(1)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, 16)
-            .padding(.vertical, 14)
-            .background(Color.black, in: shape)
-            .overlay(
-                shape.strokeBorder(
-                    isActive ? Color.white.opacity(0.14) : Color.clear,
-                    lineWidth: 1
-                )
+            .padding(.horizontal, isActive ? 12 : 4)
+            .padding(.vertical, 10)
+            .background(
+                isActive ? OrbitoaColor.cosmicLatte.opacity(0.08) : Color.clear,
+                in: shape
             )
             .contentShape(shape)
         }

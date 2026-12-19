@@ -69,19 +69,22 @@ public struct AICompanionMessageRow: View {
 
     private var messageTextBubble: some View {
         let shape = RoundedRectangle(cornerRadius: 20, style: .continuous)
-        let fillColor: Color = message.role == .user
-            ? OrbitoaColor.hex("#1A1A1C")
-            : Color.white.opacity(0.11)
+        let isUser = message.role == .user
+        let fillColor: Color = isUser ? OrbitoaColor.oledSurface : OrbitoaColor.oledElevated
+        let borderColor: Color = isUser
+            ? OrbitoaColor.hairlineBorder
+            : OrbitoaColor.cosmicLatte.opacity(0.14)
 
         return Text(message.text)
             .font(.system(size: 17, weight: .regular))
             .lineSpacing(3)
-            .foregroundStyle(Color.white)
+            .foregroundStyle(OrbitoaColor.primaryInk)
             .fixedSize(horizontal: false, vertical: true)
             .padding(.horizontal, 16)
             .padding(.vertical, 13)
             .background(shape.fill(fillColor))
-            .accessibilityLabel("\(message.role == .user ? "You" : "Orbitoa AI"): \(message.text)")
+            .overlay(shape.strokeBorder(borderColor, lineWidth: 1))
+            .accessibilityLabel("\(isUser ? "You" : "Orbitoa AI"): \(message.text)")
     }
 
     private var proposalsSection: some View {
@@ -104,9 +107,9 @@ public struct AICompanionMessageRow: View {
                         Text("Add all to Today (\(unacceptedCount))")
                             .font(OrbitoaTypography.ctaLabel)
                     }
-                    .foregroundStyle(OrbitoaColor.invertedInk)
+                    .foregroundStyle(OrbitoaColor.cosmicLatteInk)
                     .frame(maxWidth: .infinity, minHeight: 48)
-                    .background(OrbitoaColor.warmCream, in: Capsule())
+                    .background(OrbitoaColor.cosmicLatte, in: Capsule())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Add all \(unacceptedCount) proposed tasks to Today")
@@ -148,13 +151,13 @@ public struct AICompanionMessageRow: View {
                     Text(action.isApplied ? "Day reshuffled" : "Reshuffle Today")
                         .font(OrbitoaTypography.ctaLabel)
                 }
-                .foregroundStyle(action.isApplied ? OrbitoaColor.success : OrbitoaColor.invertedInk)
+                .foregroundStyle(action.isApplied ? OrbitoaColor.success : OrbitoaColor.cosmicLatteInk)
                 .frame(maxWidth: .infinity, minHeight: 44)
                 .background(
                     Capsule().fill(
                         action.isApplied
                             ? OrbitoaColor.success.opacity(0.18)
-                            : OrbitoaColor.warmCream
+                            : OrbitoaColor.cosmicLatte
                     )
                 )
             }
