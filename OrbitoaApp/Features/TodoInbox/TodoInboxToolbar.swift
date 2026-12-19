@@ -14,30 +14,6 @@ struct TodoInboxToolbarContent: ToolbarContent {
     let onAddTask: () -> Void
 
     var body: some ToolbarContent {
-        ToolbarItem(placement: .topBarLeading) {
-            HStack(spacing: OrbitoaSpacing.sm) {
-                HStack(spacing: 4) {
-                    Image(systemName: "flame.fill")
-                        .font(.system(size: 14, weight: .semibold))
-                        .foregroundStyle(OrbitoaColor.cosmicLatte)
-                    Text("\(streakDays)")
-                        .font(.system(size: 15, weight: .bold).monospacedDigit())
-                        .foregroundStyle(OrbitoaColor.primaryInk)
-                }
-
-                HStack(spacing: 4) {
-                    Image(systemName: "sparkles")
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(OrbitoaColor.cosmicLatte)
-                    Text("\(completedCount)")
-                        .font(.system(size: 15, weight: .bold).monospacedDigit())
-                        .foregroundStyle(OrbitoaColor.primaryInk)
-                }
-            }
-            .accessibilityElement(children: .combine)
-            .accessibilityLabel("Streak \(streakDays) days, \(completedCount) completed")
-        }
-
         ToolbarItemGroup(placement: .topBarTrailing) {
             Button(action: onNewList) {
                 Image(systemName: "rectangle.stack.badge.plus")

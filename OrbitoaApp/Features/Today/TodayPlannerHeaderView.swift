@@ -150,32 +150,6 @@ public struct TodayPlannerToolbarContent: ToolbarContent {
     }
 
     public var body: some ToolbarContent {
-        ToolbarItem(placement: .topBarLeading) {
-            Button(action: onJumpToToday) {
-                HStack(spacing: 12) {
-                    HStack(spacing: 4) {
-                        Image(systemName: "flame.fill")
-                            .font(.system(size: 15, weight: .semibold))
-                            .foregroundStyle(OrbitoaColor.warmCream)
-                        Text("\(streakDays)")
-                            .font(.system(size: 15, weight: .semibold).monospacedDigit())
-                            .foregroundStyle(OrbitoaColor.primaryInk)
-                    }
-
-                    HStack(spacing: 4) {
-                        Image(systemName: "star.fill")
-                            .font(.system(size: 14, weight: .semibold))
-                            .foregroundStyle(OrbitoaColor.warmCream)
-                        Text("\(completedCount)")
-                            .font(.system(size: 15, weight: .semibold).monospacedDigit())
-                            .foregroundStyle(OrbitoaColor.primaryInk)
-                    }
-                }
-            }
-            .accessibilityLabel("Streak \(streakDays) days, \(completedCount) tasks completed")
-            .accessibilityHint("Double tap to jump to today")
-        }
-
         ToolbarItemGroup(placement: .topBarTrailing) {
             overflowMenu
 
