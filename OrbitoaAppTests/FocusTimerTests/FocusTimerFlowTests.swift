@@ -43,7 +43,7 @@ final class FocusTimerFlowTests: XCTestCase {
             badgeColor: .sage,
             durationMinutes: 15
         )
-        let list = TaskList(name: "Morning", iconName: "sun.max")
+        let list = TaskList(name: "Morning", emoji: "☀️")
         var didEdit = false
         var movedListID: UUID?
         var didStart = false
