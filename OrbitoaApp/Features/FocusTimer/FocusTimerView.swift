@@ -21,13 +21,19 @@ public struct FocusTimerView: View {
         ("No music", .silence)
     ]
 
-    private static let startFocusPresets: [(label: String, minutes: Int, symbol: String)] = [
-        ("5 min", 5, "5.arrow.trianglehead.clockwise"),
-        ("10 min", 10, "10.arrow.trianglehead.clockwise"),
-        ("15 min", 15, "15.arrow.trianglehead.clockwise"),
-        ("30 min", 30, "30.arrow.trianglehead.clockwise"),
-        ("45 min", 45, "45.arrow.trianglehead.clockwise"),
-        ("1 hr", 60, "60.arrow.trianglehead.clockwise")
+    private struct StartFocusPreset {
+        let label: String
+        let minutes: Int
+        let symbol: String
+    }
+
+    private static let startFocusPresets: [StartFocusPreset] = [
+        StartFocusPreset(label: "5 min", minutes: 5, symbol: "5.arrow.trianglehead.clockwise"),
+        StartFocusPreset(label: "10 min", minutes: 10, symbol: "10.arrow.trianglehead.clockwise"),
+        StartFocusPreset(label: "15 min", minutes: 15, symbol: "15.arrow.trianglehead.clockwise"),
+        StartFocusPreset(label: "30 min", minutes: 30, symbol: "30.arrow.trianglehead.clockwise"),
+        StartFocusPreset(label: "45 min", minutes: 45, symbol: "45.arrow.trianglehead.clockwise"),
+        StartFocusPreset(label: "1 hr", minutes: 60, symbol: "60.arrow.trianglehead.clockwise")
     ]
 
     @MainActor
@@ -107,14 +113,15 @@ public struct FocusTimerView: View {
                 if viewModel.displayPhase == .completed {
                     viewModel.reset()
                 }
-            }
-        ) {
-            if let record = viewModel.lastCompletedRecord {
-                FocusCompletionView(record: record, badgeColor: viewModel.state.badgeColor) {
-                    viewModel.reset()
+            },
+            content: {
+                if let record = viewModel.lastCompletedRecord {
+                    FocusCompletionView(record: record, badgeColor: viewModel.state.badgeColor) {
+                        viewModel.reset()
+                    }
                 }
             }
-        }
+        )
         .onChange(of: viewModel.displayPhase) { _, newPhase in
             if newPhase == .completed, viewModel.lastCompletedRecord == nil {
                 finishActiveSession()

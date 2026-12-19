@@ -1,6 +1,7 @@
 import Foundation
 import SwiftData
 import XCTest
+
 @testable import OrbitoaApp
 
 final class GemmaActionPlanTests: XCTestCase {
@@ -87,14 +88,17 @@ final class GemmaActionPlanTests: XCTestCase {
     }
 
     func testActionPlanPayloadDecodesJSONArrayString() throws {
-        let rawPayload = Data(
-            """
-            {
-              "plan_title": "Estrategia de lanzamiento",
-              "tasks_json": "[{\\"title\\":\\"Preparar App Store\\",\\"emoji\\":\\"🚀\\",\\"priority\\":\\"high\\",\\"durationMinutes\\":45,\\"subtasks\\":[\\"Crear capturas\\",\\"Escribir descripción\\"]},{\\"title\\":\\"Campaña inicial\\",\\"emoji\\":\\"📣\\",\\"priority\\":\\"medium\\",\\"durationMinutes\\":30,\\"subtasks\\":[\\"Grabar demo\\",\\"Publicar en redes\\"]}]"
-            }
-            """.utf8
-        )
+        let tasksJSON = "["
+            + "{\"title\":\"Preparar App Store\",\"emoji\":\"🚀\",\"priority\":\"high\","
+            + "\"durationMinutes\":45,\"subtasks\":[\"Crear capturas\",\"Escribir descripción\"]},"
+            + "{\"title\":\"Campaña inicial\",\"emoji\":\"📣\",\"priority\":\"medium\","
+            + "\"durationMinutes\":30,\"subtasks\":[\"Grabar demo\",\"Publicar en redes\"]}"
+            + "]"
+        let payloadDict: [String: String] = [
+            "plan_title": "Estrategia de lanzamiento",
+            "tasks_json": tasksJSON
+        ]
+        let rawPayload = try JSONSerialization.data(withJSONObject: payloadDict)
         let decoded = try JSONDecoder().decode(GemmaDecodedActionPlanPayload.self, from: rawPayload)
         XCTAssertEqual(decoded.planTitle, "Estrategia de lanzamiento")
         XCTAssertEqual(decoded.tasks.count, 2)

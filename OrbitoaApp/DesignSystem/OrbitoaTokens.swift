@@ -121,16 +121,25 @@ public enum OrbitoaColor {
         #endif
     }
 
-    private static func parseHexComponents(_ raw: String) -> (red: Double, green: Double, blue: Double, alpha: Double) {
+    private struct RGBAComponents {
+        let red: Double
+        let green: Double
+        let blue: Double
+        let alpha: Double
+
+        static let fallback = RGBAComponents(red: 1.0, green: 0.973, blue: 0.906, alpha: 1.0)
+    }
+
+    private static func parseHexComponents(_ raw: String) -> RGBAComponents {
         let cleaned = raw
             .trimmingCharacters(in: .whitespacesAndNewlines)
             .replacingOccurrences(of: "#", with: "")
         guard !cleaned.isEmpty, cleaned.allSatisfy(\.isHexDigit) else {
-            return (1.0, 0.973, 0.906, 1.0)
+            return .fallback
         }
         var value: UInt64 = 0
         guard Scanner(string: cleaned).scanHexInt64(&value) else {
-            return (1.0, 0.973, 0.906, 1.0)
+            return .fallback
         }
 
         switch cleaned.count {
@@ -138,15 +147,15 @@ public enum OrbitoaColor {
             let red = Double((value >> 16) & 0xFF) / 255.0
             let green = Double((value >> 8) & 0xFF) / 255.0
             let blue = Double(value & 0xFF) / 255.0
-            return (red, green, blue, 1.0)
+            return RGBAComponents(red: red, green: green, blue: blue, alpha: 1.0)
         case 8:
             let red = Double((value >> 24) & 0xFF) / 255.0
             let green = Double((value >> 16) & 0xFF) / 255.0
             let blue = Double((value >> 8) & 0xFF) / 255.0
             let alpha = Double(value & 0xFF) / 255.0
-            return (red, green, blue, alpha)
+            return RGBAComponents(red: red, green: green, blue: blue, alpha: alpha)
         default:
-            return (1.0, 0.973, 0.906, 1.0)
+            return .fallback
         }
     }
 }

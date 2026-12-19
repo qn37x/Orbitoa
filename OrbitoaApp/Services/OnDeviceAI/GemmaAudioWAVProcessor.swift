@@ -216,7 +216,7 @@ public enum GemmaAudioWAVProcessor: Sendable {
         let rawChunks = try ranges.compactMap {
             try exportChunkWAVData(
                 from: inputFile, readFormat: readFormat, sampleRate: sampleRate,
-                channelCount: channelCount, startFrame: $0.startFrame, frameCount: $0.frameCount
+                channelCount: channelCount, frameRange: $0
             )
         }
         return rawChunks.enumerated().map { index, chunk in
@@ -303,8 +303,10 @@ private extension GemmaAudioWAVProcessor {
     #if canImport(AVFoundation)
     static func exportChunkWAVData(
         from inputFile: AVAudioFile, readFormat: AVAudioFormat, sampleRate: Int,
-        channelCount: Int, startFrame: Int, frameCount: Int
+        channelCount: Int, frameRange: (startFrame: Int, frameCount: Int)
     ) throws -> (wavData: Data, frameCount: Int)? {
+        let startFrame = frameRange.startFrame
+        let frameCount = frameRange.frameCount
         guard frameCount > 0,
               let buffer = AVAudioPCMBuffer(pcmFormat: readFormat, frameCapacity: AVAudioFrameCount(frameCount))
         else { return nil }
