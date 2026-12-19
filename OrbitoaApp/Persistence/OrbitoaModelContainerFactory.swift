@@ -18,7 +18,9 @@ private enum PersistenceFactoryLog {
 
 /// Versioned baseline SwiftData schema for Orbitoa enabling safe future schema migrations.
 public enum OrbitoaSchemaV1: VersionedSchema {
-    public static let versionIdentifier = Schema.Version(1, 0, 0)
+    public static var versionIdentifier: Schema.Version {
+        Schema.Version(1, 0, 0)
+    }
 
     public static var models: [any PersistentModel.Type] {
         OrbitoaModelContainerFactory.schemaTypes
