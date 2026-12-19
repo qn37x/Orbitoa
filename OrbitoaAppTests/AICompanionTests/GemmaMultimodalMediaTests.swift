@@ -222,7 +222,8 @@ final class GemmaAudioMediaTests: XCTestCase {
     func testRecorderPermissionDeniedStartStopCancelAndReentrancy() async {
         let deniedSession = MockAudioRecordingSession(isAuthorized: false)
         let deniedRecorder = await MainActor.run { GemmaAudioRecorder(session: deniedSession) }
-        XCTAssertFalse(await deniedRecorder.startRecording())
+        let asyncResult1 = await deniedRecorder.startRecording()
+        XCTAssertFalse(asyncResult1)
         let deniedState = await MainActor.run { (deniedRecorder.state, deniedRecorder.isRecording) }
         XCTAssertEqual(deniedState.0, .permissionDenied)
         XCTAssertFalse(deniedState.1)
@@ -231,7 +232,8 @@ final class GemmaAudioMediaTests: XCTestCase {
         let wav = GemmaAudioWAVProcessor.makeWAVData(fromPCM16Data: makePCMData(seconds: 1.5))
         let session = MockAudioRecordingSession(isAuthorized: true, wavDataToReturn: wav)
         let recorder = await MainActor.run { GemmaAudioRecorder(session: session) }
-        XCTAssertTrue(await recorder.startRecording())
+        let asyncResult2 = await recorder.startRecording()
+        XCTAssertTrue(asyncResult2)
         XCTAssertEqual(session.startedURLs.first?.pathExtension, "wav")
 
         let clips = await MainActor.run { recorder.stopRecording() }
@@ -244,7 +246,8 @@ final class GemmaAudioMediaTests: XCTestCase {
         XCTAssertEqual(finishedState, .finished(clips))
         XCTAssertTrue(secondStopClips.isEmpty)
 
-        XCTAssertTrue(await recorder.startRecording())
+        let asyncResult3 = await recorder.startRecording()
+        XCTAssertTrue(asyncResult3)
         await MainActor.run { recorder.cancelRecording() }
         let cancelled = await MainActor.run { (recorder.state, recorder.elapsedSeconds) }
         XCTAssertEqual(cancelled.0, .idle)
@@ -257,8 +260,10 @@ final class GemmaAudioMediaTests: XCTestCase {
         let slowRecorder = await MainActor.run { GemmaAudioRecorder(session: slowSession) }
         async let firstAttempt = slowRecorder.startRecording()
         try? await Task.sleep(nanoseconds: 5_000_000)
-        XCTAssertFalse(await slowRecorder.startRecording())
-        XCTAssertTrue(await firstAttempt)
+        let asyncResult4 = await slowRecorder.startRecording()
+        XCTAssertFalse(asyncResult4)
+        let asyncResult5 = await firstAttempt
+        XCTAssertTrue(asyncResult5)
         XCTAssertEqual(slowSession.requestPermissionCalls, 1)
         XCTAssertEqual(slowSession.startedURLs.count, 1)
 
@@ -267,7 +272,8 @@ final class GemmaAudioMediaTests: XCTestCase {
         async let cancelledAttempt = cancelRecorder.startRecording()
         try? await Task.sleep(nanoseconds: 5_000_000)
         await MainActor.run { cancelRecorder.cancelRecording() }
-        XCTAssertFalse(await cancelledAttempt)
+        let asyncResult6 = await cancelledAttempt
+        XCTAssertFalse(asyncResult6)
         XCTAssertTrue(cancelSession.startedURLs.isEmpty)
         let afterCancelState = await MainActor.run { cancelRecorder.state }
         XCTAssertEqual(afterCancelState, .idle)
@@ -285,7 +291,8 @@ final class GemmaAudioMediaTests: XCTestCase {
             instance.onAutoStop = { clips in clipsBox.set(clips); signal.fulfill() }
             return instance
         }
-        XCTAssertTrue(await recorder.startRecording())
+        let asyncResult7 = await recorder.startRecording()
+        XCTAssertTrue(asyncResult7)
         await fulfillment(of: [autoStopExpectation], timeout: 2.0)
 
         let capturedClips = clipsBox.get()
@@ -304,7 +311,8 @@ final class GemmaAudioMediaTests: XCTestCase {
         let startFailRecorder = await MainActor.run {
             GemmaAudioRecorder(session: MockAudioRecordingSession(startError: GemmaAudioRecorderError.sessionUnavailable))
         }
-        XCTAssertFalse(await startFailRecorder.startRecording())
+        let asyncResult8 = await startFailRecorder.startRecording()
+        XCTAssertFalse(asyncResult8)
         let startFailState = await MainActor.run { startFailRecorder.state }
         XCTAssertEqual(startFailState, .failed(GemmaAudioRecorderError.sessionUnavailable.localizedDescription))
 
@@ -313,7 +321,8 @@ final class GemmaAudioMediaTests: XCTestCase {
                 session: MockAudioRecordingSession(stopError: GemmaAudioRecorderError.recordingFailed("Disk full"))
             )
         }
-        XCTAssertTrue(await stopFailRecorder.startRecording())
+        let asyncResult9 = await stopFailRecorder.startRecording()
+        XCTAssertTrue(asyncResult9)
         let stopFailResult = await MainActor.run { (stopFailRecorder.stopRecording(), stopFailRecorder.state) }
         XCTAssertTrue(stopFailResult.0.isEmpty)
         if case .failed(let message) = stopFailResult.1 {
@@ -328,7 +337,8 @@ final class GemmaAudioMediaTests: XCTestCase {
                 session: MockAudioRecordingSession(wavDataToReturn: GemmaAudioWAVProcessor.makeWAVData(fromPCM16Data: Data()))
             )
         }
-        XCTAssertTrue(await emptyWavRecorder.startRecording())
+        let asyncResult10 = await emptyWavRecorder.startRecording()
+        XCTAssertTrue(asyncResult10)
         let emptyResult = await MainActor.run { (emptyWavRecorder.stopRecording(), emptyWavRecorder.state) }
         XCTAssertTrue(emptyResult.0.isEmpty)
         XCTAssertEqual(emptyResult.1, .failed(GemmaAudioRecorderError.emptyRecording.localizedDescription))
@@ -396,7 +406,8 @@ final class GemmaAudioChunkingTests: XCTestCase {
         let defaultOverlap = await MainActor.run { recorder.chunkOverlapSeconds }
         XCTAssertEqual(defaultOverlap, 1.0, accuracy: 0.001)
 
-        XCTAssertTrue(await recorder.startRecording())
+        let asyncResult11 = await recorder.startRecording()
+        XCTAssertTrue(asyncResult11)
         let longClips = await MainActor.run { recorder.stopRecording() }
         XCTAssertEqual(longClips.map(\.durationSeconds), [28.0, 28.0, 6.0])
     }
