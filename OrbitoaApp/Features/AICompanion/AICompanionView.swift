@@ -85,7 +85,7 @@ public struct AICompanionView: View {
                         }
                     }
             }
-            .background(OrbitoaColor.hex("#161616").ignoresSafeArea())
+            .background(OrbitoaColor.oledSurface.ignoresSafeArea())
         }
         .preferredColorScheme(.dark)
         .onAppear { activeViewModel.attachModelContextIfNeeded(modelContext) }
@@ -132,9 +132,14 @@ private extension AICompanionView {
                 if activeViewModel.hasUserConversation {
                     transcriptScrollView
                 } else {
+                    let hasDraft = !activeViewModel.draftText
+                        .trimmingCharacters(in: .whitespacesAndNewlines)
+                        .isEmpty
                     AICompanionHeroStageView(
                         isThinking: activeViewModel.isThinking,
-                        isComposerFocused: isComposerFocused || activeViewModel.isListeningVoice,
+                        isListeningVoice: activeViewModel.isListeningVoice,
+                        hasDraftText: hasDraft,
+                        isComposerFocused: isComposerFocused,
                         onSelectPrompt: { prompt in
                             activeViewModel.sendQuickPrompt(prompt, existingTasks: existingTasks)
                         }
@@ -148,18 +153,17 @@ private extension AICompanionView {
 
     var warmNoirBackground: some View {
         ZStack {
-            Color.black.ignoresSafeArea()
+            OrbitoaColor.canvas.ignoresSafeArea()
 
             RadialGradient(
                 colors: [
-                    OrbitoaColor.hex("#4B3922").opacity(0.82),
-                    OrbitoaColor.hex("#2A1F12").opacity(0.56),
-                    OrbitoaColor.hex("#110D08").opacity(0.24),
+                    OrbitoaColor.cosmicLatte.opacity(0.14),
+                    OrbitoaColor.cosmicLatte.opacity(0.03),
                     Color.clear
                 ],
-                center: UnitPoint(x: 0.22, y: 0.02),
-                startRadius: 16,
-                endRadius: 460
+                center: .top,
+                startRadius: 20,
+                endRadius: 440
             )
             .ignoresSafeArea()
         }
@@ -331,6 +335,9 @@ private extension AICompanionView {
             viewModel: activeViewModel,
             onToggleVoice: handleToggleVoice,
             onSend: {
+                if activeViewModel.isListeningVoice {
+                    activeViewModel.stopVoiceCapture()
+                }
                 Task {
                     await activeViewModel.submitMultimodalTurn(
                         existingTasks: existingTasks,

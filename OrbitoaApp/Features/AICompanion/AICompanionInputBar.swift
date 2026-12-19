@@ -1,7 +1,7 @@
 import Foundation
 import SwiftUI
 
-/// Adaptive iOS 26 Liquid Glass composer with a single persistent TextField to prevent focus-loop freezes.
+/// Adaptive iOS 26 Liquid Glass composer matching idle, keyboard, live voice, and draft-ready states.
 public struct AICompanionInputBar: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @FocusState private var isFieldFocused: Bool
@@ -66,7 +66,7 @@ public struct AICompanionInputBar: View {
     }
 
     public var isSendEnabled: Bool {
-        !isThinking && (canSend || isRecordingAudioClip)
+        !isThinking && (canSend || isRecordingAudioClip || isListeningVoice)
     }
 
     private var hasDraftText: Bool {
@@ -137,17 +137,15 @@ private extension AICompanionInputBar {
 
     var expandedFooterRow: some View {
         HStack(alignment: .center, spacing: OrbitoaSpacing.xs) {
-            if !hasDraftText || isVoiceActive {
+            if !hasDraftText && !isVoiceActive {
                 languageAndToolsMenu
-
-                if isListeningVoice {
-                    liveTranscriptionIndicator
-                }
             }
 
             Spacer(minLength: OrbitoaSpacing.xs)
 
-            if hasDraftText && !isVoiceActive && !isThinking {
+            if isVoiceActive && !isThinking {
+                stopVoiceCircleButton
+            } else if hasDraftText && !isVoiceActive && !isThinking {
                 resetDraftButton
             }
 
@@ -161,12 +159,12 @@ private extension AICompanionInputBar {
             "",
             text: $draftText,
             prompt: Text(placeholderText)
-                .foregroundStyle(Color.white.opacity(0.55)),
+                .foregroundStyle(OrbitoaColor.secondaryInk),
             axis: .vertical
         )
         .font(.system(size: 16, weight: .regular))
-        .foregroundStyle(Color.white)
-        .tint(OrbitoaColor.warmCream)
+        .foregroundStyle(OrbitoaColor.primaryInk)
+        .tint(OrbitoaColor.cosmicLatte)
         .lineLimit(1...5)
         .focused($isFieldFocused)
         .submitLabel(.send)
@@ -180,6 +178,19 @@ private extension AICompanionInputBar {
         .accessibilityHint("Type tasks, times, or ask Orbitoa AI to organize your day")
     }
 
+    var stopVoiceCircleButton: some View {
+        Button(action: onToggleVoice) {
+            Image(systemName: "stop.fill")
+                .font(.system(size: 13, weight: .bold))
+                .foregroundStyle(OrbitoaColor.primaryInk)
+                .frame(width: 40, height: 40)
+                .background(OrbitoaColor.oledElevated, in: Circle())
+                .overlay(Circle().strokeBorder(OrbitoaColor.hairlineBorder, lineWidth: 1))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Stop voice recording")
+    }
+
     var resetDraftButton: some View {
         Button {
             draftText = ""
@@ -190,11 +201,11 @@ private extension AICompanionInputBar {
                 Text("Reset")
                     .font(.system(size: 14, weight: .semibold))
             }
-            .foregroundStyle(Color.white.opacity(0.92))
+            .foregroundStyle(OrbitoaColor.primaryInk)
             .padding(.horizontal, 14)
             .frame(height: 40)
-            .background(Color.white.opacity(0.14), in: Capsule())
-            .overlay(Capsule().strokeBorder(Color.white.opacity(0.12), lineWidth: 1))
+            .background(OrbitoaColor.oledElevated, in: Capsule())
+            .overlay(Capsule().strokeBorder(OrbitoaColor.hairlineBorder, lineWidth: 1))
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Reset draft")
@@ -234,28 +245,13 @@ private extension AICompanionInputBar {
                     .font(.system(size: 12, weight: .bold))
                     .tracking(0.4)
             }
-            .foregroundStyle(Color.white.opacity(0.9))
-            .padding(.horizontal, 12)
+            .foregroundStyle(OrbitoaColor.primaryInk)
+            .padding(.horizontal, 14)
             .frame(height: 36)
-            .background(Color.white.opacity(0.1), in: Capsule())
-            .overlay(Capsule().strokeBorder(Color.white.opacity(0.12), lineWidth: 1))
+            .background(OrbitoaColor.oledElevated, in: Capsule())
+            .overlay(Capsule().strokeBorder(OrbitoaColor.hairlineBorder, lineWidth: 1))
         }
         .accessibilityLabel("Language and options, \(selectedLanguage.displayName)")
-    }
-
-    var liveTranscriptionIndicator: some View {
-        HStack(spacing: 5) {
-            Circle()
-                .fill(OrbitoaColor.destructive)
-                .frame(width: 7, height: 7)
-            Text("Live")
-                .font(.system(size: 11, weight: .semibold))
-                .foregroundStyle(Color.white.opacity(0.82))
-        }
-        .padding(.horizontal, 10)
-        .frame(height: 36)
-        .background(Color.white.opacity(0.08), in: Capsule())
-        .accessibilityLabel("Live voice transcription active")
     }
 
     @ViewBuilder
@@ -263,34 +259,34 @@ private extension AICompanionInputBar {
         if isThinking {
             HStack(spacing: 6) {
                 ProgressView()
-                    .tint(OrbitoaColor.invertedInk)
+                    .tint(OrbitoaColor.cosmicLatteInk)
                     .scaleEffect(0.8)
                 Text("Thinking")
                     .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(OrbitoaColor.invertedInk)
+                    .foregroundStyle(OrbitoaColor.cosmicLatteInk)
             }
             .padding(.horizontal, 16)
             .frame(height: 40)
-            .background(OrbitoaColor.warmCream.opacity(0.85), in: Capsule())
+            .background(OrbitoaColor.cosmicLatte.opacity(0.85), in: Capsule())
         } else if isVoiceActive {
-            Button(action: onToggleVoice) {
+            Button {
+                isFieldFocused = false
+                onSend()
+            } label: {
                 HStack(spacing: 6) {
-                    Image(systemName: "stop.circle.fill")
+                    Image(systemName: "waveform")
+                        .font(.system(size: 14, weight: .bold))
+                    Text("Send")
                         .font(.system(size: 15, weight: .semibold))
-                    Text(
-                        isRecordingAudioClip
-                            ? (audioElapsedSeconds.map(GemmaAudioRecorder.formattedDuration) ?? "\(audioCountdownSeconds)s")
-                            : "Stop"
-                    )
-                    .font(.system(size: 15, weight: .semibold).monospacedDigit())
                 }
-                .foregroundStyle(Color.white)
+                .foregroundStyle(OrbitoaColor.cosmicLatteInk)
                 .padding(.horizontal, 16)
                 .frame(height: 40)
-                .background(OrbitoaColor.destructive, in: Capsule())
+                .background(OrbitoaColor.cosmicLatte, in: Capsule())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("Stop transcribing")
+            .disabled(!isSendEnabled)
+            .accessibilityLabel("Send live voice message to Orbitoa AI")
         } else if hasDraftOrMedia {
             Button {
                 isFieldFocused = false
@@ -302,10 +298,10 @@ private extension AICompanionInputBar {
                     Text("Send")
                         .font(.system(size: 15, weight: .semibold))
                 }
-                .foregroundStyle(OrbitoaColor.invertedInk)
+                .foregroundStyle(OrbitoaColor.cosmicLatteInk)
                 .padding(.horizontal, 16)
                 .frame(height: 40)
-                .background(OrbitoaColor.warmCream, in: Capsule())
+                .background(OrbitoaColor.cosmicLatte, in: Capsule())
             }
             .buttonStyle(.plain)
             .disabled(!isSendEnabled)
@@ -318,10 +314,10 @@ private extension AICompanionInputBar {
                     Text("Speak")
                         .font(.system(size: 15, weight: .semibold))
                 }
-                .foregroundStyle(OrbitoaColor.invertedInk)
+                .foregroundStyle(OrbitoaColor.cosmicLatteInk)
                 .padding(.horizontal, 16)
                 .frame(height: 40)
-                .background(OrbitoaColor.warmCream, in: Capsule())
+                .background(OrbitoaColor.cosmicLatte, in: Capsule())
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Speak to Orbitoa AI")
