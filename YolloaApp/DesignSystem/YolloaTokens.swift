@@ -3,24 +3,37 @@ import SwiftUI
 import UIKit
 #endif
 
-/// Adaptive color tokens aligned with Yolloa's editorial daylight and cosmic AI palette.
+/// Adaptive color tokens aligned with Orbitoa's OLED dark surfaces and Cosmic Latte accent palette.
 public enum YolloaColor {
-    public static let canvas = adaptive(lightHex: "#FAF9FC", darkHex: "#0C0B10")
-    public static let elevatedSurface = adaptive(lightHex: "#FFFFFF", darkHex: "#18181E")
-    public static let lavenderSurface = adaptive(lightHex: "#EEECFB", darkHex: "#242038")
-    public static let periwinkleAccent = adaptive(lightHex: "#8B78FF", darkHex: "#9A89FF")
-    public static let periwinkleSoft = adaptive(lightHex: "#D5C8F8", darkHex: "#4B3F72")
-    public static let primaryInk = adaptive(lightHex: "#141418", darkHex: "#F7F6FA")
-    public static let secondaryInk = adaptive(lightHex: "#5A5966", darkHex: "#ACA9BA")
-    public static let tertiaryInk = adaptive(lightHex: "#8C8A99", darkHex: "#7A7789")
-    public static let divider = adaptive(lightHex: "#E9E7F2", darkHex: "#2B2936")
+    public static let cosmicLatte = hex("#FFF8E7")
+    public static let cosmicLatteInk = hex("#111111")
+    public static let cosmicLatteBorder = hex("#111111").opacity(0.12)
+
+    public static let canvas = adaptive(lightHex: "#FAF9F5", darkHex: "#000000")
+    public static let elevatedSurface = adaptive(lightHex: "#FFFFFF", darkHex: "#181818")
+    public static let lavenderSurface = adaptive(lightHex: "#F5EFE0", darkHex: "#262629")
+    public static let periwinkleAccent = adaptive(lightHex: "#111111", darkHex: "#FFF8E7")
+    public static let periwinkleSoft = adaptive(lightHex: "#FFF8E7", darkHex: "#262629")
+    public static let primaryInk = adaptive(lightHex: "#111111", darkHex: "#FFFFFF")
+    public static let secondaryInk = adaptive(lightHex: "#5A5960", darkHex: "#9A9A9F")
+    public static let tertiaryInk = adaptive(lightHex: "#8C8A94", darkHex: "#8E8E93")
+    public static let divider = adaptive(lightHex: "#E8E4DA", darkHex: "#262629")
     public static let destructive = adaptive(lightHex: "#D94452", darkHex: "#FF6B7B")
     public static let success = adaptive(lightHex: "#239B56", darkHex: "#47C983")
-    public static let aiCanvas = adaptive(lightHex: "#130F21", darkHex: "#0C0B10")
-    public static let aiGlow = adaptive(lightHex: "#231C3A", darkHex: "#231C3A")
-    public static let aiBubble = adaptive(lightHex: "#38314D", darkHex: "#38314D")
-    public static let aiUserBubble = adaptive(lightHex: "#8B78FF", darkHex: "#725CE8")
-    public static let invertedInk = adaptive(lightHex: "#FFFFFF", darkHex: "#141418")
+
+    public static let aiCanvas = hex("#000000")
+    public static let aiGlow = hex("#FFF8E7").opacity(0.10)
+    public static let aiDrawerCanvas = hex("#121212")
+    public static let aiSurfaceElevated = hex("#181818")
+    public static let aiControlSurface = hex("#262629")
+    public static let aiSurfaceBorder = Color.white.opacity(0.12)
+    public static let aiUserBubble = hex("#1A1A1A")
+    public static let aiUserBubbleBorder = Color.white.opacity(0.10)
+    public static let aiBubble = hex("#FFF8E7")
+    public static let aiSecondaryInk = hex("#9A9A9F")
+    public static let aiQuickPromptInk = hex("#B0B0B8")
+    public static let aiInactiveDockInk = hex("#8E8E93")
+    public static let invertedInk = adaptive(lightHex: "#FFFFFF", darkHex: "#111111")
 
     /// Converts a hex string (`#RRGGBB` or `#RRGGBBAA`) into a SwiftUI `Color`.
     public static func hex(_ hex: String) -> Color {

@@ -49,7 +49,7 @@ final class AICompanionViewModelBoundaryTests: XCTestCase {
         if let prompt = viewModel.quickPrompts.first {
             viewModel.sendQuickPrompt(prompt, existingTasks: [], referenceDate: anchor)
         }
-        XCTAssertEqual(viewModel.messages.count, 1)
+        XCTAssertTrue(viewModel.messages.isEmpty)
 
         viewModel.isThinking = false
         viewModel.voiceErrorMessage = "Old error"
@@ -64,8 +64,8 @@ final class AICompanionViewModelBoundaryTests: XCTestCase {
         XCTAssertNil(viewModel.acceptProposal(messageID: assistantMsg.id, proposalID: UUID(), in: context))
         XCTAssertEqual(viewModel.acceptAllProposals(in: UUID(), in: context), 0)
 
-        let welcomeID = try XCTUnwrap(viewModel.messages.first?.id)
-        XCTAssertEqual(viewModel.acceptAllProposals(in: welcomeID, in: context), 0)
+        let userMsgID = try XCTUnwrap(viewModel.messages.first?.id)
+        XCTAssertEqual(viewModel.acceptAllProposals(in: userMsgID, in: context), 0)
 
         let addedSingle = viewModel.acceptAllProposals(in: assistantMsg.id, in: context)
         XCTAssertEqual(addedSingle, 1)
@@ -176,9 +176,11 @@ final class AICompanionViewModelBoundaryTests: XCTestCase {
         XCTAssertEqual(viewModel.statusMessage, "Reshuffled 2 tasks gently")
         XCTAssertEqual(viewModel.orbMood, .happy)
 
-        let welcomeID = try XCTUnwrap(viewModel.messages.first?.id)
+        viewModel.draftText = "Pay bills"
+        viewModel.sendDraft(existingTasks: [], referenceDate: anchor)
+        let userMsgID = try XCTUnwrap(viewModel.messages.first?.id)
         let noActionUpdated = viewModel.applyReshuffleAction(
-            messageID: welcomeID,
+            messageID: userMsgID,
             tasks: [],
             anchor: anchor,
             in: context

@@ -1,12 +1,46 @@
 import Foundation
 
-/// Author role for a message in the Yolloa AI companion conversation.
+/// Supported speech recognition locales selectable in the AI Companion composer.
+public enum AICompanionSpeechLocale: String, CaseIterable, Codable, Equatable, Sendable, Identifiable {
+    case english = "en-US"
+    case spanish = "es-MX"
+
+    public var id: String { rawValue }
+
+    public var pillTitle: String {
+        switch self {
+        case .english:
+            return "ENGLISH"
+        case .spanish:
+            return "ESPAÑOL"
+        }
+    }
+
+    public var displayName: String {
+        switch self {
+        case .english:
+            return "English (US)"
+        case .spanish:
+            return "Español (MX)"
+        }
+    }
+}
+
+/// Visual presentation mode for the AI Companion composer bar.
+public enum AICompanionComposerMode: Equatable, Sendable {
+    case collapsed
+    case typing
+    case recording
+    case draftReview
+}
+
+/// Author role for a message in the AI companion conversation.
 public enum AICompanionRole: String, Codable, Equatable, Sendable {
     case assistant
     case user
 }
 
-/// Interactive follow-up action suggested by Yolloa AI inside a chat turn.
+/// Interactive follow-up action suggested by the AI companion inside a chat turn.
 public enum AICompanionSuggestedAction: Equatable, Sendable {
     case reshuffleDay(slots: [TodayReshuffleSlot], isApplied: Bool = false)
 
@@ -32,7 +66,7 @@ public enum AICompanionSuggestedAction: Equatable, Sendable {
     }
 }
 
-/// Task card proposed by Yolloa AI from a natural-language brain dump.
+/// Task card proposed by the AI companion from a natural-language brain dump.
 public struct AICompanionProposedTask: Identifiable, Equatable, Sendable {
     public let id: UUID
     public let title: String
@@ -67,7 +101,7 @@ public struct AICompanionProposedTask: Identifiable, Equatable, Sendable {
     }
 }
 
-/// Single chat turn in the Yolloa AI companion transcript.
+/// Single chat turn in the AI companion transcript.
 public struct AICompanionMessage: Identifiable, Equatable, Sendable {
     public let id: UUID
     public let role: AICompanionRole
@@ -99,43 +133,45 @@ public struct AICompanionQuickPrompt: Identifiable, Equatable, Sendable {
     public let title: String
     public let promptText: String
     public let systemImage: String
+    public let emoji: String
 
     public init(
         id: String,
         title: String,
         promptText: String,
-        systemImage: String
+        systemImage: String,
+        emoji: String = "✨"
     ) {
         self.id = id
         self.title = title
         self.promptText = promptText
         self.systemImage = systemImage
+        self.emoji = emoji
     }
 
     public static let defaultPrompts: [AICompanionQuickPrompt] = [
         AICompanionQuickPrompt(
-            id: "plan-afternoon",
-            title: "Plan my afternoon",
-            promptText: "Answer emails for 20 minutes, deep work sprint for 45 minutes, then take a 15 minute walk",
-            systemImage: "sun.max"
+            id: "organize-thoughts",
+            title: "Organize my thoughts",
+            promptText: "Ask what’s on my mind, then help turn it into actionable tasks and choose "
+                + "one small next step. Ask one question at a time. Confirm before adding or changing tasks.",
+            systemImage: "brain",
+            emoji: "🧠"
         ),
         AICompanionQuickPrompt(
-            id: "break-down-laundry",
-            title: "Break down laundry",
-            promptText: "Do laundry for 40 minutes",
-            systemImage: "sparkles"
+            id: "prioritize-todos",
+            title: "Prioritize my to-dos",
+            promptText: "Review my current to-dos, help me pick the top three priorities, "
+                + "and suggest one gentle task to start with.",
+            systemImage: "checkmark.square",
+            emoji: "✅"
         ),
         AICompanionQuickPrompt(
-            id: "reshuffle-day",
-            title: "Reshuffle my day",
-            promptText: "I'm behind schedule, please reshuffle my day",
-            systemImage: "arrow.triangle.2.circlepath"
-        ),
-        AICompanionQuickPrompt(
-            id: "brain-dump-errands",
-            title: "Brain dump errands",
-            promptText: "Buy groceries for 30 minutes, pay bills for 15 minutes, then call the dentist",
-            systemImage: "tray.and.arrow.down"
+            id: "plan-my-day",
+            title: "Plan my day",
+            promptText: "Help me structure today into calm time blocks with short breathers between tasks.",
+            systemImage: "calendar",
+            emoji: "📅"
         )
     ]
 }

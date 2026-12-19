@@ -126,7 +126,7 @@ final class YolloaPersistenceTests: XCTestCase {
     }
 
     func testSchemaTypesContainsAllTenModels() {
-        XCTAssertEqual(YolloaModelContainerFactory.schemaTypes.count, 10)
+        XCTAssertEqual(YolloaModelContainerFactory.schemaTypes.count, 11)
     }
 
     @MainActor

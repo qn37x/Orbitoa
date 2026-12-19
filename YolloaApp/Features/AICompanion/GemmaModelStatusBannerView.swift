@@ -3,7 +3,7 @@ import SwiftUI
 import UIKit
 #endif
 
-/// Compact cosmic banner showing Yolloa on-device setup controls, readiness, and device RAM guidance.
+/// Compact OLED banner showing on-device setup controls, readiness, and device RAM guidance.
 @MainActor
 public struct GemmaModelStatusBannerView: View {
     public let downloadState: ModelDownloadState
@@ -76,6 +76,7 @@ private extension GemmaModelStatusBannerView {
         let title: String
         let buttonTitle: String
         let accessibilityHint: String
+        let useCosmicLatteFill: Bool
     }
 
     @ViewBuilder
@@ -85,10 +86,11 @@ private extension GemmaModelStatusBannerView {
             actionRow(
                 ActionRowContent(
                     icon: "arrow.down.circle.fill",
-                    tint: YolloaColor.periwinkleAccent,
+                    tint: YolloaColor.cosmicLatte,
                     title: "Get Yolloa ready (2.6 GB)",
                     buttonTitle: "Download",
-                    accessibilityHint: "Prepares Yolloa for private on-device planning"
+                    accessibilityHint: "Prepares Yolloa for private on-device planning",
+                    useCosmicLatteFill: true
                 ),
                 action: onDownload
             )
@@ -102,7 +104,8 @@ private extension GemmaModelStatusBannerView {
                     tint: amberTint,
                     title: "Yolloa setup paused • \(pct)%",
                     buttonTitle: "Resume",
-                    accessibilityHint: "Resumes getting Yolloa ready"
+                    accessibilityHint: "Resumes getting Yolloa ready",
+                    useCosmicLatteFill: false
                 ),
                 action: onResume
             )
@@ -113,7 +116,8 @@ private extension GemmaModelStatusBannerView {
                     tint: YolloaColor.destructive,
                     title: message,
                     buttonTitle: "Retry",
-                    accessibilityHint: "Retries getting Yolloa ready"
+                    accessibilityHint: "Retries getting Yolloa ready",
+                    useCosmicLatteFill: false
                 ),
                 action: onRetry
             )
@@ -139,14 +143,15 @@ private extension GemmaModelStatusBannerView {
             capsuleButton(
                 title: content.buttonTitle,
                 tint: content.tint,
+                useCosmicLatteFill: content.useCosmicLatteFill,
                 hint: content.accessibilityHint,
                 action: action
             )
         }
         .padding(.horizontal, YolloaSpacing.sm)
         .padding(.vertical, 6)
-        .background(YolloaColor.aiBubble.opacity(0.92), in: cardShape)
-        .overlay(cardShape.strokeBorder(Color.white.opacity(0.12), lineWidth: 1))
+        .background(YolloaColor.aiSurfaceElevated, in: cardShape)
+        .overlay(cardShape.strokeBorder(YolloaColor.aiSurfaceBorder, lineWidth: 1))
     }
 
     func downloadingCard(progress: Double, bytesWritten: Int64, totalBytes: Int64) -> some View {
@@ -166,24 +171,25 @@ private extension GemmaModelStatusBannerView {
                     Spacer(minLength: 0)
                     Text(byteText)
                         .font(YolloaTypography.caption.monospacedDigit())
-                        .foregroundStyle(Color.white.opacity(0.75))
+                        .foregroundStyle(YolloaColor.aiSecondaryInk)
                 }
 
                 ProgressView(value: clamped)
-                    .tint(YolloaColor.periwinkleAccent)
+                    .tint(YolloaColor.cosmicLatte)
             }
 
             capsuleButton(
                 title: "Pause",
-                tint: YolloaColor.periwinkleAccent,
+                tint: YolloaColor.cosmicLatte,
+                useCosmicLatteFill: true,
                 hint: "Pauses getting Yolloa ready",
                 action: onPause
             )
         }
         .padding(.horizontal, YolloaSpacing.sm)
         .padding(.vertical, YolloaSpacing.xs)
-        .background(YolloaColor.aiBubble.opacity(0.92), in: cardShape)
-        .overlay(cardShape.strokeBorder(Color.white.opacity(0.12), lineWidth: 1))
+        .background(YolloaColor.aiSurfaceElevated, in: cardShape)
+        .overlay(cardShape.strokeBorder(YolloaColor.aiSurfaceBorder, lineWidth: 1))
     }
 
     var readyBadge: some View {
@@ -201,29 +207,38 @@ private extension GemmaModelStatusBannerView {
 
             Image(systemName: "sparkles")
                 .font(.system(.caption, weight: .semibold))
-                .foregroundStyle(YolloaColor.hex("#D5C8F8"))
+                .foregroundStyle(YolloaColor.cosmicLatte)
                 .accessibilityHidden(true)
         }
         .padding(.horizontal, YolloaSpacing.sm)
         .padding(.vertical, YolloaSpacing.xs)
-        .background(YolloaColor.aiBubble.opacity(0.78), in: cardShape)
+        .background(YolloaColor.aiSurfaceElevated, in: cardShape)
         .overlay(cardShape.strokeBorder(YolloaColor.success.opacity(0.32), lineWidth: 1))
     }
 
     func capsuleButton(
         title: String,
         tint: Color,
+        useCosmicLatteFill: Bool,
         hint: String,
         action: @escaping () -> Void
     ) -> some View {
         Button(action: action) {
             Text(title)
                 .font(YolloaTypography.caption)
-                .foregroundStyle(Color.white)
+                .foregroundStyle(useCosmicLatteFill ? YolloaColor.cosmicLatteInk : Color.white)
                 .padding(.horizontal, YolloaSpacing.sm)
                 .frame(minHeight: 44)
-                .background(tint.opacity(0.28), in: Capsule())
-                .overlay(Capsule().strokeBorder(tint.opacity(0.55), lineWidth: 1))
+                .background(
+                    useCosmicLatteFill ? YolloaColor.cosmicLatte : tint.opacity(0.28),
+                    in: Capsule()
+                )
+                .overlay(
+                    Capsule().strokeBorder(
+                        useCosmicLatteFill ? YolloaColor.cosmicLatteBorder : tint.opacity(0.55),
+                        lineWidth: 1
+                    )
+                )
         }
         .buttonStyle(.plain)
         .accessibilityLabel(title)

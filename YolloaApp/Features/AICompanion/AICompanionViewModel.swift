@@ -2,7 +2,7 @@ import Foundation
 import Observation
 import SwiftData
 
-/// Observable coordinator managing Yolloa AI chat turns, voice capture, and SwiftData scheduling.
+/// Observable coordinator managing Orbitoa AI chat turns, voice capture, history, and SwiftData scheduling.
 @Observable
 @MainActor
 public final class AICompanionViewModel {
@@ -13,6 +13,8 @@ public final class AICompanionViewModel {
     public var isListeningVoice: Bool
     public var voiceErrorMessage: String?
     public var statusMessage: String?
+    public var selectedSpeechLocale: AICompanionSpeechLocale
+    public var activeSessionID: UUID?
     public let quickPrompts: [AICompanionQuickPrompt]
     public let gemmaService: GemmaCompanionService
 
@@ -22,15 +24,16 @@ public final class AICompanionViewModel {
     private var voiceCaptureTask: Task<Void, Never>?
     private var activeSpeechTask: Task<String, Error>?
 
+    public var hasNonEmptyDraft: Bool {
+        !draftText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
     public var canSendDraft: Bool {
-        !isThinking && !draftText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        !isThinking && hasNonEmptyDraft
     }
 
     public var canSendCurrentInput: Bool {
-        !isThinking && (
-            !draftText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-                || gemmaService.hasPendingMedia
-        )
+        !isThinking && (hasNonEmptyDraft || gemmaService.hasPendingMedia)
     }
 
     public init(
@@ -38,20 +41,23 @@ public final class AICompanionViewModel {
         sharedDefaults: YolloaSharedDefaults = YolloaSharedDefaults(),
         calendar: Calendar = .current,
         quickPrompts: [AICompanionQuickPrompt] = AICompanionQuickPrompt.defaultPrompts,
-        gemmaService: GemmaCompanionService? = nil
+        gemmaService: GemmaCompanionService? = nil,
+        selectedSpeechLocale: AICompanionSpeechLocale = .english
     ) {
         self.voiceClient = voiceClient
         self.sharedDefaults = sharedDefaults
         self.calendar = calendar
         self.quickPrompts = quickPrompts
         self.gemmaService = gemmaService ?? GemmaCompanionService()
-        self.messages = [Self.makeWelcomeMessage()]
+        self.messages = []
         self.draftText = ""
-        self.orbMood = .waving
+        self.orbMood = .welcoming
         self.isThinking = false
         self.isListeningVoice = false
         self.voiceErrorMessage = nil
         self.statusMessage = nil
+        self.selectedSpeechLocale = selectedSpeechLocale
+        self.activeSessionID = nil
     }
 
     /// Submits the current `draftText` as a brain dump or request and appends AI proposals.
@@ -122,9 +128,7 @@ public final class AICompanionViewModel {
             }
         }
 
-        guard insertedCount > 0 else {
-            return 0
-        }
+        guard insertedCount > 0 else { return 0 }
 
         incrementBrainDumperTrophy(by: insertedCount, in: context)
         let noun = insertedCount == 1 ? "task" : "tasks"
@@ -195,14 +199,21 @@ public final class AICompanionViewModel {
         return updatedCount
     }
 
-    /// Resets the conversation to the initial welcome message and clears transient alerts.
+    /// Clears draft text without resetting the active conversation thread.
+    public func resetDraft() {
+        draftText = ""
+        voiceErrorMessage = nil
+    }
+
+    /// Resets the conversation to the idle landing state and clears transient alerts.
     public func clearConversation() {
         cancelVoiceCapture()
         gemmaService.cancelActiveRecording()
         gemmaService.clearPendingMedia()
-        messages = [Self.makeWelcomeMessage()]
+        messages = []
+        activeSessionID = nil
         draftText = ""
-        orbMood = .waving
+        orbMood = .welcoming
         isThinking = false
         voiceErrorMessage = nil
         statusMessage = nil
@@ -211,7 +222,7 @@ public final class AICompanionViewModel {
 }
 
 public extension AICompanionViewModel {
-    /// Submits text and any attached image/audio to Yolloa on-device AI when ready, or falls back deterministically.
+    /// Submits text and any attached image/audio to on-device AI when ready, or falls back deterministically.
     func submitMultimodalTurn(
         existingTasks: [YolloaTask],
         in context: ModelContext,
@@ -225,6 +236,7 @@ public extension AICompanionViewModel {
         guard gemmaService.isModelReady else {
             if !hasMedia {
                 sendDraft(existingTasks: existingTasks, referenceDate: referenceDate)
+                _ = saveCurrentSession(in: context, updatedAt: referenceDate)
             } else {
                 statusMessage = "Get Yolloa ready above so I can listen to voice notes and view your photos."
             }
@@ -253,6 +265,7 @@ public extension AICompanionViewModel {
             isThinking = false
             orbMood = .happy
             statusMessage = "Yolloa updated your plan"
+            _ = saveCurrentSession(in: context, updatedAt: referenceDate)
         } catch {
             isThinking = false
             orbMood = .idle
@@ -263,6 +276,7 @@ public extension AICompanionViewModel {
             }
         }
     }
+
     /// Launches voice capture in a tracked task so view dismissal can cancel cleanly.
     func beginVoiceCapture() {
         guard !isListeningVoice, voiceCaptureTask == nil else { return }
@@ -272,6 +286,18 @@ public extension AICompanionViewModel {
             if !Task.isCancelled {
                 self.voiceCaptureTask = nil
             }
+        }
+    }
+
+    /// Stops live voice capture while preserving any transcribed `draftText` for review/edit.
+    func stopVoiceCaptureKeepingDraft() {
+        voiceCaptureTask?.cancel()
+        voiceCaptureTask = nil
+        activeSpeechTask?.cancel()
+        activeSpeechTask = nil
+        if isListeningVoice {
+            isListeningVoice = false
+            orbMood = hasNonEmptyDraft ? .listening : .welcoming
         }
     }
 
@@ -297,7 +323,7 @@ public extension AICompanionViewModel {
 
         isListeningVoice = true
         voiceErrorMessage = nil
-        orbMood = .thinking
+        orbMood = .listening
 
         let speechTask = makeVoiceSpeechTask()
         activeSpeechTask = speechTask
@@ -314,14 +340,10 @@ public extension AICompanionViewModel {
                 speechTask.cancel()
             }
             try Task.checkCancellation()
-            guard activeSpeechTask == nil || activeSpeechTask == speechTask else {
-                return
-            }
+            guard activeSpeechTask == nil || activeSpeechTask == speechTask else { return }
             applyCapturedTranscript(transcript)
         } catch {
-            guard activeSpeechTask == nil || activeSpeechTask == speechTask else {
-                return
-            }
+            guard activeSpeechTask == nil || activeSpeechTask == speechTask else { return }
             handleVoiceError(error, speechCancelled: speechTask.isCancelled)
         }
     }
@@ -339,16 +361,6 @@ private extension AICompanionViewModel {
             return "Voice note (\(gemmaService.attachedAudioDurationSeconds)s)"
         }
         return "Attached photo"
-    }
-
-    static func makeWelcomeMessage(at date: Date = Date()) -> AICompanionMessage {
-        let greeting = "Hi, I'm Yolloa AI. Drop a messy brain dump, ask me to break down a task, "
-            + "or tell me if you're behind schedule."
-        return AICompanionMessage(
-            role: .assistant,
-            text: greeting,
-            timestamp: date
-        )
     }
 
     func submitPromptText(

@@ -50,8 +50,13 @@ public struct YolloaTabShellView<
                             .padding(.horizontal, YolloaSpacing.md)
                     }
 
-                    floatingDock
-                        .padding(.horizontal, YolloaSpacing.md)
+                    YolloaFloatingTabDock(
+                        selectedTab: router.selectedTab,
+                        isAICompanionActive: false,
+                        onSelectTab: selectTab,
+                        onTapAICompanion: onTapAICompanion
+                    )
+                    .padding(.horizontal, YolloaSpacing.md)
                 }
                 .padding(.top, YolloaSpacing.xs)
                 .padding(.bottom, YolloaSpacing.xs)
@@ -72,102 +77,6 @@ public struct YolloaTabShellView<
         }
     }
 
-    private var floatingDock: some View {
-        HStack(spacing: YolloaSpacing.sm) {
-            tabCapsule
-
-            Button(action: onTapAICompanion) {
-                YolloaOrbMascotView(mood: .idle, size: 44)
-                    .frame(width: 56, height: 56)
-                    .background(orbButtonBackground)
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("AI planning companion")
-            .accessibilityHint("Opens conversational AI planner")
-        }
-    }
-
-    private var tabCapsule: some View {
-        HStack(spacing: YolloaSpacing.xxs) {
-            ForEach(AppTab.allCases) { tab in
-                tabButton(for: tab)
-            }
-        }
-        .padding(.horizontal, YolloaSpacing.xs)
-        .padding(.vertical, 6)
-        .frame(maxWidth: .infinity, minHeight: 56)
-        .background(capsuleBackground)
-    }
-
-    @ViewBuilder
-    private var capsuleBackground: some View {
-        if reduceTransparency {
-            Capsule()
-                .fill(YolloaColor.elevatedSurface)
-                .overlay(
-                    Capsule()
-                        .strokeBorder(YolloaColor.divider, lineWidth: 1)
-                )
-                .shadow(color: Color.black.opacity(0.06), radius: 10, x: 0, y: 4)
-        } else {
-            Capsule()
-                .fill(.ultraThinMaterial)
-                .overlay(
-                    Capsule()
-                        .strokeBorder(YolloaColor.divider.opacity(0.75), lineWidth: 0.75)
-                )
-                .shadow(color: Color.black.opacity(0.08), radius: 14, x: 0, y: 6)
-        }
-    }
-
-    @ViewBuilder
-    private var orbButtonBackground: some View {
-        if reduceTransparency {
-            Circle()
-                .fill(YolloaColor.elevatedSurface)
-                .overlay(
-                    Circle()
-                        .strokeBorder(YolloaColor.divider, lineWidth: 1)
-                )
-                .shadow(color: Color.black.opacity(0.08), radius: 8, x: 0, y: 4)
-        } else {
-            Circle()
-                .fill(.ultraThinMaterial)
-                .overlay(
-                    Circle()
-                        .strokeBorder(YolloaColor.divider.opacity(0.75), lineWidth: 0.75)
-                )
-                .shadow(color: Color.black.opacity(0.1), radius: 12, x: 0, y: 5)
-        }
-    }
-
-    private func tabButton(for tab: AppTab) -> some View {
-        let isSelected = router.selectedTab == tab
-        return Button {
-            selectTab(tab)
-        } label: {
-            VStack(spacing: 3) {
-                Image(systemName: tab.systemImage)
-                    .font(.system(size: 16, weight: isSelected ? .bold : .medium))
-                    .symbolRenderingMode(.hierarchical)
-
-                Text(tab.title)
-                    .font(.caption2.weight(isSelected ? .semibold : .medium))
-                    .lineLimit(1)
-            }
-            .foregroundStyle(isSelected ? YolloaColor.periwinkleAccent : YolloaColor.secondaryInk)
-            .frame(maxWidth: .infinity, minHeight: 44)
-            .background(
-                Capsule()
-                    .fill(isSelected ? YolloaColor.lavenderSurface : Color.clear)
-            )
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(tab.accessibilityLabel)
-        .accessibilityAddTraits(isSelected ? [.isSelected] : [])
-        .accessibilityHint("Switches to \(tab.title) tab")
-    }
-
     private func selectTab(_ tab: AppTab) {
         if router.selectedTab == tab {
             router.popToRoot()
@@ -180,5 +89,156 @@ public struct YolloaTabShellView<
                 router.selectedTab = tab
             }
         }
+    }
+}
+
+/// Shared floating 4-tab capsule dock paired with the detached 56x56 Cosmic Latte AI orb button.
+public struct YolloaFloatingTabDock: View {
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
+    public let selectedTab: AppTab?
+    public let isAICompanionActive: Bool
+    public let onSelectTab: (AppTab) -> Void
+    public let onTapAICompanion: () -> Void
+
+    public init(
+        selectedTab: AppTab?,
+        isAICompanionActive: Bool = false,
+        onSelectTab: @escaping (AppTab) -> Void,
+        onTapAICompanion: @escaping () -> Void
+    ) {
+        self.selectedTab = selectedTab
+        self.isAICompanionActive = isAICompanionActive
+        self.onSelectTab = onSelectTab
+        self.onTapAICompanion = onTapAICompanion
+    }
+
+    public var body: some View {
+        HStack(spacing: YolloaSpacing.sm) {
+            tabCapsule
+
+            Button(action: onTapAICompanion) {
+                YolloaOrbMascotView(mood: .dockStylus, size: 48)
+                    .frame(width: 56, height: 56)
+                    .background(orbButtonBackground)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("AI planning companion")
+            .accessibilityAddTraits(isAICompanionActive ? [.isSelected] : [])
+            .accessibilityHint("Opens conversational AI planner")
+        }
+    }
+
+    private var tabCapsule: some View {
+        HStack(spacing: YolloaSpacing.xxs) {
+            ForEach(AppTab.allCases) { tab in
+                tabButton(for: tab)
+            }
+        }
+        .padding(.horizontal, YolloaSpacing.xs)
+        .padding(.vertical, 6)
+        .frame(maxWidth: .infinity, minHeight: 58)
+        .background(capsuleBackground)
+    }
+
+    @ViewBuilder
+    private var capsuleBackground: some View {
+        if reduceTransparency {
+            Capsule()
+                .fill(isAICompanionActive ? YolloaColor.aiSurfaceElevated : YolloaColor.elevatedSurface)
+                .overlay(
+                    Capsule()
+                        .strokeBorder(
+                            isAICompanionActive ? YolloaColor.aiSurfaceBorder : YolloaColor.divider,
+                            lineWidth: 1
+                        )
+                )
+        } else {
+            #if compiler(>=6.2)
+            if #available(iOS 26.0, *) {
+                Capsule()
+                    .fill(isAICompanionActive ? YolloaColor.aiSurfaceElevated.opacity(0.85) : .clear)
+                    .glassEffect(.regular, in: Capsule())
+                    .overlay(
+                        Capsule()
+                            .strokeBorder(YolloaColor.aiSurfaceBorder, lineWidth: 0.75)
+                    )
+            } else {
+                fallbackCapsuleBackground
+            }
+            #else
+            fallbackCapsuleBackground
+            #endif
+        }
+    }
+
+    private var fallbackCapsuleBackground: some View {
+        Capsule()
+            .fill(.ultraThinMaterial)
+            .overlay(
+                Capsule()
+                    .fill(isAICompanionActive ? YolloaColor.aiSurfaceElevated.opacity(0.65) : Color.clear)
+            )
+            .overlay(
+                Capsule()
+                    .strokeBorder(
+                        isAICompanionActive ? YolloaColor.aiSurfaceBorder : YolloaColor.divider.opacity(0.75),
+                        lineWidth: 0.75
+                    )
+            )
+            .shadow(color: Color.black.opacity(0.18), radius: 14, x: 0, y: 6)
+    }
+
+    @ViewBuilder
+    private var orbButtonBackground: some View {
+        let strokeColor = isAICompanionActive ? YolloaColor.cosmicLatte : YolloaColor.aiSurfaceBorder
+        let strokeWidth: CGFloat = isAICompanionActive ? 1.5 : 0.75
+
+        if reduceTransparency {
+            Circle()
+                .fill(YolloaColor.aiSurfaceElevated)
+                .overlay(Circle().strokeBorder(strokeColor, lineWidth: strokeWidth))
+        } else {
+            Circle()
+                .fill(.ultraThinMaterial)
+                .overlay(Circle().fill(YolloaColor.aiSurfaceElevated.opacity(0.55)))
+                .overlay(Circle().strokeBorder(strokeColor, lineWidth: strokeWidth))
+                .shadow(color: Color.black.opacity(0.22), radius: 12, x: 0, y: 5)
+        }
+    }
+
+    private func tabButton(for tab: AppTab) -> some View {
+        let isSelected = !isAICompanionActive && selectedTab == tab
+        let inkColor: Color = if isAICompanionActive {
+            YolloaColor.aiInactiveDockInk
+        } else {
+            isSelected ? YolloaColor.cosmicLatte : YolloaColor.secondaryInk
+        }
+
+        return Button {
+            onSelectTab(tab)
+        } label: {
+            VStack(spacing: 3) {
+                Image(systemName: tab.systemImage)
+                    .font(.system(size: isAICompanionActive ? 19 : 16, weight: isSelected ? .bold : .medium))
+                    .symbolRenderingMode(.hierarchical)
+
+                if !isAICompanionActive {
+                    Text(tab.title)
+                        .font(.caption2.weight(isSelected ? .semibold : .medium))
+                        .lineLimit(1)
+                }
+            }
+            .foregroundStyle(inkColor)
+            .frame(maxWidth: .infinity, minHeight: 44)
+            .background(
+                Capsule()
+                    .fill(isSelected ? YolloaColor.aiControlSurface : Color.clear)
+            )
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(tab.accessibilityLabel)
+        .accessibilityAddTraits(isSelected ? [.isSelected] : [])
+        .accessibilityHint("Switches to \(tab.title) tab")
     }
 }

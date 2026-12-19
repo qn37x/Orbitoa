@@ -22,9 +22,16 @@ public struct YolloaSheetDestinationView: View {
         case .taskComposer(let editingTaskID):
             taskComposerDestination(editingTaskID: editingTaskID)
         case .aiCompanion:
-            AICompanionView {
-                coordinator.router.dismissSheet()
-            }
+            AICompanionView(
+                selectedTab: coordinator.router.selectedTab,
+                onSelectTab: { tab in
+                    coordinator.router.selectedTab = tab
+                    coordinator.router.dismissSheet()
+                },
+                onDismiss: {
+                    coordinator.router.dismissSheet()
+                }
+            )
         case .moodCheckIn:
             ProgressMoodSheetView(
                 onSave: { mood, energyLevel, note in
@@ -58,72 +65,73 @@ public struct YolloaSheetDestinationView: View {
 
 private extension YolloaSheetDestinationView {
     func taskComposerDestination(editingTaskID: UUID?) -> some View {
-        let taskToEdit = editingTaskID.flatMap { targetID in
-            tasks.first(where: { $0.id == targetID })
+        let editingTask = editingTaskID.flatMap { id in
+            tasks.first(where: { $0.id == id })
         }
-        return TaskComposerView(editingTask: taskToEdit) { savedTask in
-            var snapshotSource = tasks
-            if !snapshotSource.contains(where: { $0.id == savedTask.id }) {
-                snapshotSource.append(savedTask)
+        return TaskComposerSheet(
+            editingTask: editingTask,
+            onSaved: { _ in
+                coordinator.syncWidgetTasks(from: tasks)
+            },
+            onDismiss: {
+                coordinator.router.dismissSheet()
             }
-            coordinator.syncWidgetTasks(from: snapshotSource)
-            coordinator.router.dismissSheet()
-        }
+        )
     }
 
     @ViewBuilder
-    func trophyDetailDestination(for trophyID: UUID) -> some View {
-        if let trophy = trophies.first(where: { $0.id == trophyID }) {
-            let progressVM = ProgressViewModel()
-            let isReady = progressVM.isTrophyUnlockReady(
-                trophy,
-                tasks: tasks,
-                sessions: sessions,
-                reflections: reflections
-            )
-            let effectiveCount = progressVM.effectiveProgressCount(
-                for: trophy,
-                tasks: tasks,
-                sessions: sessions,
-                reflections: reflections
-            )
-            ProgressTrophyUnlockSheet(
-                trophy: trophy,
-                isUnlockReady: isReady,
-                effectiveProgressCount: effectiveCount,
-                onUnlock: {
-                    coordinator.unlockTrophy(trophy, in: modelContext)
-                },
-                onDismiss: {
-                    coordinator.router.dismissSheet()
+    func trophyDetailDestination(for trophyID: String) -> some View {
+        let allItems = ProgressAnalyticsEngine.buildTrophyDisplayItems(
+            tasks: tasks,
+            sessions: sessions,
+            reflections: reflections,
+            records: trophies
+        )
+        let selectedItem = allItems.first(where: { $0.id == trophyID }) ?? allItems.first
+        if let selectedItem {
+            NavigationStack {
+                VStack(spacing: YolloaSpacing.lg) {
+                    YolloaIconBadge(
+                        icon: selectedItem.emoji,
+                        color: selectedItem.badgeColor,
+                        size: 72
+                    )
+
+                    Text(selectedItem.title)
+                        .font(YolloaTypography.editorialHeadline)
+                        .foregroundStyle(YolloaColor.primaryInk)
+
+                    Text(selectedItem.description)
+                        .font(YolloaTypography.cardSubtitle)
+                        .foregroundStyle(YolloaColor.secondaryInk)
+                        .multilineTextAlignment(.center)
+
+                    YolloaProgressTrack(progress: selectedItem.progressFraction)
+                        .padding(.horizontal, YolloaSpacing.xl)
+
+                    Text("\(selectedItem.progressCount) / \(selectedItem.targetCount)")
+                        .font(YolloaTypography.caption.monospacedDigit())
+                        .foregroundStyle(YolloaColor.secondaryInk)
+
+                    YolloaPrimaryButton(title: "Done") {
+                        coordinator.router.dismissSheet()
+                    }
+                    .padding(.horizontal, YolloaSpacing.lg)
                 }
-            )
-        } else {
-            missingTrophyView
-        }
-    }
-
-    var missingTrophyView: some View {
-        NavigationStack {
-            VStack(spacing: YolloaSpacing.md) {
-                YolloaOrbMascotView(mood: .thinking, size: 64)
-
-                Text("Trophy unavailable")
-                    .font(YolloaTypography.editorialHeadline)
-                    .foregroundStyle(YolloaColor.primaryInk)
-
-                Text("This milestone record could not be found.")
-                    .font(YolloaTypography.cardSubtitle)
-                    .foregroundStyle(YolloaColor.secondaryInk)
-                    .multilineTextAlignment(.center)
-
-                YolloaSecondaryButton(title: "Close") {
-                    coordinator.router.dismissSheet()
+                .padding(YolloaSpacing.xl)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(YolloaColor.canvas.ignoresSafeArea())
+                .navigationTitle("Collectible")
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("Close") {
+                            coordinator.router.dismissSheet()
+                        }
+                    }
                 }
             }
-            .padding(YolloaSpacing.xl)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(YolloaColor.canvas.ignoresSafeArea())
+        } else {
+            EmptyView()
         }
     }
 }

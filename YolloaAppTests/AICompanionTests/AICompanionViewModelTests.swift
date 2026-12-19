@@ -40,15 +40,14 @@ final class AICompanionViewModelTests: XCTestCase {
             calendar: utcCalendar
         )
 
-        XCTAssertEqual(viewModel.messages.count, 1)
-        XCTAssertEqual(viewModel.messages.first?.role, .assistant)
-        XCTAssertEqual(viewModel.orbMood, .waving)
+        XCTAssertTrue(viewModel.messages.isEmpty)
+        XCTAssertEqual(viewModel.orbMood, .welcoming)
         XCTAssertFalse(viewModel.canSendDraft)
 
         viewModel.draftText = "   \n "
         XCTAssertFalse(viewModel.canSendDraft)
         viewModel.sendDraft(existingTasks: [])
-        XCTAssertEqual(viewModel.messages.count, 1)
+        XCTAssertTrue(viewModel.messages.isEmpty)
 
         let anchor = try makeDate(hour: 10, minute: 0)
         viewModel.draftText = "Do laundry for 30 minutes, pay bills"
@@ -58,15 +57,16 @@ final class AICompanionViewModelTests: XCTestCase {
         XCTAssertEqual(viewModel.draftText, "")
         XCTAssertFalse(viewModel.isThinking)
         XCTAssertEqual(viewModel.orbMood, .happy)
-        XCTAssertEqual(viewModel.messages.count, 3)
-        XCTAssertEqual(viewModel.messages[1].role, .user)
-        XCTAssertEqual(viewModel.messages[2].role, .assistant)
-        XCTAssertEqual(viewModel.messages[2].proposals.count, 2)
+        XCTAssertEqual(viewModel.messages.count, 2)
+        XCTAssertEqual(viewModel.messages[0].role, .user)
+        XCTAssertEqual(viewModel.messages[1].role, .assistant)
+        XCTAssertEqual(viewModel.messages[1].proposals.count, 2)
 
         let quickPrompt = try XCTUnwrap(viewModel.quickPrompts.first)
         viewModel.sendQuickPrompt(quickPrompt, existingTasks: [], referenceDate: anchor)
-        XCTAssertEqual(viewModel.messages.count, 5)
-        XCTAssertFalse(viewModel.messages[4].proposals.isEmpty)
+        XCTAssertEqual(viewModel.messages.count, 4)
+        XCTAssertEqual(viewModel.messages[2].role, .user)
+        XCTAssertEqual(viewModel.messages[3].role, .assistant)
     }
 
     @MainActor
@@ -169,7 +169,7 @@ final class AICompanionViewModelTests: XCTestCase {
     }
 
     @MainActor
-    func testVoiceCaptureSuccessDeniedFailureEmptyAndCancellation() async throws {
+    func testVoiceCaptureStopKeepingDraftResetAndLocaleSwitching() async throws {
         let defaults = YolloaSharedDefaults(suiteName: suiteName)
 
         let successClient = MockTaskVoiceCaptureClient(
@@ -177,11 +177,19 @@ final class AICompanionViewModelTests: XCTestCase {
             sampleTranscript: "Vacuum kitchen for 20 minutes"
         )
         let successVM = AICompanionViewModel(voiceClient: successClient, sharedDefaults: defaults)
+        XCTAssertEqual(successVM.selectedSpeechLocale, .english)
+        successVM.selectedSpeechLocale = .spanish
+        XCTAssertEqual(successVM.selectedSpeechLocale.pillTitle, "ESPAÑOL")
+
         await successVM.startVoiceCapture()
         XCTAssertFalse(successVM.isListeningVoice)
         XCTAssertNil(successVM.voiceErrorMessage)
         XCTAssertEqual(successVM.draftText, "Vacuum kitchen for 20 minutes")
         XCTAssertEqual(successVM.orbMood, .happy)
+
+        successVM.resetDraft()
+        XCTAssertEqual(successVM.draftText, "")
+        XCTAssertFalse(successVM.hasNonEmptyDraft)
 
         let deniedVM = AICompanionViewModel(
             voiceClient: MockTaskVoiceCaptureClient(isAuthorized: false),
@@ -210,17 +218,52 @@ final class AICompanionViewModelTests: XCTestCase {
             voiceClient: HangingVoiceCaptureClient(),
             sharedDefaults: defaults
         )
+        slowVM.draftText = "I want to"
         slowVM.beginVoiceCapture()
         await Task.yield()
         XCTAssertTrue(slowVM.isListeningVoice)
-        slowVM.cancelVoiceCapture()
+        slowVM.stopVoiceCaptureKeepingDraft()
         XCTAssertFalse(slowVM.isListeningVoice)
-        XCTAssertNil(slowVM.voiceErrorMessage)
-        XCTAssertEqual(slowVM.orbMood, .idle)
+        XCTAssertEqual(slowVM.draftText, "I want to")
+        XCTAssertEqual(slowVM.orbMood, .listening)
     }
 
     @MainActor
-    func testClearConversationResetsStateToWelcome() throws {
+    func testSwiftDataChatHistorySaveLoadAndStartNewSession() throws {
+        let container = try YolloaModelContainerFactory.makeContainer(inMemory: true)
+        let context = container.mainContext
+        let viewModel = AICompanionViewModel(
+            voiceClient: MockTaskVoiceCaptureClient(),
+            sharedDefaults: YolloaSharedDefaults(suiteName: suiteName),
+            calendar: utcCalendar
+        )
+
+        XCTAssertNil(viewModel.saveCurrentSession(in: context))
+
+        let anchor = try makeDate(hour: 10, minute: 0)
+        viewModel.draftText = "Mind mapping steps for my project"
+        viewModel.sendDraft(existingTasks: [], referenceDate: anchor)
+        XCTAssertEqual(viewModel.messages.count, 2)
+
+        viewModel.startNewSession(in: context, referenceDate: anchor)
+        XCTAssertTrue(viewModel.messages.isEmpty)
+        XCTAssertNil(viewModel.activeSessionID)
+        XCTAssertEqual(viewModel.orbMood, .welcoming)
+
+        let savedRecords = try context.fetch(FetchDescriptor<AICompanionThreadRecord>())
+        XCTAssertEqual(savedRecords.count, 1)
+        let firstRecord = try XCTUnwrap(savedRecords.first)
+        XCTAssertEqual(firstRecord.title, "Mind mapping steps for my")
+        XCTAssertEqual(firstRecord.decodedMessages().count, 2)
+
+        viewModel.loadSession(firstRecord)
+        XCTAssertEqual(viewModel.activeSessionID, firstRecord.id)
+        XCTAssertEqual(viewModel.messages.count, 2)
+        XCTAssertEqual(viewModel.orbMood, .idle)
+    }
+
+    @MainActor
+    func testClearConversationResetsStateToIdleLanding() throws {
         let viewModel = AICompanionViewModel(
             voiceClient: MockTaskVoiceCaptureClient(),
             sharedDefaults: YolloaSharedDefaults(suiteName: suiteName),
@@ -229,20 +272,20 @@ final class AICompanionViewModelTests: XCTestCase {
         viewModel.draftText = "Pay bills"
         viewModel.sendDraft(existingTasks: [], referenceDate: try makeDate(hour: 10, minute: 0))
         viewModel.statusMessage = "Added task"
-        XCTAssertEqual(viewModel.messages.count, 3)
+        XCTAssertEqual(viewModel.messages.count, 2)
 
         viewModel.clearConversation()
-        XCTAssertEqual(viewModel.messages.count, 1)
+        XCTAssertTrue(viewModel.messages.isEmpty)
         XCTAssertEqual(viewModel.draftText, "")
         XCTAssertNil(viewModel.statusMessage)
         XCTAssertNil(viewModel.voiceErrorMessage)
-        XCTAssertEqual(viewModel.orbMood, .waving)
+        XCTAssertEqual(viewModel.orbMood, .welcoming)
     }
 
     @MainActor
     func testDefaultAndNilOptionalDependenciesInitializeCleanlyAndPreserveInjectedIdentity() {
         let defaultViewModel = AICompanionViewModel()
-        XCTAssertEqual(defaultViewModel.messages.count, 1)
+        XCTAssertTrue(defaultViewModel.messages.isEmpty)
         XCTAssertFalse(defaultViewModel.gemmaService.hasPendingMedia)
         XCTAssertEqual(defaultViewModel.gemmaService.downloadManager.sourceURL, GemmaModelSpec.downloadURL)
         XCTAssertEqual(defaultViewModel.gemmaService.audioRecorder.state, .idle)

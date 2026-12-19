@@ -45,31 +45,34 @@ public struct AICompanionMessageRow: View {
     }
 
     private var bubbleRow: some View {
-        HStack(alignment: .bottom, spacing: YolloaSpacing.xs) {
+        HStack(alignment: .bottom, spacing: 0) {
             if message.role == .user {
-                Spacer(minLength: 44)
+                Spacer(minLength: 56)
                 messageTextBubble
             } else {
-                YolloaOrbMascotView(mood: .idle, size: 28)
-                    .padding(.bottom, 2)
                 messageTextBubble
-                Spacer(minLength: 28)
+                Spacer(minLength: 56)
             }
         }
     }
 
     private var messageTextBubble: some View {
         let shape = RoundedRectangle(cornerRadius: YolloaRadius.card, style: .continuous)
+        let isUser = message.role == .user
+        let fill = isUser ? YolloaColor.aiUserBubble : YolloaColor.aiBubble
+        let stroke = isUser ? YolloaColor.aiUserBubbleBorder : YolloaColor.cosmicLatteBorder
+        let ink = isUser ? Color.white : YolloaColor.cosmicLatteInk
+
         return Text(message.text)
-            .font(YolloaTypography.cardSubtitle)
-            .foregroundStyle(Color.white)
+            .font(YolloaTypography.aiMessageBody)
+            .lineSpacing(3)
+            .foregroundStyle(ink)
             .fixedSize(horizontal: false, vertical: true)
             .padding(.horizontal, YolloaSpacing.md)
-            .padding(.vertical, YolloaSpacing.sm)
-            .background(
-                shape.fill(message.role == .user ? YolloaColor.aiUserBubble : YolloaColor.aiBubble)
-            )
-            .accessibilityLabel("\(message.role == .user ? "You" : "Yolloa AI"): \(message.text)")
+            .padding(.vertical, 14)
+            .background(shape.fill(fill))
+            .overlay(shape.strokeBorder(stroke, lineWidth: 1))
+            .accessibilityLabel("\(isUser ? "You" : "AI Companion"): \(message.text)")
     }
 
     private var proposalsSection: some View {
@@ -90,18 +93,18 @@ public struct AICompanionMessageRow: View {
                             .accessibilityHidden(true)
 
                         Text("Add all to Today (\(unacceptedCount))")
-                            .font(YolloaTypography.ctaLabel)
+                            .font(YolloaTypography.aiPillAction)
                     }
-                    .foregroundStyle(Color.white)
+                    .foregroundStyle(YolloaColor.cosmicLatteInk)
                     .frame(maxWidth: .infinity, minHeight: 48)
-                    .background(YolloaColor.aiUserBubble, in: Capsule())
+                    .background(YolloaColor.cosmicLatte, in: Capsule())
+                    .overlay(Capsule().strokeBorder(YolloaColor.cosmicLatteBorder, lineWidth: 1))
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Add all \(unacceptedCount) proposed tasks to Today")
                 .accessibilityHint("Inserts every unscheduled proposal onto your Today timeline")
             }
         }
-        .padding(.leading, 36)
     }
 
     private func reshuffleActionCard(for action: AICompanionSuggestedAction) -> some View {
@@ -113,7 +116,7 @@ public struct AICompanionMessageRow: View {
                 YolloaIconBadge(
                     icon: "arrow.triangle.2.circlepath",
                     isSystemImage: true,
-                    color: .lavender,
+                    color: .cream,
                     size: 40
                 )
 
@@ -124,7 +127,7 @@ public struct AICompanionMessageRow: View {
 
                     Text(reshuffleDetailText(for: action))
                         .font(YolloaTypography.caption)
-                        .foregroundStyle(Color.white.opacity(0.78))
+                        .foregroundStyle(YolloaColor.aiSecondaryInk)
                 }
             }
 
@@ -135,15 +138,15 @@ public struct AICompanionMessageRow: View {
                         .accessibilityHidden(true)
 
                     Text(action.isApplied ? "Day reshuffled" : "Reshuffle Today")
-                        .font(YolloaTypography.ctaLabel)
+                        .font(YolloaTypography.aiPillAction)
                 }
-                .foregroundStyle(action.isApplied ? YolloaColor.success : Color.white)
+                .foregroundStyle(action.isApplied ? YolloaColor.success : YolloaColor.cosmicLatteInk)
                 .frame(maxWidth: .infinity, minHeight: 44)
                 .background(
                     Capsule().fill(
                         action.isApplied
                             ? YolloaColor.success.opacity(0.18)
-                            : YolloaColor.periwinkleAccent
+                            : YolloaColor.cosmicLatte
                     )
                 )
             }
@@ -153,9 +156,8 @@ public struct AICompanionMessageRow: View {
             .accessibilityHint("Applies the repacked timeline slots to your tasks")
         }
         .padding(YolloaSpacing.md)
-        .background(shape.fill(YolloaColor.hex("#252038")))
-        .overlay(shape.strokeBorder(Color.white.opacity(0.12), lineWidth: 1))
-        .padding(.leading, 36)
+        .background(shape.fill(YolloaColor.aiSurfaceElevated))
+        .overlay(shape.strokeBorder(YolloaColor.aiSurfaceBorder, lineWidth: 1))
     }
 
     private func reshuffleDetailText(for action: AICompanionSuggestedAction) -> String {
@@ -165,4 +167,15 @@ public struct AICompanionMessageRow: View {
         }
         return "5-minute breathers • fits comfortably within today"
     }
+}
+
+#Preview("Conversation Bubbles") {
+    VStack(spacing: YolloaSpacing.md) {
+        ForEach(AICompanionMockData.sampleConversationMessages) { message in
+            AICompanionMessageRow(message: message)
+        }
+    }
+    .padding()
+    .background(YolloaColor.aiCanvas)
+    .preferredColorScheme(.dark)
 }

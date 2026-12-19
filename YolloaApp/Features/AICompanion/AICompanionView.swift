@@ -4,7 +4,7 @@ import PhotosUI
 import SwiftData
 import SwiftUI
 
-/// Cosmic conversational AI companion turning messy brain dumps into calm scheduled plans.
+/// Six-state AI Companion experience: Idle Landing, Keyboard Typing, Live Voice, Draft Review, History Drawer, and Thread.
 @MainActor
 public struct AICompanionView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -13,47 +13,93 @@ public struct AICompanionView: View {
 
     @Query(sort: \YolloaTask.sortOrder) private var existingTasks: [YolloaTask]
     @Query private var profiles: [UserProfile]
+    @Query(sort: \AICompanionThreadRecord.updatedAt, order: .reverse)
+    private var historyRecords: [AICompanionThreadRecord]
 
     @State private var fallbackViewModel = AICompanionViewModel()
+    @State private var isDrawerOpen: Bool
     @State private var isShowingPhotoPicker = false
     @State private var isShowingCameraSheet = false
+    @FocusState private var isComposerFocused: Bool
     #if canImport(PhotosUI)
     @State private var selectedPhotoItem: PhotosPickerItem?
     #endif
 
     private let injectedViewModel: AICompanionViewModel?
+    private let selectedTab: AppTab?
+    private let showFloatingDock: Bool
+    private let onSelectTab: ((AppTab) -> Void)?
     private let onDismiss: (() -> Void)?
 
     public init(
         viewModel: AICompanionViewModel? = nil,
+        selectedTab: AppTab? = nil,
+        showFloatingDock: Bool = true,
+        initiallyOpenDrawer: Bool = false,
+        onSelectTab: ((AppTab) -> Void)? = nil,
         onDismiss: (() -> Void)? = nil
     ) {
         self.injectedViewModel = viewModel
+        self.selectedTab = selectedTab
+        self.showFloatingDock = showFloatingDock
+        self._isDrawerOpen = State(initialValue: initiallyOpenDrawer)
+        self.onSelectTab = onSelectTab
         self.onDismiss = onDismiss
     }
 
     public var body: some View {
-        let baseContent = ZStack {
-            cosmicBackground
+        let baseContent = GeometryReader { proxy in
+            let drawerWidth = proxy.size.width * 0.73
+            ZStack(alignment: .leading) {
+                AICompanionHistoryDrawerView(
+                    sessions: historyRecords,
+                    activeSessionID: activeViewModel.activeSessionID,
+                    onNewChat: handleStartNewSession,
+                    onSelectSession: handleSelectSession,
+                    onDeleteSession: handleDeleteSession
+                )
+                .frame(width: drawerWidth)
 
-            VStack(spacing: 0) {
-                headerBar
+                mainCanvas
+                    .frame(width: proxy.size.width, height: proxy.size.height)
+                    .clipShape(
+                        RoundedRectangle(
+                            cornerRadius: isDrawerOpen ? YolloaRadius.sheet : 0,
+                            style: .continuous
+                        )
+                    )
+                    .shadow(
+                        color: Color.black.opacity(isDrawerOpen ? 0.35 : 0),
+                        radius: 16,
+                        x: -6,
+                        y: 0
+                    )
+                    .offset(x: isDrawerOpen ? drawerWidth : 0)
+                    .overlay {
+                        if isDrawerOpen {
+                            drawerDismissOverlay
+                                .offset(x: drawerWidth)
+                        }
+                    }
+            }
+            .overlay(alignment: .bottom) {
+                if shouldShowFloatingDock {
+                    YolloaFloatingTabDock(
+                        selectedTab: selectedTab,
+                        isAICompanionActive: true,
+                        onSelectTab: handleSelectDockTab,
+                        onTapAICompanion: {
+                            if isDrawerOpen {
+                                setDrawerOpen(false)
+                            }
+                        }
+                    )
                     .padding(.horizontal, YolloaSpacing.md)
-                    .padding(.top, YolloaSpacing.sm)
                     .padding(.bottom, YolloaSpacing.xs)
-
-                modelStatusBanner
-
-                statusBannerSection
-
-                transcriptScrollView
-
-                quickPromptsRow
-                    .padding(.top, YolloaSpacing.xs)
-
-                inputBarSection
+                }
             }
         }
+        .background(YolloaColor.aiDrawerCanvas.ignoresSafeArea())
         .preferredColorScheme(.dark)
         .onDisappear {
             activeViewModel.cancelVoiceCapture()
@@ -73,78 +119,139 @@ private extension AICompanionView {
         profiles.first?.use24HourClock ?? false
     }
 
-    var cosmicBackground: some View {
+    var isVoiceRecordingActive: Bool {
+        activeViewModel.isListeningVoice || activeViewModel.gemmaService.audioRecorder.isRecording
+    }
+
+    var shouldShowFloatingDock: Bool {
+        showFloatingDock && !isComposerFocused
+    }
+
+    var shouldShowQuickPrompts: Bool {
+        activeViewModel.messages.isEmpty
+            && !isComposerFocused
+            && !isVoiceRecordingActive
+            && !activeViewModel.hasNonEmptyDraft
+    }
+
+    var composerMode: AICompanionComposerMode {
+        if isVoiceRecordingActive {
+            return .recording
+        }
+        if activeViewModel.hasNonEmptyDraft {
+            return .draftReview
+        }
+        if isComposerFocused {
+            return .typing
+        }
+        return .collapsed
+    }
+
+    var heroCopy: AICompanionHeroCopy {
+        if isVoiceRecordingActive {
+            return .recording
+        }
+        if activeViewModel.hasNonEmptyDraft {
+            return .draftReview
+        }
+        return .idle
+    }
+
+    var shouldShowModelBanner: Bool {
+        let state = activeViewModel.gemmaService.downloadManager.state
+        let hasWarning = activeViewModel.gemmaService.ramWarningMessage != nil
+        if case .ready = state {
+            return hasWarning
+        }
+        return true
+    }
+
+    var mainCanvas: some View {
+        ZStack {
+            oledCanvasBackground
+
+            VStack(spacing: 0) {
+                AICompanionTopBar(onTapMenu: {
+                    isComposerFocused = false
+                    if isVoiceRecordingActive {
+                        activeViewModel.stopVoiceCaptureKeepingDraft()
+                    }
+                    setDrawerOpen(!isDrawerOpen)
+                })
+                .padding(.bottom, YolloaSpacing.xs)
+
+                if shouldShowModelBanner {
+                    modelStatusBanner
+                }
+
+                statusBannerSection
+
+                if activeViewModel.messages.isEmpty {
+                    idleHeroSection
+                } else {
+                    transcriptScrollView
+                }
+
+                if shouldShowQuickPrompts {
+                    AICompanionQuickPromptsStack(
+                        prompts: activeViewModel.quickPrompts,
+                        onSelectPrompt: handleQuickPrompt
+                    )
+                    .padding(.bottom, 18)
+                }
+
+                inputBarSection
+            }
+            .padding(.bottom, shouldShowFloatingDock ? 72 : YolloaSpacing.xs)
+        }
+    }
+
+    var oledCanvasBackground: some View {
         ZStack {
             YolloaColor.aiCanvas.ignoresSafeArea()
 
             RadialGradient(
                 colors: [
-                    YolloaColor.aiGlow.opacity(0.95),
+                    YolloaColor.aiGlow,
                     YolloaColor.aiCanvas.opacity(0.0)
                 ],
                 center: .top,
-                startRadius: 24,
-                endRadius: 420
+                startRadius: 20,
+                endRadius: 340
             )
             .ignoresSafeArea()
         }
+        .contentShape(Rectangle())
+        .onTapGesture {
+            if isComposerFocused {
+                isComposerFocused = false
+            }
+        }
     }
 
-    var headerSubtitle: String {
-        if activeViewModel.gemmaService.audioRecorder.isRecording {
-            return "Recording voice note..."
+    var idleHeroSection: some View {
+        VStack(spacing: 0) {
+            Spacer(minLength: YolloaSpacing.md)
+            AICompanionHeroView(copy: heroCopy, isCompact: isComposerFocused)
+            Spacer(minLength: YolloaSpacing.md)
         }
-        return activeViewModel.isListeningVoice ? "Listening to your thoughts..." : "Brain dump to calm plan"
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
-    var headerBar: some View {
-        HStack(spacing: YolloaSpacing.sm) {
-            YolloaOrbMascotView(mood: activeViewModel.orbMood, size: 46)
-
-            VStack(alignment: .leading, spacing: 2) {
-                Text("Yolloa AI")
-                    .font(YolloaTypography.editorialHeadline)
-                    .foregroundStyle(Color.white)
-
-                Text(headerSubtitle)
-                    .font(YolloaTypography.caption)
-                    .foregroundStyle(Color.white.opacity(0.72))
+    var drawerDismissOverlay: some View {
+        Color.clear
+            .contentShape(Rectangle())
+            .onTapGesture {
+                setDrawerOpen(false)
             }
-
-            Spacer(minLength: YolloaSpacing.xs)
-
-            Button {
-                activeViewModel.clearConversation()
-            } label: {
-                Image(systemName: "arrow.counterclockwise")
-                    .font(.system(size: 16, weight: .semibold))
-                    .foregroundStyle(Color.white.opacity(0.85))
-                    .frame(width: 44, height: 44)
-                    .background(Color.white.opacity(0.1), in: Circle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Reset conversation")
-            .accessibilityHint("Starts a fresh Yolloa AI chat")
-
-            Button {
-                activeViewModel.cancelVoiceCapture()
-                activeViewModel.gemmaService.cancelActiveRecording()
-                if let onDismiss {
-                    onDismiss()
-                } else {
-                    dismiss()
-                }
-            } label: {
-                Image(systemName: "xmark")
-                    .font(.system(size: 16, weight: .semibold))
-                    .foregroundStyle(Color.white.opacity(0.9))
-                    .frame(width: 44, height: 44)
-                    .background(Color.white.opacity(0.12), in: Circle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Close Yolloa AI")
-            .accessibilityHint("Dismisses the AI planning companion")
-        }
+            .gesture(
+                DragGesture(minimumDistance: 20)
+                    .onEnded { value in
+                        if value.translation.width < -36 {
+                            setDrawerOpen(false)
+                        }
+                    }
+            )
     }
 
     var modelStatusBanner: some View {
@@ -192,84 +299,28 @@ private extension AICompanionView {
     }
 
     var transcriptScrollView: some View {
-        ScrollViewReader { proxy in
-            ScrollView {
-                LazyVStack(spacing: YolloaSpacing.md) {
-                    ForEach(activeViewModel.messages) { message in
-                        AICompanionMessageRow(
-                            message: message,
-                            use24Hour: use24Hour,
-                            onAcceptProposal: { proposalID in
-                                activeViewModel.acceptProposal(
-                                    messageID: message.id,
-                                    proposalID: proposalID,
-                                    in: modelContext
-                                )
-                            },
-                            onAcceptAll: {
-                                activeViewModel.acceptAllProposals(
-                                    in: message.id,
-                                    in: modelContext
-                                )
-                            },
-                            onApplyReshuffle: {
-                                activeViewModel.applyReshuffleAction(
-                                    messageID: message.id,
-                                    tasks: existingTasks,
-                                    in: modelContext
-                                )
-                            }
-                        )
-                        .id(message.id)
-                    }
-                }
-                .padding(.horizontal, YolloaSpacing.md)
-                .padding(.vertical, YolloaSpacing.sm)
+        AICompanionTranscriptView(
+            messages: activeViewModel.messages,
+            isThinking: activeViewModel.isThinking,
+            use24Hour: use24Hour,
+            onAcceptProposal: { messageID, proposalID in
+                activeViewModel.acceptProposal(
+                    messageID: messageID,
+                    proposalID: proposalID,
+                    in: modelContext
+                )
+            },
+            onAcceptAll: { messageID in
+                activeViewModel.acceptAllProposals(in: messageID, in: modelContext)
+            },
+            onApplyReshuffle: { messageID in
+                activeViewModel.applyReshuffleAction(
+                    messageID: messageID,
+                    tasks: existingTasks,
+                    in: modelContext
+                )
             }
-            .onChange(of: activeViewModel.messages.count) {
-                guard let lastID = activeViewModel.messages.last?.id else { return }
-                if reduceMotion {
-                    proxy.scrollTo(lastID, anchor: .bottom)
-                } else {
-                    withAnimation(.easeOut(duration: 0.25)) {
-                        proxy.scrollTo(lastID, anchor: .bottom)
-                    }
-                }
-            }
-        }
-    }
-
-    var quickPromptsRow: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: YolloaSpacing.xs) {
-                ForEach(activeViewModel.quickPrompts) { prompt in
-                    Button {
-                        activeViewModel.sendQuickPrompt(prompt, existingTasks: existingTasks)
-                    } label: {
-                        HStack(spacing: 6) {
-                            Image(systemName: prompt.systemImage)
-                                .font(.system(.caption, weight: .semibold))
-                                .foregroundStyle(YolloaColor.hex("#D5C8F8"))
-                                .accessibilityHidden(true)
-
-                            Text(prompt.title)
-                                .font(YolloaTypography.caption)
-                                .foregroundStyle(Color.white)
-                        }
-                        .padding(.horizontal, YolloaSpacing.sm)
-                        .frame(minHeight: 44)
-                        .background(YolloaColor.aiBubble, in: Capsule())
-                        .overlay(
-                            Capsule().strokeBorder(Color.white.opacity(0.12), lineWidth: 1)
-                        )
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(prompt.title)
-                    .accessibilityHint("Sends the quick prompt to Yolloa AI")
-                }
-            }
-            .padding(.horizontal, YolloaSpacing.md)
-        }
+        )
     }
 
     var cameraCaptureAction: (() -> Void)? {
@@ -293,14 +344,7 @@ private extension AICompanionView {
             isThinking: activeViewModel.isThinking,
             canSend: activeViewModel.canSendCurrentInput,
             onToggleVoice: handleToggleVoice,
-            onSend: {
-                Task {
-                    await activeViewModel.submitMultimodalTurn(
-                        existingTasks: existingTasks,
-                        in: modelContext
-                    )
-                }
-            },
+            onSend: handleSend,
             isRecordingAudioClip: service.audioRecorder.isRecording,
             audioCountdownSeconds: service.audioRecorder.remainingSeconds,
             audioElapsedSeconds: service.audioRecorder.elapsedSeconds,
@@ -310,21 +354,101 @@ private extension AICompanionView {
             onPickPhoto: { isShowingPhotoPicker = true },
             onCaptureCamera: cameraCaptureAction,
             onClearImage: { service.clearAttachedImage() },
-            onClearAudio: { service.clearAttachedAudio() }
+            onClearAudio: { service.clearAttachedAudio() },
+            composerMode: composerMode,
+            selectedLocale: activeViewModel.selectedSpeechLocale,
+            onSelectLocale: { activeViewModel.selectedSpeechLocale = $0 },
+            onStopRecording: handleStopRecording,
+            onResetDraft: { activeViewModel.resetDraft() },
+            onTapCollapsed: { isComposerFocused = true },
+            focusBinding: $isComposerFocused
         )
-        .padding(.horizontal, YolloaSpacing.md)
-        .padding(.top, YolloaSpacing.xs)
-        .padding(.bottom, YolloaSpacing.md)
+        .padding(.horizontal, isComposerFocused ? YolloaSpacing.sm : YolloaSpacing.md)
+        .padding(.bottom, isComposerFocused ? YolloaSpacing.xs : 14)
+    }
+
+    func setDrawerOpen(_ open: Bool) {
+        if reduceMotion {
+            isDrawerOpen = open
+        } else {
+            withAnimation(.spring(response: 0.32, dampingFraction: 0.86)) {
+                isDrawerOpen = open
+            }
+        }
+    }
+
+    func handleQuickPrompt(_ prompt: AICompanionQuickPrompt) {
+        activeViewModel.sendQuickPrompt(prompt, existingTasks: existingTasks)
+        _ = activeViewModel.saveCurrentSession(in: modelContext)
     }
 
     func handleToggleVoice() {
+        isComposerFocused = false
         let service = activeViewModel.gemmaService
         if service.isModelReady || service.audioRecorder.isRecording {
             Task { await service.toggleAudioRecording() }
         } else if activeViewModel.isListeningVoice {
-            activeViewModel.cancelVoiceCapture()
+            activeViewModel.stopVoiceCaptureKeepingDraft()
         } else {
             activeViewModel.beginVoiceCapture()
+        }
+    }
+
+    func handleStopRecording() {
+        let service = activeViewModel.gemmaService
+        if service.audioRecorder.isRecording {
+            Task { await service.toggleAudioRecording() }
+        }
+        activeViewModel.stopVoiceCaptureKeepingDraft()
+        if activeViewModel.hasNonEmptyDraft {
+            isComposerFocused = true
+        }
+    }
+
+    func handleSend() {
+        if activeViewModel.isListeningVoice {
+            activeViewModel.stopVoiceCaptureKeepingDraft()
+        }
+        isComposerFocused = false
+        Task {
+            if activeViewModel.gemmaService.audioRecorder.isRecording {
+                await activeViewModel.gemmaService.toggleAudioRecording()
+            }
+            await activeViewModel.submitMultimodalTurn(
+                existingTasks: existingTasks,
+                in: modelContext
+            )
+        }
+    }
+
+    func handleStartNewSession() {
+        activeViewModel.startNewSession(in: modelContext)
+        setDrawerOpen(false)
+    }
+
+    func handleSelectSession(_ record: AICompanionThreadRecord) {
+        activeViewModel.loadSession(record)
+        setDrawerOpen(false)
+    }
+
+    func handleDeleteSession(_ record: AICompanionThreadRecord) {
+        if activeViewModel.activeSessionID == record.id {
+            activeViewModel.clearConversation()
+        }
+        modelContext.delete(record)
+        try? modelContext.save()
+    }
+
+    func handleSelectDockTab(_ tab: AppTab) {
+        setDrawerOpen(false)
+        activeViewModel.cancelVoiceCapture()
+        activeViewModel.gemmaService.cancelActiveRecording()
+        if let onSelectTab {
+            onSelectTab(tab)
+        } else if let onDismiss {
+            onDismiss()
+        } else {
+            dismiss()
         }
     }
 

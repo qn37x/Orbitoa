@@ -26,8 +26,8 @@ final class YolloaDesignSystemTests: XCTestCase {
     }
 
     func testColorHexParsingSupportsValidAndInvalidFormats() {
-        XCTAssertEqual(YolloaColor.hex("#8B78FF"), YolloaColor.hex("8b78ff"))
-        XCTAssertEqual(YolloaColor.hex("  #8B78FF \n"), YolloaColor.hex("#8B78FF"))
+        XCTAssertEqual(YolloaColor.hex("#FFF8E7"), YolloaColor.hex("fff8e7"))
+        XCTAssertEqual(YolloaColor.hex("  #FFF8E7 \n"), YolloaColor.hex("#FFF8E7"))
         XCTAssertEqual(Color(hex: "#FF0000"), YolloaColor.hex("#FF0000"))
 
         XCTAssertEqual(
@@ -42,8 +42,8 @@ final class YolloaDesignSystemTests: XCTestCase {
             YolloaColor.hex("#0000FF"),
             Color(.sRGB, red: 0.0, green: 0.0, blue: 1.0, opacity: 1.0)
         )
-        XCTAssertEqual(YolloaColor.hex("#8B78FF"), YolloaColor.hex("#8B78FFFF"))
-        XCTAssertNotEqual(YolloaColor.hex("#8B78FFFF"), YolloaColor.hex("#8B78FF00"))
+        XCTAssertEqual(YolloaColor.hex("#FFF8E7"), YolloaColor.hex("#FFF8E7FF"))
+        XCTAssertNotEqual(YolloaColor.hex("#FFF8E7FF"), YolloaColor.hex("#FFF8E700"))
         XCTAssertEqual(
             YolloaColor.hex("#FF000080"),
             Color(.sRGB, red: 1.0, green: 0.0, blue: 0.0, opacity: 128.0 / 255.0)
@@ -79,6 +79,12 @@ final class YolloaDesignSystemTests: XCTestCase {
         XCTAssertNotEqual(YolloaColor.destructive, YolloaColor.success)
         XCTAssertNotEqual(YolloaColor.canvas, YolloaColor.aiCanvas)
         XCTAssertNotEqual(YolloaColor.primaryInk, YolloaColor.invertedInk)
+        XCTAssertEqual(YolloaColor.cosmicLatte, YolloaColor.hex("#FFF8E7"))
+        XCTAssertEqual(YolloaColor.cosmicLatteInk, YolloaColor.hex("#111111"))
+        XCTAssertEqual(YolloaColor.aiCanvas, YolloaColor.hex("#000000"))
+        XCTAssertEqual(YolloaColor.aiBubble, YolloaColor.cosmicLatte)
+        XCTAssertEqual(YolloaColor.aiUserBubble, YolloaColor.hex("#1A1A1A"))
+        XCTAssertEqual(YolloaColor.aiDrawerCanvas, YolloaColor.hex("#121212"))
 
         let typographyTokens: [Font] = [
             YolloaTypography.displayTitle,
@@ -88,9 +94,19 @@ final class YolloaDesignSystemTests: XCTestCase {
             YolloaTypography.cardTitle,
             YolloaTypography.cardSubtitle,
             YolloaTypography.caption,
-            YolloaTypography.ctaLabel
+            YolloaTypography.ctaLabel,
+            YolloaTypography.aiHeroHeadline,
+            YolloaTypography.aiDrawerTitle,
+            YolloaTypography.aiTopBadge,
+            YolloaTypography.aiMessageBody,
+            YolloaTypography.aiComposerInput,
+            YolloaTypography.aiQuickPrompt,
+            YolloaTypography.aiPillAction,
+            YolloaTypography.aiLanguagePill,
+            YolloaTypography.aiHistoryRowTitle,
+            YolloaTypography.aiHistoryRowDate
         ]
-        XCTAssertEqual(typographyTokens.count, 8)
+        XCTAssertEqual(typographyTokens.count, 18)
     }
 
     func testSpacingAndRadiusScalesAreStrictlyIncreasing() {
@@ -120,7 +136,10 @@ final class YolloaDesignSystemTests: XCTestCase {
     }
 
     func testOrbMoodCasesCoverAllExpressions() {
-        XCTAssertEqual(YolloaOrbMood.allCases, [.idle, .happy, .thinking, .waving])
+        XCTAssertEqual(
+            YolloaOrbMood.allCases,
+            [.idle, .happy, .thinking, .waving, .welcoming, .listening, .dockStylus]
+        )
     }
 
     func testSlideToUnlockProgressClampsBoundsAndHandlesNonFiniteInputs() {

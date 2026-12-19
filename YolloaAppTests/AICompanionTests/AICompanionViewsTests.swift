@@ -23,6 +23,28 @@ final class AICompanionViewsTests: XCTestCase {
         viewModel.isListeningVoice = true
         _ = injectedView.body
 
+        _ = AICompanionTopBar(onTapMenu: {}).body
+        _ = AICompanionHeroView(copy: .idle).body
+        _ = AICompanionHeroView(copy: .recording).body
+        _ = AICompanionHeroView(copy: .draftReview, isCompact: true).body
+        _ = AICompanionQuickPromptsStack(
+            prompts: AICompanionQuickPrompt.defaultPrompts,
+            onSelectPrompt: { _ in }
+        ).body
+        _ = AICompanionHistoryDrawerView(
+            sessions: AICompanionMockData.sampleHistoryRecords,
+            activeSessionID: nil,
+            onNewChat: {},
+            onSelectSession: { _ in },
+            onDeleteSession: { _ in }
+        ).body
+        _ = YolloaFloatingTabDock(
+            selectedTab: .today,
+            isAICompanionActive: true,
+            onSelectTab: { _ in },
+            onTapAICompanion: {}
+        ).body
+
         let proposalPending = AICompanionProposedTask(
             title: "Do laundry",
             emoji: "🧺",
@@ -100,26 +122,23 @@ final class AICompanionViewsTests: XCTestCase {
 
         var draft = "Test input"
         let binding = Binding<String>(get: { draft }, set: { draft = $0 })
-        let idleInputBar = AICompanionInputBar(
-            draftText: binding,
-            isListeningVoice: false,
-            isThinking: false,
-            canSend: true,
-            onToggleVoice: {},
-            onSend: {}
-        )
-        let listeningInputBar = AICompanionInputBar(
-            draftText: binding,
-            isListeningVoice: true,
-            isThinking: true,
-            canSend: false,
-            onToggleVoice: {},
-            onSend: {}
-        )
-        XCTAssertTrue(idleInputBar.canSend)
-        XCTAssertFalse(listeningInputBar.canSend)
-        _ = idleInputBar.body
-        _ = listeningInputBar.body
+        for mode in [
+            AICompanionComposerMode.collapsed,
+            .typing,
+            .recording,
+            .draftReview
+        ] {
+            let bar = AICompanionInputBar(
+                draftText: binding,
+                isListeningVoice: mode == .recording,
+                isThinking: false,
+                canSend: mode == .draftReview,
+                onToggleVoice: {},
+                onSend: {},
+                composerMode: mode
+            )
+            _ = bar.body
+        }
     }
 
     func testCompanionModelsClampDurationAndReportReshuffleCounts() {
@@ -133,7 +152,7 @@ final class AICompanionViewsTests: XCTestCase {
         let negativeDuration = AICompanionProposedTask(
             title: "Negative test",
             emoji: "✅",
-            badgeColor: .lavender,
+            badgeColor: .cream,
             section: .day,
             durationMinutes: -12
         )
@@ -182,7 +201,7 @@ final class AICompanionViewsTests: XCTestCase {
         let promptIDs = AICompanionQuickPrompt.defaultPrompts.map(\.id)
         XCTAssertEqual(
             promptIDs,
-            ["plan-afternoon", "break-down-laundry", "reshuffle-day", "brain-dump-errands"]
+            ["organize-thoughts", "prioritize-todos", "plan-my-day"]
         )
     }
 

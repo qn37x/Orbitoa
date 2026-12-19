@@ -43,7 +43,7 @@ public struct AICompanionProposalCard: View {
         .padding(YolloaSpacing.md)
         .background(cardBackground)
         .overlay(
-            cardShape.strokeBorder(Color.white.opacity(0.12), lineWidth: 1)
+            cardShape.strokeBorder(YolloaColor.aiSurfaceBorder, lineWidth: 1)
         )
     }
 
@@ -64,16 +64,16 @@ public struct AICompanionProposalCard: View {
                 HStack(spacing: YolloaSpacing.xs) {
                     Text(timeRangeText)
                         .font(YolloaTypography.caption)
-                        .foregroundStyle(Color.white.opacity(0.78))
+                        .foregroundStyle(YolloaColor.aiSecondaryInk)
 
                     Text("•")
                         .font(YolloaTypography.caption)
-                        .foregroundStyle(Color.white.opacity(0.45))
+                        .foregroundStyle(YolloaColor.aiSecondaryInk.opacity(0.6))
                         .accessibilityHidden(true)
 
                     Text(proposal.section.displayTitle)
                         .font(YolloaTypography.caption)
-                        .foregroundStyle(YolloaColor.hex("#D5C8F8"))
+                        .foregroundStyle(YolloaColor.cosmicLatte)
                 }
             }
 
@@ -87,7 +87,7 @@ public struct AICompanionProposalCard: View {
                 HStack(alignment: .top, spacing: YolloaSpacing.xs) {
                     Image(systemName: "circle")
                         .font(.system(size: 10, weight: .semibold))
-                        .foregroundStyle(YolloaColor.hex("#D5C8F8"))
+                        .foregroundStyle(YolloaColor.cosmicLatte)
                         .padding(.top, 4)
                         .accessibilityHidden(true)
 
@@ -109,16 +109,23 @@ public struct AICompanionProposalCard: View {
                     .accessibilityHidden(true)
 
                 Text(proposal.isAccepted ? "Added to Today" : "Add to day")
-                    .font(YolloaTypography.ctaLabel)
+                    .font(YolloaTypography.aiPillAction)
             }
-            .foregroundStyle(proposal.isAccepted ? YolloaColor.success : Color.white)
+            .foregroundStyle(proposal.isAccepted ? YolloaColor.success : YolloaColor.cosmicLatteInk)
             .frame(maxWidth: .infinity, minHeight: 44)
             .background(
                 Capsule()
                     .fill(
                         proposal.isAccepted
                             ? YolloaColor.success.opacity(0.18)
-                            : YolloaColor.periwinkleAccent
+                            : YolloaColor.cosmicLatte
+                    )
+            )
+            .overlay(
+                Capsule()
+                    .strokeBorder(
+                        proposal.isAccepted ? Color.clear : YolloaColor.cosmicLatteBorder,
+                        lineWidth: 1
                     )
             )
         }
@@ -135,9 +142,19 @@ public struct AICompanionProposalCard: View {
     @ViewBuilder
     private var cardBackground: some View {
         if reduceTransparency {
-            cardShape.fill(YolloaColor.hex("#252038"))
+            cardShape.fill(YolloaColor.aiSurfaceElevated)
         } else {
-            cardShape.fill(YolloaColor.hex("#252038").opacity(0.92))
+            cardShape.fill(YolloaColor.aiSurfaceElevated.opacity(0.95))
         }
     }
+}
+
+#Preview("Proposal Card") {
+    AICompanionProposalCard(
+        proposal: AICompanionMockData.sampleProposal,
+        onAccept: {}
+    )
+    .padding()
+    .background(YolloaColor.aiCanvas)
+    .preferredColorScheme(.dark)
 }
