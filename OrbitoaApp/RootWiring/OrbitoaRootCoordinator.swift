@@ -65,13 +65,19 @@ public final class OrbitoaRootCoordinator {
     public private(set) var bootstrapErrorMessage: String?
     public let sharedDefaults: OrbitoaSharedDefaults
     public let liveActivityManager: OrbitoaLiveActivityManager
+    public let todoViewModel: TodoInboxViewModel
+    public let todayViewModel: TodayPlannerViewModel
+    public let focusViewModel: FocusTimerViewModel
 
     public init(
         router: AppRouter? = nil,
         focusedTask: OrbitoaTask? = nil,
         isShowingWidgetGuide: Bool = false,
         sharedDefaults: OrbitoaSharedDefaults = OrbitoaSharedDefaults(),
-        liveActivityManager: OrbitoaLiveActivityManager? = nil
+        liveActivityManager: OrbitoaLiveActivityManager? = nil,
+        todoViewModel: TodoInboxViewModel? = nil,
+        todayViewModel: TodayPlannerViewModel? = nil,
+        focusViewModel: FocusTimerViewModel? = nil
     ) {
         self.router = router ?? AppRouter()
         self.focusedTask = focusedTask
@@ -81,6 +87,9 @@ public final class OrbitoaRootCoordinator {
         self.sharedDefaults = sharedDefaults
         self.liveActivityManager = liveActivityManager
             ?? OrbitoaLiveActivityManager(sharedDefaults: sharedDefaults)
+        self.todoViewModel = todoViewModel ?? TodoInboxViewModel()
+        self.todayViewModel = todayViewModel ?? TodayPlannerViewModel()
+        self.focusViewModel = focusViewModel ?? FocusTimerViewModel(initialTask: focusedTask)
     }
 
     /// Idempotently initializes a local `UserProfile` (optionally seeding demo data), reconciles widgets, and syncs.
@@ -253,6 +262,18 @@ public final class OrbitoaRootCoordinator {
         sharedDefaults.clearAll()
         liveActivityManager.reloadWidgets()
         router.isShowingOnboarding = true
+    }
+
+    /// Fetches tasks on demand from `context` and syncs widget snapshots without requiring a root `@Query`.
+    public func syncWidgetTasks(in context: ModelContext, referenceDate: Date = Date()) {
+        do {
+            let tasks = try context.fetch(
+                FetchDescriptor<OrbitoaTask>(sortBy: [SortDescriptor(\.sortOrder)])
+            )
+            syncWidgetTasks(from: tasks, referenceDate: referenceDate)
+        } catch {
+            bootstrapErrorMessage = error.localizedDescription
+        }
     }
 
     /// Filters today's tasks, writes snapshots to App Group defaults, and triggers a WidgetKit reload.

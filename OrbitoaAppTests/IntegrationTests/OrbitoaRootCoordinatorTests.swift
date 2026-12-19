@@ -267,6 +267,8 @@ final class OrbitoaRootCoordinatorTests: XCTestCase {
 
     @MainActor
     func testReconcileWidgetMutationsAppliesPendingCompletionsAndDeepLink() throws {
+
+    func testSyncWidgetTasksFromContextAndStableTabViewModels() throws {
         let container = try OrbitoaModelContainerFactory.makeContainer(inMemory: true)
         let harness = makeCoordinator()
         let anchor = Date(timeIntervalSince1970: 1_700_000_000)
@@ -278,6 +280,12 @@ final class OrbitoaRootCoordinatorTests: XCTestCase {
             scheduledDate: anchor,
             startTime: anchor,
             isCompleted: false
+
+            title: "Deep focus",
+            emoji: "🧠",
+            section: .morning,
+            scheduledDate: anchor,
+            startTime: anchor
         )
         container.mainContext.insert(task)
         try container.mainContext.save()
@@ -299,5 +307,13 @@ final class OrbitoaRootCoordinatorTests: XCTestCase {
         XCTAssertTrue(harness.defaults.loadPendingTaskCompletions().isEmpty)
         XCTAssertEqual(harness.defaults.loadWidgetTasks().first?.isCompleted, true)
         XCTAssertEqual(harness.coordinator.router.selectedTab, .today)
+
+        harness.coordinator.syncWidgetTasks(in: container.mainContext, referenceDate: anchor)
+
+        XCTAssertEqual(harness.defaults.loadWidgetTasks().map(\.id), [task.id])
+        XCTAssertEqual(harness.reloader.reloadAllCount, 1)
+        XCTAssertTrue(harness.coordinator.todoViewModel === harness.coordinator.todoViewModel)
+        XCTAssertTrue(harness.coordinator.todayViewModel === harness.coordinator.todayViewModel)
+        XCTAssertTrue(harness.coordinator.focusViewModel === harness.coordinator.focusViewModel)
     }
 }
