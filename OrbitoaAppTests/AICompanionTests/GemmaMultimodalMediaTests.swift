@@ -393,10 +393,15 @@ final class GemmaAudioChunkingTests: XCTestCase {
             XCTAssertEqual(parsed.channelCount, 1)
         }
 
-        XCTAssertEqual(GemmaAudioRecorder.formattedDuration(-1), "0:00")
-        XCTAssertEqual(GemmaAudioRecorder.formattedDuration(5), "0:05")
-        XCTAssertEqual(GemmaAudioRecorder.formattedDuration(72), "1:12")
-        XCTAssertEqual(GemmaAudioRecorder.formattedDuration(600), "10:00")
+        let formattedDurations = await MainActor.run {
+            [
+                GemmaAudioRecorder.formattedDuration(-1),
+                GemmaAudioRecorder.formattedDuration(5),
+                GemmaAudioRecorder.formattedDuration(72),
+                GemmaAudioRecorder.formattedDuration(600)
+            ]
+        }
+        XCTAssertEqual(formattedDurations, ["0:00", "0:05", "1:12", "10:00"])
 
         let wav60 = GemmaAudioWAVProcessor.makeWAVData(fromPCM16Data: Data(repeating: 0x3C, count: 60 * 32_000))
         let recorder = await MainActor.run { GemmaAudioRecorder(session: MockAudioRecordingSession(wavDataToReturn: wav60)) }

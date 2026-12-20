@@ -36,19 +36,19 @@ private final class MockLiveActivityController: OrbitoaLiveActivityControlling, 
     }
 
     func updateActiveActivities(state: OrbitoaFocusActivityAttributes.ContentState) async {
-        lock.lock()
-        updatedStates.append(state)
-        lock.unlock()
+        lock.withLock {
+            updatedStates.append(state)
+        }
     }
 
     func endActiveActivities(finalState: OrbitoaFocusActivityAttributes.ContentState?) async {
-        lock.lock()
-        endCallCount += 1
-        activeActivityCount = 0
-        if let finalState {
-            updatedStates.append(finalState)
+        lock.withLock {
+            endCallCount += 1
+            activeActivityCount = 0
+            if let finalState {
+                updatedStates.append(finalState)
+            }
         }
-        lock.unlock()
     }
 }
 

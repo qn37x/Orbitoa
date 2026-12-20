@@ -38,16 +38,16 @@ private final class StubLiveActivityController: OrbitoaLiveActivityControlling, 
     }
 
     func updateActiveActivities(state: OrbitoaFocusActivityAttributes.ContentState) async {
-        lock.lock()
-        updatedStates.append(state)
-        lock.unlock()
+        lock.withLock {
+            updatedStates.append(state)
+        }
     }
 
     func endActiveActivities(finalState: OrbitoaFocusActivityAttributes.ContentState?) async {
-        lock.lock()
-        endedFinalStates.append(finalState)
-        activeActivityCount = 0
-        lock.unlock()
+        lock.withLock {
+            endedFinalStates.append(finalState)
+            activeActivityCount = 0
+        }
     }
 }
 

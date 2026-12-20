@@ -36,7 +36,14 @@ final class GemmaActionPlanTests: XCTestCase {
                 audioClips: []
             )
         )
-        let longClip = GemmaAudioClip(wavData: Data([0x52, 0x49, 0x46, 0x46]), durationSeconds: 11.0)
+        let longClip = GemmaAudioClip(
+            wavData: Data([0x52, 0x49, 0x46, 0x46]),
+            durationSeconds: 11.0,
+            sampleRate: 16_000,
+            channelCount: 1,
+            chunkIndex: 0,
+            totalChunks: 1
+        )
         XCTAssertTrue(
             GemmaThinkingModeDetector.shouldEnableThinking(
                 text: "",

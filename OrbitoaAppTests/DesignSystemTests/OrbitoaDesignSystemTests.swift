@@ -164,13 +164,20 @@ final class OrbitoaDesignSystemTests: XCTestCase {
         XCTAssertFalse(SlideToUnlockLogic.shouldUnlock(progress: 0.9, threshold: .nan))
     }
 
+    @MainActor
     func testProgressTrackNormalizesBoundsAndNonFiniteInputs() {
-        XCTAssertEqual(OrbitoaProgressTrack(progress: -0.5).normalizedProgress, 0.0, accuracy: 0.0001)
-        XCTAssertEqual(OrbitoaProgressTrack(progress: 0.45).normalizedProgress, 0.45, accuracy: 0.0001)
-        XCTAssertEqual(OrbitoaProgressTrack(progress: 1.5).normalizedProgress, 1.0, accuracy: 0.0001)
-        XCTAssertEqual(OrbitoaProgressTrack(progress: .nan).normalizedProgress, 0.0, accuracy: 0.0001)
-        XCTAssertEqual(OrbitoaProgressTrack(progress: .infinity).normalizedProgress, 0.0, accuracy: 0.0001)
-        XCTAssertEqual(OrbitoaProgressTrack(progress: -.infinity).normalizedProgress, 0.0, accuracy: 0.0001)
+        let negative = OrbitoaProgressTrack(progress: -0.5).normalizedProgress
+        let midpoint = OrbitoaProgressTrack(progress: 0.45).normalizedProgress
+        let overflow = OrbitoaProgressTrack(progress: 1.5).normalizedProgress
+        let notANumber = OrbitoaProgressTrack(progress: .nan).normalizedProgress
+        let positiveInf = OrbitoaProgressTrack(progress: .infinity).normalizedProgress
+        let negativeInf = OrbitoaProgressTrack(progress: -.infinity).normalizedProgress
+        XCTAssertEqual(negative, 0.0, accuracy: 0.0001)
+        XCTAssertEqual(midpoint, 0.45, accuracy: 0.0001)
+        XCTAssertEqual(overflow, 1.0, accuracy: 0.0001)
+        XCTAssertEqual(notANumber, 0.0, accuracy: 0.0001)
+        XCTAssertEqual(positiveInf, 0.0, accuracy: 0.0001)
+        XCTAssertEqual(negativeInf, 0.0, accuracy: 0.0001)
     }
 
     @MainActor

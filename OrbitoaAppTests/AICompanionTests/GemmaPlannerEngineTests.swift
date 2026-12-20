@@ -474,7 +474,7 @@ final class GemmaPlannerEngineTests: XCTestCase {
         let interrupted = try await engine.send(GemmaMultimodalRequest(text: "Hi"), modelURL: modelURL, taskStore: store)
         XCTAssertTrue(interrupted.wasInterruptedByMemoryWarning)
 
-        await runtime.configure(replyToReturn: "Recovered", onSendHook: nil, resetError: MockRuntimeError.inferenceCrash)
+        await runtime.configure(resetError: MockRuntimeError.inferenceCrash, replyToReturn: "Recovered", onSendHook: nil)
         _ = try await engine.send(GemmaMultimodalRequest(text: "Again"), modelURL: modelURL, taskStore: store)
         do {
             try await engine.resetConversation()

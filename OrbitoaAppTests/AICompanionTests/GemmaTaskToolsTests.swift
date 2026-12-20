@@ -412,7 +412,9 @@ final class GemmaTaskToolCatalogTests: XCTestCase {
         )
         let registry = GemmaTaskToolRegistry()
         do {
-            _ = try await GemmaToolExecutor.executeListTodayTasks(registry: registry)
+            try await Task.detached {
+                _ = try await GemmaToolExecutor.executeListTodayTasks(registry: registry)
+            }.value
             XCTFail("Expected noActiveTaskStore")
         } catch let error as GemmaTaskToolError {
             XCTAssertEqual(error, .noActiveTaskStore)
@@ -456,11 +458,12 @@ final class GemmaTaskToolCatalogTests: XCTestCase {
         )
 
         try await GemmaTaskToolRegistry.shared.withHandler(store) {
-            let manager = ToolManager(tools: GemmaToolCatalog.makeTools())
-            let description = String(describing: manager.getToolsDescription())
-            XCTAssertTrue(description.contains("create_task"))
-            XCTAssertTrue(description.contains("add_subtasks_to_task"))
-            XCTAssertTrue(description.contains("list_today_tasks"))
+            let tools = GemmaToolCatalog.makeTools()
+            let manager = ToolManager(tools: tools)
+            let toolNames = Set(tools.map { type(of: $0).name })
+            XCTAssertTrue(toolNames.contains("create_task"))
+            XCTAssertTrue(toolNames.contains("add_subtasks_to_task"))
+            XCTAssertTrue(toolNames.contains("list_today_tasks"))
 
             _ = try await manager.execute(
                 name: "create_task",
