@@ -1,8 +1,9 @@
 import SwiftUI
 
-/// Centered celestial hero stage adapting to idle space debris, voice listening, processing, and setup states.
+/// Centered celestial hero stage adapting to idle space debris, voice listening, empathy check-in, and speaking states.
 struct AICompanionHeroStageView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var isHoldingEmpatheticOrb = false
 
     let visualState: OrbitoaAIOrbVisualState
     let isThinking: Bool
@@ -10,6 +11,8 @@ struct AICompanionHeroStageView: View {
     let hasDraftText: Bool
     let isComposerFocused: Bool
     let onSelectPrompt: (AICompanionQuickPrompt) -> Void
+    let onStartEmpatheticVoice: (() -> Void)?
+    let onStopEmpatheticVoice: (() -> Void)?
 
     init(
         visualState: OrbitoaAIOrbVisualState = .idle,
@@ -17,7 +20,9 @@ struct AICompanionHeroStageView: View {
         isListeningVoice: Bool,
         hasDraftText: Bool,
         isComposerFocused: Bool,
-        onSelectPrompt: @escaping (AICompanionQuickPrompt) -> Void
+        onSelectPrompt: @escaping (AICompanionQuickPrompt) -> Void,
+        onStartEmpatheticVoice: (() -> Void)? = nil,
+        onStopEmpatheticVoice: (() -> Void)? = nil
     ) {
         self.visualState = visualState
         self.isThinking = isThinking
@@ -25,18 +30,24 @@ struct AICompanionHeroStageView: View {
         self.hasDraftText = hasDraftText
         self.isComposerFocused = isComposerFocused
         self.onSelectPrompt = onSelectPrompt
+        self.onStartEmpatheticVoice = onStartEmpatheticVoice
+        self.onStopEmpatheticVoice = onStopEmpatheticVoice
     }
 
     private var isCompactLayout: Bool {
-        isComposerFocused || isListeningVoice || hasDraftText
+        isComposerFocused || isListeningVoice || hasDraftText || visualState == .listeningEmpathy
     }
 
     private var headlineText: String {
         switch visualState {
         case .listening:
             return "I’m listening.\nDrop everything on your mind."
+        case .listeningEmpathy:
+            return "I’m right here with you.\nTake your time."
         case .thinking:
             return "Bringing your thoughts\ninto a clear orbit."
+        case .speaking:
+            return "Speaking with you.\nRelease the weight."
         case .downloading(let progress):
             let pct = Int((min(1.0, max(0.0, progress)) * 100).rounded())
             return "Preparing your private\nassistant • \(pct)%"
@@ -52,6 +63,10 @@ struct AICompanionHeroStageView: View {
         }
     }
 
+    private var orbAccessibilityLabel: String {
+        visualState == .listeningEmpathy ? "Stop emotional voice check-in" : "Start emotional voice check-in"
+    }
+
     var body: some View {
         VStack(spacing: 0) {
             Spacer(minLength: OrbitoaSpacing.md)
@@ -61,6 +76,33 @@ struct AICompanionHeroStageView: View {
                     state: visualState,
                     size: isCompactLayout ? 116 : 144
                 )
+                .contentShape(Circle())
+                .onLongPressGesture(
+                    minimumDuration: 0.35,
+                    maximumDistance: 36,
+                    perform: {
+                        guard !isHoldingEmpatheticOrb else { return }
+                        isHoldingEmpatheticOrb = true
+                        onStartEmpatheticVoice?()
+                    },
+                    onPressingChanged: { isPressing in
+                        if !isPressing && isHoldingEmpatheticOrb {
+                            isHoldingEmpatheticOrb = false
+                            onStopEmpatheticVoice?()
+                        }
+                    }
+                )
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(orbAccessibilityLabel)
+                .accessibilityHint("Hold the orb to talk freely with Orbitoa, or double-tap with VoiceOver to toggle.")
+                .accessibilityAddTraits(.isButton)
+                .accessibilityAction {
+                    if visualState == .listeningEmpathy {
+                        onStopEmpatheticVoice?()
+                    } else {
+                        onStartEmpatheticVoice?()
+                    }
+                }
 
                 Text(headlineText)
                     .font(OrbitoaTypography.outfit(size: 28, weight: .medium, relativeTo: .title2))
@@ -110,4 +152,19 @@ struct AICompanionHeroStageView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
+}
+
+#Preview("Hero Stage") {
+    AICompanionHeroStageView(
+        visualState: .listeningEmpathy,
+        isThinking: false,
+        isListeningVoice: false,
+        hasDraftText: false,
+        isComposerFocused: false,
+        onSelectPrompt: { _ in },
+        onStartEmpatheticVoice: {},
+        onStopEmpatheticVoice: {}
+    )
+    .background(OrbitoaColor.oledSurface)
+    .preferredColorScheme(.dark)
 }

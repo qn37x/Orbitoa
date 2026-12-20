@@ -5,6 +5,7 @@ import SwiftData
 public extension AICompanionViewModel {
     /// Lazily binds a `ChatHistoryStore` backed by `modelContext` if no store is attached yet.
     func attachModelContextIfNeeded(_ modelContext: ModelContext) {
+        attachedModelContext = modelContext
         guard chatHistoryStore == nil else { return }
         bindChatHistoryStore(ChatHistoryStore(modelContext: modelContext))
     }
@@ -14,6 +15,8 @@ public extension AICompanionViewModel {
     func startNewChat(at date: Date = Date()) -> OrbitoaChatSession? {
         sessionGeneration += 1
         cancelVoiceCapture()
+        cancelEmpatheticVoiceCapture()
+        voiceResponder.stopSpeaking()
         gemmaService.cancelActiveRecording()
         gemmaService.clearPendingMedia()
         draftText = ""
@@ -44,6 +47,8 @@ public extension AICompanionViewModel {
     func selectSession(_ session: OrbitoaChatSession) {
         sessionGeneration += 1
         cancelVoiceCapture()
+        cancelEmpatheticVoiceCapture()
+        voiceResponder.stopSpeaking()
         gemmaService.cancelActiveRecording()
         gemmaService.clearPendingMedia()
         draftText = ""

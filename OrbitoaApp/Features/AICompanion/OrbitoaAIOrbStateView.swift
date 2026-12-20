@@ -4,7 +4,9 @@ import SwiftUI
 public enum OrbitoaAIOrbVisualState: Equatable, Sendable {
     case idle
     case listening
+    case listeningEmpathy
     case thinking
+    case speaking
     case completed
     case downloading(progress: Double)
     case error
@@ -12,13 +14,17 @@ public enum OrbitoaAIOrbVisualState: Equatable, Sendable {
     static func resolve(
         hasError: Bool,
         isListening: Bool,
+        isListeningEmpathy: Bool = false,
         isThinking: Bool,
+        isSpeaking: Bool = false,
         downloadState: ModelDownloadState,
         hasStatus: Bool
     ) -> Self {
         if hasError { return .error }
+        if isListeningEmpathy { return .listeningEmpathy }
         if isListening { return .listening }
         if isThinking { return .thinking }
+        if isSpeaking { return .speaking }
         if case .downloading(let progress, _, _) = downloadState {
             return .downloading(progress: progress)
         }
@@ -34,7 +40,7 @@ private struct DebrisSeed {
     let alpha: Double
 }
 
-/// Animated Cosmic Latte celestial orb with space debris, acoustic waves, orbital swirl, and clarity pulse.
+/// Animated Cosmic Latte celestial orb with space debris, acoustic waves, empathy halo, and speaking cadence.
 public struct OrbitoaAIOrbStateView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -71,6 +77,8 @@ public struct OrbitoaAIOrbStateView: View {
 
     private var glowOpacity: Double {
         switch state {
+        case .listeningEmpathy: return 0.44
+        case .speaking: return 0.40
         case .listening, .completed: return 0.36
         case .thinking: return 0.30
         case .idle: return 0.22
@@ -102,10 +110,16 @@ public struct OrbitoaAIOrbStateView: View {
         case .idle:
             drawSpaceDebris(in: &context, center: center, radius: baseRadius, time: time, opacityScale: 1.0)
         case .listening:
-            drawAcousticRipples(in: &context, center: center, radius: baseRadius, time: time)
+            drawAcousticRipples(in: &context, center: center, radius: baseRadius, time: time, cadence: 0.45)
             drawSpaceDebris(in: &context, center: center, radius: baseRadius * 0.86, time: time * 1.5, opacityScale: 0.9)
+        case .listeningEmpathy:
+            drawEmpathyHalo(in: &context, center: center, radius: baseRadius, time: time)
+            drawAcousticRipples(in: &context, center: center, radius: baseRadius * 0.96, time: time, cadence: 0.28)
         case .thinking:
             drawOrbitalSwirl(in: &context, center: center, radius: baseRadius, time: time)
+        case .speaking:
+            drawSpeakingCadence(in: &context, center: center, radius: baseRadius, time: time)
+            drawSpaceDebris(in: &context, center: center, radius: baseRadius * 0.92, time: time * 0.9, opacityScale: 0.85)
         case .completed:
             drawClarityPulse(in: &context, center: center, radius: baseRadius, time: time)
         case .downloading(let progress):
@@ -150,10 +164,11 @@ public struct OrbitoaAIOrbStateView: View {
         in context: inout GraphicsContext,
         center: CGPoint,
         radius: CGFloat,
-        time: Double
+        time: Double,
+        cadence: Double
     ) {
         for index in 0..<3 {
-            let phase = (time * 0.45 + Double(index) * 0.33).truncatingRemainder(dividingBy: 1.0)
+            let phase = (time * cadence + Double(index) * 0.33).truncatingRemainder(dividingBy: 1.0)
             let ringRadius = radius * (0.72 + phase * 0.56)
             let alpha = max(0, (1.0 - phase) * 0.28)
             let rect = CGRect(
@@ -166,6 +181,55 @@ public struct OrbitoaAIOrbStateView: View {
                 Path(ellipseIn: rect),
                 with: .color(OrbitoaColor.cosmicLatte.opacity(alpha)),
                 lineWidth: 1.6
+            )
+        }
+    }
+
+    private func drawEmpathyHalo(
+        in context: inout GraphicsContext,
+        center: CGPoint,
+        radius: CGFloat,
+        time: Double
+    ) {
+        let breath = 0.5 + 0.5 * sin(time * 1.15)
+        let haloRadius = radius * (0.94 + breath * 0.16)
+        let haloRect = CGRect(
+            x: center.x - haloRadius,
+            y: center.y - haloRadius,
+            width: haloRadius * 2,
+            height: haloRadius * 2
+        )
+        context.fill(
+            Path(ellipseIn: haloRect),
+            with: .color(OrbitoaColor.cosmicLatte.opacity(0.08 + breath * 0.08))
+        )
+        context.stroke(
+            Path(ellipseIn: haloRect),
+            with: .color(OrbitoaColor.cosmicLatte.opacity(0.32 + breath * 0.18)),
+            lineWidth: 2.0
+        )
+    }
+
+    private func drawSpeakingCadence(
+        in context: inout GraphicsContext,
+        center: CGPoint,
+        radius: CGFloat,
+        time: Double
+    ) {
+        for index in 0..<2 {
+            let wave = sin(time * 2.6 + Double(index) * .pi * 0.65)
+            let ringRadius = radius * (0.92 + CGFloat(index) * 0.16 + wave * 0.05)
+            let alpha = 0.36 - Double(index) * 0.12 + max(0, wave) * 0.10
+            let rect = CGRect(
+                x: center.x - ringRadius,
+                y: center.y - ringRadius,
+                width: ringRadius * 2,
+                height: ringRadius * 2
+            )
+            context.stroke(
+                Path(ellipseIn: rect),
+                with: .color(OrbitoaColor.cosmicLatte.opacity(alpha)),
+                lineWidth: index == 0 ? 2.2 : 1.4
             )
         }
     }
@@ -247,4 +311,14 @@ public struct OrbitoaAIOrbStateView: View {
             style: StrokeStyle(lineWidth: 2.5, lineCap: .round)
         )
     }
+}
+
+#Preview("Orbitoa AI Orb States") {
+    HStack(spacing: OrbitoaSpacing.lg) {
+        OrbitoaAIOrbStateView(state: .listeningEmpathy, size: 112)
+        OrbitoaAIOrbStateView(state: .speaking, size: 112)
+    }
+    .padding()
+    .background(OrbitoaColor.oledSurface)
+    .preferredColorScheme(.dark)
 }

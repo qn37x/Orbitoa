@@ -45,17 +45,9 @@ public struct AICompanionView: View {
                 AICompanionHistoryDrawerView(
                     sessions: activeViewModel.chatSessions,
                     activeSessionID: activeViewModel.activeSessionID,
-                    onNewChat: {
-                        _ = activeViewModel.startNewChat()
-                        setHistoryDrawer(open: false)
-                    },
-                    onSelectSession: { session in
-                        activeViewModel.selectSession(session)
-                        setHistoryDrawer(open: false)
-                    },
-                    onDeleteSession: { session in
-                        activeViewModel.deleteSession(session)
-                    },
+                    onNewChat: { _ = activeViewModel.startNewChat(); setHistoryDrawer(open: false) },
+                    onSelectSession: { session in activeViewModel.selectSession(session); setHistoryDrawer(open: false) },
+                    onDeleteSession: { session in activeViewModel.deleteSession(session) },
                     onClose: { setHistoryDrawer(open: false) }
                 )
                 .frame(width: drawerWidth)
@@ -70,6 +62,8 @@ public struct AICompanionView: View {
         .onAppear { handleAppear() }
         .onDisappear {
             activeViewModel.cancelVoiceCapture()
+            activeViewModel.cancelEmpatheticVoiceCapture()
+            activeViewModel.voiceResponder.stopSpeaking()
             activeViewModel.gemmaService.cancelActiveRecording()
         }
 
@@ -92,8 +86,12 @@ private extension AICompanionView {
 
     var currentHeroVisualState: OrbitoaAIOrbVisualState {
         .resolve(
-            hasError: activeViewModel.voiceErrorMessage != nil, isListening: activeViewModel.isListeningVoice,
-            isThinking: activeViewModel.isThinking, downloadState: activeViewModel.gemmaService.downloadManager.state,
+            hasError: activeViewModel.voiceErrorMessage != nil,
+            isListening: activeViewModel.isListeningVoice,
+            isListeningEmpathy: activeViewModel.isListeningEmpathy,
+            isThinking: activeViewModel.isThinking,
+            isSpeaking: activeViewModel.isSpeakingReply,
+            downloadState: activeViewModel.gemmaService.downloadManager.state,
             hasStatus: activeViewModel.statusMessage != nil
         )
     }
@@ -103,12 +101,8 @@ private extension AICompanionView {
     }
 
     func setHistoryDrawer(open: Bool) {
-        if reduceMotion {
-            isShowingHistoryDrawer = open
-        } else {
-            withAnimation(.snappy(duration: 0.28)) {
-                isShowingHistoryDrawer = open
-            }
+        if reduceMotion { isShowingHistoryDrawer = open } else {
+            withAnimation(.snappy(duration: 0.28)) { isShowingHistoryDrawer = open }
         }
     }
 
@@ -151,13 +145,17 @@ private extension AICompanionView {
                         .trimmingCharacters(in: .whitespacesAndNewlines)
                         .isEmpty
                     AICompanionHeroStageView(
-                        visualState: currentHeroVisualState,
-                        isThinking: activeViewModel.isThinking,
-                        isListeningVoice: activeViewModel.isListeningVoice,
-                        hasDraftText: hasDraft,
+                        visualState: currentHeroVisualState, isThinking: activeViewModel.isThinking,
+                        isListeningVoice: activeViewModel.isListeningVoice, hasDraftText: hasDraft,
                         isComposerFocused: isComposerFocused,
-                        onSelectPrompt: { prompt in
-                            activeViewModel.sendQuickPrompt(prompt, existingTasks: existingTasks)
+                        onSelectPrompt: { prompt in activeViewModel.sendQuickPrompt(prompt, existingTasks: existingTasks) },
+                        onStartEmpatheticVoice: { activeViewModel.beginEmpatheticVoiceCapture() },
+                        onStopEmpatheticVoice: {
+                            Task {
+                                await activeViewModel.finishEmpatheticVoiceCapture(
+                                    existingTasks: existingTasks, in: modelContext
+                                )
+                            }
                         }
                     )
                     .padding(.top, 56)
@@ -227,6 +225,8 @@ private extension AICompanionView {
             if let onDismiss {
                 Button {
                     activeViewModel.cancelVoiceCapture()
+                    activeViewModel.cancelEmpatheticVoiceCapture()
+                    activeViewModel.voiceResponder.stopSpeaking()
                     activeViewModel.gemmaService.cancelActiveRecording()
                     onDismiss()
                 } label: {
@@ -315,31 +315,17 @@ private extension AICompanionView {
                 LazyVStack(spacing: OrbitoaSpacing.md) {
                     ForEach(activeViewModel.conversationMessages) { message in
                         AICompanionMessageRow(
-                            message: message,
-                            use24Hour: use24Hour,
+                            message: message, use24Hour: use24Hour,
                             onAcceptProposal: { proposalID in
-                                activeViewModel.acceptProposal(
-                                    messageID: message.id,
-                                    proposalID: proposalID,
-                                    in: modelContext
-                                )
+                                activeViewModel.acceptProposal(messageID: message.id, proposalID: proposalID, in: modelContext)
                             },
-                            onAcceptAll: {
-                                activeViewModel.acceptAllProposals(
-                                    in: message.id,
-                                    in: modelContext
-                                )
-                            },
+                            onAcceptAll: { activeViewModel.acceptAllProposals(in: message.id, in: modelContext) },
                             onApplyReshuffle: {
                                 activeViewModel.applyReshuffleAction(
-                                    messageID: message.id,
-                                    tasks: existingTasks,
-                                    in: modelContext
+                                    messageID: message.id, tasks: existingTasks, in: modelContext
                                 )
                             },
-                            onDismissPlan: {
-                                activeViewModel.dismissProposedPlan(in: message.id)
-                            }
+                            onDismissPlan: { activeViewModel.dismissProposedPlan(in: message.id) }
                         )
                         .id(message.id)
                     }
@@ -351,12 +337,8 @@ private extension AICompanionView {
             .scrollDismissesKeyboard(.interactively)
             .onChange(of: activeViewModel.messages.count) {
                 guard let lastID = activeViewModel.conversationMessages.last?.id else { return }
-                if reduceMotion {
-                    proxy.scrollTo(lastID, anchor: .bottom)
-                } else {
-                    withAnimation(.easeOut(duration: 0.25)) {
-                        proxy.scrollTo(lastID, anchor: .bottom)
-                    }
+                if reduceMotion { proxy.scrollTo(lastID, anchor: .bottom) } else {
+                    withAnimation(.easeOut(duration: 0.25)) { proxy.scrollTo(lastID, anchor: .bottom) }
                 }
             }
         }
@@ -375,25 +357,14 @@ private extension AICompanionView {
             viewModel: activeViewModel,
             onToggleVoice: handleToggleVoice,
             onSend: {
-                if activeViewModel.isListeningVoice {
-                    activeViewModel.stopVoiceCapture()
-                }
-                Task {
-                    await activeViewModel.submitMultimodalTurn(
-                        existingTasks: existingTasks,
-                        in: modelContext
-                    )
-                }
+                if activeViewModel.isListeningVoice { activeViewModel.stopVoiceCapture() }
+                Task { await activeViewModel.submitMultimodalTurn(existingTasks: existingTasks, in: modelContext) }
             },
             onPickPhoto: { isShowingPhotoPicker = true },
             onCaptureCamera: cameraCaptureAction,
             onFocusChange: { focused in
-                if reduceMotion {
-                    isComposerFocused = focused
-                } else {
-                    withAnimation(.snappy(duration: 0.22)) {
-                        isComposerFocused = focused
-                    }
+                if reduceMotion { isComposerFocused = focused } else {
+                    withAnimation(.snappy(duration: 0.22)) { isComposerFocused = focused }
                 }
             }
         )
@@ -403,14 +374,8 @@ private extension AICompanionView {
     }
 
     func handleToggleVoice() {
-        if activeViewModel.gemmaService.audioRecorder.isRecording {
-            activeViewModel.gemmaService.cancelActiveRecording()
-        }
-        if activeViewModel.isListeningVoice {
-            activeViewModel.stopVoiceCapture()
-        } else {
-            activeViewModel.beginVoiceCapture()
-        }
+        if activeViewModel.gemmaService.audioRecorder.isRecording { activeViewModel.gemmaService.cancelActiveRecording() }
+        if activeViewModel.isListeningVoice { activeViewModel.stopVoiceCapture() } else { activeViewModel.beginVoiceCapture() }
     }
 
     @ViewBuilder
@@ -445,11 +410,9 @@ private extension AICompanionView {
         #if canImport(PhotosUI)
         content
             .photosPicker(
-                isPresented: $isShowingPhotoPicker,
-                selection: $selectedPhotoItems,
+                isPresented: $isShowingPhotoPicker, selection: $selectedPhotoItems,
                 maxSelectionCount: GemmaCompanionService.maxAttachedImages,
-                selectionBehavior: .ordered,
-                matching: .images
+                selectionBehavior: .ordered, matching: .images
             )
             .onChange(of: selectedPhotoItems) { _, newItems in
                 guard !newItems.isEmpty else { return }
@@ -458,13 +421,9 @@ private extension AICompanionView {
                     var loadedData: [Data] = []
                     loadedData.reserveCapacity(newItems.count)
                     for item in newItems {
-                        if let data = try? await item.loadTransferable(type: Data.self) {
-                            loadedData.append(data)
-                        }
+                        if let data = try? await item.loadTransferable(type: Data.self) { loadedData.append(data) }
                     }
-                    if !loadedData.isEmpty {
-                        await activeViewModel.gemmaService.attachImages(loadedData)
-                    }
+                    if !loadedData.isEmpty { await activeViewModel.gemmaService.attachImages(loadedData) }
                 }
             }
         #else

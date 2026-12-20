@@ -12,10 +12,13 @@ public final class AICompanionViewModel {
     public var isThinking: Bool
     public var selectedLanguage: AICompanionLanguageOption
     public var isListeningVoice: Bool
+    public var isListeningEmpathy: Bool
+    public var isSpokenReplyEnabled: Bool
     public var voiceErrorMessage: String?
     public var statusMessage: String?
     public let quickPrompts: [AICompanionQuickPrompt]
     public let gemmaService: GemmaCompanionService
+    public let voiceResponder: any OrbitoaVoiceSpeechResponding
     public internal(set) var chatHistoryStore: ChatHistoryStore?
     public internal(set) var activeSessionID: UUID?
     public internal(set) var chatSessions: [OrbitoaChatSession] = []
@@ -26,8 +29,15 @@ public final class AICompanionViewModel {
     var voiceCaptureTask: Task<Void, Never>?
     var activeSpeechTask: Task<String, Error>?
     var activeVoiceSessionID: UUID?
+    var empatheticStartTask: Task<Void, Never>?
+    var empatheticAutoStopTask: Task<Void, Never>?
+    var attachedModelContext: ModelContext?
     var activeSession: OrbitoaChatSession?
     var sessionGeneration: Int = 0
+
+    public var isSpeakingReply: Bool {
+        voiceResponder.isSpeaking
+    }
 
     public var hasUserConversation: Bool {
         messages.contains { $0.role == .user }
@@ -58,19 +68,24 @@ public final class AICompanionViewModel {
         calendar: Calendar = .current,
         quickPrompts: [AICompanionQuickPrompt] = AICompanionQuickPrompt.defaultPrompts,
         gemmaService: GemmaCompanionService? = nil,
-        store: ChatHistoryStore? = nil
+        store: ChatHistoryStore? = nil,
+        voiceResponder: (any OrbitoaVoiceSpeechResponding)? = nil,
+        isSpokenReplyEnabled: Bool = true
     ) {
         self.voiceClient = voiceClient
         self.sharedDefaults = sharedDefaults
         self.calendar = calendar
         self.quickPrompts = quickPrompts
         self.gemmaService = gemmaService ?? GemmaCompanionService()
+        self.voiceResponder = voiceResponder ?? OrbitoaVoiceSpeechResponder()
         self.messages = [Self.makeWelcomeMessage()]
         self.draftText = ""
         self.orbMood = .waving
         self.isThinking = false
         self.selectedLanguage = .english
         self.isListeningVoice = false
+        self.isListeningEmpathy = false
+        self.isSpokenReplyEnabled = isSpokenReplyEnabled
         self.voiceErrorMessage = nil
         self.statusMessage = nil
         if let store {
@@ -244,6 +259,8 @@ public final class AICompanionViewModel {
     public func clearConversation() {
         sessionGeneration += 1
         cancelVoiceCapture()
+        cancelEmpatheticVoiceCapture()
+        voiceResponder.stopSpeaking()
         gemmaService.cancelActiveRecording()
         gemmaService.clearPendingMedia()
         if let store = chatHistoryStore, let session = activeSession {
@@ -327,7 +344,7 @@ public extension AICompanionViewModel {
         }
     }
 
-    private func beginMultimodalTurn(userLabel: String, referenceDate: Date) -> Int {
+    internal func beginMultimodalTurn(userLabel: String, referenceDate: Date) -> Int {
         draftText = ""
         gemmaService.clearPendingMedia()
         voiceErrorMessage = nil
@@ -340,7 +357,7 @@ public extension AICompanionViewModel {
         return sessionGeneration
     }
 
-    private func applyMultimodalResponse(_ response: GemmaInferenceResponse, referenceDate: Date) {
+    internal func applyMultimodalResponse(_ response: GemmaInferenceResponse, referenceDate: Date) {
         let mappedPlan = AICompanionTaskPersistence.makeProposedTasks(from: response.proposedPlans)
         let cleanedReply = response.replyText.trimmingCharacters(in: .whitespacesAndNewlines)
         let fallbackText = !response.proposedPlans.isEmpty
@@ -365,7 +382,7 @@ public extension AICompanionViewModel {
         }
     }
 
-    private func handleMultimodalError(_ error: Error) {
+    internal func handleMultimodalError(_ error: Error) {
         isThinking = false
         orbMood = .idle
         if error is GemmaPlannerEngineError || error is ModelDownloadError || error is GemmaTaskToolError {

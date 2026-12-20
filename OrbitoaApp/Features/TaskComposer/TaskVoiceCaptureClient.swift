@@ -146,6 +146,16 @@ public struct LiveTaskVoiceCaptureClient: TaskVoiceCaptureClient, Sendable {
         onPartialTranscript: @escaping @Sendable (String) -> Void
     ) async throws -> String {
         #if canImport(Speech) && canImport(AVFoundation)
+        #if compiler(>=6.2)
+        if #available(iOS 26.0, *),
+           let transcript = try await TaskSpeechAnalyzerSession.tryCapture(
+               localeIdentifier: localeIdentifier,
+               timeoutSeconds: 58.0,
+               onPartialTranscript: onPartialTranscript
+           ) {
+            return transcript
+        }
+        #endif
         let recognizer = try resolveAuthorizedRecognizer(localeIdentifier: localeIdentifier)
         let session = LiveSpeechCaptureSession(
             recognizer: recognizer,
