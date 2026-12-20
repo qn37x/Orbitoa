@@ -235,12 +235,15 @@ public actor GemmaPlannerEngine {
         let validAudioClips = request.audioClips.filter { !$0.wavData.isEmpty }
         let baselineCreated = await taskStore.recordedCreatedTasks().count
         let baselinePlans = await taskStore.recordedProposedPlans().count
+        let sendContext = SendContext(
+            request: request, parts: parts, validAudioClips: validAudioClips,
+            canonicalPath: canonicalPath, runtime: runtime, taskStore: taskStore,
+            contextualPrompt: contextualPrompt
+        )
         let rawReplyText: String
         do {
             rawReplyText = try await executeSendWithRecovery(
-                request: request, parts: parts, validAudioClips: validAudioClips,
-                canonicalPath: canonicalPath, runtime: runtime, taskStore: taskStore,
-                contextualPrompt: contextualPrompt, effectiveThinking: &effectiveThinking
+                context: sendContext, effectiveThinking: &effectiveThinking
             )
         } catch is CancellationError {
             throw CancellationError()
@@ -312,21 +315,23 @@ public actor GemmaPlannerEngine {
 }
 
 private extension GemmaPlannerEngine {
+    struct SendContext {
+        let request: GemmaMultimodalRequest
+        let parts: [GemmaMessagePart]
+        let validAudioClips: [GemmaAudioClip]
+        let canonicalPath: String
+        let runtime: any GemmaInferenceRuntime
+        let taskStore: any GemmaTaskStoreServing
+        let contextualPrompt: String
+    }
+
     func executeSendWithRecovery(
-        request: GemmaMultimodalRequest,
-        parts: [GemmaMessagePart],
-        validAudioClips: [GemmaAudioClip],
-        canonicalPath: String,
-        runtime: any GemmaInferenceRuntime,
-        taskStore: any GemmaTaskStoreServing,
-        contextualPrompt: String,
+        context: SendContext,
         effectiveThinking: inout Bool
     ) async throws -> String {
         do {
             return try await performSend(
-                request: request, parts: parts, validAudioClips: validAudioClips,
-                runtime: runtime, taskStore: taskStore,
-                systemPrompt: contextualPrompt, enableThinking: effectiveThinking
+                context: context, systemPrompt: context.contextualPrompt, enableThinking: effectiveThinking
             )
         } catch is CancellationError {
             throw CancellationError()
@@ -338,13 +343,9 @@ private extension GemmaPlannerEngine {
             )
             effectiveThinking = false
             do {
-                try await runtime.reconfigureConversation(systemPrompt: systemPrompt, enableThinking: false)
+                try await context.runtime.reconfigureConversation(systemPrompt: systemPrompt, enableThinking: false)
                 activeThinkingMode = false
-                return try await performSend(
-                    request: request, parts: parts, validAudioClips: validAudioClips,
-                    runtime: runtime, taskStore: taskStore,
-                    systemPrompt: systemPrompt, enableThinking: false
-                )
+                return try await performSend(context: context, systemPrompt: systemPrompt, enableThinking: false)
             } catch is CancellationError {
                 throw CancellationError()
             } catch let retryEngineError as GemmaPlannerEngineError {
@@ -355,34 +356,30 @@ private extension GemmaPlannerEngine {
                     stage: "send_retry_cpu_fallback", configuration: activeConfiguration, error: error
                 )
                 let cpuConfig = GemmaRuntimeConfiguration.resolve(
-                    modelPath: canonicalPath,
+                    modelPath: context.canonicalPath,
                     options: GemmaBackendSelectionOptions(
                         isSimulator: false, preferCPUForVision: true, forceCPUBackend: true,
                         maxNumTokens: GemmaRuntimeConfiguration.maximumSafeNumTokens,
                         cacheDir: cacheDirectoryOverride, enableThinking: false
                     )
                 )
-                try await runtime.initialize(configuration: cpuConfig, systemPrompt: systemPrompt)
-                markLoaded(path: canonicalPath, configuration: cpuConfig)
-                return try await performSend(
-                    request: request, parts: parts, validAudioClips: validAudioClips,
-                    runtime: runtime, taskStore: taskStore,
-                    systemPrompt: systemPrompt, enableThinking: false
-                )
+                try await context.runtime.initialize(configuration: cpuConfig, systemPrompt: systemPrompt)
+                markLoaded(path: context.canonicalPath, configuration: cpuConfig)
+                return try await performSend(context: context, systemPrompt: systemPrompt, enableThinking: false)
             }
         }
     }
 
     func performSend(
-        request: GemmaMultimodalRequest,
-        parts: [GemmaMessagePart],
-        validAudioClips: [GemmaAudioClip],
-        runtime: any GemmaInferenceRuntime,
-        taskStore: any GemmaTaskStoreServing,
+        context: SendContext,
         systemPrompt: String,
         enableThinking: Bool
     ) async throws -> String {
-        try await taskToolRegistry.withHandler(taskStore) {
+        let request = context.request
+        let parts = context.parts
+        let validAudioClips = context.validAudioClips
+        let runtime = context.runtime
+        return try await taskToolRegistry.withHandler(context.taskStore) {
             try Task.checkCancellation()
             if validAudioClips.count <= 1 { return try await runtime.send(parts: parts) }
             return try await Self.sendChunkedAudioRequest(
