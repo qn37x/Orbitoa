@@ -65,10 +65,10 @@ public actor LiveLiteRTLMRuntime: GemmaInferenceRuntime {
 
     public func resetConversation(systemPrompt: String) async throws {
         guard let engine, let activeConfiguration else { throw GemmaPlannerEngineError.runtimeUnavailable }
-        self.conversation = nil
-        self.conversation = try await makeConversation(
+        let replacement = try await makeConversation(
             with: engine, configuration: activeConfiguration, systemPrompt: systemPrompt
         )
+        self.conversation = replacement
     }
 
     public func reconfigureConversation(systemPrompt: String, enableThinking: Bool) async throws {
@@ -79,10 +79,10 @@ public actor LiveLiteRTLMRuntime: GemmaInferenceRuntime {
             maxNumTokens: activeConfiguration.maxNumTokens, cacheDir: activeConfiguration.cacheDir,
             enableThinking: enableThinking
         )
-        self.conversation = nil
-        self.conversation = try await makeConversation(
+        let replacement = try await makeConversation(
             with: engine, configuration: updated, systemPrompt: systemPrompt
         )
+        self.conversation = replacement
         self.activeConfiguration = updated
     }
 
@@ -213,27 +213,39 @@ public actor GemmaPlannerEngine {
         if !isSessionLoaded || loadedModelPath != canonicalPath { try await prepare(modelURL: modelURL) }
         guard let runtime else { throw GemmaPlannerEngineError.runtimeUnavailable }
 
-        let basePrompt = enableThinking ? GemmaPlannerPromptBuilder.strategicThinkingPrompt : systemPrompt
+        var effectiveThinking = enableThinking
+        let basePrompt = effectiveThinking ? GemmaPlannerPromptBuilder.strategicThinkingPrompt : systemPrompt
         let contextualPrompt = memoryWindow.augmentedSystemPrompt(basePrompt: basePrompt)
-        if activeThinkingMode != enableThinking {
-            try await runtime.reconfigureConversation(systemPrompt: contextualPrompt, enableThinking: enableThinking)
-            activeThinkingMode = enableThinking
+        if activeThinkingMode != effectiveThinking {
+            do {
+                try await runtime.reconfigureConversation(systemPrompt: contextualPrompt, enableThinking: effectiveThinking)
+                activeThinkingMode = effectiveThinking
+            } catch is CancellationError {
+                throw CancellationError()
+            } catch {
+                OrbitoaEngineDiagnostics.logEngineFailure(
+                    stage: "reconfigureThinking", configuration: activeConfiguration, error: error
+                )
+                effectiveThinking = false
+                activeThinkingMode = false
+            }
         }
 
         interruptedDuringActiveTurn = false
         let validAudioClips = request.audioClips.filter { !$0.wavData.isEmpty }
         let baselineCreated = await taskStore.recordedCreatedTasks().count
         let baselinePlans = await taskStore.recordedProposedPlans().count
+        let sendContext = SendContext(
+            request: request, parts: parts, validAudioClips: validAudioClips,
+            canonicalPath: canonicalPath, runtime: runtime, taskStore: taskStore,
+            contextualPrompt: contextualPrompt,
+            baselineCreated: baselineCreated, baselinePlans: baselinePlans
+        )
         let rawReplyText: String
         do {
-            rawReplyText = try await taskToolRegistry.withHandler(taskStore) {
-                try Task.checkCancellation()
-                if validAudioClips.count <= 1 { return try await runtime.send(parts: parts) }
-                return try await Self.sendChunkedAudioRequest(
-                    request, validAudioClips: validAudioClips, runtime: runtime,
-                    systemPrompt: contextualPrompt, enableThinking: enableThinking
-                )
-            }
+            rawReplyText = try await executeSendWithRecovery(
+                context: sendContext, effectiveThinking: &effectiveThinking
+            )
         } catch is CancellationError {
             throw CancellationError()
         } catch {
@@ -244,46 +256,24 @@ public actor GemmaPlannerEngine {
                     stage: "send_post_tool_recovered", configuration: activeConfiguration, error: error
                 )
                 let recovered = makeResponse(
-                    rawReply: "", newlyCreated: newlyCreated, newPlans: newPlans, usedThinking: enableThinking
+                    rawReply: "", newlyCreated: newlyCreated, newPlans: newPlans, usedThinking: effectiveThinking
                 )
                 memoryWindow.recordTurn(userText: request.text, assistantReply: recovered.replyText)
                 return recovered
             }
             OrbitoaEngineDiagnostics.logEngineFailure(stage: "send", configuration: activeConfiguration, error: error)
             if let engineError = error as? GemmaPlannerEngineError { throw engineError }
+            await releaseSession()
             throw GemmaPlannerEngineError.inferenceFailed(error.localizedDescription)
         }
 
         let newlyCreated = Array((await taskStore.recordedCreatedTasks()).dropFirst(baselineCreated))
         let newPlans = Array((await taskStore.recordedProposedPlans()).dropFirst(baselinePlans))
         let response = makeResponse(
-            rawReply: rawReplyText, newlyCreated: newlyCreated, newPlans: newPlans, usedThinking: enableThinking
+            rawReply: rawReplyText, newlyCreated: newlyCreated, newPlans: newPlans, usedThinking: effectiveThinking
         )
         memoryWindow.recordTurn(userText: request.text, assistantReply: response.replyText)
         return response
-    }
-
-    private func makeResponse(
-        rawReply: String,
-        newlyCreated: [GemmaCreatedTaskResult],
-        newPlans: [GemmaProposedActionPlan],
-        usedThinking: Bool
-    ) -> GemmaInferenceResponse {
-        let sanitized = GemmaThoughtSanitizer.stripThoughtBlocks(from: rawReply)
-        let finalReply: String
-        if !newPlans.isEmpty && GemmaInferenceResponse.isDegradedReply(sanitized) {
-            finalReply = GemmaInferenceResponse.planPreviewConfirmationText(for: newPlans)
-        } else if !newlyCreated.isEmpty && GemmaInferenceResponse.isDegradedReply(sanitized) {
-            finalReply = GemmaInferenceResponse.positiveConfirmationText(for: newlyCreated)
-        } else {
-            finalReply = sanitized.isEmpty ? rawReply : sanitized
-        }
-        return GemmaInferenceResponse(
-            replyText: finalReply, usedCPUFallbackForVision: didFallbackToCPUVision,
-            usedCPUBackendFallback: didFallbackToCPUBackend,
-            wasInterruptedByMemoryWarning: interruptedDuringActiveTurn,
-            createdTasks: newlyCreated, proposedPlans: newPlans, usedThinkingMode: usedThinking
-        )
     }
 
     /// Resets conversation history while keeping the underlying loaded model ready.
@@ -323,8 +313,114 @@ public actor GemmaPlannerEngine {
         interruptedDuringActiveTurn = true
         await releaseSession()
     }
+}
 
-    private func candidateConfigurations(for canonicalPath: String) -> [GemmaRuntimeConfiguration] {
+private extension GemmaPlannerEngine {
+    struct SendContext {
+        let request: GemmaMultimodalRequest
+        let parts: [GemmaMessagePart]
+        let validAudioClips: [GemmaAudioClip]
+        let canonicalPath: String
+        let runtime: any GemmaInferenceRuntime
+        let taskStore: any GemmaTaskStoreServing
+        let contextualPrompt: String
+        let baselineCreated: Int
+        let baselinePlans: Int
+    }
+
+    func executeSendWithRecovery(
+        context: SendContext,
+        effectiveThinking: inout Bool
+    ) async throws -> String {
+        do {
+            return try await performSend(
+                context: context, systemPrompt: context.contextualPrompt, enableThinking: effectiveThinking
+            )
+        } catch {
+            if await shouldAbortRetry(error: error, context: context) { throw error }
+            OrbitoaEngineDiagnostics.logEngineFailure(
+                stage: "send_retry_reset", configuration: activeConfiguration, error: error
+            )
+            effectiveThinking = false
+            return try await retryAfterResetOrCPUFallback(context: context)
+        }
+    }
+
+    func retryAfterResetOrCPUFallback(context: SendContext) async throws -> String {
+        do {
+            try await context.runtime.reconfigureConversation(systemPrompt: systemPrompt, enableThinking: false)
+            activeThinkingMode = false
+            return try await performSend(context: context, systemPrompt: systemPrompt, enableThinking: false)
+        } catch {
+            if await shouldAbortRetry(error: error, context: context) { throw error }
+            guard !didFallbackToCPUBackend, !deviceCapabilities.isSimulator else { throw error }
+            OrbitoaEngineDiagnostics.logEngineFailure(
+                stage: "send_retry_cpu_fallback", configuration: activeConfiguration, error: error
+            )
+            let cpuConfig = GemmaRuntimeConfiguration.resolve(
+                modelPath: context.canonicalPath,
+                options: GemmaBackendSelectionOptions(
+                    isSimulator: false, preferCPUForVision: true, forceCPUBackend: true,
+                    maxNumTokens: GemmaRuntimeConfiguration.maximumSafeNumTokens,
+                    cacheDir: cacheDirectoryOverride, enableThinking: false
+                )
+            )
+            try await context.runtime.initialize(configuration: cpuConfig, systemPrompt: systemPrompt)
+            markLoaded(path: context.canonicalPath, configuration: cpuConfig)
+            return try await performSend(context: context, systemPrompt: systemPrompt, enableThinking: false)
+        }
+    }
+
+    func shouldAbortRetry(error: any Error, context: SendContext) async -> Bool {
+        if error is CancellationError || error is GemmaPlannerEngineError { return true }
+        let created = await context.taskStore.recordedCreatedTasks().count
+        let plans = await context.taskStore.recordedProposedPlans().count
+        return created > context.baselineCreated || plans > context.baselinePlans
+    }
+
+    func performSend(
+        context: SendContext,
+        systemPrompt: String,
+        enableThinking: Bool
+    ) async throws -> String {
+        let request = context.request
+        let parts = context.parts
+        let validAudioClips = context.validAudioClips
+        let runtime = context.runtime
+        return try await taskToolRegistry.withHandler(context.taskStore) {
+            try Task.checkCancellation()
+            if validAudioClips.count <= 1 { return try await runtime.send(parts: parts) }
+            return try await Self.sendChunkedAudioRequest(
+                request, validAudioClips: validAudioClips, runtime: runtime,
+                systemPrompt: systemPrompt, enableThinking: enableThinking
+            )
+        }
+    }
+
+    func makeResponse(
+        rawReply: String,
+        newlyCreated: [GemmaCreatedTaskResult],
+        newPlans: [GemmaProposedActionPlan],
+        usedThinking: Bool
+    ) -> GemmaInferenceResponse {
+        let sanitized = GemmaThoughtSanitizer.stripThoughtBlocks(from: rawReply)
+        let finalReply: String
+        if !newPlans.isEmpty && GemmaInferenceResponse.isDegradedReply(sanitized) {
+            finalReply = GemmaInferenceResponse.planPreviewConfirmationText(for: newPlans)
+        } else if !newlyCreated.isEmpty && GemmaInferenceResponse.isDegradedReply(sanitized) {
+            finalReply = GemmaInferenceResponse.positiveConfirmationText(for: newlyCreated)
+        } else {
+            finalReply = sanitized.isEmpty ? rawReply : sanitized
+        }
+        return GemmaInferenceResponse(
+            replyText: finalReply, usedCPUFallbackForVision: didFallbackToCPUVision,
+            usedCPUBackendFallback: didFallbackToCPUBackend,
+            wasInterruptedByMemoryWarning: interruptedDuringActiveTurn,
+            createdTasks: newlyCreated, proposedPlans: newPlans, usedThinkingMode: usedThinking
+        )
+    }
+
+    func candidateConfigurations(for canonicalPath: String) -> [GemmaRuntimeConfiguration] {
         let specs: [(preferCPUVision: Bool, forceCPU: Bool)] = deviceCapabilities.isSimulator
             ? [(true, true)] : [(false, false), (true, false), (true, true)]
         return specs.map { spec in
@@ -337,7 +433,7 @@ public actor GemmaPlannerEngine {
         }
     }
 
-    private static func sendChunkedAudioRequest(
+    static func sendChunkedAudioRequest(
         _ request: GemmaMultimodalRequest, validAudioClips: [GemmaAudioClip],
         runtime: any GemmaInferenceRuntime, systemPrompt: String, enableThinking: Bool
     ) async throws -> String {
@@ -375,7 +471,7 @@ public actor GemmaPlannerEngine {
         return try await runtime.send(parts: finalParts)
     }
 
-    private func markLoaded(path: String, configuration: GemmaRuntimeConfiguration) {
+    func markLoaded(path: String, configuration: GemmaRuntimeConfiguration) {
         isSessionLoaded = true
         loadedModelPath = path
         activeConfiguration = configuration
@@ -384,7 +480,7 @@ public actor GemmaPlannerEngine {
         didFallbackToCPUBackend = !deviceCapabilities.isSimulator && configuration.backend == .cpu
     }
 
-    private func clearLoadedState() {
+    func clearLoadedState() {
         isSessionLoaded = false
         didFallbackToCPUVision = false
         didFallbackToCPUBackend = false

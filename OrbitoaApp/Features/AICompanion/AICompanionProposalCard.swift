@@ -43,7 +43,7 @@ public struct AICompanionProposalCard: View {
         .padding(OrbitoaSpacing.md)
         .background(cardBackground)
         .overlay(
-            cardShape.strokeBorder(Color.white.opacity(0.12), lineWidth: 1)
+            cardShape.strokeBorder(OrbitoaColor.hairlineBorder, lineWidth: 1)
         )
     }
 
@@ -58,22 +58,22 @@ public struct AICompanionProposalCard: View {
             VStack(alignment: .leading, spacing: OrbitoaSpacing.xxs) {
                 Text(proposal.title)
                     .font(OrbitoaTypography.cardTitle)
-                    .foregroundStyle(Color.white)
+                    .foregroundStyle(OrbitoaColor.primaryInk)
                     .lineLimit(2)
 
                 HStack(spacing: OrbitoaSpacing.xs) {
                     Text(timeRangeText)
                         .font(OrbitoaTypography.caption)
-                        .foregroundStyle(Color.white.opacity(0.78))
+                        .foregroundStyle(OrbitoaColor.secondaryInk)
 
                     Text("•")
                         .font(OrbitoaTypography.caption)
-                        .foregroundStyle(Color.white.opacity(0.45))
+                        .foregroundStyle(OrbitoaColor.tertiaryInk)
                         .accessibilityHidden(true)
 
                     Text(proposal.section.displayTitle)
-                        .font(OrbitoaTypography.caption)
-                        .foregroundStyle(OrbitoaColor.hex("#D5C8F8"))
+                        .font(OrbitoaTypography.sectionPill)
+                        .foregroundStyle(OrbitoaColor.cosmicLatte)
                 }
             }
 
@@ -87,13 +87,13 @@ public struct AICompanionProposalCard: View {
                 HStack(alignment: .top, spacing: OrbitoaSpacing.xs) {
                     Image(systemName: "circle")
                         .font(.system(size: 10, weight: .semibold))
-                        .foregroundStyle(OrbitoaColor.hex("#D5C8F8"))
+                        .foregroundStyle(OrbitoaColor.cosmicLatte.opacity(0.75))
                         .padding(.top, 4)
                         .accessibilityHidden(true)
 
                     Text(step)
                         .font(OrbitoaTypography.caption)
-                        .foregroundStyle(Color.white.opacity(0.84))
+                        .foregroundStyle(OrbitoaColor.primaryInk.opacity(0.9))
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
@@ -111,16 +111,17 @@ public struct AICompanionProposalCard: View {
                 Text(proposal.isAccepted ? "Added to Today" : "Add to day")
                     .font(OrbitoaTypography.ctaLabel)
             }
-            .foregroundStyle(proposal.isAccepted ? OrbitoaColor.success : Color.white)
+            .foregroundStyle(proposal.isAccepted ? OrbitoaColor.success : OrbitoaColor.cosmicLatteInk)
             .frame(maxWidth: .infinity, minHeight: 44)
             .background(
                 Capsule()
                     .fill(
                         proposal.isAccepted
                             ? OrbitoaColor.success.opacity(0.18)
-                            : OrbitoaColor.periwinkleAccent
+                            : OrbitoaColor.cosmicLatte
                     )
             )
+            .contentShape(Capsule())
         }
         .buttonStyle(.plain)
         .disabled(proposal.isAccepted)
@@ -135,9 +136,49 @@ public struct AICompanionProposalCard: View {
     @ViewBuilder
     private var cardBackground: some View {
         if reduceTransparency {
-            cardShape.fill(OrbitoaColor.hex("#252038"))
+            cardShape.fill(OrbitoaColor.oledElevated)
         } else {
-            cardShape.fill(OrbitoaColor.hex("#252038").opacity(0.92))
+            cardShape.fill(OrbitoaColor.oledElevated.opacity(0.94))
         }
     }
+}
+
+#Preview("AI Companion Proposal Card") {
+    VStack(spacing: OrbitoaSpacing.md) {
+        AICompanionProposalCard(
+            proposal: AICompanionProposedTask(
+                title: "Help me prioritize my to-dos by impact and urgency",
+                emoji: "✅",
+                badgeColor: .cream,
+                section: .morning,
+                durationMinutes: 30,
+                suggestedStartTime: Calendar.current.date(bySettingHour: 8, minute: 0, second: 0, of: Date()),
+                subtasks: [
+                    "Set up your space and gather what you need",
+                    "Take the easiest 5-minute first step",
+                    "Keep a steady pace without aiming for perfection",
+                    "Wrap up and celebrate checking it off"
+                ],
+                isAccepted: false
+            ),
+            onAccept: {}
+        )
+
+        AICompanionProposalCard(
+            proposal: AICompanionProposedTask(
+                title: "And suggest what to tackle first",
+                emoji: "✅",
+                badgeColor: .cream,
+                section: .morning,
+                durationMinutes: 30,
+                suggestedStartTime: Calendar.current.date(bySettingHour: 8, minute: 35, second: 0, of: Date()),
+                subtasks: ["Review top 3 priorities"],
+                isAccepted: true
+            ),
+            onAccept: {}
+        )
+    }
+    .padding(OrbitoaSpacing.md)
+    .background(OrbitoaColor.canvas.ignoresSafeArea())
+    .preferredColorScheme(.dark)
 }

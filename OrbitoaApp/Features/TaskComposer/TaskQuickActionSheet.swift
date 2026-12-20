@@ -2,6 +2,7 @@ import SwiftUI
 
 /// Compact bottom sheet shown when tapping a task in To-do or Calendar/Today for quick actions.
 public struct TaskQuickActionSheet: View {
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.dismiss) private var dismiss
 
     public let task: OrbitoaTask
@@ -51,21 +52,25 @@ public struct TaskQuickActionSheet: View {
     public var body: some View {
         ZStack(alignment: .top) {
             sheetBackground
+                .allowsHitTesting(false)
 
-            VStack(spacing: OrbitoaSpacing.lg) {
-                topBar
+            ScrollView(showsIndicators: false) {
+                VStack(spacing: OrbitoaSpacing.lg) {
+                    topBar
 
-                heroSection
+                    heroSection
 
-                metadataCard
+                    metadataCard
 
-                actionGrid
+                    actionGrid
+                }
+                .padding(.horizontal, OrbitoaSpacing.lg)
+                .padding(.top, OrbitoaSpacing.xl)
+                .padding(.bottom, OrbitoaSpacing.xl)
             }
-            .padding(.horizontal, OrbitoaSpacing.lg)
-            .padding(.top, OrbitoaSpacing.lg)
-            .padding(.bottom, OrbitoaSpacing.xl)
+            .scrollBounceBehavior(.basedOnSize)
         }
-        .presentationDetents([.height(500), .large])
+        .presentationDetents([.height(560), .large])
         .presentationDragIndicator(.hidden)
         .presentationCornerRadius(32)
     }
@@ -73,16 +78,18 @@ public struct TaskQuickActionSheet: View {
     private var sheetBackground: some View {
         ZStack {
             OrbitoaColor.canvas.ignoresSafeArea()
-            LinearGradient(
-                colors: [
-                    task.badgeColor.fillColor.opacity(0.28),
-                    task.badgeColor.fillColor.opacity(0.08),
-                    Color.clear
-                ],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-            .ignoresSafeArea()
+            if !reduceTransparency {
+                LinearGradient(
+                    colors: [
+                        task.badgeColor.fillColor.opacity(0.28),
+                        task.badgeColor.fillColor.opacity(0.08),
+                        Color.clear
+                    ],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+                .ignoresSafeArea()
+            }
         }
     }
 
@@ -90,14 +97,15 @@ public struct TaskQuickActionSheet: View {
         OrbitoaGlassEffectContainer(spacing: OrbitoaSpacing.sm) {
             HStack {
                 Button {
-                    dismiss()
                     onEdit()
+                    dismiss()
                 } label: {
                     Text("Edit")
                         .font(.system(size: 16, weight: .semibold))
                         .foregroundStyle(OrbitoaColor.primaryInk)
                         .padding(.horizontal, 20)
                         .frame(height: 44)
+                        .contentShape(Capsule())
                         .orbitoaGlassCapsule(isInteractive: true)
                 }
                 .buttonStyle(.plain)
@@ -112,6 +120,7 @@ public struct TaskQuickActionSheet: View {
                         .font(.system(size: 16, weight: .semibold))
                         .foregroundStyle(OrbitoaColor.primaryInk)
                         .frame(width: 44, height: 44)
+                        .contentShape(Circle())
                         .orbitoaGlassCircle(isInteractive: true)
                 }
                 .buttonStyle(.plain)
@@ -179,18 +188,18 @@ public struct TaskQuickActionSheet: View {
             moveToListButton
 
             actionPillButton(title: "Start task", systemImage: "play.circle") {
-                dismiss()
                 onStartTask()
+                dismiss()
             }
 
             actionPillButton(title: "Skip task", systemImage: "xmark.circle") {
-                dismiss()
                 onSkipTask()
+                dismiss()
             }
 
             actionPillButton(title: "Schedule", systemImage: "calendar") {
-                dismiss()
                 onSchedule()
+                dismiss()
             }
         }
     }
@@ -257,9 +266,9 @@ public struct TaskQuickActionSheet: View {
 
 #Preview("Task Quick Action Sheet") {
     let sampleTask = OrbitoaTask(
-        title: "Prepare breakfast",
-        emoji: "🍳",
-        badgeColor: .sage,
+        title: "Organize the desk surface",
+        emoji: "🖥️",
+        badgeColor: .sky,
         durationMinutes: 15
     )
     Color.black

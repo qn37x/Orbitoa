@@ -3,6 +3,7 @@ import SwiftUI
 
 /// Pure-black OLED "Add task" sheet supporting both To-do and Calendar scheduling flows.
 public struct TaskComposerView: View {
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
     @Query(sort: \TaskList.sortOrder) private var taskLists: [TaskList]
@@ -145,6 +146,7 @@ private extension TaskComposerView {
                     .font(.system(size: 16, weight: .bold))
                     .foregroundStyle(OrbitoaColor.primaryInk)
                     .frame(width: 44, height: 44)
+                    .contentShape(Circle())
                     .orbitoaGlassCircle(isInteractive: true)
             }
             .buttonStyle(.plain)
@@ -161,16 +163,18 @@ private extension TaskComposerView {
             Button(action: saveAndDismiss) {
                 Image(systemName: "checkmark")
                     .font(.system(size: 17, weight: .bold))
-                    .foregroundStyle(viewModel.canSave ? OrbitoaColor.invertedInk : OrbitoaColor.tertiaryInk)
+                    .foregroundStyle(viewModel.canSave ? OrbitoaColor.cosmicLatteInk : OrbitoaColor.tertiaryInk)
                     .frame(width: 44, height: 44)
                     .background(
-                        Circle().fill(viewModel.canSave ? OrbitoaColor.warmCream : OrbitoaColor.oledElevated)
+                        Circle().fill(viewModel.canSave ? OrbitoaColor.cosmicLatte : OrbitoaColor.oledElevated)
                     )
+                    .contentShape(Circle())
             }
             .buttonStyle(.plain)
             .disabled(!viewModel.canSave)
             .accessibilityLabel(editingTask == nil ? "Create task" : "Save changes")
         }
+        .opacity(reduceTransparency ? 1.0 : 1.0)
     }
 
     var titleAndVisualCard: some View {
@@ -190,7 +194,7 @@ private extension TaskComposerView {
                 isShowingVisualsSheet = true
             } label: {
                 Circle()
-                    .fill(hasCustomVisual ? viewModel.badgeColor.fillColor : OrbitoaColor.hex("#2A2A2A"))
+                    .fill(hasCustomVisual ? viewModel.badgeColor.fillColor : OrbitoaColor.oledElevated)
                     .frame(width: 40, height: 40)
                     .overlay {
                         if hasCustomVisual && !viewModel.emoji.isEmpty {
@@ -434,4 +438,22 @@ private extension TaskComposerView {
             saveErrorMessage = error.localizedDescription
         }
     }
+}
+
+#Preview("Edit To-do Task") {
+    let config = ModelConfiguration(isStoredInMemoryOnly: true, groupContainer: .none, cloudKitDatabase: .none)
+    if let container = try? ModelContainer(for: OrbitoaTask.self, SubTask.self, TaskList.self, configurations: config) {
+        let task = OrbitoaTask(
+            title: "Organize the desk surface",
+            notes: "Clear cables and wipe monitor stand",
+            emoji: "🖥️",
+            badgeColor: .sky,
+            durationMinutes: 15,
+            categoryName: "Home"
+        )
+        return TaskComposerView(editingTask: task, mode: .todo)
+            .modelContainer(container)
+            .preferredColorScheme(.dark)
+    }
+    return EmptyView()
 }

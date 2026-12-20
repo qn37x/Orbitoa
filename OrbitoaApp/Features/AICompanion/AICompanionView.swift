@@ -57,33 +57,10 @@ public struct AICompanionView: View {
                     onClose: { setHistoryDrawer(open: false) }
                 )
                 .frame(width: drawerWidth)
+                .allowsHitTesting(isShowingHistoryDrawer)
+                .accessibilityHidden(!isShowingHistoryDrawer)
 
-                mainChatStage
-                    .frame(width: proxy.size.width, height: proxy.size.height)
-                    .clipShape(
-                        RoundedRectangle(
-                            cornerRadius: isShowingHistoryDrawer ? 28 : 0,
-                            style: .continuous
-                        )
-                    )
-                    .overlay(
-                        RoundedRectangle(
-                            cornerRadius: isShowingHistoryDrawer ? 28 : 0,
-                            style: .continuous
-                        )
-                        .strokeBorder(
-                            Color.white.opacity(isShowingHistoryDrawer ? 0.14 : 0),
-                            lineWidth: 1
-                        )
-                    )
-                    .offset(x: isShowingHistoryDrawer ? drawerWidth : 0)
-                    .overlay {
-                        if isShowingHistoryDrawer {
-                            Color.black.opacity(0.08)
-                                .offset(x: drawerWidth)
-                                .onTapGesture { setHistoryDrawer(open: false) }
-                        }
-                    }
+                drawerStage(width: proxy.size.width, height: proxy.size.height, drawerWidth: drawerWidth)
             }
             .background(OrbitoaColor.oledSurface.ignoresSafeArea())
         }
@@ -117,18 +94,38 @@ private extension AICompanionView {
         }
     }
 
+    @ViewBuilder
+    func drawerStage(width: CGFloat, height: CGFloat, drawerWidth: CGFloat) -> some View {
+        let stage = mainChatStage
+            .frame(width: width, height: height)
+
+        Group {
+            if isShowingHistoryDrawer {
+                let drawerShape = RoundedRectangle(cornerRadius: 28, style: .continuous)
+                stage
+                    .clipShape(drawerShape)
+                    .overlay(drawerShape.strokeBorder(Color.white.opacity(0.14), lineWidth: 1))
+            } else {
+                stage
+            }
+        }
+        .offset(x: isShowingHistoryDrawer ? drawerWidth : 0)
+        .overlay {
+            if isShowingHistoryDrawer {
+                Color.black.opacity(0.08)
+                    .contentShape(Rectangle())
+                    .offset(x: drawerWidth)
+                    .onTapGesture { setHistoryDrawer(open: false) }
+            }
+        }
+    }
+
     var mainChatStage: some View {
-        ZStack {
+        ZStack(alignment: .top) {
             warmNoirBackground
+                .allowsHitTesting(false)
 
             VStack(spacing: 0) {
-                topBar
-                    .padding(.horizontal, OrbitoaSpacing.md)
-                    .padding(.top, OrbitoaSpacing.xs)
-
-                modelStatusBanner
-                statusBannerSection
-
                 if activeViewModel.hasUserConversation {
                     transcriptScrollView
                 } else {
@@ -144,11 +141,43 @@ private extension AICompanionView {
                             activeViewModel.sendQuickPrompt(prompt, existingTasks: existingTasks)
                         }
                     )
+                    .padding(.top, 56)
                 }
 
                 inputBarSection
             }
+            .zIndex(0)
+
+            if activeViewModel.hasUserConversation {
+                topScrollScrim
+                    .zIndex(1)
+            }
+
+            VStack(spacing: 0) {
+                topBar
+                    .padding(.horizontal, OrbitoaSpacing.md)
+                    .padding(.top, OrbitoaSpacing.xs)
+
+                modelStatusBanner
+                statusBannerSection
+            }
+            .zIndex(2)
         }
+    }
+
+    var topScrollScrim: some View {
+        LinearGradient(
+            colors: [
+                OrbitoaColor.canvas.opacity(0.72),
+                OrbitoaColor.canvas.opacity(0.28),
+                Color.clear
+            ],
+            startPoint: .top,
+            endPoint: .bottom
+        )
+        .frame(height: 84)
+        .ignoresSafeArea(edges: .top)
+        .allowsHitTesting(false)
     }
 
     var warmNoirBackground: some View {
@@ -183,6 +212,7 @@ private extension AICompanionView {
                         .frame(width: 10, height: 2)
                 }
                 .frame(width: 44, height: 44)
+                .contentShape(Circle())
                 .orbitoaGlassCircle(isInteractive: true)
             }
             .buttonStyle(.plain)
@@ -201,6 +231,7 @@ private extension AICompanionView {
                         .font(.system(size: 15, weight: .semibold))
                         .foregroundStyle(Color.white.opacity(0.9))
                         .frame(width: 44, height: 44)
+                        .contentShape(Circle())
                         .orbitoaGlassCircle(isInteractive: true)
                 }
                 .buttonStyle(.plain)
@@ -224,7 +255,11 @@ private extension AICompanionView {
     @ViewBuilder
     var statusBannerSection: some View {
         if let errorText = activeViewModel.voiceErrorMessage {
-            bannerPill(text: errorText, icon: "mic.slash.fill", tint: OrbitoaColor.destructive)
+            let isVoiceIssue = errorText.localizedCaseInsensitiveContains("mic")
+                || errorText.localizedCaseInsensitiveContains("voice")
+                || errorText.localizedCaseInsensitiveContains("speech")
+            let errorIcon = isVoiceIssue ? "mic.slash.fill" : "exclamationmark.circle.fill"
+            bannerPill(text: errorText, icon: errorIcon, tint: OrbitoaColor.destructive)
                 .orbitoaAutoDismiss(id: "voice-\(errorText)", after: .seconds(4.5)) {
                     activeViewModel.voiceErrorMessage = nil
                 }
@@ -242,28 +277,30 @@ private extension AICompanionView {
     }
 
     func bannerPill(text: String, icon: String, tint: Color) -> some View {
-        HStack(spacing: OrbitoaSpacing.xs) {
+        HStack(spacing: OrbitoaSpacing.sm) {
             Image(systemName: icon)
-                .font(.system(.caption, weight: .semibold))
+                .font(.system(size: 14, weight: .semibold))
                 .foregroundStyle(tint)
+                .frame(width: 30, height: 30)
+                .background(
+                    Circle().fill(reduceTransparency ? OrbitoaColor.oledElevated : tint.opacity(0.16))
+                )
                 .accessibilityHidden(true)
 
             Text(text)
-                .font(OrbitoaTypography.caption)
-                .foregroundStyle(Color.white)
+                .font(OrbitoaTypography.cardSubtitle)
+                .foregroundStyle(OrbitoaColor.primaryInk)
                 .lineLimit(2)
+                .fixedSize(horizontal: false, vertical: true)
 
             Spacer(minLength: 0)
         }
         .padding(.horizontal, OrbitoaSpacing.sm)
         .padding(.vertical, OrbitoaSpacing.xs)
-        .background(
-            reduceTransparency ? OrbitoaColor.elevatedSurface : tint.opacity(0.18),
-            in: RoundedRectangle(cornerRadius: OrbitoaRadius.sm, style: .continuous)
-        )
+        .orbitoaGlassSurface(cornerRadius: OrbitoaRadius.card, isInteractive: false)
         .overlay(
-            RoundedRectangle(cornerRadius: OrbitoaRadius.sm, style: .continuous)
-                .strokeBorder(tint.opacity(0.35), lineWidth: 1)
+            RoundedRectangle(cornerRadius: OrbitoaRadius.card, style: .continuous)
+                .strokeBorder(OrbitoaColor.hairlineBorder, lineWidth: 1)
         )
         .padding(.horizontal, OrbitoaSpacing.md)
         .padding(.top, OrbitoaSpacing.xs)
@@ -305,7 +342,7 @@ private extension AICompanionView {
                     }
                 }
                 .padding(.horizontal, OrbitoaSpacing.md)
-                .padding(.top, OrbitoaSpacing.md)
+                .padding(.top, 64)
                 .padding(.bottom, OrbitoaSpacing.md)
             }
             .scrollDismissesKeyboard(.interactively)
@@ -422,4 +459,16 @@ private extension AICompanionView {
         content
         #endif
     }
+}
+
+#Preview("AI Companion") {
+    let config = ModelConfiguration(isStoredInMemoryOnly: true, groupContainer: .none, cloudKitDatabase: .none)
+    if let container = try? ModelContainer(
+        for: OrbitoaTask.self, SubTask.self, UserProfile.self, OrbitoaChatSession.self, configurations: config
+    ) {
+        return AICompanionView()
+            .modelContainer(container)
+            .preferredColorScheme(.dark)
+    }
+    return EmptyView()
 }

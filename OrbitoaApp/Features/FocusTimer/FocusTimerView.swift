@@ -3,6 +3,7 @@ import SwiftUI
 
 /// Pure-black OLED Focus timer screen with Tune in menu, Start focus presets, interactive dial, and active ring.
 public struct FocusTimerView: View {
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.modelContext) private var modelContext
     @Query(filter: #Predicate<OrbitoaTask> { !$0.isCompleted }, sort: \OrbitoaTask.sortOrder)
     private var activeTasks: [OrbitoaTask]
@@ -63,21 +64,12 @@ public struct FocusTimerView: View {
                 topBar
                     .padding(.top, OrbitoaSpacing.xs)
 
-                Spacer(minLength: OrbitoaSpacing.xs)
+                Spacer(minLength: 0)
 
                 headerSection
 
                 if viewModel.displayPhase == .idle {
-                    FocusDialView(minutes: viewModel.displayPlannedMinutes) { newMinutes in
-                        viewModel.configureQuickSession(
-                            title: viewModel.linkedTask?.title ?? "Focus",
-                            emoji: viewModel.linkedTask?.emoji ?? "⏳",
-                            minutes: newMinutes
-                        )
-                    }
-                    .padding(.vertical, OrbitoaSpacing.sm)
-
-                    idleStartButton
+                    idleStageContent
                 } else {
                     FocusTimerActiveLeafView(
                         viewModel: viewModel,
@@ -85,9 +77,13 @@ public struct FocusTimerView: View {
                     )
                 }
 
-                Spacer(minLength: OrbitoaSpacing.xl)
+                Spacer(minLength: 0)
             }
             .padding(.horizontal, OrbitoaSpacing.lg)
+            .padding(.bottom, OrbitoaSpacing.md)
+            .transaction { transaction in
+                transaction.animation = nil
+            }
         }
         .toolbar(.hidden, for: .navigationBar)
         .sheet(isPresented: $bindableModel.isCustomDurationPresented) {
@@ -145,17 +141,19 @@ private extension FocusTimerView {
 
         return ZStack {
             OrbitoaColor.canvas.ignoresSafeArea()
-            RadialGradient(
-                colors: [
-                    glowColor,
-                    OrbitoaColor.cosmicLatte.opacity(0.03),
-                    Color.clear
-                ],
-                center: .top,
-                startRadius: 20,
-                endRadius: 420
-            )
-            .ignoresSafeArea()
+            if !reduceTransparency {
+                RadialGradient(
+                    colors: [
+                        glowColor,
+                        OrbitoaColor.cosmicLatte.opacity(0.03),
+                        Color.clear
+                    ],
+                    center: .top,
+                    startRadius: 20,
+                    endRadius: 420
+                )
+                .ignoresSafeArea()
+            }
         }
     }
 
@@ -220,6 +218,7 @@ private extension FocusTimerView {
             .foregroundStyle(OrbitoaColor.primaryInk)
             .padding(.horizontal, 16)
             .frame(height: 44)
+            .contentShape(Capsule())
             .orbitoaGlassCapsule(isInteractive: true)
         }
         .accessibilityLabel("Tune in, soundscape menu")
@@ -268,6 +267,7 @@ private extension FocusTimerView {
             .foregroundStyle(OrbitoaColor.primaryInk)
             .padding(.horizontal, 16)
             .frame(height: 44)
+            .contentShape(Capsule())
             .orbitoaGlassCapsule(isInteractive: true)
         }
         .accessibilityLabel("Start focus presets")
@@ -286,6 +286,7 @@ private extension FocusTimerView {
             .foregroundStyle(OrbitoaColor.primaryInk)
             .padding(.horizontal, 16)
             .frame(height: 44)
+            .contentShape(Capsule())
             .orbitoaGlassCapsule(isInteractive: true)
         }
         .buttonStyle(.plain)
@@ -293,17 +294,41 @@ private extension FocusTimerView {
     }
 
     var headerSection: some View {
-        VStack(spacing: 6) {
+        let isIdle = viewModel.displayPhase == .idle
+        return VStack(spacing: 6) {
             Text(viewModel.displayTaskTitle)
-                .font(OrbitoaTypography.outfit(size: 36, weight: .medium, relativeTo: .largeTitle))
+                .font(OrbitoaTypography.outfit(size: 34, weight: .medium, relativeTo: .largeTitle))
                 .foregroundStyle(OrbitoaColor.primaryInk)
                 .multilineTextAlignment(.center)
+                .lineLimit(2)
+                .minimumScaleFactor(0.8)
+                .fixedSize(horizontal: false, vertical: true)
 
-            if viewModel.displayPhase != .idle {
-                Text(viewModel.activeSessionTimeRangeText)
-                    .font(.system(size: 15, weight: .medium).monospacedDigit())
-                    .foregroundStyle(OrbitoaColor.secondaryInk)
+            Text(isIdle ? " " : viewModel.activeSessionTimeRangeText)
+                .font(.system(size: 15, weight: .medium).monospacedDigit())
+                .foregroundStyle(OrbitoaColor.secondaryInk)
+                .opacity(isIdle ? 0 : 1)
+                .accessibilityHidden(isIdle)
+        }
+        .frame(maxWidth: .infinity)
+        .frame(minHeight: 102, alignment: .bottom)
+    }
+
+    var idleStageContent: some View {
+        VStack(spacing: OrbitoaSpacing.lg) {
+            FocusDialView(minutes: viewModel.displayPlannedMinutes) { newMinutes in
+                viewModel.configureQuickSession(
+                    title: viewModel.linkedTask?.title ?? "Focus",
+                    emoji: viewModel.linkedTask?.emoji ?? "⏳",
+                    minutes: newMinutes
+                )
             }
+
+            VStack(spacing: 0) {
+                idleStartButton
+                    .padding(.top, OrbitoaSpacing.lg)
+            }
+            .frame(height: 184, alignment: .top)
         }
     }
 
@@ -324,6 +349,7 @@ private extension FocusTimerView {
                 Capsule()
                     .strokeBorder(OrbitoaColor.hairlineBorder, lineWidth: 1)
             )
+            .contentShape(Capsule())
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Start focus session")
@@ -348,9 +374,9 @@ private extension FocusTimerView {
 
 #Preview("Focus — Idle") {
     let idleState = FocusTimerState(
-        taskTitle: "Focus",
-        taskEmoji: "⏳",
-        badgeColor: .cream,
+        taskTitle: "Organize the desk surface",
+        taskEmoji: "🖥️",
+        badgeColor: .sky,
         totalSeconds: 900,
         remainingSeconds: 900,
         phase: .idle
@@ -361,9 +387,9 @@ private extension FocusTimerView {
 
 #Preview("Focus — Running") {
     let runningState = FocusTimerState(
-        taskTitle: "Focus",
-        taskEmoji: "⏳",
-        badgeColor: .cream,
+        taskTitle: "Organize the desk surface",
+        taskEmoji: "🖥️",
+        badgeColor: .sky,
         totalSeconds: 900,
         remainingSeconds: 892,
         elapsedSeconds: 8,
@@ -375,9 +401,9 @@ private extension FocusTimerView {
 
 #Preview("Focus — Paused") {
     let pausedState = FocusTimerState(
-        taskTitle: "Focus",
-        taskEmoji: "⏳",
-        badgeColor: .cream,
+        taskTitle: "Organize the desk surface",
+        taskEmoji: "🖥️",
+        badgeColor: .sky,
         totalSeconds: 900,
         remainingSeconds: 761,
         elapsedSeconds: 139,
