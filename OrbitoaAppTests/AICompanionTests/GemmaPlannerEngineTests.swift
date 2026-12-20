@@ -107,11 +107,11 @@ private enum GemmaEngineTestFactory {
         )
     }
 
-    @MainActor
     struct StoreHarness {
         let container: ModelContainer; let context: ModelContext; let store: SwiftDataGemmaTaskStore
     }
 
+    @MainActor
     static func makeStore(suiteName: String) throws -> StoreHarness {
         let container = try OrbitoaModelContainerFactory.makeContainer(inMemory: true)
         let store = SwiftDataGemmaTaskStore(
