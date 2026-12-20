@@ -141,7 +141,7 @@ final class AICompanionViewModelTests: XCTestCase {
         try context.save()
 
         XCTAssertEqual(viewModel.applyReshuffle(tasks: [], anchor: anchor, in: context), 0)
-        XCTAssertEqual(viewModel.statusMessage, "No remaining timed tasks to reshuffle")
+        XCTAssertEqual(viewModel.statusMessage, "Everything on your timeline is already settled")
 
         viewModel.draftText = "I am behind schedule, reshuffle my day"
         viewModel.sendDraft(existingTasks: [task], referenceDate: anchor)

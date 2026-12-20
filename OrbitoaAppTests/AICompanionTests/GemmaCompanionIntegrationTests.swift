@@ -342,7 +342,7 @@ final class AICompanionMultimodalViewModelTests: GemmaTempTestCase {
         vm.draftText = "Wait for model"
         XCTAssertTrue(vm.canSendCurrentInput)
         await vm.submitMultimodalTurn(existingTasks: [], in: container.mainContext)
-        XCTAssertEqual(vm.statusMessage, "Get Orbitoa ready above so I can listen to voice notes and view your photos.")
+        XCTAssertEqual(vm.statusMessage, "Finish private AI setup above to use voice notes and photos.")
         XCTAssertEqual(vm.messages.count, 3)
         XCTAssertEqual(vm.draftText, "Wait for model")
         XCTAssertFalse(vm.isThinking)
