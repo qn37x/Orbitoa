@@ -255,7 +255,11 @@ private extension AICompanionView {
     @ViewBuilder
     var statusBannerSection: some View {
         if let errorText = activeViewModel.voiceErrorMessage {
-            bannerPill(text: errorText, icon: "mic.slash.fill", tint: OrbitoaColor.destructive)
+            let isVoiceIssue = errorText.localizedCaseInsensitiveContains("mic")
+                || errorText.localizedCaseInsensitiveContains("voice")
+                || errorText.localizedCaseInsensitiveContains("speech")
+            let errorIcon = isVoiceIssue ? "mic.slash.fill" : "exclamationmark.circle.fill"
+            bannerPill(text: errorText, icon: errorIcon, tint: OrbitoaColor.destructive)
                 .orbitoaAutoDismiss(id: "voice-\(errorText)", after: .seconds(4.5)) {
                     activeViewModel.voiceErrorMessage = nil
                 }

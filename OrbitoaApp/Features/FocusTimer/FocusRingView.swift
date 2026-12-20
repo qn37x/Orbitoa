@@ -1,9 +1,8 @@
 import SwiftUI
 
-/// Thick OLED focus progress ring with Cosmic Latte arc, directional capsule tip, and flush inner medallion.
+/// Thick OLED focus progress ring with Cosmic Latte arc, directional arrow tip, and flush inner medallion.
 public struct FocusRingView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var isTipPulsing = false
 
     public let progress: Double
     public let emoji: String
@@ -37,7 +36,7 @@ public struct FocusRingView: View {
     }
 
     private var displayedProgress: Double {
-        max(normalizedProgress, 0.02)
+        max(normalizedProgress, 0.001)
     }
 
     private var arcOpacity: Double {
@@ -75,14 +74,11 @@ public struct FocusRingView: View {
 
             progressArc(diameter: ringDiameter)
 
-            tipCapsuleIndicator(radius: ringRadius)
+            tipArrowIndicator(radius: ringRadius)
         }
         .frame(width: size, height: size)
         .animation(reduceMotion ? nil : .easeInOut(duration: 0.35), value: normalizedProgress)
         .animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: isRunning)
-        .onAppear { updatePulseState() }
-        .onChange(of: isRunning) { _, _ in updatePulseState() }
-        .onChange(of: reduceMotion) { _, _ in updatePulseState() }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Focus progress ring for \(emoji)")
         .accessibilityValue("\(Int((normalizedProgress * 100).rounded())) percent complete")
@@ -100,35 +96,17 @@ public struct FocusRingView: View {
             .shadow(color: OrbitoaColor.cosmicLatte.opacity(isRunning ? 0.24 : 0.1), radius: 10, x: 0, y: 0)
     }
 
-    private func tipCapsuleIndicator(radius: CGFloat) -> some View {
+    private func tipArrowIndicator(radius: CGFloat) -> some View {
         let angle = -Double.pi / 2 + displayedProgress * 2 * Double.pi
         let offsetX = cos(angle) * radius
         let offsetY = sin(angle) * radius
-        let shouldPulse = isRunning && !reduceMotion && isTipPulsing
 
-        return ZStack {
-            Capsule()
-                .fill(OrbitoaColor.cosmicLatte.opacity(arcOpacity))
-                .frame(width: max(36, ringWidth * 1.32), height: max(22, ringWidth * 0.88))
-
-            Image(systemName: "arrow.right")
-                .font(.system(size: 13, weight: .bold))
-                .foregroundStyle(OrbitoaColor.cosmicLatteInk)
-        }
-        .rotationEffect(.radians(angle + Double.pi / 2))
-        .scaleEffect(shouldPulse ? 1.05 : 1.0)
-        .offset(x: offsetX, y: offsetY)
-        .accessibilityHidden(true)
-    }
-
-    private func updatePulseState() {
-        if isRunning && !reduceMotion {
-            withAnimation(.easeInOut(duration: 1.4).repeatForever(autoreverses: true)) {
-                isTipPulsing = true
-            }
-        } else {
-            isTipPulsing = false
-        }
+        return Image(systemName: "arrow.right")
+            .font(.system(size: 13, weight: .bold))
+            .foregroundStyle(OrbitoaColor.cosmicLatteInk)
+            .rotationEffect(.radians(angle + Double.pi / 2))
+            .offset(x: offsetX, y: offsetY)
+            .accessibilityHidden(true)
     }
 }
 
