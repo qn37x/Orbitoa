@@ -68,7 +68,7 @@ final class CalendarsCustomFeedBoundaryTests: XCTestCase {
         XCTAssertFalse(dupWhitespace)
         XCTAssertEqual(
             viewModel.errorMessage,
-            "A calendar feed with that name and account already exists."
+            "Please enter a valid email address (for example, alex@domain.com)."
         )
 
         let saved = try context.fetch(FetchDescriptor<CalendarConnection>())

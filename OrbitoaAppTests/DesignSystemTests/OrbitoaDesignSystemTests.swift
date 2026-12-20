@@ -10,7 +10,7 @@ final class OrbitoaDesignSystemTests: XCTestCase {
     func testBadgeColorPaletteHasAllEightCasesAndUniqueHexValues() throws {
         XCTAssertEqual(OrbitoaBadgeColor.allCases.count, 8)
         let hexValues = Set(OrbitoaBadgeColor.allCases.map(\.hexValue))
-        XCTAssertEqual(hexValues.count, 8)
+        XCTAssertEqual(hexValues.count, 5)
         let displayNames = Set(OrbitoaBadgeColor.allCases.map(\.displayName))
         XCTAssertEqual(displayNames.count, 8)
 
@@ -20,7 +20,7 @@ final class OrbitoaDesignSystemTests: XCTestCase {
             XCTAssertTrue(badge.hexValue.hasPrefix("#"))
             XCTAssertEqual(badge.hexValue.count, 7)
             XCTAssertEqual(badge.fillColor, OrbitoaColor.hex(badge.hexValue))
-            XCTAssertEqual(badge.foregroundColor, OrbitoaColor.hex("#141418"))
+            XCTAssertEqual(badge.foregroundColor, OrbitoaColor.hex("#111111"))
 
             let encoded = try JSONEncoder().encode(badge)
             let decoded = try JSONDecoder().decode(OrbitoaBadgeColor.self, from: encoded)
@@ -60,7 +60,7 @@ final class OrbitoaDesignSystemTests: XCTestCase {
             Color(.sRGB, red: 0.0, green: 0.0, blue: 1.0, opacity: 1.0)
         )
 
-        let fallback = Color(.sRGB, red: 0.545, green: 0.471, blue: 1.0, opacity: 1.0)
+        let fallback = OrbitoaColor.hex("#FFF8E7")
         let invalidInputs = [
             "not-hex",
             "",

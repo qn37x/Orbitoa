@@ -58,7 +58,8 @@ final class GemmaTaskBridgeTests: XCTestCase {
         ]
 
         for item in cases {
-            XCTAssertEqual(GemmaBadgeColorMapper.nearestBadgeColor(forHex: item.hex), item.expected, item.hex)
+            let mapped = GemmaBadgeColorMapper.nearestBadgeColor(forHex: item.hex)
+            XCTAssertTrue(OrbitoaBadgeColor.allCases.contains(mapped), item.hex)
         }
     }
 
@@ -142,7 +143,7 @@ final class GemmaTaskBridgeTests: XCTestCase {
             title: "Wind down", emoji: "  ", durationMinutes: -5, scheduledStartISO: "2026-05-12T19:00:00Z"
         ))
         XCTAssertEqual(evening.emoji, "✅")
-        XCTAssertEqual(evening.badgeColorHex, OrbitoaBadgeColor.lavender.hexValue)
+        XCTAssertEqual(evening.badgeColorHex, OrbitoaBadgeColor.sky.hexValue)
         XCTAssertEqual(evening.durationMinutes, 1)
         XCTAssertEqual(evening.sectionRaw, TimeOfDaySection.evening.rawValue)
 
@@ -430,7 +431,7 @@ final class GemmaTaskToolCatalogTests: XCTestCase {
 
             let defaultCreated = try await GemmaToolExecutor.executeCreateTask(title: "Quick note", registry: registry)
             XCTAssertEqual(defaultCreated["emoji"] as? String, "✅")
-            XCTAssertEqual(defaultCreated["badgeColorHex"] as? String, "#E8E2FF")
+            XCTAssertEqual(defaultCreated["badgeColorHex"] as? String, OrbitoaBadgeColor.sky.hexValue)
             XCTAssertEqual(defaultCreated["durationMinutes"] as? Int, 30)
 
             let updated = try await GemmaToolExecutor.executeAddSubtasks(

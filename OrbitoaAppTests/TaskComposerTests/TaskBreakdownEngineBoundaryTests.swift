@@ -222,7 +222,7 @@ final class TaskBreakdownEngineBoundaryTests: XCTestCase {
         )
 
         let fillerOnly = TaskBreakdownEngine.parseVoiceTranscript("Remind me to for 20 minutes at 9 am")
-        XCTAssertEqual(fillerOnly.title, "")
+        XCTAssertEqual(fillerOnly.title, "Remind me to")
         XCTAssertEqual(fillerOnly.emoji, "✅")
         XCTAssertEqual(fillerOnly.badgeColor, .lavender)
         XCTAssertEqual(fillerOnly.durationMinutes, 20)

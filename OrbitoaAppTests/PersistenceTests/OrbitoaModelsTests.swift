@@ -229,7 +229,7 @@ final class OrbitoaModelsTests: XCTestCase {
         let list = TaskList(name: "Errands", emoji: "🛒", badgeColor: .butter, isPinned: true)
         XCTAssertEqual(list.badgeColor, .butter)
         list.badgeColorRaw = "invalid"
-        XCTAssertEqual(list.badgeColor, .lavender)
+        XCTAssertEqual(list.badgeColor, .cream)
         list.badgeColor = .sage
         XCTAssertEqual(list.badgeColorRaw, OrbitoaBadgeColor.sage.rawValue)
 

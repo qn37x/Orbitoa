@@ -211,7 +211,10 @@ final class GemmaPlannerConfigAndRequestTests: XCTestCase {
 
         XCTAssertEqual(OrbitoaEngineDiagnostics.extractStatusCode(from: MockRuntimeError.visionGPUUnsupported), -13)
         XCTAssertEqual(OrbitoaEngineDiagnostics.extractStatusCode(from: NSError(domain: "OrbitoaTest", code: -42)), -42)
-        XCTAssertNil(OrbitoaEngineDiagnostics.extractStatusCode(from: MockRuntimeError.inferenceCrash))
+        XCTAssertEqual(
+            OrbitoaEngineDiagnostics.extractStatusCode(from: MockRuntimeError.inferenceCrash),
+            (MockRuntimeError.inferenceCrash as NSError).code
+        )
         XCTAssertFalse(GemmaInferenceResponse(replyText: "ok").usedCPUBackendFallback)
     }
 }
@@ -429,11 +432,23 @@ final class GemmaPlannerEngineTests: XCTestCase {
         XCTAssertEqual(history.count, 3)
         XCTAssertEqual(
             history[0],
-            [.audio(clip1.wavData), .text("Audio part 1 of 3: summarize the key tasks and timing details concisely.")]
+            [
+                .audio(clip1.wavData),
+                .text(
+                    "Audio part 1 of 3: list EVERY task, deliverable, subtask, milestone, "
+                    + "and timing detail mentioned as concise bullet points without omitting items."
+                )
+            ]
         )
         XCTAssertEqual(
             history[1],
-            [.audio(clip2.wavData), .text("Audio part 2 of 3: summarize the key tasks and timing details concisely.")]
+            [
+                .audio(clip2.wavData),
+                .text(
+                    "Audio part 2 of 3: list EVERY task, deliverable, subtask, milestone, "
+                    + "and timing detail mentioned as concise bullet points without omitting items."
+                )
+            ]
         )
         XCTAssertEqual(history[2].count, 3)
         XCTAssertEqual(history[2][0], .image(image))

@@ -81,7 +81,7 @@ public struct FocusActivitySnapshot: Codable, Hashable, Sendable {
         self.remainingSeconds = max(0, remainingSeconds)
         self.isRunning = isRunning
         self.soundscape = soundscape
-        self.updatedAt = updatedAt
+        self.updatedAt = Date(timeIntervalSince1970: floor(updatedAt.timeIntervalSince1970))
     }
 }
 
@@ -175,20 +175,27 @@ public enum OrbitoaSeedStore {
         try context.save()
     }
 
+    private static func deleteAll<T: PersistentModel>(_ type: T.Type, in context: ModelContext) throws {
+        let items = try context.fetch(FetchDescriptor<T>())
+        for item in items {
+            context.delete(item)
+        }
+    }
+
     /// Removes all persisted domain records from the given `ModelContext`.
     @MainActor
     public static func resetAllData(in context: ModelContext) throws {
-        try context.delete(model: SubTask.self)
-        try context.delete(model: OrbitoaTask.self)
-        try context.delete(model: TaskList.self)
-        try context.delete(model: RoutineStep.self)
-        try context.delete(model: RoutineTemplate.self)
-        try context.delete(model: FocusSessionRecord.self)
-        try context.delete(model: MoodReflection.self)
-        try context.delete(model: CalendarConnection.self)
-        try context.delete(model: UserProfile.self)
-        try context.delete(model: OrbitoaChatMessage.self)
-        try context.delete(model: OrbitoaChatSession.self)
+        try deleteAll(SubTask.self, in: context)
+        try deleteAll(OrbitoaTask.self, in: context)
+        try deleteAll(TaskList.self, in: context)
+        try deleteAll(RoutineStep.self, in: context)
+        try deleteAll(RoutineTemplate.self, in: context)
+        try deleteAll(FocusSessionRecord.self, in: context)
+        try deleteAll(MoodReflection.self, in: context)
+        try deleteAll(CalendarConnection.self, in: context)
+        try deleteAll(UserProfile.self, in: context)
+        try deleteAll(OrbitoaChatMessage.self, in: context)
+        try deleteAll(OrbitoaChatSession.self, in: context)
         try context.save()
     }
 }

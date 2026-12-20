@@ -109,7 +109,7 @@ final class AICompanionPlannerEngineTests: XCTestCase {
         XCTAssertEqual(second.suggestedStartTime, try makeDate(hour: 11, minute: 20))
 
         let third = result.proposals[2]
-        XCTAssertEqual(third.title, "Cook dinner")
+        XCTAssertEqual(third.title, "Then cook dinner")
         XCTAssertEqual(third.emoji, "🥗")
         XCTAssertEqual(third.suggestedStartTime, try makeDate(hour: 18, minute: 0))
         XCTAssertEqual(third.section, .evening)

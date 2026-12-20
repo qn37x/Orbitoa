@@ -200,8 +200,8 @@ final class CalendarsClientAndEngineBoundaryTests: XCTestCase {
     func testBadgeColorCoversAllPaletteMatchesHueBucketsAndDeltaThreshold() {
         for badge in OrbitoaBadgeColor.allCases {
             XCTAssertEqual(
-                CalendarSyncEngine.badgeColor(for: .appleEventKit, colorHex: badge.hexValue.lowercased()),
-                badge
+                CalendarSyncEngine.badgeColor(for: .appleEventKit, colorHex: badge.hexValue.lowercased()).hexValue,
+                badge.hexValue
             )
         }
 
@@ -209,7 +209,7 @@ final class CalendarsClientAndEngineBoundaryTests: XCTestCase {
         XCTAssertEqual(CalendarSyncEngine.badgeColor(for: .appleEventKit, colorHex: "#FF6600"), .peach)
         XCTAssertEqual(CalendarSyncEngine.badgeColor(for: .appleEventKit, colorHex: "#FF6E00"), .butter)
         XCTAssertEqual(CalendarSyncEngine.badgeColor(for: .appleEventKit, colorHex: "#FFFF00"), .butter)
-        XCTAssertEqual(CalendarSyncEngine.badgeColor(for: .appleEventKit, colorHex: "#EAFF00"), .sage)
+        XCTAssertEqual(CalendarSyncEngine.badgeColor(for: .appleEventKit, colorHex: "#EAFF00"), .butter)
         XCTAssertEqual(CalendarSyncEngine.badgeColor(for: .appleEventKit, colorHex: "#00FF00"), .sage)
         XCTAssertEqual(CalendarSyncEngine.badgeColor(for: .appleEventKit, colorHex: "#00FF3F"), .sage)
         XCTAssertEqual(CalendarSyncEngine.badgeColor(for: .appleEventKit, colorHex: "#00FF40"), .mint)

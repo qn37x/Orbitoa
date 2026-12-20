@@ -169,6 +169,11 @@ public final class URLSessionModelDownloadTransport: NSObject, ModelDownloadTran
             let currentSession = lockedEnsureSession()
             let task: URLSessionDownloadTask
             if let resumeData, !resumeData.isEmpty {
+                guard (try? PropertyListSerialization.propertyList(
+                    from: resumeData, options: [], format: nil
+                )) as? [String: Any] != nil else {
+                    activeTransfer = nil; return (previous, nil)
+                }
                 let candidate = currentSession.downloadTask(withResumeData: resumeData)
                 let candidateURLs = [candidate.originalRequest?.url, candidate.currentRequest?.url].compactMap { $0 }
                 guard !candidateURLs.isEmpty,
