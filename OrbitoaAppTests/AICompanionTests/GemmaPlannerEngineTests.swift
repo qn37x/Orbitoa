@@ -108,12 +108,12 @@ private enum GemmaEngineTestFactory {
     }
 
     @MainActor
-    static func makeStore(suiteName: String) throws -> (ModelContext, SwiftDataGemmaTaskStore) {
+    static func makeStore(suiteName: String) throws -> (ModelContainer, ModelContext, SwiftDataGemmaTaskStore) {
         let container = try OrbitoaModelContainerFactory.makeContainer(inMemory: true)
         let store = SwiftDataGemmaTaskStore(
             modelContext: container.mainContext, sharedDefaults: OrbitoaSharedDefaults(suiteName: suiteName)
         )
-        return (container.mainContext, store)
+        return (container, container.mainContext, store)
     }
 }
 
@@ -363,7 +363,8 @@ final class GemmaPlannerEngineTests: XCTestCase {
 
     @MainActor
     func testSendBindsTaskStoreAndPropagatesFallbackFlags() async throws {
-        let (context, store) = try GemmaEngineTestFactory.makeStore(suiteName: suiteName)
+        let (container, context, store) = try GemmaEngineTestFactory.makeStore(suiteName: suiteName)
+        defer { _ = container }
         let registry = GemmaTaskToolRegistry()
         let runtime = MockGemmaInferenceRuntime()
         await runtime.configure(
@@ -409,7 +410,8 @@ final class GemmaPlannerEngineTests: XCTestCase {
 
     @MainActor
     func testSendProcessesMultiChunkAudioSequentiallyWithBoundedContext() async throws {
-        let (_, store) = try GemmaEngineTestFactory.makeStore(suiteName: suiteName)
+        let (container, _, store) = try GemmaEngineTestFactory.makeStore(suiteName: suiteName)
+        defer { _ = container }
         let registry = GemmaTaskToolRegistry()
         let runtime = MockGemmaInferenceRuntime()
         await runtime.configure(replyQueue: ["Buy groceries at 5 PM.", "Call dentist at 9 AM.", "All organized!"])
@@ -448,7 +450,8 @@ final class GemmaPlannerEngineTests: XCTestCase {
 
     @MainActor
     func testMemoryWarningAndResetFailureReleaseSession() async throws {
-        let (_, store) = try GemmaEngineTestFactory.makeStore(suiteName: suiteName)
+        let (container, _, store) = try GemmaEngineTestFactory.makeStore(suiteName: suiteName)
+        defer { _ = container }
         let runtime = MockGemmaInferenceRuntime()
         let engine = GemmaEngineTestFactory.makeEngine(runtime: runtime)
         let modelURL = try GemmaEngineTestFactory.makeModelFile(in: tempDirectory)
