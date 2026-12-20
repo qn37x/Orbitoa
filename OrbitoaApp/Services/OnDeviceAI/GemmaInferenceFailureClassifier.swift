@@ -85,6 +85,12 @@ public enum GemmaInferenceFailureClassifier: Sendable {
         return GemmaThoughtSanitizer.stripThoughtBlocks(from: rawReply).isEmpty
     }
 
+    /// Throws `.emptyResponse` when `rawReply` only contained stripped thought tokens and no task/plan mutations occurred.
+    public static func validateVisibleReply(_ rawReply: String, createdCount: Int, plansCount: Int) throws {
+        guard createdCount == 0, plansCount == 0, isEmptyAfterStrippingThoughts(rawReply) else { return }
+        throw GemmaPlannerEngineError.emptyResponse("Thought stream ended without a visible reply")
+    }
+
     private static func isTimeoutError(_ error: Error, combined: String, statusCode: Int?) -> Bool {
         if let urlError = error as? URLError, urlError.code == .timedOut {
             return true

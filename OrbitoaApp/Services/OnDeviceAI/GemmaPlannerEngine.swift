@@ -270,9 +270,9 @@ public actor GemmaPlannerEngine {
 
         let newlyCreated = Array((await taskStore.recordedCreatedTasks()).dropFirst(baselineCreated))
         let newPlans = Array((await taskStore.recordedProposedPlans()).dropFirst(baselinePlans))
-        if newlyCreated.isEmpty, newPlans.isEmpty, GemmaInferenceFailureClassifier.isEmptyAfterStrippingThoughts(rawReplyText) {
-            throw GemmaPlannerEngineError.emptyResponse("Thought stream ended without a visible reply")
-        }
+        try GemmaInferenceFailureClassifier.validateVisibleReply(
+            rawReplyText, createdCount: newlyCreated.count, plansCount: newPlans.count
+        )
         let response = makeResponse(
             rawReply: rawReplyText, newlyCreated: newlyCreated, newPlans: newPlans, usedThinking: effectiveThinking
         )
