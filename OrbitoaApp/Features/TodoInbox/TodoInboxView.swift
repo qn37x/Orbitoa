@@ -1,6 +1,12 @@
 import SwiftData
 import SwiftUI
 
+private enum TodoQuickActionPendingStep {
+    case edit(OrbitoaTask)
+    case schedule(OrbitoaTask)
+    case start(OrbitoaTask)
+}
+
 /// Refactored To-Do screen matching Screens 01–06 with multi-list switcher, overflow options, and Edit lists flow.
 public struct TodoInboxView: View {
     @Environment(\.modelContext) private var modelContext
@@ -14,6 +20,7 @@ public struct TodoInboxView: View {
     @State private var isShowingEditLists = false
     @State private var editingList: TaskList?
     @State private var quickActionTask: OrbitoaTask?
+    @State private var pendingQuickAction: TodoQuickActionPendingStep?
     @State private var editingTask: OrbitoaTask?
     @State private var schedulingTask: OrbitoaTask?
     @State private var listPendingDeletion: TaskList?
@@ -70,7 +77,6 @@ public struct TodoInboxView: View {
                     showSuggestedTasks: $showSuggestedTasks,
                     showTaskDuration: $showTaskDuration,
                     onEditLists: { isShowingEditLists = true },
-                    onNewList: { isShowingNewListSheet = true },
                     onAddTask: { openInlineQuickAdd(priority: .medium) }
                 )
             }
@@ -119,11 +125,13 @@ public struct TodoInboxView: View {
                     initialTitle: quickAddTitle
                 ) { _ in quickAddTitle = "" }
             }
-            .sheet(item: $quickActionTask) { task in
+            .sheet(item: $quickActionTask, onDismiss: handlePendingQuickAction) { task in
                 quickActionSheet(for: task, sortedLists: sortedLists)
             }
             .sheet(item: $editingTask) { task in
-                detailSheet(for: task, sortedLists: sortedLists, categories: categories)
+                TaskComposerView(editingTask: task, mode: .todo) { _ in
+                    editingTask = nil
+                }
             }
             .sheet(item: $schedulingTask) { task in
                 scheduleSheet(for: task)
@@ -361,14 +369,27 @@ private extension TodoInboxView {
         TaskQuickActionSheet(
             task: task,
             lists: sortedLists,
-            onEdit: { editingTask = task },
+            onEdit: { pendingQuickAction = .edit(task) },
             onMoveToList: { targetListID in
                 animateChange { viewModel.moveTask(task, toListID: targetListID, in: modelContext) }
             },
-            onStartTask: { onStartFocus(task) },
+            onStartTask: { pendingQuickAction = .start(task) },
             onSkipTask: { skipTaskFromInbox(task) },
-            onSchedule: { schedulingTask = task }
+            onSchedule: { pendingQuickAction = .schedule(task) }
         )
+    }
+
+    func handlePendingQuickAction() {
+        guard let action = pendingQuickAction else { return }
+        pendingQuickAction = nil
+        switch action {
+        case .edit(let task):
+            editingTask = task
+        case .schedule(let task):
+            schedulingTask = task
+        case .start(let task):
+            onStartFocus(task)
+        }
     }
 
     func scheduleSheet(for task: OrbitoaTask) -> some View {
@@ -395,27 +416,6 @@ private extension TodoInboxView {
             task.reschedule(to: tomorrow, startTime: nil, section: task.section)
         }
         try? modelContext.save()
-    }
-
-    func detailSheet(for task: OrbitoaTask, sortedLists: [TaskList], categories: [String]) -> some View {
-        NavigationStack {
-            TodoTaskDetailView(
-                task: task,
-                viewModel: viewModel,
-                lists: sortedLists,
-                availableCategories: categories,
-                onStartFocus: { focusedTask in
-                    editingTask = nil
-                    onStartFocus(focusedTask)
-                },
-                onDeleted: { editingTask = nil }
-            )
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Close") { editingTask = nil }
-                }
-            }
-        }
     }
 
     @ViewBuilder

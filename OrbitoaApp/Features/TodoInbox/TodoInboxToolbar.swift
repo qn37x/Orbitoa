@@ -10,17 +10,10 @@ struct TodoInboxToolbarContent: ToolbarContent {
     @Binding var showSuggestedTasks: Bool
     @Binding var showTaskDuration: Bool
     let onEditLists: () -> Void
-    let onNewList: () -> Void
     let onAddTask: () -> Void
 
     var body: some ToolbarContent {
         ToolbarItemGroup(placement: .topBarTrailing) {
-            Button(action: onNewList) {
-                Image(systemName: "rectangle.stack.badge.plus")
-                    .font(.system(size: 15, weight: .semibold))
-            }
-            .accessibilityLabel("Create new list")
-
             optionsMenu
 
             Button(action: onAddTask) {
