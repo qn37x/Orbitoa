@@ -430,26 +430,10 @@ final class GemmaPlannerEngineTests: XCTestCase {
         XCTAssertEqual(resets, 2)
         let history = await runtime.sentPartsHistory
         XCTAssertEqual(history.count, 3)
-        XCTAssertEqual(
-            history[0],
-            [
-                .audio(clip1.wavData),
-                .text(
-                    "Audio part 1 of 3: list EVERY task, deliverable, subtask, milestone, "
-                    + "and timing detail mentioned as concise bullet points without omitting items."
-                )
-            ]
-        )
-        XCTAssertEqual(
-            history[1],
-            [
-                .audio(clip2.wavData),
-                .text(
-                    "Audio part 2 of 3: list EVERY task, deliverable, subtask, milestone, "
-                    + "and timing detail mentioned as concise bullet points without omitting items."
-                )
-            ]
-        )
+        let suffix = "list EVERY task, deliverable, subtask, milestone, "
+            + "and timing detail mentioned as concise bullet points without omitting items."
+        XCTAssertEqual(history[0], [.audio(clip1.wavData), .text("Audio part 1 of 3: \(suffix)")])
+        XCTAssertEqual(history[1], [.audio(clip2.wavData), .text("Audio part 2 of 3: \(suffix)")])
         XCTAssertEqual(history[2].count, 3)
         XCTAssertEqual(history[2][0], .image(image))
         XCTAssertEqual(history[2][1], .audio(clip3.wavData))

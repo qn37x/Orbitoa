@@ -171,7 +171,7 @@ public final class URLSessionModelDownloadTransport: NSObject, ModelDownloadTran
             if let resumeData, !resumeData.isEmpty {
                 guard (try? PropertyListSerialization.propertyList(
                     from: resumeData, options: [], format: nil
-                )) as? [String: Any] != nil else {
+                )) is [String: Any] else {
                     activeTransfer = nil; return (previous, nil)
                 }
                 let candidate = currentSession.downloadTask(withResumeData: resumeData)
