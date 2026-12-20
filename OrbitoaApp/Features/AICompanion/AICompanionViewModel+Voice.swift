@@ -178,14 +178,7 @@ public extension AICompanionViewModel {
             return
         }
 
-        var fallbackContainer: ModelContainer?
-        let resolvedContext: ModelContext
-        if let explicitContext = context ?? attachedModelContext {
-            resolvedContext = explicitContext
-        } else if let inMemory = try? OrbitoaModelContainerFactory.makeContainer(inMemory: true) {
-            fallbackContainer = inMemory
-            resolvedContext = inMemory.mainContext
-        } else {
+        guard let (resolvedContext, fallbackContainer) = resolveEmpatheticContext(explicit: context) else {
             voiceErrorMessage = "Orbitoa couldn't save your check-in right now."
             orbMood = .idle
             return
@@ -210,12 +203,7 @@ public extension AICompanionViewModel {
             )
             guard sessionGeneration == turnGeneration else { return }
             applyMultimodalResponse(response, referenceDate: referenceDate)
-            if isSpokenReplyEnabled {
-                let spokenText = response.replyText.trimmingCharacters(in: .whitespacesAndNewlines)
-                if !spokenText.isEmpty {
-                    voiceResponder.speak(spokenText, localeIdentifier: selectedLanguage.localeIdentifier)
-                }
-            }
+            speakEmpatheticReplyIfEnabled(response.replyText)
         } catch {
             guard sessionGeneration == turnGeneration else { return }
             handleMultimodalError(error)
@@ -224,6 +212,22 @@ public extension AICompanionViewModel {
 }
 
 private extension AICompanionViewModel {
+    func resolveEmpatheticContext(explicit: ModelContext?) -> (ModelContext, ModelContainer?)? {
+        if let existing = explicit ?? attachedModelContext {
+            return (existing, nil)
+        }
+        guard let inMemory = try? OrbitoaModelContainerFactory.makeContainer(inMemory: true) else {
+            return nil
+        }
+        return (inMemory.mainContext, inMemory)
+    }
+
+    func speakEmpatheticReplyIfEnabled(_ replyText: String) {
+        guard isSpokenReplyEnabled else { return }
+        let spokenText = replyText.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !spokenText.isEmpty else { return }
+        voiceResponder.speak(spokenText, localeIdentifier: selectedLanguage.localeIdentifier)
+    }
     func scheduleEmpatheticAutoStop() {
         empatheticAutoStopTask?.cancel()
         let maxSeconds = GemmaPlannerEngine.maxEmpatheticAudioDurationSeconds
