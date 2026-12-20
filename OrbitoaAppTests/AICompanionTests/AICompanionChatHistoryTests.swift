@@ -128,8 +128,11 @@ final class AICompanionChatHistoryTests: XCTestCase {
         XCTAssertNotEqual(vm.activeSessionID, firstSession.id)
         XCTAssertEqual(vm.messages.count, 1)
 
-        try await Task.sleep(nanoseconds: 40_000_000)
-        let resets = await runtime.resetCount
+        var resets = await runtime.resetCount
+        for _ in 0..<80 where resets < 3 {
+            try await Task.sleep(nanoseconds: 25_000_000)
+            resets = await runtime.resetCount
+        }
         XCTAssertGreaterThanOrEqual(resets, 3)
 
         let drawer = AICompanionHistoryDrawerView(
