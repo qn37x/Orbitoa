@@ -328,20 +328,29 @@ public struct SettingsNotificationsSheet: View {
     }
 
     private func refreshPermissionStatus() async {
+        permissionStatusText = await Self.fetchNotificationPermissionText()
+    }
+
+    private nonisolated static func fetchNotificationPermissionText() async -> String {
         #if canImport(UserNotifications)
-        let settings = await UNUserNotificationCenter.current().notificationSettings()
-        switch settings.authorizationStatus {
-        case .authorized, .provisional, .ephemeral:
-            permissionStatusText = "Allowed"
-        case .denied:
-            permissionStatusText = "Disabled in iOS Settings"
-        case .notDetermined:
-            permissionStatusText = "Not requested"
-        @unknown default:
-            permissionStatusText = "Unknown"
+        await withCheckedContinuation { continuation in
+            UNUserNotificationCenter.current().getNotificationSettings { settings in
+                let text: String
+                switch settings.authorizationStatus {
+                case .authorized, .provisional, .ephemeral:
+                    text = "Allowed"
+                case .denied:
+                    text = "Disabled in iOS Settings"
+                case .notDetermined:
+                    text = "Not requested"
+                @unknown default:
+                    text = "Unknown"
+                }
+                continuation.resume(returning: text)
+            }
         }
         #else
-        permissionStatusText = "Local only"
+        return "Local only"
         #endif
     }
 }
