@@ -370,8 +370,10 @@ public extension AICompanionViewModel {
         orbMood = .idle
         if error is GemmaPlannerEngineError || error is ModelDownloadError || error is GemmaTaskToolError {
             voiceErrorMessage = error.localizedDescription
+        } else if error is CancellationError {
+            voiceErrorMessage = "Orbitoa's transmission was paused before landing. Try sending that again."
         } else {
-            voiceErrorMessage = "Couldn’t process that just now. Try sending it again."
+            voiceErrorMessage = "Orbitoa hit an uncharted anomaly. Try sending that again."
         }
     }
 }

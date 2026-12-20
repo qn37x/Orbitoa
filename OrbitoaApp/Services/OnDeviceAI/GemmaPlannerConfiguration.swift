@@ -314,6 +314,13 @@ public enum GemmaPlannerEngineError: Error, LocalizedError, Equatable, Sendable 
     case emptyRequest
     case runtimeUnavailable
     case initializationFailed(String)
+    case inferenceTimeout(String)
+    case tokenLimitReached(String)
+    case emptyResponse(String)
+    case metalBackendFailed(String)
+    case memoryPressure(String)
+    case thermalThrottle(String)
+    case sessionResetFailed(String)
     case inferenceFailed(String)
 
     public var errorDescription: String? {
@@ -327,9 +334,23 @@ public enum GemmaPlannerEngineError: Error, LocalizedError, Equatable, Sendable 
         case .runtimeUnavailable:
             return "Orbitoa isn't available on this device right now."
         case .initializationFailed:
-            return "Orbitoa couldn't wake up. Please try again."
+            return "Orbitoa couldn't wake up on the launchpad. Please try again."
+        case .inferenceTimeout:
+            return "Orbitoa drifted past its orbit window. Please try again."
+        case .tokenLimitReached:
+            return "Orbitoa's star chart is full for this orbit. Start a new chat or shorten your message."
+        case .emptyResponse:
+            return "Orbitoa's signal returned silent from deep space. Please try again."
+        case .metalBackendFailed:
+            return "Orbitoa's thrusters hit cosmic interference. Please try again."
+        case .memoryPressure:
+            return "Orbitoa's cabin ran low on fuel. Close other apps and try again."
+        case .thermalThrottle:
+            return "Orbitoa's core is running too hot to land. Let your iPhone cool down a moment."
+        case .sessionResetFailed:
+            return "Orbitoa lost its orbital lock while resetting course. Please try again."
         case .inferenceFailed:
-            return "Orbitoa couldn't finish that thought. Please try again."
+            return "Orbitoa drifted off course mid-thought. Please try again."
         }
     }
 }

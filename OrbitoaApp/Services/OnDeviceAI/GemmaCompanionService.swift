@@ -318,7 +318,10 @@ public final class GemmaCompanionService {
             switch engineError {
             case .modelFileCorrupted, .modelFileMissing:
                 downloadManager.invalidateCorruptedModel()
-            case .emptyRequest, .runtimeUnavailable, .initializationFailed, .inferenceFailed:
+            case .emptyRequest, .runtimeUnavailable, .initializationFailed,
+                 .inferenceTimeout, .tokenLimitReached, .emptyResponse,
+                 .metalBackendFailed, .memoryPressure, .thermalThrottle,
+                 .sessionResetFailed, .inferenceFailed:
                 break
             }
             throw engineError
