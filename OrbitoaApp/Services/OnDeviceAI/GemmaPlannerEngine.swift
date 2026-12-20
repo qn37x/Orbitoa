@@ -337,7 +337,7 @@ private extension GemmaPlannerEngine {
                 context: context, systemPrompt: context.contextualPrompt, enableThinking: effectiveThinking
             )
         } catch {
-            if shouldRethrowImmediately(error) || await hasNewToolEffects(context: context) { throw error }
+            if await shouldAbortRetry(error: error, context: context) { throw error }
             OrbitoaEngineDiagnostics.logEngineFailure(
                 stage: "send_retry_reset", configuration: activeConfiguration, error: error
             )
@@ -352,7 +352,7 @@ private extension GemmaPlannerEngine {
             activeThinkingMode = false
             return try await performSend(context: context, systemPrompt: systemPrompt, enableThinking: false)
         } catch {
-            if shouldRethrowImmediately(error) || await hasNewToolEffects(context: context) { throw error }
+            if await shouldAbortRetry(error: error, context: context) { throw error }
             guard !didFallbackToCPUBackend, !deviceCapabilities.isSimulator else { throw error }
             OrbitoaEngineDiagnostics.logEngineFailure(
                 stage: "send_retry_cpu_fallback", configuration: activeConfiguration, error: error
@@ -371,11 +371,8 @@ private extension GemmaPlannerEngine {
         }
     }
 
-    func shouldRethrowImmediately(_ error: any Error) -> Bool {
-        error is CancellationError || error is GemmaPlannerEngineError
-    }
-
-    func hasNewToolEffects(context: SendContext) async -> Bool {
+    func shouldAbortRetry(error: any Error, context: SendContext) async -> Bool {
+        if error is CancellationError || error is GemmaPlannerEngineError { return true }
         let created = await context.taskStore.recordedCreatedTasks().count
         let plans = await context.taskStore.recordedProposedPlans().count
         return created > context.baselineCreated || plans > context.baselinePlans
