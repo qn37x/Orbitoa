@@ -271,7 +271,8 @@ public final class GemmaCompanionService {
         referenceDate: Date = Date(),
         imagesOverride: [Data]? = nil,
         audioClipsOverride: [GemmaAudioClip]? = nil,
-        enableThinking: Bool? = nil
+        enableThinking: Bool? = nil,
+        mode: GemmaInteractionMode? = nil
     ) async throws -> GemmaInferenceResponse {
         guard let modelURL = downloadManager.state.modelURL else {
             let expectedPath = (try? ModelStorageLocator.modelFileURL().path) ?? GemmaModelSpec.modelFileName
@@ -295,12 +296,19 @@ public final class GemmaCompanionService {
             nowProvider: { referenceDate }
         )
 
-        let shouldThink = enableThinking ?? GemmaThinkingModeDetector.shouldEnableThinking(
-            text: text, audioClips: audioClips, userRequestedDeepPlan: false
-        )
+        let resolvedMode: GemmaInteractionMode
+        if let mode {
+            resolvedMode = mode
+        } else {
+            let shouldThink = enableThinking ?? GemmaThinkingModeDetector.shouldEnableThinking(
+                text: text, audioClips: audioClips, userRequestedDeepPlan: false
+            )
+            resolvedMode = shouldThink ? .strategicPlan : .quickTask
+        }
+        let shouldThink = resolvedMode.enablesThinking
         do {
             return try await engine.send(
-                request, modelURL: modelURL, taskStore: store, enableThinking: shouldThink
+                request, modelURL: modelURL, taskStore: store, mode: resolvedMode
             )
         } catch let engineError as GemmaPlannerEngineError {
             if !store.createdTasks.isEmpty || !store.proposedPlans.isEmpty {

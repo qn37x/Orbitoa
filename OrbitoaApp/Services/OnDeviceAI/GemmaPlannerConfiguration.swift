@@ -9,6 +9,17 @@ public enum GemmaBackendKind: String, Equatable, Sendable {
     case cpu
 }
 
+/// Interaction mode selecting system prompt, thinking budget, and multimodal guardrails.
+public enum GemmaInteractionMode: Equatable, Sendable {
+    case quickTask
+    case strategicPlan
+    case empatheticVoice
+
+    public var enablesThinking: Bool {
+        self == .strategicPlan
+    }
+}
+
 /// Options controlling hardware backend selection and token limits for `GemmaRuntimeConfiguration`.
 public struct GemmaBackendSelectionOptions: Equatable, Sendable {
     public let isSimulator: Bool
