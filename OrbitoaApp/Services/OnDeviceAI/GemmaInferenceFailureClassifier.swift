@@ -78,11 +78,15 @@ public enum GemmaInferenceFailureClassifier: Sendable {
         return .inferenceFailed(detail)
     }
 
-    /// Returns true when a non-empty raw reply produced zero visible text after stripping thought blocks.
+    /// Returns true when a non-empty raw reply produced zero visible text after stripping thought blocks
+    /// (including truncated replies that never closed an opening thought tag).
     public static func isEmptyAfterStrippingThoughts(_ rawReply: String) -> Bool {
         let trimmedRaw = rawReply.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmedRaw.isEmpty else { return false }
-        return GemmaThoughtSanitizer.stripThoughtBlocks(from: rawReply).isEmpty
+        let stripped = GemmaThoughtSanitizer.stripThoughtBlocks(from: rawReply)
+        if stripped.isEmpty { return true }
+        let lowered = stripped.lowercased()
+        return lowered.hasPrefix("<thought>") || lowered.hasPrefix("<|thought|>")
     }
 
     /// Throws `.emptyResponse` when `rawReply` only contained stripped thought tokens and no task/plan mutations occurred.
