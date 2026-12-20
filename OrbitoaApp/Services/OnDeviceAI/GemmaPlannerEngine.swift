@@ -238,7 +238,8 @@ public actor GemmaPlannerEngine {
         let sendContext = SendContext(
             request: request, parts: parts, validAudioClips: validAudioClips,
             canonicalPath: canonicalPath, runtime: runtime, taskStore: taskStore,
-            contextualPrompt: contextualPrompt
+            contextualPrompt: contextualPrompt,
+            baselineCreated: baselineCreated, baselinePlans: baselinePlans
         )
         let rawReplyText: String
         do {
@@ -323,6 +324,8 @@ private extension GemmaPlannerEngine {
         let runtime: any GemmaInferenceRuntime
         let taskStore: any GemmaTaskStoreServing
         let contextualPrompt: String
+        let baselineCreated: Int
+        let baselinePlans: Int
     }
 
     func executeSendWithRecovery(
@@ -333,41 +336,49 @@ private extension GemmaPlannerEngine {
             return try await performSend(
                 context: context, systemPrompt: context.contextualPrompt, enableThinking: effectiveThinking
             )
-        } catch is CancellationError {
-            throw CancellationError()
-        } catch let engineError as GemmaPlannerEngineError {
-            throw engineError
         } catch {
+            if shouldRethrowImmediately(error) || await hasNewToolEffects(context: context) { throw error }
             OrbitoaEngineDiagnostics.logEngineFailure(
                 stage: "send_retry_reset", configuration: activeConfiguration, error: error
             )
             effectiveThinking = false
-            do {
-                try await context.runtime.reconfigureConversation(systemPrompt: systemPrompt, enableThinking: false)
-                activeThinkingMode = false
-                return try await performSend(context: context, systemPrompt: systemPrompt, enableThinking: false)
-            } catch is CancellationError {
-                throw CancellationError()
-            } catch let retryEngineError as GemmaPlannerEngineError {
-                throw retryEngineError
-            } catch {
-                guard !didFallbackToCPUBackend, !deviceCapabilities.isSimulator else { throw error }
-                OrbitoaEngineDiagnostics.logEngineFailure(
-                    stage: "send_retry_cpu_fallback", configuration: activeConfiguration, error: error
-                )
-                let cpuConfig = GemmaRuntimeConfiguration.resolve(
-                    modelPath: context.canonicalPath,
-                    options: GemmaBackendSelectionOptions(
-                        isSimulator: false, preferCPUForVision: true, forceCPUBackend: true,
-                        maxNumTokens: GemmaRuntimeConfiguration.maximumSafeNumTokens,
-                        cacheDir: cacheDirectoryOverride, enableThinking: false
-                    )
-                )
-                try await context.runtime.initialize(configuration: cpuConfig, systemPrompt: systemPrompt)
-                markLoaded(path: context.canonicalPath, configuration: cpuConfig)
-                return try await performSend(context: context, systemPrompt: systemPrompt, enableThinking: false)
-            }
+            return try await retryAfterResetOrCPUFallback(context: context)
         }
+    }
+
+    func retryAfterResetOrCPUFallback(context: SendContext) async throws -> String {
+        do {
+            try await context.runtime.reconfigureConversation(systemPrompt: systemPrompt, enableThinking: false)
+            activeThinkingMode = false
+            return try await performSend(context: context, systemPrompt: systemPrompt, enableThinking: false)
+        } catch {
+            if shouldRethrowImmediately(error) || await hasNewToolEffects(context: context) { throw error }
+            guard !didFallbackToCPUBackend, !deviceCapabilities.isSimulator else { throw error }
+            OrbitoaEngineDiagnostics.logEngineFailure(
+                stage: "send_retry_cpu_fallback", configuration: activeConfiguration, error: error
+            )
+            let cpuConfig = GemmaRuntimeConfiguration.resolve(
+                modelPath: context.canonicalPath,
+                options: GemmaBackendSelectionOptions(
+                    isSimulator: false, preferCPUForVision: true, forceCPUBackend: true,
+                    maxNumTokens: GemmaRuntimeConfiguration.maximumSafeNumTokens,
+                    cacheDir: cacheDirectoryOverride, enableThinking: false
+                )
+            )
+            try await context.runtime.initialize(configuration: cpuConfig, systemPrompt: systemPrompt)
+            markLoaded(path: context.canonicalPath, configuration: cpuConfig)
+            return try await performSend(context: context, systemPrompt: systemPrompt, enableThinking: false)
+        }
+    }
+
+    func shouldRethrowImmediately(_ error: any Error) -> Bool {
+        error is CancellationError || error is GemmaPlannerEngineError
+    }
+
+    func hasNewToolEffects(context: SendContext) async -> Bool {
+        let created = await context.taskStore.recordedCreatedTasks().count
+        let plans = await context.taskStore.recordedProposedPlans().count
+        return created > context.baselineCreated || plans > context.baselinePlans
     }
 
     func performSend(
