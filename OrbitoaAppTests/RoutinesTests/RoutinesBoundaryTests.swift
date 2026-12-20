@@ -255,7 +255,11 @@ final class RoutinesScheduleValidationBoundaryTests: XCTestCase {
     }
 
     func testValidateRoutineDraftExactMessagesAndBoundaries() {
-        let defaultDraft = RoutineEditorDraft()
+        let defaultDraft = RoutineEditorDraft(
+            title: "Morning",
+            weekdays: [1, 2],
+            steps: [RoutineStepDraft(title: "Hydrate", durationMinutes: 5)]
+        )
         XCTAssertTrue(RoutinesCatalogEngine.validateRoutineDraft(defaultDraft).isValid)
 
         var draft = RoutineEditorDraft(

@@ -235,7 +235,8 @@ final class AICompanionMultimodalComposerTests: XCTestCase {
         XCTAssertEqual(viewModel.messages[1].text, "Voice note (2s)")
         XCTAssertEqual(viewModel.messages.last?.text, "Done!")
 
-        let sentParts = try XCTUnwrap(await runtime.receivedParts.last)
+        let lastParts = await runtime.receivedParts.last
+        let sentParts = try XCTUnwrap(lastParts)
         let hasAudioPart = sentParts.contains { part in
             if case .audio = part { return true }
             return false

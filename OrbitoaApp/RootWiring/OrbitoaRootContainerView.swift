@@ -18,14 +18,20 @@ private enum RootModalDestination: Identifiable {
 /// Root container connecting `OrbitoaRootCoordinator`, `OrbitoaTabShellView`, per-tab stacks, sheets, and onboarding.
 public struct OrbitoaRootContainerView: View {
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.scenePhase) private var scenePhase
     @Query private var profiles: [UserProfile]
-    @Query(sort: \OrbitoaTask.sortOrder) private var tasks: [OrbitoaTask]
 
     @State private var fallbackCoordinator: OrbitoaRootCoordinator?
+    @State private var dismissedInMemoryBanner = false
     private let injectedCoordinator: OrbitoaRootCoordinator?
+    private let isUsingInMemoryFallback: Bool
 
-    public init(coordinator: OrbitoaRootCoordinator? = nil) {
+    public init(
+        coordinator: OrbitoaRootCoordinator? = nil,
+        isUsingInMemoryFallback: Bool = false
+    ) {
         self.injectedCoordinator = coordinator
+        self.isUsingInMemoryFallback = isUsingInMemoryFallback
         _fallbackCoordinator = State(
             initialValue: coordinator == nil ? OrbitoaRootCoordinator() : nil
         )
@@ -50,6 +56,11 @@ public struct OrbitoaRootContainerView: View {
         @Bindable var bindableRouter = coordinator.router
 
         tabShell(using: coordinator)
+            .safeAreaInset(edge: .top, spacing: 0) {
+                if isUsingInMemoryFallback && !dismissedInMemoryBanner {
+                    inMemoryStorageWarningBanner
+                }
+            }
             .sheet(item: unifiedModalBinding(for: coordinator)) { destination in
                 modalContent(for: destination, coordinator: coordinator)
             }
@@ -60,6 +71,11 @@ public struct OrbitoaRootContainerView: View {
             .onOpenURL { url in
                 coordinator.handleIncomingURL(url)
             }
+            .onChange(of: scenePhase) { _, newPhase in
+                if newPhase == .active {
+                    coordinator.reconcileWidgetMutations(in: modelContext)
+                }
+            }
             .task {
                 coordinator.bootstrapIfNeeded(in: modelContext)
             }
@@ -67,6 +83,29 @@ public struct OrbitoaRootContainerView: View {
 }
 
 private extension OrbitoaRootContainerView {
+    var inMemoryStorageWarningBanner: some View {
+        HStack(spacing: OrbitoaSpacing.sm) {
+            Image(systemName: "exclamationmark.triangle.fill")
+                .foregroundStyle(OrbitoaColor.priorityMediumInk)
+            Text("Temporary storage mode: local database couldn't be opened; changes won't be saved after closing.")
+                .font(OrbitoaTypography.caption)
+                .foregroundStyle(OrbitoaColor.primaryInk)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: OrbitoaSpacing.xs)
+            Button {
+                dismissedInMemoryBanner = true
+            } label: {
+                Image(systemName: "xmark")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(OrbitoaColor.secondaryInk)
+            }
+            .accessibilityLabel("Dismiss storage warning")
+        }
+        .padding(.horizontal, OrbitoaSpacing.md)
+        .padding(.vertical, OrbitoaSpacing.sm)
+        .background(OrbitoaColor.elevatedSurface)
+    }
+
     func unifiedModalBinding(for coordinator: OrbitoaRootCoordinator) -> Binding<RootModalDestination?> {
         Binding(
             get: {
@@ -137,6 +176,7 @@ private extension OrbitoaRootContainerView {
             todo: {
                 tabNavigationStack(for: .todo, coordinator: coordinator) {
                     TodoInboxView(
+                        viewModel: coordinator.todoViewModel,
                         onAddTask: {
                             coordinator.openTaskComposer()
                         },
@@ -150,6 +190,7 @@ private extension OrbitoaRootContainerView {
             today: {
                 tabNavigationStack(for: .today, coordinator: coordinator) {
                     TodayPlannerView(
+                        viewModel: coordinator.todayViewModel,
                         onAddTask: {
                             coordinator.openTaskComposer()
                         },
@@ -174,9 +215,10 @@ private extension OrbitoaRootContainerView {
             focus: {
                 tabNavigationStack(for: .focus, coordinator: coordinator) {
                     FocusTimerView(
+                        viewModel: coordinator.focusViewModel,
                         initialTask: coordinator.focusedTask,
                         onSessionCompleted: { _ in
-                            coordinator.syncWidgetTasks(from: tasks)
+                            coordinator.syncWidgetTasks(in: modelContext)
                         }
                     )
                 }

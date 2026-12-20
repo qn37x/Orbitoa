@@ -65,13 +65,19 @@ public final class OrbitoaRootCoordinator {
     public private(set) var bootstrapErrorMessage: String?
     public let sharedDefaults: OrbitoaSharedDefaults
     public let liveActivityManager: OrbitoaLiveActivityManager
+    public let todoViewModel: TodoInboxViewModel
+    public let todayViewModel: TodayPlannerViewModel
+    public let focusViewModel: FocusTimerViewModel
 
     public init(
         router: AppRouter? = nil,
         focusedTask: OrbitoaTask? = nil,
         isShowingWidgetGuide: Bool = false,
         sharedDefaults: OrbitoaSharedDefaults = OrbitoaSharedDefaults(),
-        liveActivityManager: OrbitoaLiveActivityManager? = nil
+        liveActivityManager: OrbitoaLiveActivityManager? = nil,
+        todoViewModel: TodoInboxViewModel? = nil,
+        todayViewModel: TodayPlannerViewModel? = nil,
+        focusViewModel: FocusTimerViewModel? = nil
     ) {
         self.router = router ?? AppRouter()
         self.focusedTask = focusedTask
@@ -81,23 +87,32 @@ public final class OrbitoaRootCoordinator {
         self.sharedDefaults = sharedDefaults
         self.liveActivityManager = liveActivityManager
             ?? OrbitoaLiveActivityManager(sharedDefaults: sharedDefaults)
+        self.todoViewModel = todoViewModel ?? TodoInboxViewModel()
+        self.todayViewModel = todayViewModel ?? TodayPlannerViewModel()
+        self.focusViewModel = focusViewModel ?? FocusTimerViewModel(initialTask: focusedTask)
     }
 
-    /// Idempotently seeds demo data, guarantees a `UserProfile`, configures onboarding, and syncs widgets.
-    public func bootstrapIfNeeded(in context: ModelContext, referenceDate: Date = Date()) {
+    /// Idempotently initializes a local `UserProfile` (optionally seeding demo data), reconciles widgets, and syncs.
+    public func bootstrapIfNeeded(
+        in context: ModelContext,
+        referenceDate: Date = Date(),
+        seedDemoData: Bool = false
+    ) {
         guard !hasBootstrapped else {
             return
         }
 
         do {
-            try OrbitoaSeedStore.seedIfNeeded(in: context, referenceDate: referenceDate)
+            if seedDemoData {
+                try OrbitoaSeedStore.seedIfNeeded(in: context, referenceDate: referenceDate)
+            }
 
             let existingProfiles = try context.fetch(FetchDescriptor<UserProfile>())
             let profile: UserProfile
             if let existing = existingProfiles.first {
                 profile = existing
             } else {
-                let created = UserProfile(createdAt: referenceDate)
+                let created = UserProfile(hasCompletedOnboarding: false, createdAt: referenceDate)
                 context.insert(created)
                 try context.save()
                 profile = created
@@ -105,16 +120,37 @@ public final class OrbitoaRootCoordinator {
 
             router.isShowingOnboarding = !profile.hasCompletedOnboarding
 
+            applyPendingWidgetMutations(in: context, referenceDate: referenceDate)
+
             let tasks = try context.fetch(
                 FetchDescriptor<OrbitoaTask>(sortBy: [SortDescriptor(\.sortOrder)])
             )
             syncWidgetTasks(from: tasks, referenceDate: referenceDate)
+            consumePendingDeepLinkIfNeeded()
 
             hasBootstrapped = true
             bootstrapErrorMessage = nil
         } catch {
             bootstrapErrorMessage = error.localizedDescription
         }
+    }
+
+    /// Applies queued widget/AppIntent task completions to SwiftData, resyncs widgets, and routes pending deep links.
+    @discardableResult
+    public func reconcileWidgetMutations(
+        in context: ModelContext,
+        referenceDate: Date = Date()
+    ) -> Int {
+        let appliedCount = applyPendingWidgetMutations(in: context, referenceDate: referenceDate)
+        if appliedCount > 0 {
+            if let tasks = try? context.fetch(
+                FetchDescriptor<OrbitoaTask>(sortBy: [SortDescriptor(\.sortOrder)])
+            ) {
+                syncWidgetTasks(from: tasks, referenceDate: referenceDate)
+            }
+        }
+        consumePendingDeepLinkIfNeeded()
+        return appliedCount
     }
 
     /// Transitions directly into the Focus tab preconfigured for `task`.
@@ -223,9 +259,21 @@ public final class OrbitoaRootCoordinator {
             bootstrapErrorMessage = error.localizedDescription
         }
 
-        sharedDefaults.saveWidgetTasks([])
+        sharedDefaults.clearAll()
         liveActivityManager.reloadWidgets()
         router.isShowingOnboarding = true
+    }
+
+    /// Fetches tasks on demand from `context` and syncs widget snapshots without requiring a root `@Query`.
+    public func syncWidgetTasks(in context: ModelContext, referenceDate: Date = Date()) {
+        do {
+            let tasks = try context.fetch(
+                FetchDescriptor<OrbitoaTask>(sortBy: [SortDescriptor(\.sortOrder)])
+            )
+            syncWidgetTasks(from: tasks, referenceDate: referenceDate)
+        } catch {
+            bootstrapErrorMessage = error.localizedDescription
+        }
     }
 
     /// Filters today's tasks, writes snapshots to App Group defaults, and triggers a WidgetKit reload.
@@ -240,6 +288,48 @@ public final class OrbitoaRootCoordinator {
         let snapshots = sorted.map { WidgetTaskSnapshot(task: $0) }
         sharedDefaults.saveWidgetTasks(snapshots)
         liveActivityManager.reloadWidgets(at: referenceDate)
+    }
+
+    @discardableResult
+    private func applyPendingWidgetMutations(
+        in context: ModelContext,
+        referenceDate: Date
+    ) -> Int {
+        let pending = sharedDefaults.loadPendingTaskCompletions()
+        guard !pending.isEmpty else {
+            return 0
+        }
+
+        do {
+            let tasks = try context.fetch(FetchDescriptor<OrbitoaTask>())
+            var updatedCount = 0
+            for task in tasks {
+                guard let targetCompleted = pending[task.id] else {
+                    continue
+                }
+                if task.isCompleted != targetCompleted {
+                    task.isCompleted = targetCompleted
+                    task.completedAt = targetCompleted ? referenceDate : nil
+                    updatedCount += 1
+                }
+            }
+            if updatedCount > 0 {
+                try context.save()
+            }
+            sharedDefaults.clearPendingTaskCompletions()
+            return updatedCount
+        } catch {
+            bootstrapErrorMessage = error.localizedDescription
+            return 0
+        }
+    }
+
+    private func consumePendingDeepLinkIfNeeded() {
+        guard let urlString = sharedDefaults.consumePendingDeepLink(),
+              let url = URL(string: urlString) else {
+            return
+        }
+        handleIncomingURL(url)
     }
 
     private func applyCoreDeepLink(_ deepLink: OrbitoaDeepLink) {

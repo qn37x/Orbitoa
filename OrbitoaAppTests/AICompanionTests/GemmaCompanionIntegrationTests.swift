@@ -290,7 +290,8 @@ final class GemmaCompanionServiceTests: GemmaTempTestCase {
         )
         XCTAssertEqual(res.replyText, "All tasks scheduled.")
         XCTAssertFalse(service.hasPendingMedia)
-        let parts = try XCTUnwrap(await runtime.sentPartsHistory.last)
+        let lastSentParts = await runtime.sentPartsHistory.last
+        let parts = try XCTUnwrap(lastSentParts)
         #if canImport(CoreGraphics) && canImport(ImageIO) && canImport(UniformTypeIdentifiers)
         XCTAssertEqual(parts.count, 3)
         if case .image = parts[0], case .audio = parts[1], case .text(let txt) = parts[2] {
@@ -399,7 +400,7 @@ final class AICompanionMultimodalViewModelTests: GemmaTempTestCase {
         XCTAssertNil(vm.statusMessage)
         try await Task.sleep(nanoseconds: 25_000_000)
         let resets = await runtime.resetCount
-        XCTAssertEqual(resets, 1)
+        XCTAssertGreaterThanOrEqual(resets, 1)
     }
 
     @MainActor

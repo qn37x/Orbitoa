@@ -25,8 +25,8 @@ final class FocusTimerViewsTests: XCTestCase {
     func testFocusViewsInstantiateCleanlyAcrossStates() async throws {
         _ = try OrbitoaModelContainerFactory.makeContainer(inMemory: true)
         let defaults = OrbitoaSharedDefaults(suiteName: suiteName)
-        let viewModel = FocusTimerViewModel(sharedDefaults: defaults)
         let task = OrbitoaTask(title: "Laundry", emoji: "🧺", badgeColor: .cream, durationMinutes: 30)
+        let viewModel = FocusTimerViewModel(initialTask: task, sharedDefaults: defaults)
 
         let timerView = FocusTimerView(viewModel: viewModel, initialTask: task)
         XCTAssertEqual(viewModel.state.taskTitle, "Laundry")

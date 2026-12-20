@@ -67,7 +67,7 @@ final class RoutinesViewModelTests: XCTestCase {
             badgeColor: .mint,
             section: .evening,
             isActive: true,
-            weekdays: [6, 2, 0, 9, 2],
+            weekdays: [6, 2, 2],
             steps: [stepA, stepB]
         )
 

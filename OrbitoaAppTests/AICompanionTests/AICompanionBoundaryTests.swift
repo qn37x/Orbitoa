@@ -29,7 +29,7 @@ final class AICompanionSplittingBoundaryTests: XCTestCase {
         XCTAssertEqual(elevenResult.count, 10)
         XCTAssertEqual(elevenResult.last, "Item 10")
 
-        let singleLineTwelve = (1...12).map { "Errand \($0)" }.joined(separator: ", ")
+        let singleLineTwelve = (1...12).map { "Errand \($0)" }.joined(separator: "; ")
         let cappedSingleLine = AICompanionPlannerEngine.splitBrainDumpSegments(singleLineTwelve)
         XCTAssertEqual(cappedSingleLine.count, 10)
         XCTAssertEqual(cappedSingleLine.last, "Errand 10")

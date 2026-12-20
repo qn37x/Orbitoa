@@ -38,16 +38,16 @@ private final class StubLiveActivityController: OrbitoaLiveActivityControlling, 
     }
 
     func updateActiveActivities(state: OrbitoaFocusActivityAttributes.ContentState) async {
-        lock.lock()
-        updatedStates.append(state)
-        lock.unlock()
+        lock.withLock {
+            updatedStates.append(state)
+        }
     }
 
     func endActiveActivities(finalState: OrbitoaFocusActivityAttributes.ContentState?) async {
-        lock.lock()
-        endedFinalStates.append(finalState)
-        activeActivityCount = 0
-        lock.unlock()
+        lock.withLock {
+            endedFinalStates.append(finalState)
+            activeActivityCount = 0
+        }
     }
 }
 
@@ -100,10 +100,10 @@ final class OrbitoaLiveActivityAndStoreMutationTests: XCTestCase {
             badgeColorHex: OrbitoaBadgeColor.mint.hexValue
         )
         XCTAssertEqual(customAttr.taskID, snapshot.taskID)
-        XCTAssertEqual(customAttr.badgeColorHex, "#D7F5EE")
+        XCTAssertEqual(customAttr.badgeColorHex, OrbitoaBadgeColor.mint.hexValue)
 
         let defaultAttr = OrbitoaLiveActivityManager.makeAttributes(from: snapshot)
-        XCTAssertEqual(defaultAttr.badgeColorHex, "#E8E2FF")
+        XCTAssertEqual(defaultAttr.badgeColorHex, OrbitoaBadgeColor.lavender.hexValue)
 
         let pausedState = OrbitoaLiveActivityManager.makeContentState(from: snapshot, referenceDate: now)
         XCTAssertFalse(pausedState.isRunning)
@@ -151,7 +151,7 @@ final class OrbitoaLiveActivityAndStoreMutationTests: XCTestCase {
             referenceDate: now
         )
         XCTAssertEqual(controller.startedAttributes.count, 1)
-        XCTAssertEqual(controller.startedAttributes.first?.badgeColorHex, "#FFE6D4")
+        XCTAssertEqual(controller.startedAttributes.first?.badgeColorHex, OrbitoaBadgeColor.peach.hexValue)
         XCTAssertTrue(controller.endedFinalStates.isEmpty)
         XCTAssertEqual(manager.lastSyncedState?.isRunning, false)
         XCTAssertNil(manager.lastSyncedState?.targetEndDate)

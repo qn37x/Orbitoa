@@ -22,7 +22,7 @@ final class TodayOverhaulFlowsTests: XCTestCase {
         ) ?? Date()
         let tomorrow = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: today)) ?? today
 
-        let container = try OrbitoaModelContainerFactory.makeInMemory()
+        let container = try OrbitoaModelContainerFactory.makeContainer(inMemory: true)
         let context = ModelContext(container)
 
         let taskA = OrbitoaTask(
@@ -70,8 +70,10 @@ final class TodayOverhaulFlowsTests: XCTestCase {
         XCTAssertEqual(TimeOfDaySection.day.menuTitle, "Noon")
     }
 
+    @MainActor
     func testExploreRoutinesCatalogHasCuratedItems() {
-        XCTAssertFalse(ExploreRoutinesSheetView.catalog.isEmpty)
-        XCTAssertTrue(ExploreRoutinesSheetView.catalog.allSatisfy { !$0.steps.isEmpty && $0.durationMinutes > 0 })
+        let catalog = ExploreRoutinesSheetView.catalog
+        XCTAssertFalse(catalog.isEmpty)
+        XCTAssertTrue(catalog.allSatisfy { !$0.steps.isEmpty && $0.durationMinutes > 0 })
     }
 }

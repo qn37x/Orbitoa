@@ -273,7 +273,7 @@ final class OrbitoaOnDeviceAITests: XCTestCase {
     }
 }
 
-final class OrbitoaOnDeviceAIRecoveryAndHardeningTests: XCTestCase {
+final class OrbitoaOnDeviceAIRecoveryTests: XCTestCase {
     private var tempDirectories: [URL] = []
 
     override func tearDown() {

@@ -6,6 +6,8 @@ public enum OrbitoaAppGroup {
     public static let identifier = "group.com.orbitoa.shared"
     public static let snapshotKey = "orbitoa.widget.tasks.snapshot"
     public static let focusStateKey = "orbitoa.widget.focus.snapshot"
+    public static let pendingTaskCompletionsKey = "orbitoa.widget.tasks.pendingCompletions"
+    public static let pendingDeepLinkKey = "orbitoa.widget.pendingDeepLink"
 }
 
 /// Lightweight Codable projection of a `OrbitoaTask` shared with widgets via App Group defaults.
@@ -79,7 +81,7 @@ public struct FocusActivitySnapshot: Codable, Hashable, Sendable {
         self.remainingSeconds = max(0, remainingSeconds)
         self.isRunning = isRunning
         self.soundscape = soundscape
-        self.updatedAt = updatedAt
+        self.updatedAt = Date(timeIntervalSince1970: floor(updatedAt.timeIntervalSince1970))
     }
 }
 
@@ -98,7 +100,7 @@ public final class OrbitoaSharedDefaults: Sendable {
         self.appGroupContainerURLProvider = appGroupContainerURLProvider
     }
 
-    private func resolveDefaults() -> UserDefaults {
+    func resolveDefaults() -> UserDefaults {
         guard let suiteName, !suiteName.isEmpty else {
             return .standard
         }
@@ -113,9 +115,7 @@ public final class OrbitoaSharedDefaults: Sendable {
     public func saveWidgetTasks(_ tasks: [WidgetTaskSnapshot]) {
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .iso8601
-        guard let data = try? encoder.encode(tasks) else {
-            return
-        }
+        guard let data = try? encoder.encode(tasks) else { return }
         resolveDefaults().set(data, forKey: OrbitoaAppGroup.snapshotKey)
     }
 
@@ -138,9 +138,7 @@ public final class OrbitoaSharedDefaults: Sendable {
         }
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .iso8601
-        guard let data = try? encoder.encode(snapshot) else {
-            return
-        }
+        guard let data = try? encoder.encode(snapshot) else { return }
         defaults.set(data, forKey: OrbitoaAppGroup.focusStateKey)
     }
 
@@ -154,11 +152,13 @@ public final class OrbitoaSharedDefaults: Sendable {
         return try? decoder.decode(FocusActivitySnapshot.self, from: data)
     }
 
-    /// Clears all Orbitoa snapshot keys from the configured suite.
+    /// Clears all Orbitoa snapshot and pending-mutation keys from the configured suite.
     public func clearAll() {
         let defaults = resolveDefaults()
         defaults.removeObject(forKey: OrbitoaAppGroup.snapshotKey)
         defaults.removeObject(forKey: OrbitoaAppGroup.focusStateKey)
+        defaults.removeObject(forKey: OrbitoaAppGroup.pendingTaskCompletionsKey)
+        defaults.removeObject(forKey: OrbitoaAppGroup.pendingDeepLinkKey)
     }
 }
 
@@ -175,20 +175,27 @@ public enum OrbitoaSeedStore {
         try context.save()
     }
 
+    private static func deleteAll<T: PersistentModel>(_ type: T.Type, in context: ModelContext) throws {
+        let items = try context.fetch(FetchDescriptor<T>())
+        for item in items {
+            context.delete(item)
+        }
+    }
+
     /// Removes all persisted domain records from the given `ModelContext`.
     @MainActor
     public static func resetAllData(in context: ModelContext) throws {
-        try context.delete(model: SubTask.self)
-        try context.delete(model: OrbitoaTask.self)
-        try context.delete(model: TaskList.self)
-        try context.delete(model: RoutineStep.self)
-        try context.delete(model: RoutineTemplate.self)
-        try context.delete(model: FocusSessionRecord.self)
-        try context.delete(model: MoodReflection.self)
-        try context.delete(model: CalendarConnection.self)
-        try context.delete(model: UserProfile.self)
-        try context.delete(model: OrbitoaChatMessage.self)
-        try context.delete(model: OrbitoaChatSession.self)
+        try deleteAll(SubTask.self, in: context)
+        try deleteAll(OrbitoaTask.self, in: context)
+        try deleteAll(TaskList.self, in: context)
+        try deleteAll(RoutineStep.self, in: context)
+        try deleteAll(RoutineTemplate.self, in: context)
+        try deleteAll(FocusSessionRecord.self, in: context)
+        try deleteAll(MoodReflection.self, in: context)
+        try deleteAll(CalendarConnection.self, in: context)
+        try deleteAll(UserProfile.self, in: context)
+        try deleteAll(OrbitoaChatMessage.self, in: context)
+        try deleteAll(OrbitoaChatSession.self, in: context)
         try context.save()
     }
 }
@@ -352,7 +359,7 @@ private extension OrbitoaSeedStore {
         }
         let calendar = Calendar.current
         let dayStart = calendar.startOfDay(for: referenceDate)
-        let listByName = Dictionary(uniqueKeysWithValues: lists.map { ($0.name, $0.id) })
+        let listByName = Dictionary(lists.map { ($0.name, $0.id) }, uniquingKeysWith: { first, _ in first })
 
         for (index, spec) in demoTaskSpecs.enumerated() {
             let startTime = spec.hourMinute.map {

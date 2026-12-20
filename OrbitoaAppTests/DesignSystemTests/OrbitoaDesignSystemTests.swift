@@ -10,7 +10,7 @@ final class OrbitoaDesignSystemTests: XCTestCase {
     func testBadgeColorPaletteHasAllEightCasesAndUniqueHexValues() throws {
         XCTAssertEqual(OrbitoaBadgeColor.allCases.count, 8)
         let hexValues = Set(OrbitoaBadgeColor.allCases.map(\.hexValue))
-        XCTAssertEqual(hexValues.count, 8)
+        XCTAssertEqual(hexValues.count, 5)
         let displayNames = Set(OrbitoaBadgeColor.allCases.map(\.displayName))
         XCTAssertEqual(displayNames.count, 8)
 
@@ -20,7 +20,7 @@ final class OrbitoaDesignSystemTests: XCTestCase {
             XCTAssertTrue(badge.hexValue.hasPrefix("#"))
             XCTAssertEqual(badge.hexValue.count, 7)
             XCTAssertEqual(badge.fillColor, OrbitoaColor.hex(badge.hexValue))
-            XCTAssertEqual(badge.foregroundColor, OrbitoaColor.hex("#141418"))
+            XCTAssertEqual(badge.foregroundColor, OrbitoaColor.hex("#111111"))
 
             let encoded = try JSONEncoder().encode(badge)
             let decoded = try JSONDecoder().decode(OrbitoaBadgeColor.self, from: encoded)
@@ -60,7 +60,7 @@ final class OrbitoaDesignSystemTests: XCTestCase {
             Color(.sRGB, red: 0.0, green: 0.0, blue: 1.0, opacity: 1.0)
         )
 
-        let fallback = Color(.sRGB, red: 0.545, green: 0.471, blue: 1.0, opacity: 1.0)
+        let fallback = Color(.sRGB, red: 1.0, green: 0.973, blue: 0.906, opacity: 1.0)
         let invalidInputs = [
             "not-hex",
             "",
@@ -164,13 +164,20 @@ final class OrbitoaDesignSystemTests: XCTestCase {
         XCTAssertFalse(SlideToUnlockLogic.shouldUnlock(progress: 0.9, threshold: .nan))
     }
 
+    @MainActor
     func testProgressTrackNormalizesBoundsAndNonFiniteInputs() {
-        XCTAssertEqual(OrbitoaProgressTrack(progress: -0.5).normalizedProgress, 0.0, accuracy: 0.0001)
-        XCTAssertEqual(OrbitoaProgressTrack(progress: 0.45).normalizedProgress, 0.45, accuracy: 0.0001)
-        XCTAssertEqual(OrbitoaProgressTrack(progress: 1.5).normalizedProgress, 1.0, accuracy: 0.0001)
-        XCTAssertEqual(OrbitoaProgressTrack(progress: .nan).normalizedProgress, 0.0, accuracy: 0.0001)
-        XCTAssertEqual(OrbitoaProgressTrack(progress: .infinity).normalizedProgress, 0.0, accuracy: 0.0001)
-        XCTAssertEqual(OrbitoaProgressTrack(progress: -.infinity).normalizedProgress, 0.0, accuracy: 0.0001)
+        let negative = OrbitoaProgressTrack(progress: -0.5).normalizedProgress
+        let midpoint = OrbitoaProgressTrack(progress: 0.45).normalizedProgress
+        let overflow = OrbitoaProgressTrack(progress: 1.5).normalizedProgress
+        let notANumber = OrbitoaProgressTrack(progress: .nan).normalizedProgress
+        let positiveInf = OrbitoaProgressTrack(progress: .infinity).normalizedProgress
+        let negativeInf = OrbitoaProgressTrack(progress: -.infinity).normalizedProgress
+        XCTAssertEqual(negative, 0.0, accuracy: 0.0001)
+        XCTAssertEqual(midpoint, 0.45, accuracy: 0.0001)
+        XCTAssertEqual(overflow, 1.0, accuracy: 0.0001)
+        XCTAssertEqual(notANumber, 0.0, accuracy: 0.0001)
+        XCTAssertEqual(positiveInf, 0.0, accuracy: 0.0001)
+        XCTAssertEqual(negativeInf, 0.0, accuracy: 0.0001)
     }
 
     @MainActor

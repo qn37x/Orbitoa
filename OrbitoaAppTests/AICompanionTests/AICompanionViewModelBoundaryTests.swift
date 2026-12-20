@@ -125,8 +125,8 @@ final class AICompanionViewModelBoundaryTests: XCTestCase {
             anchor: anchor,
             in: context
         )
-        XCTAssertEqual(updated, 2)
-        XCTAssertEqual(viewModel.statusMessage, "Reshuffled 2 tasks gently")
+        XCTAssertEqual(updated, 3)
+        XCTAssertEqual(viewModel.statusMessage, "Reshuffled 3 tasks gently")
         XCTAssertEqual(viewModel.orbMood, .happy)
 
         let welcomeID = try XCTUnwrap(viewModel.messages.first?.id)

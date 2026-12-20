@@ -268,53 +268,25 @@ public extension AICompanionViewModel {
         referenceDate: Date = Date()
     ) async {
         guard !isThinking else { return }
+        if isListeningVoice { stopVoiceCapture() }
 
-        if isListeningVoice {
-            stopVoiceCapture()
-        }
-
-        var snapshottedAudio = gemmaService.attachedAudioClips
-        if gemmaService.audioRecorder.isRecording {
-            let finalizedClips = await gemmaService.stopRecordingAndFinalizeAudio()
-            if !finalizedClips.isEmpty {
-                snapshottedAudio = finalizedClips
-            }
-        }
-
+        let snapshottedAudio = await captureAudioSnapshotForTurn()
         let trimmed = draftText.trimmingCharacters(in: .whitespacesAndNewlines)
         let snapshottedImages = gemmaService.attachedImages.map(\.data)
         let hasMedia = !snapshottedImages.isEmpty || !snapshottedAudio.isEmpty
         guard !trimmed.isEmpty || hasMedia else { return }
 
         guard gemmaService.isModelReady else {
-            if !hasMedia {
-                sendDraft(existingTasks: existingTasks, referenceDate: referenceDate)
-            } else {
-                statusMessage = "Get Orbitoa ready above so I can listen to voice notes and view your photos."
-            }
+            handleOfflineMultimodalFallback(hasMedia: hasMedia, existingTasks: existingTasks, referenceDate: referenceDate)
             return
         }
 
         let userLabel = AICompanionTaskPersistence.makeMultimodalUserLabel(
-            trimmedText: trimmed,
-            imageCount: snapshottedImages.count,
-            audioClips: snapshottedAudio
+            trimmedText: trimmed, imageCount: snapshottedImages.count, audioClips: snapshottedAudio
         )
-        draftText = ""
-        gemmaService.clearPendingMedia()
-        voiceErrorMessage = nil
-        statusMessage = nil
-        let turnGeneration = sessionGeneration
-        let userMessage = AICompanionMessage(role: .user, text: userLabel, timestamp: referenceDate)
-        messages.append(userMessage)
-        persistAppendedMessage(userMessage)
-        isThinking = true
-        orbMood = .thinking
+        let turnGeneration = beginMultimodalTurn(userLabel: userLabel, referenceDate: referenceDate)
+        let shouldThink = GemmaThinkingModeDetector.shouldEnableThinking(text: trimmed, audioClips: snapshottedAudio)
 
-        let shouldThink = GemmaThinkingModeDetector.shouldEnableThinking(
-            text: trimmed,
-            audioClips: snapshottedAudio
-        )
         do {
             let response = try await gemmaService.sendTurn(
                 text: trimmed,
@@ -327,38 +299,79 @@ public extension AICompanionViewModel {
                 enableThinking: shouldThink
             )
             guard sessionGeneration == turnGeneration else { return }
-            let mappedPlan = AICompanionTaskPersistence.makeProposedTasks(from: response.proposedPlans)
-            let cleanedReply = response.replyText.trimmingCharacters(in: .whitespacesAndNewlines)
-            let fallbackText = !response.proposedPlans.isEmpty
-                ? GemmaInferenceResponse.planPreviewConfirmationText(for: response.proposedPlans)
-                : GemmaInferenceResponse.positiveConfirmationText(for: response.createdTasks)
-            let replyText = cleanedReply.isEmpty ? fallbackText : cleanedReply
-            let assistantMessage = AICompanionMessage(
-                role: .assistant,
-                text: replyText,
-                timestamp: referenceDate,
-                planTitle: mappedPlan.title,
-                proposals: mappedPlan.tasks
-            )
-            messages.append(assistantMessage)
-            persistAppendedMessage(assistantMessage)
-            isThinking = false
-            orbMood = .happy
-            voiceErrorMessage = nil
-            if !response.createdTasks.isEmpty {
-                statusMessage = GemmaInferenceResponse.positiveStatusSummary(for: response.createdTasks)
-            } else if !response.proposedPlans.isEmpty {
-                statusMessage = "Plan listo para confirmar"
-            }
+            applyMultimodalResponse(response, referenceDate: referenceDate)
         } catch {
             guard sessionGeneration == turnGeneration else { return }
-            isThinking = false
-            orbMood = .idle
-            if error is GemmaPlannerEngineError || error is ModelDownloadError || error is GemmaTaskToolError {
-                voiceErrorMessage = error.localizedDescription
-            } else {
-                voiceErrorMessage = "Orbitoa couldn't wake up. Please try again."
-            }
+            handleMultimodalError(error)
+        }
+    }
+
+    private func captureAudioSnapshotForTurn() async -> [GemmaAudioClip] {
+        var clips = gemmaService.attachedAudioClips
+        if gemmaService.audioRecorder.isRecording {
+            let finalized = await gemmaService.stopRecordingAndFinalizeAudio()
+            if !finalized.isEmpty { clips = finalized }
+        }
+        return clips
+    }
+
+    private func handleOfflineMultimodalFallback(
+        hasMedia: Bool,
+        existingTasks: [OrbitoaTask],
+        referenceDate: Date
+    ) {
+        if !hasMedia {
+            sendDraft(existingTasks: existingTasks, referenceDate: referenceDate)
+        } else {
+            statusMessage = "Get Orbitoa ready above so I can listen to voice notes and view your photos."
+        }
+    }
+
+    private func beginMultimodalTurn(userLabel: String, referenceDate: Date) -> Int {
+        draftText = ""
+        gemmaService.clearPendingMedia()
+        voiceErrorMessage = nil
+        statusMessage = nil
+        let userMessage = AICompanionMessage(role: .user, text: userLabel, timestamp: referenceDate)
+        messages.append(userMessage)
+        persistAppendedMessage(userMessage)
+        isThinking = true
+        orbMood = .thinking
+        return sessionGeneration
+    }
+
+    private func applyMultimodalResponse(_ response: GemmaInferenceResponse, referenceDate: Date) {
+        let mappedPlan = AICompanionTaskPersistence.makeProposedTasks(from: response.proposedPlans)
+        let cleanedReply = response.replyText.trimmingCharacters(in: .whitespacesAndNewlines)
+        let fallbackText = !response.proposedPlans.isEmpty
+            ? GemmaInferenceResponse.planPreviewConfirmationText(for: response.proposedPlans)
+            : GemmaInferenceResponse.positiveConfirmationText(for: response.createdTasks)
+        let assistantMessage = AICompanionMessage(
+            role: .assistant,
+            text: cleanedReply.isEmpty ? fallbackText : cleanedReply,
+            timestamp: referenceDate,
+            planTitle: mappedPlan.title,
+            proposals: mappedPlan.tasks
+        )
+        messages.append(assistantMessage)
+        persistAppendedMessage(assistantMessage)
+        isThinking = false
+        orbMood = .happy
+        voiceErrorMessage = nil
+        if !response.createdTasks.isEmpty {
+            statusMessage = GemmaInferenceResponse.positiveStatusSummary(for: response.createdTasks)
+        } else if !response.proposedPlans.isEmpty {
+            statusMessage = "Plan listo para confirmar"
+        }
+    }
+
+    private func handleMultimodalError(_ error: Error) {
+        isThinking = false
+        orbMood = .idle
+        if error is GemmaPlannerEngineError || error is ModelDownloadError || error is GemmaTaskToolError {
+            voiceErrorMessage = error.localizedDescription
+        } else {
+            voiceErrorMessage = "Orbitoa couldn't wake up. Please try again."
         }
     }
 }

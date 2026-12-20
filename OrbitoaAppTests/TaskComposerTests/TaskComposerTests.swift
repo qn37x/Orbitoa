@@ -12,7 +12,8 @@ final class TaskComposerTests: XCTestCase {
             isAuthorized: true,
             sampleTranscript: "Remind me to do laundry for 45 minutes at 6:30 pm"
         )
-        XCTAssertTrue(await authorizedClient.requestAuthorization())
+        let isAuthorized = await authorizedClient.requestAuthorization()
+        XCTAssertTrue(isAuthorized)
         let captured = try await authorizedClient.captureSampleTranscript()
         XCTAssertEqual(captured, "Remind me to do laundry for 45 minutes at 6:30 pm")
 
@@ -27,7 +28,8 @@ final class TaskComposerTests: XCTestCase {
         XCTAssertTrue(authorizedVM.includeStartTime)
 
         let deniedClient = MockTaskVoiceCaptureClient(isAuthorized: false)
-        XCTAssertFalse(await deniedClient.requestAuthorization())
+        let isDeniedAuthorized = await deniedClient.requestAuthorization()
+        XCTAssertFalse(isDeniedAuthorized)
         do {
             _ = try await deniedClient.captureSampleTranscript()
             XCTFail("Expected notAuthorized error")

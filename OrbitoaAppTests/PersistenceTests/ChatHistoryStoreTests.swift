@@ -52,6 +52,7 @@ final class ChatHistoryStoreTests: XCTestCase {
         XCTAssertEqual(try context.fetchCount(FetchDescriptor<OrbitoaChatMessage>()), 0)
     }
 
+    @MainActor
     func testAutoTitleTruncationAndBlankFallback() {
         XCTAssertEqual(ChatHistoryStore.autoTitle(from: "   \n\t  "), ChatHistoryStore.defaultSessionTitle)
         let longText = "Organize my entire product launch roadmap, investor deck, and team standup agenda"

@@ -64,8 +64,8 @@ private final class StubURLProtocol: URLProtocol, @unchecked Sendable {
         lock.withLock { outcomes[urlString.lowercased()] = outcome }
     }
     static func requestedURLs() -> [String] { lock.withLock { seenURLs } }
-    override class func canInit(with request: URLRequest) -> Bool { true }
-    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+    override static func canInit(with request: URLRequest) -> Bool { true }
+    override static func canonicalRequest(for request: URLRequest) -> URLRequest { request }
     override func stopLoading() {}
 
     override func startLoading() {
@@ -116,7 +116,7 @@ private struct TransportStubCase {
     let urlString: String; let outcome: StubOutcome?; let expected: ModelDownloadEvent?
 }
 
-private class TempDirTestCase: XCTestCase {
+class TempDirTestCase: XCTestCase {
     private var tempRootURL: URL?
 
     override func setUpWithError() throws {

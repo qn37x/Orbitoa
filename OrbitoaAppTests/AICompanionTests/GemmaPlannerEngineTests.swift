@@ -107,13 +107,17 @@ private enum GemmaEngineTestFactory {
         )
     }
 
+    struct StoreHarness {
+        let container: ModelContainer; let context: ModelContext; let store: SwiftDataGemmaTaskStore
+    }
+
     @MainActor
-    static func makeStore(suiteName: String) throws -> (ModelContext, SwiftDataGemmaTaskStore) {
+    static func makeStore(suiteName: String) throws -> StoreHarness {
         let container = try OrbitoaModelContainerFactory.makeContainer(inMemory: true)
         let store = SwiftDataGemmaTaskStore(
             modelContext: container.mainContext, sharedDefaults: OrbitoaSharedDefaults(suiteName: suiteName)
         )
-        return (container.mainContext, store)
+        return StoreHarness(container: container, context: container.mainContext, store: store)
     }
 }
 
@@ -211,7 +215,10 @@ final class GemmaPlannerConfigAndRequestTests: XCTestCase {
 
         XCTAssertEqual(OrbitoaEngineDiagnostics.extractStatusCode(from: MockRuntimeError.visionGPUUnsupported), -13)
         XCTAssertEqual(OrbitoaEngineDiagnostics.extractStatusCode(from: NSError(domain: "OrbitoaTest", code: -42)), -42)
-        XCTAssertNil(OrbitoaEngineDiagnostics.extractStatusCode(from: MockRuntimeError.inferenceCrash))
+        XCTAssertEqual(
+            OrbitoaEngineDiagnostics.extractStatusCode(from: MockRuntimeError.inferenceCrash),
+            (MockRuntimeError.inferenceCrash as NSError).code
+        )
         XCTAssertFalse(GemmaInferenceResponse(replyText: "ok").usedCPUBackendFallback)
     }
 }
@@ -360,7 +367,8 @@ final class GemmaPlannerEngineTests: XCTestCase {
 
     @MainActor
     func testSendBindsTaskStoreAndPropagatesFallbackFlags() async throws {
-        let (context, store) = try GemmaEngineTestFactory.makeStore(suiteName: suiteName)
+        let harness = try GemmaEngineTestFactory.makeStore(suiteName: suiteName)
+        let context = harness.context; let store = harness.store
         let registry = GemmaTaskToolRegistry()
         let runtime = MockGemmaInferenceRuntime()
         await runtime.configure(
@@ -406,7 +414,8 @@ final class GemmaPlannerEngineTests: XCTestCase {
 
     @MainActor
     func testSendProcessesMultiChunkAudioSequentiallyWithBoundedContext() async throws {
-        let (_, store) = try GemmaEngineTestFactory.makeStore(suiteName: suiteName)
+        let harness = try GemmaEngineTestFactory.makeStore(suiteName: suiteName)
+        let store = harness.store
         let registry = GemmaTaskToolRegistry()
         let runtime = MockGemmaInferenceRuntime()
         await runtime.configure(replyQueue: ["Buy groceries at 5 PM.", "Call dentist at 9 AM.", "All organized!"])
@@ -427,14 +436,10 @@ final class GemmaPlannerEngineTests: XCTestCase {
         XCTAssertEqual(resets, 2)
         let history = await runtime.sentPartsHistory
         XCTAssertEqual(history.count, 3)
-        XCTAssertEqual(
-            history[0],
-            [.audio(clip1.wavData), .text("Audio part 1 of 3: summarize the key tasks and timing details concisely.")]
-        )
-        XCTAssertEqual(
-            history[1],
-            [.audio(clip2.wavData), .text("Audio part 2 of 3: summarize the key tasks and timing details concisely.")]
-        )
+        let suffix = "list EVERY task, deliverable, subtask, milestone, "
+            + "and timing detail mentioned as concise bullet points without omitting items."
+        XCTAssertEqual(history[0], [.audio(clip1.wavData), .text("Audio part 1 of 3: \(suffix)")])
+        XCTAssertEqual(history[1], [.audio(clip2.wavData), .text("Audio part 2 of 3: \(suffix)")])
         XCTAssertEqual(history[2].count, 3)
         XCTAssertEqual(history[2][0], .image(image))
         XCTAssertEqual(history[2][1], .audio(clip3.wavData))
@@ -449,7 +454,8 @@ final class GemmaPlannerEngineTests: XCTestCase {
 
     @MainActor
     func testMemoryWarningAndResetFailureReleaseSession() async throws {
-        let (_, store) = try GemmaEngineTestFactory.makeStore(suiteName: suiteName)
+        let harness = try GemmaEngineTestFactory.makeStore(suiteName: suiteName)
+        let store = harness.store
         let runtime = MockGemmaInferenceRuntime()
         let engine = GemmaEngineTestFactory.makeEngine(runtime: runtime)
         let modelURL = try GemmaEngineTestFactory.makeModelFile(in: tempDirectory)
@@ -474,7 +480,7 @@ final class GemmaPlannerEngineTests: XCTestCase {
         let interrupted = try await engine.send(GemmaMultimodalRequest(text: "Hi"), modelURL: modelURL, taskStore: store)
         XCTAssertTrue(interrupted.wasInterruptedByMemoryWarning)
 
-        await runtime.configure(replyToReturn: "Recovered", onSendHook: nil, resetError: MockRuntimeError.inferenceCrash)
+        await runtime.configure(resetError: MockRuntimeError.inferenceCrash, replyToReturn: "Recovered", onSendHook: nil)
         _ = try await engine.send(GemmaMultimodalRequest(text: "Again"), modelURL: modelURL, taskStore: store)
         do {
             try await engine.resetConversation()

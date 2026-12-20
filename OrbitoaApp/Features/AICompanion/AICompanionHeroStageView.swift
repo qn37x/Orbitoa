@@ -1,12 +1,32 @@
 import SwiftUI
 
-/// Centered glowing asterisk hero, editorial serif headline, and stacked Liquid Glass quick-prompt pills.
+/// Centered Orbitoa asterisk hero, Outfit headline adapting to idle/voice/draft state, and stacked quick prompts.
 struct AICompanionHeroStageView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     let isThinking: Bool
+    let isListeningVoice: Bool
+    let hasDraftText: Bool
     let isComposerFocused: Bool
     let onSelectPrompt: (AICompanionQuickPrompt) -> Void
+
+    private var isCompactLayout: Bool {
+        isComposerFocused || isListeningVoice || hasDraftText
+    }
+
+    private var headlineText: String {
+        if isListeningVoice {
+            return "Drop your thoughts.\nI’ll turn them into a plan."
+        }
+        if hasDraftText {
+            return "Empty your head\nhere. I’ll make the plan."
+        }
+        return "Brain dump it all. I’ll\nsort and structure it."
+    }
+
+    private var isPulsing: Bool {
+        (isThinking || isListeningVoice) && !reduceMotion
+    }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -17,30 +37,31 @@ struct AICompanionHeroStageView: View {
                     .resizable()
                     .scaledToFit()
                     .frame(
-                        width: isComposerFocused ? 144 : 168,
-                        height: isComposerFocused ? 144 : 168
+                        width: isCompactLayout ? 128 : 152,
+                        height: isCompactLayout ? 128 : 152
                     )
-                    .shadow(color: OrbitoaColor.warmCream.opacity(0.28), radius: 26, x: 0, y: 0)
-                    .scaleEffect(isThinking && !reduceMotion ? 1.05 : 1.0)
+                    .shadow(color: OrbitoaColor.cosmicLatte.opacity(0.24), radius: 26, x: 0, y: 0)
+                    .scaleEffect(isPulsing ? 1.05 : 1.0)
                     .animation(
-                        isThinking && !reduceMotion
+                        isPulsing
                             ? .easeInOut(duration: 1.1).repeatForever(autoreverses: true)
                             : .easeOut(duration: 0.25),
-                        value: isThinking
+                        value: isPulsing
                     )
                     .accessibilityHidden(true)
 
-                Text("Brain dump it all. I’ll\nsort and structure it.")
-                    .font(.system(size: 26, weight: .medium, design: .serif))
+                Text(headlineText)
+                    .font(OrbitoaTypography.outfit(size: 28, weight: .medium, relativeTo: .title2))
                     .multilineTextAlignment(.center)
                     .lineSpacing(4)
-                    .foregroundStyle(Color.white)
+                    .foregroundStyle(OrbitoaColor.primaryInk)
+                    .animation(reduceMotion ? nil : .easeInOut(duration: 0.2), value: headlineText)
             }
             .padding(.horizontal, OrbitoaSpacing.lg)
 
             Spacer(minLength: OrbitoaSpacing.md)
 
-            if !isComposerFocused {
+            if !isCompactLayout {
                 stackedHeroPrompts
                     .padding(.horizontal, OrbitoaSpacing.md)
                     .padding(.bottom, OrbitoaSpacing.md)
@@ -64,7 +85,7 @@ struct AICompanionHeroStageView: View {
                         }
                         Text(prompt.title)
                             .font(.system(size: 15, weight: .medium))
-                            .foregroundStyle(Color.white.opacity(0.78))
+                            .foregroundStyle(OrbitoaColor.primaryInk.opacity(0.82))
                     }
                     .padding(.horizontal, 16)
                     .frame(height: 44)

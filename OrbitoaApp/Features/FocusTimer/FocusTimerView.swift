@@ -21,13 +21,19 @@ public struct FocusTimerView: View {
         ("No music", .silence)
     ]
 
-    private static let startFocusPresets: [(label: String, minutes: Int, symbol: String)] = [
-        ("5 min", 5, "5.arrow.trianglehead.clockwise"),
-        ("10 min", 10, "10.arrow.trianglehead.clockwise"),
-        ("15 min", 15, "15.arrow.trianglehead.clockwise"),
-        ("30 min", 30, "30.arrow.trianglehead.clockwise"),
-        ("45 min", 45, "45.arrow.trianglehead.clockwise"),
-        ("1 hr", 60, "60.arrow.trianglehead.clockwise")
+    private struct StartFocusPreset {
+        let label: String
+        let minutes: Int
+        let symbol: String
+    }
+
+    private static let startFocusPresets: [StartFocusPreset] = [
+        StartFocusPreset(label: "5 min", minutes: 5, symbol: "5.arrow.trianglehead.clockwise"),
+        StartFocusPreset(label: "10 min", minutes: 10, symbol: "10.arrow.trianglehead.clockwise"),
+        StartFocusPreset(label: "15 min", minutes: 15, symbol: "15.arrow.trianglehead.clockwise"),
+        StartFocusPreset(label: "30 min", minutes: 30, symbol: "30.arrow.trianglehead.clockwise"),
+        StartFocusPreset(label: "45 min", minutes: 45, symbol: "45.arrow.trianglehead.clockwise"),
+        StartFocusPreset(label: "1 hr", minutes: 60, symbol: "60.arrow.trianglehead.clockwise")
     ]
 
     @MainActor
@@ -81,7 +87,7 @@ public struct FocusTimerView: View {
 
                 Spacer(minLength: OrbitoaSpacing.xl)
             }
-            .padding(.horizontal, OrbitoaSpacing.md)
+            .padding(.horizontal, OrbitoaSpacing.lg)
         }
         .toolbar(.hidden, for: .navigationBar)
         .sheet(isPresented: $bindableModel.isCustomDurationPresented) {
@@ -107,14 +113,15 @@ public struct FocusTimerView: View {
                 if viewModel.displayPhase == .completed {
                     viewModel.reset()
                 }
-            }
-        ) {
-            if let record = viewModel.lastCompletedRecord {
-                FocusCompletionView(record: record, badgeColor: viewModel.state.badgeColor) {
-                    viewModel.reset()
+            },
+            content: {
+                if let record = viewModel.lastCompletedRecord {
+                    FocusCompletionView(record: record, badgeColor: viewModel.state.badgeColor) {
+                        viewModel.reset()
+                    }
                 }
             }
-        }
+        )
         .onChange(of: viewModel.displayPhase) { _, newPhase in
             if newPhase == .completed, viewModel.lastCompletedRecord == nil {
                 finishActiveSession()
@@ -130,80 +137,18 @@ public struct FocusTimerView: View {
     }
 }
 
-private struct FocusTimerActiveLeafView: View {
-    let viewModel: FocusTimerViewModel
-    let onComplete: () -> Void
-
-    var body: some View {
-        VStack(spacing: OrbitoaSpacing.lg) {
-            FocusRingView(
-                progress: viewModel.state.progress,
-                emoji: viewModel.state.taskEmoji,
-                badgeColor: viewModel.state.badgeColor,
-                isRunning: viewModel.state.phase == .running
-            )
-
-            Text(viewModel.state.formattedCountdown)
-                .font(OrbitoaTypography.timerDigits)
-                .foregroundStyle(OrbitoaColor.primaryInk)
-                .contentTransition(.numericText())
-                .accessibilityLabel("Remaining time \(viewModel.state.formattedCountdown)")
-
-            HStack(spacing: OrbitoaSpacing.lg) {
-                if viewModel.state.phase == .paused {
-                    Text("Paused")
-                        .font(.system(size: 18, weight: .bold))
-                        .foregroundStyle(OrbitoaColor.primaryInk)
-                }
-
-                Button {
-                    viewModel.togglePlayPause()
-                } label: {
-                    Image(systemName: viewModel.state.phase == .running ? "pause.fill" : "play.fill")
-                        .font(.system(size: 20, weight: .bold))
-                        .foregroundStyle(OrbitoaColor.invertedInk)
-                        .frame(width: 96, height: 52)
-                        .background(OrbitoaColor.warmCream, in: Capsule())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(viewModel.state.phase == .running ? "Pause focus" : "Resume focus")
-            }
-
-            HStack(spacing: OrbitoaSpacing.md) {
-                Button {
-                    viewModel.reset()
-                } label: {
-                    Label("Reset", systemImage: "arrow.counterclockwise")
-                        .font(.system(size: 14, weight: .semibold))
-                        .foregroundStyle(OrbitoaColor.secondaryInk)
-                        .padding(.horizontal, 16)
-                        .frame(height: 38)
-                        .background(OrbitoaColor.oledElevated, in: Capsule())
-                }
-                .buttonStyle(.plain)
-
-                Button(action: onComplete) {
-                    Label("Complete", systemImage: "checkmark.circle")
-                        .font(.system(size: 14, weight: .semibold))
-                        .foregroundStyle(OrbitoaColor.primaryInk)
-                        .padding(.horizontal, 16)
-                        .frame(height: 38)
-                        .background(OrbitoaColor.oledElevated, in: Capsule())
-                }
-                .buttonStyle(.plain)
-            }
-        }
-    }
-}
-
 private extension FocusTimerView {
     var ambientBackground: some View {
-        ZStack {
+        let glowColor = viewModel.displayPhase == .idle
+            ? OrbitoaColor.cosmicLatte.opacity(0.14)
+            : OrbitoaColor.warmCreamSoft.opacity(0.55)
+
+        return ZStack {
             OrbitoaColor.canvas.ignoresSafeArea()
             RadialGradient(
                 colors: [
-                    OrbitoaColor.warmCream.opacity(0.14),
-                    OrbitoaColor.warmCream.opacity(0.03),
+                    glowColor,
+                    OrbitoaColor.cosmicLatte.opacity(0.03),
                     Color.clear
                 ],
                 center: .top,
@@ -333,7 +278,7 @@ private extension FocusTimerView {
             viewModel.isAlarmSheetPresented = true
         } label: {
             HStack(spacing: 6) {
-                Image(systemName: "alarm")
+                Image(systemName: viewModel.alarmEnabled ? "alarm.fill" : "alarm")
                     .font(.system(size: 14, weight: .semibold))
                 Text(viewModel.alarmEnabled ? "On" : "Off")
                     .font(.system(size: 15, weight: .semibold))
@@ -350,7 +295,7 @@ private extension FocusTimerView {
     var headerSection: some View {
         VStack(spacing: 6) {
             Text(viewModel.displayTaskTitle)
-                .font(.system(size: 34, weight: .bold))
+                .font(OrbitoaTypography.outfit(size: 36, weight: .medium, relativeTo: .largeTitle))
                 .foregroundStyle(OrbitoaColor.primaryInk)
                 .multilineTextAlignment(.center)
 
@@ -368,13 +313,17 @@ private extension FocusTimerView {
         } label: {
             HStack(spacing: 10) {
                 Text("Start")
-                    .font(.system(size: 18, weight: .semibold))
+                    .font(.system(size: 16, weight: .bold))
                 Image(systemName: "play.fill")
-                    .font(.system(size: 15, weight: .bold))
+                    .font(.system(size: 14, weight: .bold))
             }
-            .foregroundStyle(OrbitoaColor.invertedInk)
-            .frame(width: 164, height: 52)
-            .background(OrbitoaColor.warmCream, in: Capsule())
+            .foregroundStyle(OrbitoaColor.primaryInk)
+            .frame(width: 156, height: 52)
+            .background(OrbitoaColor.warmCreamSoft, in: Capsule())
+            .overlay(
+                Capsule()
+                    .strokeBorder(OrbitoaColor.hairlineBorder, lineWidth: 1)
+            )
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Start focus session")
@@ -395,4 +344,45 @@ private extension FocusTimerView {
         )
         onSessionCompleted(record)
     }
+}
+
+#Preview("Focus — Idle") {
+    let idleState = FocusTimerState(
+        taskTitle: "Focus",
+        taskEmoji: "⏳",
+        badgeColor: .cream,
+        totalSeconds: 900,
+        remainingSeconds: 900,
+        phase: .idle
+    )
+    FocusTimerView(viewModel: FocusTimerViewModel(initialState: idleState))
+        .preferredColorScheme(.dark)
+}
+
+#Preview("Focus — Running") {
+    let runningState = FocusTimerState(
+        taskTitle: "Focus",
+        taskEmoji: "⏳",
+        badgeColor: .cream,
+        totalSeconds: 900,
+        remainingSeconds: 892,
+        elapsedSeconds: 8,
+        phase: .running
+    )
+    FocusTimerView(viewModel: FocusTimerViewModel(initialState: runningState))
+        .preferredColorScheme(.dark)
+}
+
+#Preview("Focus — Paused") {
+    let pausedState = FocusTimerState(
+        taskTitle: "Focus",
+        taskEmoji: "⏳",
+        badgeColor: .cream,
+        totalSeconds: 900,
+        remainingSeconds: 761,
+        elapsedSeconds: 139,
+        phase: .paused
+    )
+    FocusTimerView(viewModel: FocusTimerViewModel(initialState: pausedState))
+        .preferredColorScheme(.dark)
 }

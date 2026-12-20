@@ -29,15 +29,23 @@ public struct GemmaModelStatusBannerView: View {
         self.onRetry = onRetry
     }
 
+    private var shouldShowBanner: Bool {
+        if ramWarningMessage != nil { return true }
+        if case .ready = downloadState { return false }
+        return true
+    }
+
     public var body: some View {
-        VStack(spacing: OrbitoaSpacing.xs) {
-            if let warning = ramWarningMessage {
-                ramWarningPill(warning)
+        if shouldShowBanner {
+            VStack(spacing: OrbitoaSpacing.xs) {
+                if let warning = ramWarningMessage {
+                    ramWarningPill(warning)
+                }
+                downloadStateCard
             }
-            downloadStateCard
+            .padding(.horizontal, OrbitoaSpacing.md)
+            .padding(.bottom, OrbitoaSpacing.xs)
         }
-        .padding(.horizontal, OrbitoaSpacing.md)
-        .padding(.bottom, OrbitoaSpacing.xs)
     }
 }
 
@@ -85,7 +93,7 @@ private extension GemmaModelStatusBannerView {
             actionRow(
                 ActionRowContent(
                     icon: "arrow.down.circle.fill",
-                    tint: OrbitoaColor.periwinkleAccent,
+                    tint: OrbitoaColor.cosmicLatte,
                     title: "Get Orbitoa ready (2.6 GB)",
                     buttonTitle: "Download",
                     accessibilityHint: "Prepares Orbitoa for private on-device planning"
@@ -170,12 +178,12 @@ private extension GemmaModelStatusBannerView {
                 }
 
                 ProgressView(value: clamped)
-                    .tint(OrbitoaColor.periwinkleAccent)
+                    .tint(OrbitoaColor.cosmicLatte)
             }
 
             capsuleButton(
                 title: "Pause",
-                tint: OrbitoaColor.periwinkleAccent,
+                tint: OrbitoaColor.cosmicLatte,
                 hint: "Pauses getting Orbitoa ready",
                 action: onPause
             )
@@ -201,7 +209,7 @@ private extension GemmaModelStatusBannerView {
 
             Image(systemName: "sparkles")
                 .font(.system(.caption, weight: .semibold))
-                .foregroundStyle(OrbitoaColor.hex("#D5C8F8"))
+                .foregroundStyle(OrbitoaColor.cosmicLatte)
                 .accessibilityHidden(true)
         }
         .padding(.horizontal, OrbitoaSpacing.sm)
@@ -218,12 +226,11 @@ private extension GemmaModelStatusBannerView {
     ) -> some View {
         Button(action: action) {
             Text(title)
-                .font(OrbitoaTypography.caption)
-                .foregroundStyle(Color.white)
+                .font(OrbitoaTypography.caption.weight(.semibold))
+                .foregroundStyle(OrbitoaColor.cosmicLatteInk)
                 .padding(.horizontal, OrbitoaSpacing.sm)
-                .frame(minHeight: 44)
-                .background(tint.opacity(0.28), in: Capsule())
-                .overlay(Capsule().strokeBorder(tint.opacity(0.55), lineWidth: 1))
+                .frame(minHeight: 36)
+                .background(tint, in: Capsule())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(title)
