@@ -3,7 +3,165 @@ import SwiftUI
 import UIKit
 #endif
 
-/// Compact cosmic banner showing Orbitoa on-device setup controls, readiness, and device RAM guidance.
+/// Refactored modal sheet for first-time private on-device AI setup with Cosmic Latte visual feedback.
+@MainActor
+public struct ModelSetupModalView: View {
+    public let downloadState: ModelDownloadState
+    public let ramWarningMessage: String?
+    public let onDownload: () -> Void
+    public let onPause: () -> Void
+    public let onResume: () -> Void
+    public let onRetry: () -> Void
+    public let onDismiss: () -> Void
+
+    public init(
+        downloadState: ModelDownloadState,
+        ramWarningMessage: String?,
+        onDownload: @escaping () -> Void,
+        onPause: @escaping () -> Void,
+        onResume: @escaping () -> Void,
+        onRetry: @escaping () -> Void,
+        onDismiss: @escaping () -> Void
+    ) {
+        self.downloadState = downloadState
+        self.ramWarningMessage = ramWarningMessage
+        self.onDownload = onDownload
+        self.onPause = onPause
+        self.onResume = onResume
+        self.onRetry = onRetry
+        self.onDismiss = onDismiss
+    }
+
+    public var body: some View {
+        VStack(spacing: OrbitoaSpacing.lg) {
+            Capsule()
+                .fill(Color.white.opacity(0.22))
+                .frame(width: 40, height: 4)
+                .padding(.top, OrbitoaSpacing.sm)
+
+            OrbitoaAIOrbStateView(state: orbState, size: 108)
+
+            VStack(spacing: OrbitoaSpacing.xs) {
+                Text(headline)
+                    .font(OrbitoaTypography.outfit(size: 26, weight: .semibold, relativeTo: .title2))
+                    .foregroundStyle(OrbitoaColor.primaryInk)
+                    .multilineTextAlignment(.center)
+
+                Text(subtitle)
+                    .font(.system(.subheadline))
+                    .foregroundStyle(OrbitoaColor.primaryInk.opacity(0.74))
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(.horizontal, OrbitoaSpacing.md)
+
+            if let warning = ramWarningMessage {
+                Text(warning)
+                    .font(OrbitoaTypography.caption)
+                    .foregroundStyle(OrbitoaColor.hex("#FFB36B"))
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, OrbitoaSpacing.md)
+            }
+
+            modalProgressSection
+
+            VStack(spacing: OrbitoaSpacing.xs) {
+                primaryActionButton
+
+                Button("Not now", action: onDismiss)
+                    .font(.system(.subheadline, weight: .medium))
+                    .foregroundStyle(OrbitoaColor.primaryInk.opacity(0.65))
+                    .frame(minHeight: 44)
+            }
+            .padding(.horizontal, OrbitoaSpacing.lg)
+            .padding(.bottom, OrbitoaSpacing.md)
+        }
+        .frame(maxWidth: .infinity)
+        .background(OrbitoaColor.oledSurface.ignoresSafeArea())
+        .preferredColorScheme(.dark)
+    }
+
+    private var orbState: OrbitoaAIOrbVisualState {
+        switch downloadState {
+        case .notDownloaded: return .idle
+        case .downloading(let progress, _, _): return .downloading(progress: progress)
+        case .paused(let progress): return .downloading(progress: progress)
+        case .ready: return .completed
+        case .failed: return .error
+        }
+    }
+
+    private var headline: String {
+        switch downloadState {
+        case .notDownloaded: return "Set up private AI"
+        case .downloading: return "Getting your assistant ready"
+        case .paused: return "Download paused"
+        case .ready: return "You’re all set"
+        case .failed: return "Setup interrupted"
+        }
+    }
+
+    private var subtitle: String {
+        switch downloadState {
+        case .notDownloaded:
+            return "Download a one-time 2.6 GB package so your plans, voice notes, and photos stay 100% on your iPhone—even offline."
+        case .downloading:
+            return "You can keep using the app—your download continues safely in the background."
+        case .paused(let progress):
+            let pct = Int((progress * 100).rounded())
+            return "Saved at \(pct)%. Resume whenever you’re back on Wi‑Fi."
+        case .ready:
+            return "Everything runs locally on your device. Ready whenever you want to clear your head."
+        case .failed(let message):
+            return message
+        }
+    }
+
+    @ViewBuilder
+    private var modalProgressSection: some View {
+        if case .downloading(let progress, let written, let total) = downloadState {
+            let clamped = min(1.0, max(0.0, progress))
+            let pct = Int((clamped * 100).rounded())
+            VStack(spacing: 8) {
+                ProgressView(value: clamped)
+                    .tint(OrbitoaColor.cosmicLatte)
+                HStack {
+                    Text("\(pct)% complete")
+                    Spacer()
+                    Text(ModelDownloadManager.formattedByteProgress(bytesWritten: written, totalBytes: total))
+                        .monospacedDigit()
+                }
+                .font(OrbitoaTypography.caption)
+                .foregroundStyle(OrbitoaColor.primaryInk.opacity(0.72))
+            }
+            .padding(.horizontal, OrbitoaSpacing.lg)
+        }
+    }
+
+    private var primaryActionButton: some View {
+        let config: (title: String, action: () -> Void) = {
+            switch downloadState {
+            case .notDownloaded: return ("Download (2.6 GB)", onDownload)
+            case .downloading: return ("Pause download", onPause)
+            case .paused: return ("Resume download", onResume)
+            case .ready: return ("Start planning", onDismiss)
+            case .failed: return ("Try again", onRetry)
+            }
+        }()
+
+        return Button(action: config.action) {
+            Text(config.title)
+                .font(.system(.headline, weight: .semibold))
+                .foregroundStyle(OrbitoaColor.cosmicLatteInk)
+                .frame(maxWidth: .infinity)
+                .frame(minHeight: 52)
+                .background(OrbitoaColor.cosmicLatte, in: Capsule())
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+/// Compact cosmic banner showing on-device setup progress, readiness, and device RAM guidance.
 @MainActor
 public struct GemmaModelStatusBannerView: View {
     public let downloadState: ModelDownloadState
@@ -94,9 +252,9 @@ private extension GemmaModelStatusBannerView {
                 ActionRowContent(
                     icon: "arrow.down.circle.fill",
                     tint: OrbitoaColor.cosmicLatte,
-                    title: "Get Orbitoa ready (2.6 GB)",
-                    buttonTitle: "Download",
-                    accessibilityHint: "Prepares Orbitoa for private on-device planning"
+                    title: "Enable private on-device AI (2.6 GB)",
+                    buttonTitle: "Set up",
+                    accessibilityHint: "Downloads the private assistant to your device"
                 ),
                 action: onDownload
             )
@@ -108,9 +266,9 @@ private extension GemmaModelStatusBannerView {
                 ActionRowContent(
                     icon: "pause.circle.fill",
                     tint: amberTint,
-                    title: "Orbitoa setup paused • \(pct)%",
+                    title: "Setup paused at \(pct)%",
                     buttonTitle: "Resume",
-                    accessibilityHint: "Resumes getting Orbitoa ready"
+                    accessibilityHint: "Resumes downloading the private assistant"
                 ),
                 action: onResume
             )
@@ -121,7 +279,7 @@ private extension GemmaModelStatusBannerView {
                     tint: OrbitoaColor.destructive,
                     title: message,
                     buttonTitle: "Retry",
-                    accessibilityHint: "Retries getting Orbitoa ready"
+                    accessibilityHint: "Retries downloading the private assistant"
                 ),
                 action: onRetry
             )
@@ -168,7 +326,7 @@ private extension GemmaModelStatusBannerView {
         return HStack(spacing: OrbitoaSpacing.xs) {
             VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: OrbitoaSpacing.xs) {
-                    Text("Getting Orbitoa ready • \(pct)%")
+                    Text("Preparing private AI • \(pct)%")
                         .font(OrbitoaTypography.caption)
                         .foregroundStyle(Color.white)
                     Spacer(minLength: 0)
@@ -184,7 +342,7 @@ private extension GemmaModelStatusBannerView {
             capsuleButton(
                 title: "Pause",
                 tint: OrbitoaColor.cosmicLatte,
-                hint: "Pauses getting Orbitoa ready",
+                hint: "Pauses the private assistant download",
                 action: onPause
             )
         }
@@ -196,21 +354,16 @@ private extension GemmaModelStatusBannerView {
 
     var readyBadge: some View {
         HStack(spacing: OrbitoaSpacing.xs) {
-            Image(systemName: "cpu")
+            Image(systemName: "checkmark.circle.fill")
                 .font(.system(.caption, weight: .semibold))
                 .foregroundStyle(OrbitoaColor.success)
                 .accessibilityHidden(true)
 
-            Text("Orbitoa is awake and ready")
+            Text("Private AI is ready on your device")
                 .font(OrbitoaTypography.caption)
                 .foregroundStyle(Color.white.opacity(0.9))
 
             Spacer(minLength: 0)
-
-            Image(systemName: "sparkles")
-                .font(.system(.caption, weight: .semibold))
-                .foregroundStyle(OrbitoaColor.cosmicLatte)
-                .accessibilityHidden(true)
         }
         .padding(.horizontal, OrbitoaSpacing.sm)
         .padding(.vertical, OrbitoaSpacing.xs)

@@ -176,7 +176,7 @@ public final class AICompanionViewModel {
         messages[index].planTitle = nil
         messages[index].proposals = []
         persistUpdatedMessage(messages[index])
-        statusMessage = "Plan descartado"
+        statusMessage = "Plan cleared"
     }
 
     /// Re-packs incomplete scheduled tasks from `anchor` forward and persists updates.
@@ -207,7 +207,7 @@ public final class AICompanionViewModel {
         }
 
         guard updatedCount > 0 else {
-            statusMessage = "No remaining timed tasks to reshuffle"
+            statusMessage = "Everything on your timeline is already settled"
             return 0
         }
 
@@ -323,7 +323,7 @@ public extension AICompanionViewModel {
         if !hasMedia {
             sendDraft(existingTasks: existingTasks, referenceDate: referenceDate)
         } else {
-            statusMessage = "Get Orbitoa ready above so I can listen to voice notes and view your photos."
+            statusMessage = "Finish private AI setup above to use voice notes and photos."
         }
     }
 
@@ -361,7 +361,7 @@ public extension AICompanionViewModel {
         if !response.createdTasks.isEmpty {
             statusMessage = GemmaInferenceResponse.positiveStatusSummary(for: response.createdTasks)
         } else if !response.proposedPlans.isEmpty {
-            statusMessage = "Plan listo para confirmar"
+            statusMessage = "Your plan is ready to review"
         }
     }
 
@@ -371,15 +371,15 @@ public extension AICompanionViewModel {
         if error is GemmaPlannerEngineError || error is ModelDownloadError || error is GemmaTaskToolError {
             voiceErrorMessage = error.localizedDescription
         } else {
-            voiceErrorMessage = "Orbitoa couldn't wake up. Please try again."
+            voiceErrorMessage = "Couldn’t process that just now. Try sending it again."
         }
     }
 }
 
 extension AICompanionViewModel {
     static func makeWelcomeMessage(at date: Date = Date()) -> AICompanionMessage {
-        let greeting = "Hi, I'm Orbitoa AI. Drop a messy brain dump, ask me to break down a task, "
-            + "or tell me if you're behind schedule."
+        let greeting = "Drop whatever is on your mind—I’ll sort the chaos into a calm plan, "
+            + "break down a task, or adjust your day."
         return AICompanionMessage(
             role: .assistant,
             text: greeting,

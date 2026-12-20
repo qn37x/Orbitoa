@@ -1,54 +1,66 @@
 import SwiftUI
 
-/// Centered Orbitoa asterisk hero, Outfit headline adapting to idle/voice/draft state, and stacked quick prompts.
+/// Centered celestial hero stage adapting to idle space debris, voice listening, processing, and setup states.
 struct AICompanionHeroStageView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+    let visualState: OrbitoaAIOrbVisualState
     let isThinking: Bool
     let isListeningVoice: Bool
     let hasDraftText: Bool
     let isComposerFocused: Bool
     let onSelectPrompt: (AICompanionQuickPrompt) -> Void
 
+    init(
+        visualState: OrbitoaAIOrbVisualState = .idle,
+        isThinking: Bool,
+        isListeningVoice: Bool,
+        hasDraftText: Bool,
+        isComposerFocused: Bool,
+        onSelectPrompt: @escaping (AICompanionQuickPrompt) -> Void
+    ) {
+        self.visualState = visualState
+        self.isThinking = isThinking
+        self.isListeningVoice = isListeningVoice
+        self.hasDraftText = hasDraftText
+        self.isComposerFocused = isComposerFocused
+        self.onSelectPrompt = onSelectPrompt
+    }
+
     private var isCompactLayout: Bool {
         isComposerFocused || isListeningVoice || hasDraftText
     }
 
     private var headlineText: String {
-        if isListeningVoice {
-            return "Drop your thoughts.\nI’ll turn them into a plan."
+        switch visualState {
+        case .listening:
+            return "I’m listening.\nDrop everything on your mind."
+        case .thinking:
+            return "Bringing your thoughts\ninto a clear orbit."
+        case .downloading(let progress):
+            let pct = Int((min(1.0, max(0.0, progress)) * 100).rounded())
+            return "Preparing your private\nassistant • \(pct)%"
+        case .error:
+            return "Something went off course.\nTry sending that again."
+        case .completed:
+            return "All clear.\nYour plan is ready."
+        case .idle:
+            if hasDraftText {
+                return "Empty your head here.\nI’ll organize the rest."
+            }
+            return "Brain dump the chaos.\nI’ll turn it into a calm plan."
         }
-        if hasDraftText {
-            return "Empty your head\nhere. I’ll make the plan."
-        }
-        return "Brain dump it all. I’ll\nsort and structure it."
-    }
-
-    private var isPulsing: Bool {
-        (isThinking || isListeningVoice) && !reduceMotion
     }
 
     var body: some View {
         VStack(spacing: 0) {
             Spacer(minLength: OrbitoaSpacing.md)
 
-            VStack(spacing: OrbitoaSpacing.lg) {
-                Image("OrbitoaAIAsterisk")
-                    .resizable()
-                    .scaledToFit()
-                    .frame(
-                        width: isCompactLayout ? 128 : 152,
-                        height: isCompactLayout ? 128 : 152
-                    )
-                    .shadow(color: OrbitoaColor.cosmicLatte.opacity(0.24), radius: 26, x: 0, y: 0)
-                    .scaleEffect(isPulsing ? 1.05 : 1.0)
-                    .animation(
-                        isPulsing
-                            ? .easeInOut(duration: 1.1).repeatForever(autoreverses: true)
-                            : .easeOut(duration: 0.25),
-                        value: isPulsing
-                    )
-                    .accessibilityHidden(true)
+            VStack(spacing: OrbitoaSpacing.md) {
+                OrbitoaAIOrbStateView(
+                    state: visualState,
+                    size: isCompactLayout ? 116 : 144
+                )
 
                 Text(headlineText)
                     .font(OrbitoaTypography.outfit(size: 28, weight: .medium, relativeTo: .title2))
@@ -93,7 +105,7 @@ struct AICompanionHeroStageView: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(prompt.title)
-                .accessibilityHint("Sends the quick prompt to Orbitoa AI")
+                .accessibilityHint("Sends this quick prompt to your AI assistant")
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)

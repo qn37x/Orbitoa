@@ -19,6 +19,8 @@ public struct AICompanionView: View {
     @State private var isShowingPhotoPicker = false
     @State private var isShowingCameraSheet = false
     @State private var isShowingHistoryDrawer = false
+    @AppStorage("orbitoa.hasSeenModelSetupModal") private var hasSeenModelSetupModal = false
+    @State private var isShowingModelSetupModal = false
     @State private var isComposerFocused = false
     #if canImport(PhotosUI)
     @State private var selectedPhotoItems: [PhotosPickerItem] = []
@@ -65,7 +67,13 @@ public struct AICompanionView: View {
             .background(OrbitoaColor.oledSurface.ignoresSafeArea())
         }
         .preferredColorScheme(.dark)
-        .onAppear { activeViewModel.attachModelContextIfNeeded(modelContext) }
+        .onAppear {
+            activeViewModel.attachModelContextIfNeeded(modelContext)
+            if !hasSeenModelSetupModal, case .notDownloaded = activeViewModel.gemmaService.downloadManager.state {
+                hasSeenModelSetupModal = true
+                isShowingModelSetupModal = true
+            }
+        }
         .onDisappear {
             activeViewModel.cancelVoiceCapture()
             activeViewModel.gemmaService.cancelActiveRecording()
@@ -78,6 +86,17 @@ public struct AICompanionView: View {
 private extension AICompanionView {
     var activeViewModel: AICompanionViewModel {
         injectedViewModel ?? fallbackViewModel
+    }
+
+    var currentHeroVisualState: OrbitoaAIOrbVisualState {
+        if activeViewModel.voiceErrorMessage != nil { return .error }
+        if activeViewModel.isListeningVoice { return .listening }
+        if activeViewModel.isThinking { return .thinking }
+        if case .downloading(let progress, _, _) = activeViewModel.gemmaService.downloadManager.state {
+            return .downloading(progress: progress)
+        }
+        if activeViewModel.statusMessage != nil { return .completed }
+        return .idle
     }
 
     var use24Hour: Bool {
@@ -133,6 +152,7 @@ private extension AICompanionView {
                         .trimmingCharacters(in: .whitespacesAndNewlines)
                         .isEmpty
                     AICompanionHeroStageView(
+                        visualState: currentHeroVisualState,
                         isThinking: activeViewModel.isThinking,
                         isListeningVoice: activeViewModel.isListeningVoice,
                         hasDraftText: hasDraft,
@@ -245,7 +265,7 @@ private extension AICompanionView {
         return GemmaModelStatusBannerView(
             downloadState: downloadManager.state,
             ramWarningMessage: activeViewModel.gemmaService.ramWarningMessage,
-            onDownload: { downloadManager.startDownload() },
+            onDownload: { isShowingModelSetupModal = true },
             onPause: { downloadManager.pauseDownload() },
             onResume: { downloadManager.resumeDownload() },
             onRetry: { downloadManager.retryDownload() }
@@ -412,7 +432,20 @@ private extension AICompanionView {
 
     @ViewBuilder
     func attachMediaSheets<Content: View>(to content: Content) -> some View {
-        let withPhotoPicker = applyPhotoPicker(to: content)
+        let withSetupModal = content.sheet(isPresented: $isShowingModelSetupModal) {
+            let downloadManager = activeViewModel.gemmaService.downloadManager
+            ModelSetupModalView(
+                downloadState: downloadManager.state,
+                ramWarningMessage: activeViewModel.gemmaService.ramWarningMessage,
+                onDownload: { downloadManager.startDownload() },
+                onPause: { downloadManager.pauseDownload() },
+                onResume: { downloadManager.resumeDownload() },
+                onRetry: { downloadManager.retryDownload() },
+                onDismiss: { isShowingModelSetupModal = false }
+            )
+            .presentationDetents([.medium, .large])
+        }
+        let withPhotoPicker = applyPhotoPicker(to: withSetupModal)
         #if canImport(UIKit)
         withPhotoPicker.sheet(isPresented: $isShowingCameraSheet) {
             GemmaCameraPickerSheet(
