@@ -25,7 +25,7 @@ public final class CalendarConnection {
         accountEmail: String,
         calendarIdentifier: String,
         calendarTitle: String,
-        colorHex: String = "#8B78FF",
+        colorHex: String = "#FFF8E7",
         isEnabled: Bool = true,
         isVisibleInTimeline: Bool = true,
         lastSyncedAt: Date? = nil
@@ -59,6 +59,11 @@ public final class UserProfile {
     public var use24HourClock: Bool
     public var preferredSoundscapeRaw: String
     public var preferredAppearanceRaw: String
+    public var preferredFontStyleRaw: String = "default"
+    public var preferredThemeRaw: String = "cosmicLatte"
+    public var preferredAppIconRaw: String = "default"
+    public var calendarLayoutRaw: String = "timeline"
+    public var firstDayOfWeekRaw: String = "automatic"
     public var createdAt: Date
 
     public var planningStyle: PlanningStyle {
@@ -86,6 +91,11 @@ public final class UserProfile {
         use24HourClock: Bool = false,
         preferredSoundscape: SoundscapeKind = .lofiBeats,
         preferredAppearanceRaw: String = "system",
+        preferredFontStyleRaw: String = "default",
+        preferredThemeRaw: String = "cosmicLatte",
+        preferredAppIconRaw: String = "default",
+        calendarLayoutRaw: String = "timeline",
+        firstDayOfWeekRaw: String = "automatic",
         createdAt: Date = Date()
     ) {
         let clampedCurrent = max(0, currentStreakDays)
@@ -103,6 +113,11 @@ public final class UserProfile {
         self.use24HourClock = use24HourClock
         self.preferredSoundscapeRaw = preferredSoundscape.rawValue
         self.preferredAppearanceRaw = preferredAppearanceRaw
+        self.preferredFontStyleRaw = preferredFontStyleRaw
+        self.preferredThemeRaw = preferredThemeRaw
+        self.preferredAppIconRaw = preferredAppIconRaw
+        self.calendarLayoutRaw = calendarLayoutRaw
+        self.firstDayOfWeekRaw = firstDayOfWeekRaw
         self.createdAt = createdAt
     }
 

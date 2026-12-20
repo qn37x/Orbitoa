@@ -8,6 +8,7 @@ public enum AppRoute: Hashable, Sendable {
     case appSettings
     case desktopCompanion
     case legalPrivacy
+    case legalDocument(LegalDocumentKind)
     case routinesLibrary
     case accountManagement
 }

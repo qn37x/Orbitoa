@@ -49,6 +49,10 @@ public final class SettingsViewModel {
     public var statusMessage: String?
     public var errorMessage: String?
     public var isShowingResetConfirmation: Bool = false
+    public var isShowingSignOutConfirmation: Bool = false
+    public var isShowingDeleteAccountConfirmation: Bool = false
+    public var isRestoringPurchases: Bool = false
+    public var activeSheet: SettingsActiveSheet?
     public private(set) var lastExportJSON: String?
 
     public init(now: Date = Date(), initialSession: DesktopPairingSession? = nil) {
@@ -210,7 +214,7 @@ public final class SettingsViewModel {
     }
 
     @discardableResult
-    private func persistChanges(in context: ModelContext, status: String) -> Bool {
+    func persistChanges(in context: ModelContext, status: String) -> Bool {
         do {
             try context.save()
             errorMessage = nil
