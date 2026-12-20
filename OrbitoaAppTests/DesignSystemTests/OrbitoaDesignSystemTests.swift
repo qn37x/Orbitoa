@@ -60,7 +60,7 @@ final class OrbitoaDesignSystemTests: XCTestCase {
             Color(.sRGB, red: 0.0, green: 0.0, blue: 1.0, opacity: 1.0)
         )
 
-        let fallback = OrbitoaColor.hex("#FFF8E7")
+        let fallback = Color(.sRGB, red: 1.0, green: 0.973, blue: 0.906, opacity: 1.0)
         let invalidInputs = [
             "not-hex",
             "",
