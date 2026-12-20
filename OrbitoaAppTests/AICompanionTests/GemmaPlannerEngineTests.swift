@@ -198,12 +198,15 @@ final class GemmaPlannerConfigAndRequestTests: XCTestCase {
 
         let errors: [GemmaPlannerEngineError] = [
             .modelFileMissing("/tmp/missing.bin"), .modelFileCorrupted("/tmp/bad.bin"),
-            .emptyRequest, .runtimeUnavailable,
-            .initializationFailed("status -13"), .inferenceFailed("status -5")
+            .emptyRequest, .runtimeUnavailable, .initializationFailed("status -13"),
+            .inferenceTimeout("deadline exceeded"), .tokenLimitReached("max_tokens"),
+            .emptyResponse("no output"), .metalBackendFailed("metal shader"),
+            .memoryPressure("oom"), .thermalThrottle("thermal critical"),
+            .sessionResetFailed("reset"), .inferenceFailed("status -5")
         ]
         let descriptions = errors.compactMap(\.errorDescription)
-        XCTAssertEqual(descriptions.count, 6)
-        XCTAssertEqual(Set(descriptions).count, 6)
+        XCTAssertEqual(descriptions.count, 13)
+        XCTAssertEqual(Set(descriptions).count, 13)
         for text in descriptions {
             let lower = text.lowercased()
             XCTAssertFalse(text.isEmpty)
@@ -484,9 +487,9 @@ final class GemmaPlannerEngineTests: XCTestCase {
         _ = try await engine.send(GemmaMultimodalRequest(text: "Again"), modelURL: modelURL, taskStore: store)
         do {
             try await engine.resetConversation()
-            XCTFail("Expected inferenceFailed from reset")
+            XCTFail("Expected sessionResetFailed from reset")
         } catch let error as GemmaPlannerEngineError {
-            if case .inferenceFailed = error { } else { XCTFail("Unexpected error: \(error)") }
+            if case .sessionResetFailed = error { } else { XCTFail("Unexpected error: \(error)") }
         }
         let loadedAfterResetCrash = await engine.isSessionLoaded
         XCTAssertFalse(loadedAfterResetCrash)

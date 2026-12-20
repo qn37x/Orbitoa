@@ -1,0 +1,101 @@
+import Foundation
+
+/// Classifies raw `LiteRT-LM` / runtime exceptions into granular `GemmaPlannerEngineError` cases
+/// so user-facing space-themed copy stays friendly while still pinpointing the failure mode for debugging.
+public enum GemmaInferenceFailureClassifier: Sendable {
+    private static let memoryKeywords = [
+        "out of memory", "oom", "memory warning", "memory limit",
+        "bad_alloc", "allocation failed", "jetsam", "insufficient memory"
+    ]
+    private static let timeoutKeywords = [
+        "timeout", "timed out", "deadline", "deadline_exceeded", "time limit"
+    ]
+    private static let tokenLimitKeywords = [
+        "max_tokens", "max tokens", "token limit", "context length",
+        "context window", "kv cache", "kv_cache", "exceeds max",
+        "too many tokens", "input too long", "resource_exhausted"
+    ]
+    private static let emptyResponseKeywords = [
+        "empty response", "empty output", "no output", "no tokens",
+        "zero tokens", "blank response", "thought stream ended"
+    ]
+    private static let thermalKeywords = [
+        "thermal", "overheat", "temperature", "too hot"
+    ]
+    private static let metalKeywords = [
+        "metal", "mtl", "gpu", "command buffer", "shader",
+        "mps", "opencl", "delegate", "vulkan"
+    ]
+    private static let sessionResetKeywords = [
+        "reset conversation", "session closed", "invalid session", "conversation closed"
+    ]
+
+    /// Maps an arbitrary runtime error and device state into a specific `GemmaPlannerEngineError`.
+    public static func classify(
+        _ error: Error,
+        wasInterruptedByMemoryWarning: Bool = false,
+        thermalState: ProcessInfo.ThermalState = ProcessInfo.processInfo.thermalState,
+        isSessionReset: Bool = false
+    ) -> GemmaPlannerEngineError {
+        if let engineError = error as? GemmaPlannerEngineError {
+            return engineError
+        }
+
+        let detail = error.localizedDescription
+        let combined = "\(detail) \(String(describing: error))".lowercased()
+        let statusCode = OrbitoaEngineDiagnostics.extractStatusCode(from: error)
+
+        if wasInterruptedByMemoryWarning
+            || statusCode == 12
+            || matches(combined, keywords: memoryKeywords) {
+            return .memoryPressure(detail)
+        }
+
+        if isTimeoutError(error, combined: combined, statusCode: statusCode) {
+            return .inferenceTimeout(detail)
+        }
+
+        if statusCode == 8 || matches(combined, keywords: tokenLimitKeywords) {
+            return .tokenLimitReached(detail)
+        }
+
+        if matches(combined, keywords: emptyResponseKeywords) {
+            return .emptyResponse(detail)
+        }
+
+        if thermalState == .critical || matches(combined, keywords: thermalKeywords) {
+            return .thermalThrottle(detail)
+        }
+
+        if statusCode == -13 || matches(combined, keywords: metalKeywords) {
+            return .metalBackendFailed(detail)
+        }
+
+        if isSessionReset || matches(combined, keywords: sessionResetKeywords) {
+            return .sessionResetFailed(detail)
+        }
+
+        return .inferenceFailed(detail)
+    }
+
+    /// Returns true when a non-empty raw reply produced zero visible text after stripping thought blocks.
+    public static func isEmptyAfterStrippingThoughts(_ rawReply: String) -> Bool {
+        let trimmedRaw = rawReply.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmedRaw.isEmpty else { return false }
+        return GemmaThoughtSanitizer.stripThoughtBlocks(from: rawReply).isEmpty
+    }
+
+    private static func isTimeoutError(_ error: Error, combined: String, statusCode: Int?) -> Bool {
+        if let urlError = error as? URLError, urlError.code == .timedOut {
+            return true
+        }
+        if let posixError = error as? POSIXError, posixError.code == .ETIMEDOUT {
+            return true
+        }
+        return statusCode == 4 || matches(combined, keywords: timeoutKeywords)
+    }
+
+    private static func matches(_ text: String, keywords: [String]) -> Bool {
+        keywords.contains { text.contains($0) }
+    }
+}

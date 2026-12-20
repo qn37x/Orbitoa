@@ -263,12 +263,16 @@ public actor GemmaPlannerEngine {
             }
             OrbitoaEngineDiagnostics.logEngineFailure(stage: "send", configuration: activeConfiguration, error: error)
             if let engineError = error as? GemmaPlannerEngineError { throw engineError }
+            let memHit = interruptedDuringActiveTurn
             await releaseSession()
-            throw GemmaPlannerEngineError.inferenceFailed(error.localizedDescription)
+            throw GemmaInferenceFailureClassifier.classify(error, wasInterruptedByMemoryWarning: memHit)
         }
 
         let newlyCreated = Array((await taskStore.recordedCreatedTasks()).dropFirst(baselineCreated))
         let newPlans = Array((await taskStore.recordedProposedPlans()).dropFirst(baselinePlans))
+        if newlyCreated.isEmpty, newPlans.isEmpty, GemmaInferenceFailureClassifier.isEmptyAfterStrippingThoughts(rawReplyText) {
+            throw GemmaPlannerEngineError.emptyResponse("Thought stream ended without a visible reply")
+        }
         let response = makeResponse(
             rawReply: rawReplyText, newlyCreated: newlyCreated, newPlans: newPlans, usedThinking: effectiveThinking
         )
@@ -293,8 +297,9 @@ public actor GemmaPlannerEngine {
             OrbitoaEngineDiagnostics.logEngineFailure(
                 stage: "resetConversation", configuration: activeConfiguration, error: error
             )
+            let memHit = interruptedDuringActiveTurn
             await releaseSession()
-            throw GemmaPlannerEngineError.inferenceFailed(error.localizedDescription)
+            throw GemmaInferenceFailureClassifier.classify(error, wasInterruptedByMemoryWarning: memHit, isSessionReset: true)
         }
     }
 

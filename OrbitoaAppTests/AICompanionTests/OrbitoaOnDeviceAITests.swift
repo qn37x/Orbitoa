@@ -232,7 +232,10 @@ final class OrbitoaOnDeviceAITests: XCTestCase {
         let forbiddenTerms = ["gemma", "2b", "litert", "runtime"]
         let engineErrors: [GemmaPlannerEngineError] = [
             .modelFileMissing("path"), .modelFileCorrupted("path"), .emptyRequest,
-            .runtimeUnavailable, .initializationFailed("init"), .inferenceFailed("infer")
+            .runtimeUnavailable, .initializationFailed("init"), .inferenceTimeout("timeout"),
+            .tokenLimitReached("tokens"), .emptyResponse("empty"), .metalBackendFailed("metal"),
+            .memoryPressure("oom"), .thermalThrottle("hot"), .sessionResetFailed("reset"),
+            .inferenceFailed("infer")
         ]
         let downloadErrors: [ModelDownloadError] = [
             .insecureURL, .invalidHTTPStatus(500), .emptyDownloadedFile,
