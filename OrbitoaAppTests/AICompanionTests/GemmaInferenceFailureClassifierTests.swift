@@ -1,6 +1,7 @@
 import Foundation
-@testable import OrbitoaApp
 import XCTest
+
+@testable import OrbitoaApp
 
 final class GemmaInferenceFailureClassifierTests: XCTestCase {
     private enum StubRuntimeError: Error, LocalizedError {
