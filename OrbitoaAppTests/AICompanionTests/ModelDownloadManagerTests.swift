@@ -153,23 +153,23 @@ final class ModelDownloadManagerTests: TempDirTestCase {
             "https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm/resolve/main/gemma-4-E2B-it.litertlm"
         )
         let errCases = [
-            ErrorCase(error: .insecureURL, expectedDescription: "Orbitoa needs a secure connection to get ready."),
+            ErrorCase(error: .insecureURL, expectedDescription: "A secure connection is needed to finish setup."),
             ErrorCase(
                 error: .invalidHTTPStatus(503),
-                expectedDescription: "Orbitoa couldn't be reached right now. Please try again in a moment."
+                expectedDescription: "Couldn’t reach the setup server right now. Try again in a moment."
             ),
             ErrorCase(
                 error: .emptyDownloadedFile,
-                expectedDescription: "Orbitoa's setup file came through empty. Please try again."
+                expectedDescription: "The setup file didn’t finish properly. Tap Retry to download again."
             ),
             ErrorCase(
                 error: .corruptedDownloadedFile,
-                expectedDescription: "Orbitoa's setup file looked incomplete and was cleared. Please download again."
+                expectedDescription: "The download looked incomplete, so we cleared it. Tap Retry to start fresh."
             ),
-            ErrorCase(error: .storageUnavailable, expectedDescription: "Orbitoa couldn't access storage on your device."),
+            ErrorCase(error: .storageUnavailable, expectedDescription: "Not enough accessible storage on this device for setup."),
             ErrorCase(
                 error: .transferFailed("HTTP 503 LiteRT Gemma Model"),
-                expectedDescription: "Orbitoa paused while getting ready. Check your connection and try again."
+                expectedDescription: "Download paused—check your connection and tap Resume."
             )
         ]
         for item in errCases {

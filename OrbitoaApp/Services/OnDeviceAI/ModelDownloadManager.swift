@@ -52,12 +52,12 @@ public enum ModelDownloadError: Error, LocalizedError, Equatable, Sendable {
 
     public var errorDescription: String? {
         switch self {
-        case .insecureURL: "Orbitoa needs a secure connection to get ready."
-        case .invalidHTTPStatus: "Orbitoa couldn't be reached right now. Please try again in a moment."
-        case .emptyDownloadedFile: "Orbitoa's setup file came through empty. Please try again."
-        case .corruptedDownloadedFile: "Orbitoa's setup file looked incomplete and was cleared. Please download again."
-        case .storageUnavailable: "Orbitoa couldn't access storage on your device."
-        case .transferFailed: "Orbitoa paused while getting ready. Check your connection and try again."
+        case .insecureURL: "A secure connection is needed to finish setup."
+        case .invalidHTTPStatus: "Couldn’t reach the setup server right now. Try again in a moment."
+        case .emptyDownloadedFile: "The setup file didn’t finish properly. Tap Retry to download again."
+        case .corruptedDownloadedFile: "The download looked incomplete, so we cleared it. Tap Retry to start fresh."
+        case .storageUnavailable: "Not enough accessible storage on this device for setup."
+        case .transferFailed: "Download paused—check your connection and tap Resume."
         }
     }
 }

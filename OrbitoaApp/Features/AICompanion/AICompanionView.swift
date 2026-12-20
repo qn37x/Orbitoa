@@ -19,6 +19,8 @@ public struct AICompanionView: View {
     @State private var isShowingPhotoPicker = false
     @State private var isShowingCameraSheet = false
     @State private var isShowingHistoryDrawer = false
+    @AppStorage("orbitoa.hasSeenModelSetupModal") private var hasSeenModelSetupModal = false
+    @State private var isShowingModelSetupModal = false
     @State private var isComposerFocused = false
     #if canImport(PhotosUI)
     @State private var selectedPhotoItems: [PhotosPickerItem] = []
@@ -65,7 +67,7 @@ public struct AICompanionView: View {
             .background(OrbitoaColor.oledSurface.ignoresSafeArea())
         }
         .preferredColorScheme(.dark)
-        .onAppear { activeViewModel.attachModelContextIfNeeded(modelContext) }
+        .onAppear { handleAppear() }
         .onDisappear {
             activeViewModel.cancelVoiceCapture()
             activeViewModel.gemmaService.cancelActiveRecording()
@@ -78,6 +80,22 @@ public struct AICompanionView: View {
 private extension AICompanionView {
     var activeViewModel: AICompanionViewModel {
         injectedViewModel ?? fallbackViewModel
+    }
+
+    func handleAppear() {
+        activeViewModel.attachModelContextIfNeeded(modelContext)
+        guard !hasSeenModelSetupModal,
+              case .notDownloaded = activeViewModel.gemmaService.downloadManager.state else { return }
+        hasSeenModelSetupModal = true
+        isShowingModelSetupModal = true
+    }
+
+    var currentHeroVisualState: OrbitoaAIOrbVisualState {
+        .resolve(
+            hasError: activeViewModel.voiceErrorMessage != nil, isListening: activeViewModel.isListeningVoice,
+            isThinking: activeViewModel.isThinking, downloadState: activeViewModel.gemmaService.downloadManager.state,
+            hasStatus: activeViewModel.statusMessage != nil
+        )
     }
 
     var use24Hour: Bool {
@@ -133,6 +151,7 @@ private extension AICompanionView {
                         .trimmingCharacters(in: .whitespacesAndNewlines)
                         .isEmpty
                     AICompanionHeroStageView(
+                        visualState: currentHeroVisualState,
                         isThinking: activeViewModel.isThinking,
                         isListeningVoice: activeViewModel.isListeningVoice,
                         hasDraftText: hasDraft,
@@ -167,34 +186,18 @@ private extension AICompanionView {
 
     var topScrollScrim: some View {
         LinearGradient(
-            colors: [
-                OrbitoaColor.canvas.opacity(0.72),
-                OrbitoaColor.canvas.opacity(0.28),
-                Color.clear
-            ],
-            startPoint: .top,
-            endPoint: .bottom
-        )
-        .frame(height: 84)
-        .ignoresSafeArea(edges: .top)
-        .allowsHitTesting(false)
+            colors: [OrbitoaColor.canvas.opacity(0.72), OrbitoaColor.canvas.opacity(0.28), .clear],
+            startPoint: .top, endPoint: .bottom
+        ).frame(height: 84).ignoresSafeArea(edges: .top).allowsHitTesting(false)
     }
 
     var warmNoirBackground: some View {
         ZStack {
             OrbitoaColor.canvas.ignoresSafeArea()
-
             RadialGradient(
-                colors: [
-                    OrbitoaColor.cosmicLatte.opacity(0.14),
-                    OrbitoaColor.cosmicLatte.opacity(0.03),
-                    Color.clear
-                ],
-                center: .top,
-                startRadius: 20,
-                endRadius: 440
-            )
-            .ignoresSafeArea()
+                colors: [OrbitoaColor.cosmicLatte.opacity(0.14), OrbitoaColor.cosmicLatte.opacity(0.03), .clear],
+                center: .top, startRadius: 20, endRadius: 440
+            ).ignoresSafeArea()
         }
     }
 
@@ -245,7 +248,7 @@ private extension AICompanionView {
         return GemmaModelStatusBannerView(
             downloadState: downloadManager.state,
             ramWarningMessage: activeViewModel.gemmaService.ramWarningMessage,
-            onDownload: { downloadManager.startDownload() },
+            onDownload: { isShowingModelSetupModal = true },
             onPause: { downloadManager.pauseDownload() },
             onResume: { downloadManager.resumeDownload() },
             onRetry: { downloadManager.retryDownload() }
@@ -412,7 +415,16 @@ private extension AICompanionView {
 
     @ViewBuilder
     func attachMediaSheets<Content: View>(to content: Content) -> some View {
-        let withPhotoPicker = applyPhotoPicker(to: content)
+        let withSetupModal = content.sheet(isPresented: $isShowingModelSetupModal) {
+            let dm = activeViewModel.gemmaService.downloadManager
+            ModelSetupModalView(
+                downloadState: dm.state, ramWarningMessage: activeViewModel.gemmaService.ramWarningMessage,
+                onDownload: { dm.startDownload() }, onPause: { dm.pauseDownload() },
+                onResume: { dm.resumeDownload() }, onRetry: { dm.retryDownload() },
+                onDismiss: { isShowingModelSetupModal = false }
+            ).presentationDetents([.medium, .large])
+        }
+        let withPhotoPicker = applyPhotoPicker(to: withSetupModal)
         #if canImport(UIKit)
         withPhotoPicker.sheet(isPresented: $isShowingCameraSheet) {
             GemmaCameraPickerSheet(
