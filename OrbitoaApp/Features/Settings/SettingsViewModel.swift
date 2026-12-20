@@ -113,7 +113,7 @@ public final class SettingsViewModel {
         in context: ModelContext
     ) {
         profile.notificationsEnabled = enabled
-        persistChanges(in: context, status: enabled ? "Notifications enabled." : "Notifications turned off.")
+        persistChanges(in: context, status: enabled ? "Reminders enabled." : "Reminders paused.")
     }
 
     /// Updates haptic feedback preference.
@@ -133,7 +133,7 @@ public final class SettingsViewModel {
         in context: ModelContext
     ) {
         profile.preferredSoundscape = soundscape
-        persistChanges(in: context, status: "Sound set to \(soundscape.displayName).")
+        persistChanges(in: context, status: "Default soundscape set to \(soundscape.displayName).")
     }
 
     /// Generates a fresh 15-minute desktop pairing code and URL.
