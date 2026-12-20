@@ -8,6 +8,30 @@ public enum OrbitoaAIOrbVisualState: Equatable, Sendable {
     case completed
     case downloading(progress: Double)
     case error
+
+    static func resolve(
+        hasError: Bool,
+        isListening: Bool,
+        isThinking: Bool,
+        downloadState: ModelDownloadState,
+        hasStatus: Bool
+    ) -> Self {
+        if hasError { return .error }
+        if isListening { return .listening }
+        if isThinking { return .thinking }
+        if case .downloading(let progress, _, _) = downloadState {
+            return .downloading(progress: progress)
+        }
+        return hasStatus ? .completed : .idle
+    }
+}
+
+private struct DebrisSeed {
+    let angle: Double
+    let dist: Double
+    let size: CGFloat
+    let speed: Double
+    let alpha: Double
 }
 
 /// Animated Cosmic Latte celestial orb with space debris, acoustic waves, orbital swirl, and clarity pulse.
@@ -98,11 +122,15 @@ public struct OrbitoaAIOrbStateView: View {
         time: Double,
         opacityScale: Double
     ) {
-        let seeds: [(angle: Double, dist: Double, size: CGFloat, speed: Double, alpha: Double)] = [
-            (0.4, 1.08, 3.6, 0.12, 0.34), (1.1, 1.24, 2.2, -0.09, 0.24),
-            (1.9, 1.12, 3.0, 0.10, 0.28), (2.6, 1.28, 2.0, 0.08, 0.20),
-            (3.3, 1.10, 4.0, -0.11, 0.32), (4.1, 1.22, 2.5, 0.13, 0.25),
-            (4.9, 1.15, 2.8, -0.07, 0.30), (5.6, 1.26, 2.1, 0.10, 0.22)
+        let seeds: [DebrisSeed] = [
+            DebrisSeed(angle: 0.4, dist: 1.08, size: 3.6, speed: 0.12, alpha: 0.34),
+            DebrisSeed(angle: 1.1, dist: 1.24, size: 2.2, speed: -0.09, alpha: 0.24),
+            DebrisSeed(angle: 1.9, dist: 1.12, size: 3.0, speed: 0.10, alpha: 0.28),
+            DebrisSeed(angle: 2.6, dist: 1.28, size: 2.0, speed: 0.08, alpha: 0.20),
+            DebrisSeed(angle: 3.3, dist: 1.10, size: 4.0, speed: -0.11, alpha: 0.32),
+            DebrisSeed(angle: 4.1, dist: 1.22, size: 2.5, speed: 0.13, alpha: 0.25),
+            DebrisSeed(angle: 4.9, dist: 1.15, size: 2.8, speed: -0.07, alpha: 0.30),
+            DebrisSeed(angle: 5.6, dist: 1.26, size: 2.1, speed: 0.10, alpha: 0.22)
         ]
 
         for item in seeds {

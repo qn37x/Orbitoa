@@ -104,7 +104,8 @@ public struct ModelSetupModalView: View {
     private var subtitle: String {
         switch downloadState {
         case .notDownloaded:
-            return "Download a one-time 2.6 GB package so your plans, voice notes, and photos stay 100% on your iPhone—even offline."
+            return "Download a one-time 2.6 GB package so your plans, voice notes, "
+                + "and photos stay 100% on your iPhone—even offline."
         case .downloading:
             return "You can keep using the app—your download continues safely in the background."
         case .paused(let progress):
