@@ -277,28 +277,30 @@ private extension AICompanionView {
     }
 
     func bannerPill(text: String, icon: String, tint: Color) -> some View {
-        HStack(spacing: OrbitoaSpacing.xs) {
+        HStack(spacing: OrbitoaSpacing.sm) {
             Image(systemName: icon)
-                .font(.system(.caption, weight: .semibold))
+                .font(.system(size: 14, weight: .semibold))
                 .foregroundStyle(tint)
+                .frame(width: 30, height: 30)
+                .background(
+                    Circle().fill(reduceTransparency ? OrbitoaColor.oledElevated : tint.opacity(0.16))
+                )
                 .accessibilityHidden(true)
 
             Text(text)
-                .font(OrbitoaTypography.caption)
-                .foregroundStyle(Color.white)
+                .font(OrbitoaTypography.cardSubtitle)
+                .foregroundStyle(OrbitoaColor.primaryInk)
                 .lineLimit(2)
+                .fixedSize(horizontal: false, vertical: true)
 
             Spacer(minLength: 0)
         }
         .padding(.horizontal, OrbitoaSpacing.sm)
         .padding(.vertical, OrbitoaSpacing.xs)
-        .background(
-            reduceTransparency ? OrbitoaColor.elevatedSurface : tint.opacity(0.18),
-            in: RoundedRectangle(cornerRadius: OrbitoaRadius.sm, style: .continuous)
-        )
+        .orbitoaGlassSurface(cornerRadius: OrbitoaRadius.card, isInteractive: false)
         .overlay(
-            RoundedRectangle(cornerRadius: OrbitoaRadius.sm, style: .continuous)
-                .strokeBorder(tint.opacity(0.35), lineWidth: 1)
+            RoundedRectangle(cornerRadius: OrbitoaRadius.card, style: .continuous)
+                .strokeBorder(OrbitoaColor.hairlineBorder, lineWidth: 1)
         )
         .padding(.horizontal, OrbitoaSpacing.md)
         .padding(.top, OrbitoaSpacing.xs)
