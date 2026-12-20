@@ -31,6 +31,8 @@ public struct OrbitoaRouteDestinationView: View {
             DesktopCompanionView()
         case .legalPrivacy:
             LegalPrivacyView()
+        case .legalDocument(let kind):
+            LegalPrivacyView(initialKind: kind)
         case .routinesLibrary:
             RoutinesLibraryView { routineID in
                 coordinator.router.push(.routineDetail(routineID))
@@ -95,7 +97,13 @@ private extension OrbitoaRouteDestinationView {
             onOpenWidgets: { coordinator.openWidgetGuide() },
             onOpenDesktop: { coordinator.router.push(.desktopCompanion) },
             onOpenLegal: { coordinator.router.push(.legalPrivacy) },
-            onReplayOnboarding: { coordinator.replayOnboarding() }
+            onOpenLegalDocument: { kind in
+                coordinator.router.push(.legalDocument(kind))
+            },
+            onReplayOnboarding: { coordinator.replayOnboarding() },
+            onDeleteAccount: {
+                coordinator.handleAccountDeleted(in: modelContext)
+            }
         )
     }
 

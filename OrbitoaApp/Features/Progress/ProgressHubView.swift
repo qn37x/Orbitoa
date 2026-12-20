@@ -10,6 +10,7 @@ public struct ProgressHubView: View {
     @Query private var profiles: [UserProfile]
 
     @State private var fallbackViewModel = ProgressViewModel()
+    @State private var isShowingEditProfileName = false
     private let injectedViewModel: ProgressViewModel?
 
     private let onOpenSettings: () -> Void
@@ -28,6 +29,16 @@ public struct ProgressHubView: View {
 
     private var activeProfile: UserProfile? {
         profiles.first
+    }
+
+    private var progressShareSummary: String {
+        let name = activeProfile?.displayName ?? "Orbitoa"
+        let streak = activeViewModel.summary.currentStreakDays
+        let completed = activeViewModel.summary.completedTasksCount
+        let total = activeViewModel.summary.totalTasksCount
+        let focusMinutes = activeViewModel.summary.totalFocusMinutes
+        return "\(name)'s Orbitoa Progress: \(streak)-day streak, "
+            + "\(completed)/\(total) tasks completed, \(focusMinutes)m focused."
     }
 
     private var refreshSignature: String {
@@ -55,6 +66,11 @@ public struct ProgressHubView: View {
             }
             .sheet(isPresented: $bindableViewModel.isShowingMoodSheet) {
                 moodCheckInSheet
+            }
+            .sheet(isPresented: $isShowingEditProfileName) {
+                EditProfileNameSheet(initialName: activeProfile?.displayName ?? "") { newName in
+                    saveProfileDisplayName(newName)
+                }
             }
     }
 
@@ -100,7 +116,16 @@ public struct ProgressHubView: View {
     }
 
     private var headerSection: some View {
-        HStack(alignment: .center) {
+        VStack(alignment: .leading, spacing: OrbitoaSpacing.md) {
+            ProgressLiquidGlassHeaderBar(
+                profileDisplayName: activeProfile?.displayName ?? "Orbitoa Friend",
+                shareSummaryText: progressShareSummary,
+                onTapProfile: {
+                    isShowingEditProfileName = true
+                },
+                onOpenSettings: onOpenSettings
+            )
+
             VStack(alignment: .leading, spacing: OrbitoaSpacing.xxs) {
                 Text("Progress")
                     .font(OrbitoaTypography.displayTitle)
@@ -110,23 +135,6 @@ public struct ProgressHubView: View {
                     .font(OrbitoaTypography.cardSubtitle)
                     .foregroundStyle(OrbitoaColor.secondaryInk)
             }
-
-            Spacer(minLength: OrbitoaSpacing.xs)
-
-            Button(action: onOpenSettings) {
-                Image(systemName: "gearshape")
-                    .font(.system(size: 18, weight: .semibold))
-                    .foregroundStyle(OrbitoaColor.primaryInk)
-                    .frame(width: 44, height: 44)
-                    .background(OrbitoaColor.elevatedSurface, in: Circle())
-                    .overlay(
-                        Circle()
-                            .strokeBorder(OrbitoaColor.divider, lineWidth: 1)
-                    )
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Settings")
-            .accessibilityHint("Opens app settings")
         }
     }
 
@@ -199,6 +207,22 @@ public struct ProgressHubView: View {
                 }
             }
         }
+    }
+
+    private func saveProfileDisplayName(_ name: String) -> Bool {
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else {
+            return false
+        }
+        let limited = String(trimmed.prefix(60))
+        if let profile = activeProfile {
+            profile.displayName = limited
+        } else {
+            let created = UserProfile(displayName: limited)
+            modelContext.insert(created)
+        }
+        modelContext.orbitoaSave(operation: "ProgressHubView")
+        return true
     }
 
     private func syncAnalytics() {

@@ -49,6 +49,10 @@ public final class SettingsViewModel {
     public var statusMessage: String?
     public var errorMessage: String?
     public var isShowingResetConfirmation: Bool = false
+    public var isShowingSignOutConfirmation: Bool = false
+    public var isShowingDeleteAccountConfirmation: Bool = false
+    public var isRestoringPurchases: Bool = false
+    public var activeSheet: SettingsActiveSheet?
     public private(set) var lastExportJSON: String?
 
     public init(now: Date = Date(), initialSession: DesktopPairingSession? = nil) {
@@ -109,7 +113,7 @@ public final class SettingsViewModel {
         in context: ModelContext
     ) {
         profile.notificationsEnabled = enabled
-        persistChanges(in: context, status: enabled ? "Reminders enabled." : "Reminders paused.")
+        persistChanges(in: context, status: enabled ? "Notifications enabled." : "Notifications turned off.")
     }
 
     /// Updates haptic feedback preference.
@@ -129,7 +133,7 @@ public final class SettingsViewModel {
         in context: ModelContext
     ) {
         profile.preferredSoundscape = soundscape
-        persistChanges(in: context, status: "Default soundscape set to \(soundscape.displayName).")
+        persistChanges(in: context, status: "Sound set to \(soundscape.displayName).")
     }
 
     /// Generates a fresh 15-minute desktop pairing code and URL.
@@ -210,7 +214,7 @@ public final class SettingsViewModel {
     }
 
     @discardableResult
-    private func persistChanges(in context: ModelContext, status: String) -> Bool {
+    func persistChanges(in context: ModelContext, status: String) -> Bool {
         do {
             try context.save()
             errorMessage = nil
