@@ -174,10 +174,12 @@ public struct LiveTaskVoiceCaptureClient: TaskVoiceCaptureClient, Sendable {
               AVAudioApplication.shared.recordPermission == .granted else {
             throw TaskVoiceCaptureError.notAuthorized
         }
-        if let localeIdentifier,
-           let localized = SFSpeechRecognizer(locale: Locale(identifier: localeIdentifier)),
-           localized.isAvailable {
-            return localized
+        let candidateIDs = [localeIdentifier, "es-MX", "en-US"].compactMap { $0 }
+        for candidate in candidateIDs {
+            if let localized = SFSpeechRecognizer(locale: Locale(identifier: candidate)),
+               localized.isAvailable {
+                return localized
+            }
         }
         guard let fallback = SFSpeechRecognizer(), fallback.isAvailable else {
             throw TaskVoiceCaptureError.recognizerUnavailable
@@ -258,6 +260,9 @@ private final class LiveSpeechCaptureSession: @unchecked Sendable {
         let request = SFSpeechAudioBufferRecognitionRequest()
         request.shouldReportPartialResults = true
         request.addsPunctuation = true
+        if recognizer.supportsOnDeviceRecognition {
+            request.requiresOnDeviceRecognition = true
+        }
 
         lock.lock()
         if hasCompleted || Task.isCancelled {
