@@ -5,7 +5,6 @@ private enum TodayPlannerModal: Identifiable {
     case dailyBrief
     case remainingTasks
     case exploreRoutines
-    case quickAdd(section: TimeOfDaySection, date: Date)
     case fullComposer(QuickAddDraftPayload)
     case scheduleTask(OrbitoaTask)
     case taskQuickAction(OrbitoaTask)
@@ -16,7 +15,6 @@ private enum TodayPlannerModal: Identifiable {
         case .dailyBrief: return "dailyBrief"
         case .remainingTasks: return "remainingTasks"
         case .exploreRoutines: return "exploreRoutines"
-        case let .quickAdd(section, _): return "quickAdd-\(section.rawValue)"
         case let .fullComposer(payload): return "fullComposer-\(payload.id.uuidString)"
         case let .scheduleTask(task): return "scheduleTask-\(task.id.uuidString)"
         case let .taskQuickAction(task): return "taskQuickAction-\(task.id.uuidString)"
@@ -36,6 +34,7 @@ public struct TodayPlannerView: View {
 
     @State private var viewModel: TodayPlannerViewModel
     @State private var activeModal: TodayPlannerModal?
+    @State private var inlineQuickAddSection: TimeOfDaySection?
     @State private var pendingFullComposer: QuickAddDraftPayload?
     @State private var pendingEditTask: OrbitoaTask?
     @State private var pendingScheduleTask: OrbitoaTask?
@@ -121,6 +120,7 @@ public struct TodayPlannerView: View {
         .onAppear { viewModel.syncWidgetSnapshots(from: allTasks) }
         .onChange(of: viewModel.selectedDate) { viewModel.syncWidgetSnapshots(from: allTasks) }
         .onChange(of: allTasks.map(\.id)) { viewModel.syncWidgetSnapshots(from: allTasks) }
+        .safeAreaInset(edge: .bottom, spacing: 0) { inlineQuickAddBar }
         .sheet(item: $activeModal, onDismiss: handleModalDismissal) { modal in
             modalContent(for: modal)
         }
@@ -162,20 +162,6 @@ private extension TodayPlannerView {
                 viewModel.syncWidgetSnapshots(from: allTasks)
             }
             .presentationDetents([.large])
-            .presentationDragIndicator(.visible)
-
-        case let .quickAdd(section, date):
-            QuickAddTaskBarSheet(
-                defaultSection: section,
-                selectedDate: date,
-                onTaskCreated: { _ in
-                    viewModel.syncWidgetSnapshots(from: allTasks)
-                },
-                onPromoteToComposer: { payload in
-                    pendingFullComposer = payload
-                }
-            )
-            .presentationDetents([.height(168)])
             .presentationDragIndicator(.visible)
 
         case let .fullComposer(payload):
@@ -269,6 +255,28 @@ private extension TodayPlannerView {
         }
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
+        .scrollDismissesKeyboard(.interactively)
+    }
+
+    @ViewBuilder
+    var inlineQuickAddBar: some View {
+        if let section = inlineQuickAddSection {
+            QuickAddTaskBarSheet(
+                defaultSection: section,
+                selectedDate: viewModel.selectedDate,
+                onTaskCreated: { _ in
+                    viewModel.syncWidgetSnapshots(from: allTasks)
+                },
+                onPromoteToComposer: { payload in
+                    inlineQuickAddSection = nil
+                    activeModal = .fullComposer(payload)
+                },
+                onDismiss: {
+                    inlineQuickAddSection = nil
+                }
+            )
+            .id(section)
+        }
     }
 
     @ViewBuilder
@@ -471,7 +479,11 @@ private extension TodayPlannerView {
     }
 
     func presentQuickAdd(for section: TimeOfDaySection) {
-        activeModal = .quickAdd(section: section, date: viewModel.selectedDate)
+        if reduceMotion {
+            inlineQuickAddSection = section
+        } else {
+            withAnimation(.snappy(duration: 0.2)) { inlineQuickAddSection = section }
+        }
     }
 
     func jumpToToday() {
