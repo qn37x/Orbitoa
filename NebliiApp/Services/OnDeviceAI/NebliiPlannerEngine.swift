@@ -168,7 +168,8 @@ public actor NebliiPlannerEngine {
             rawReply: rawReplyText,
             newlyCreated: newlyCreated,
             newPlans: newPlans,
-            usedThinking: effectiveThinking
+            usedThinking: effectiveThinking,
+            userRequestText: request.text
         )
         memoryWindow.recordTurn(userText: request.text, assistantReply: response.replyText)
         return response
@@ -275,7 +276,11 @@ private extension NebliiPlannerEngine {
             stage: "send_post_tool_recovered", configuration: activeConfiguration, error: error
         )
         let recovered = makeResponse(
-            rawReply: "", newlyCreated: newlyCreated, newPlans: newPlans, usedThinking: effectiveThinking
+            rawReply: "",
+            newlyCreated: newlyCreated,
+            newPlans: newPlans,
+            usedThinking: effectiveThinking,
+            userRequestText: recordedUserText
         )
         memoryWindow.recordTurn(userText: recordedUserText, assistantReply: recovered.replyText)
         return recovered
@@ -346,16 +351,33 @@ private extension NebliiPlannerEngine {
         rawReply: String,
         newlyCreated: [NebliiCreatedTaskResult],
         newPlans: [NebliiProposedActionPlan],
-        usedThinking: Bool
+        usedThinking: Bool,
+        userRequestText: String
     ) -> NebliiInferenceResponse {
         let sanitized = NebliiThoughtSanitizer.stripThoughtBlocks(from: rawReply)
+        var resolvedPlans = newPlans
+        if resolvedPlans.isEmpty,
+           newlyCreated.isEmpty,
+           let extracted = NebliiActionPlanTextExtractor.extractPlanIfStructured(
+               from: sanitized,
+               userRequestText: userRequestText
+           ) {
+            resolvedPlans = [extracted]
+        }
+
         let finalReply: String
-        if !newPlans.isEmpty && NebliiInferenceResponse.isDegradedReply(sanitized) {
-            finalReply = NebliiInferenceResponse.planPreviewConfirmationText(for: newPlans)
+        if let firstPlan = resolvedPlans.first {
+            let needsCompact = newPlans.isEmpty
+                || NebliiInferenceResponse.isDegradedReply(sanitized)
+                || NebliiActionPlanTextExtractor.shouldReplaceVerbosePlanReply(sanitized)
+            finalReply = needsCompact
+                ? NebliiActionPlanTextExtractor.compactSummary(for: firstPlan, userRequestText: userRequestText)
+                : NebliiActionPlanTextExtractor.sanitizeDisplayMarkdown(sanitized)
         } else if !newlyCreated.isEmpty && NebliiInferenceResponse.isDegradedReply(sanitized) {
             finalReply = NebliiInferenceResponse.positiveConfirmationText(for: newlyCreated)
         } else {
-            finalReply = sanitized.isEmpty ? rawReply : sanitized
+            let base = sanitized.isEmpty ? rawReply : sanitized
+            finalReply = NebliiActionPlanTextExtractor.sanitizeDisplayMarkdown(base)
         }
         return NebliiInferenceResponse(
             replyText: finalReply,
@@ -363,7 +385,7 @@ private extension NebliiPlannerEngine {
             usedCPUBackendFallback: didFallbackToCPUBackend,
             wasInterruptedByMemoryWarning: interruptedDuringActiveTurn,
             createdTasks: newlyCreated,
-            proposedPlans: newPlans,
+            proposedPlans: resolvedPlans,
             usedThinkingMode: usedThinking
         )
     }

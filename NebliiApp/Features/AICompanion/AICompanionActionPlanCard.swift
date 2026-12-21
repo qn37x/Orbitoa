@@ -95,6 +95,14 @@ public struct AICompanionActionPlanCard: View {
 
                 Spacer(minLength: NebliiSpacing.xxs)
 
+                Text("\(task.durationMinutes)m")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(NebliiColor.secondaryInk)
+                    .padding(.horizontal, 6)
+                    .padding(.vertical, 3)
+                    .background(NebliiColor.oledSurface, in: Capsule())
+                    .fixedSize(horizontal: true, vertical: false)
+
                 priorityChip(for: task.priority)
 
                 Button {

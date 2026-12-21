@@ -75,7 +75,10 @@ public struct AICompanionMessageRow: View {
             ? NebliiColor.hairlineBorder
             : NebliiColor.hairlineBorder
 
-        return Text(message.text)
+        let cleaned = NebliiActionPlanTextExtractor.sanitizeDisplayMarkdown(message.text)
+        let formattedText = Self.formattedBubbleText(cleaned)
+
+        return formattedText
             .font(.system(size: 17, weight: .regular))
             .lineSpacing(3)
             .foregroundStyle(NebliiColor.primaryInk)
@@ -84,7 +87,17 @@ public struct AICompanionMessageRow: View {
             .padding(.vertical, 13)
             .background(shape.fill(fillColor))
             .overlay(shape.strokeBorder(borderColor, lineWidth: 1))
-            .accessibilityLabel("\(isUser ? "You" : "Neblii AI"): \(message.text)")
+            .accessibilityLabel("\(isUser ? "You" : "Neblii AI"): \(cleaned)")
+    }
+
+    private static func formattedBubbleText(_ text: String) -> Text {
+        let options = AttributedString.MarkdownParsingOptions(
+            interpretedSyntax: .inlineOnlyPreservingWhitespace
+        )
+        if let attributed = try? AttributedString(markdown: text, options: options) {
+            return Text(attributed)
+        }
+        return Text(text)
     }
 
     private var proposalsSection: some View {
