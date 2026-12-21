@@ -18,7 +18,7 @@ VALID_PLIST = """<?xml version="1.0" encoding="UTF-8"?>
 <plist version="1.0">
 <dict>
     <key>CFBundleName</key>
-    <string>Orbitoa</string>
+    <string>Neblii</string>
 </dict>
 </plist>
 """
@@ -28,23 +28,23 @@ def create_minimal_valid_repo(root: Path) -> None:
     (root / ".swiftlint.yml").write_text("line_length: 130\n", encoding="utf-8")
     (root / "Package.swift").write_text("// swift-tools-version: 6.0\n", encoding="utf-8")
     (root / "project.yml").write_text(
-        "name: Orbitoa\ntargets:\n  OrbitoaApp:\n    sources:\n      - path: OrbitoaApp\n  OrbitoaAppTests:\n    sources:\n      - path: OrbitoaAppTests\n",
+        "name: Neblii\ntargets:\n  NebliiApp:\n    sources:\n      - path: NebliiApp\n  NebliiAppTests:\n    sources:\n      - path: NebliiAppTests\n",
         encoding="utf-8",
     )
     workflows = root / ".github" / "workflows"
     workflows.mkdir(parents=True, exist_ok=True)
     (workflows / "ios-ci.yml").write_text("name: iOS CI\n", encoding="utf-8")
 
-    app_dir = root / "OrbitoaApp" / "App"
+    app_dir = root / "NebliiApp" / "App"
     app_dir.mkdir(parents=True, exist_ok=True)
     (app_dir / "Info.plist").write_text(VALID_PLIST, encoding="utf-8")
-    (app_dir / "OrbitoaApp.entitlements").write_text(VALID_PLIST, encoding="utf-8")
-    (app_dir / "OrbitoaApp.swift").write_text(
-        "import SwiftUI\n@main\nstruct OrbitoaApp: App {\n    var body: some Scene {\n        WindowGroup { Text(\"Hi\") }\n    }\n}\n",
+    (app_dir / "NebliiApp.entitlements").write_text(VALID_PLIST, encoding="utf-8")
+    (app_dir / "NebliiApp.swift").write_text(
+        "import SwiftUI\n@main\nstruct NebliiApp: App {\n    var body: some Scene {\n        WindowGroup { Text(\"Hi\") }\n    }\n}\n",
         encoding="utf-8",
     )
 
-    tests_dir = root / "OrbitoaAppTests"
+    tests_dir = root / "NebliiAppTests"
     tests_dir.mkdir(parents=True, exist_ok=True)
     (tests_dir / "AppTests.swift").write_text(
         "import XCTest\nfinal class AppTests: XCTestCase {\n    func testOk() { XCTAssertTrue(true) }\n}\n",
@@ -174,8 +174,8 @@ class DuplicateTopLevelTypesTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             create_minimal_valid_repo(root)
-            (root / "OrbitoaApp" / "A.swift").write_text("public struct SharedCard {}\n", encoding="utf-8")
-            (root / "OrbitoaApp" / "B.swift").write_text("final class SharedCard {}\n", encoding="utf-8")
+            (root / "NebliiApp" / "A.swift").write_text("public struct SharedCard {}\n", encoding="utf-8")
+            (root / "NebliiApp" / "B.swift").write_text("final class SharedCard {}\n", encoding="utf-8")
             ok, issues = verify_swift.verify_project(root)
             self.assertFalse(ok)
             self.assertTrue(
@@ -186,8 +186,8 @@ class DuplicateTopLevelTypesTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             create_minimal_valid_repo(root)
-            (root / "OrbitoaApp" / "A.swift").write_text("struct WidgetModel {}\n", encoding="utf-8")
-            widgets = root / "OrbitoaWidgets"
+            (root / "NebliiApp" / "A.swift").write_text("struct WidgetModel {}\n", encoding="utf-8")
+            widgets = root / "NebliiWidgets"
             widgets.mkdir(parents=True, exist_ok=True)
             (widgets / "W.swift").write_text("struct WidgetModel {}\n", encoding="utf-8")
             ok, issues = verify_swift.verify_project(root)
@@ -218,7 +218,7 @@ class ForbiddenPatternsTests(unittest.TestCase):
         ]
         for code, expected in samples:
             stripped = verify_swift.strip_swift_comments_and_strings(code)
-            issues = verify_swift.check_forbidden_patterns(code, stripped, "OrbitoaApp/Sample.swift")
+            issues = verify_swift.check_forbidden_patterns(code, stripped, "NebliiApp/Sample.swift")
             self.assertTrue(
                 len(issues) > 0,
                 f"Expected forbidden pattern issue for '{expected}' in: {code}",
@@ -228,7 +228,7 @@ class ForbiddenPatternsTests(unittest.TestCase):
         code = """
         import Foundation
         func loadURL() -> URL? {
-            let url = URL(string: "https://orbitoaapp.com")
+            let url = URL(string: "https://nebliiapp.com")
             let first = [1, 2, 3].first
             let last = [1, 2, 3].last
             let label = "Not implemented warning is in string only"
@@ -239,7 +239,7 @@ class ForbiddenPatternsTests(unittest.TestCase):
         }
         """
         stripped = verify_swift.strip_swift_comments_and_strings(code)
-        issues = verify_swift.check_forbidden_patterns(code, stripped, "OrbitoaApp/Safe.swift")
+        issues = verify_swift.check_forbidden_patterns(code, stripped, "NebliiApp/Safe.swift")
         self.assertEqual(issues, [])
 
 
@@ -247,37 +247,37 @@ class SwiftUIAndSwiftDataTests(unittest.TestCase):
     def test_model_on_struct_fails(self) -> None:
         code = "@Model\nstruct TaskItem {\n    var title: String\n}\n"
         stripped = verify_swift.strip_swift_comments_and_strings(code)
-        issues = verify_swift.check_swiftui_swiftdata(stripped, "OrbitoaApp/TaskItem.swift")
+        issues = verify_swift.check_swiftui_swiftdata(stripped, "NebliiApp/TaskItem.swift")
         self.assertTrue(any("@Model" in i.message for i in issues))
 
     def test_model_on_class_passes(self) -> None:
         code = "@Model\nfinal class TaskItem {\n    var title: String = \"\"\n}\n"
         stripped = verify_swift.strip_swift_comments_and_strings(code)
-        issues = verify_swift.check_swiftui_swiftdata(stripped, "OrbitoaApp/TaskItem.swift")
+        issues = verify_swift.check_swiftui_swiftdata(stripped, "NebliiApp/TaskItem.swift")
         self.assertEqual(issues, [])
 
     def test_view_struct_without_body_fails(self) -> None:
         code = "import SwiftUI\nstruct EmptyViewBug: View {\n    let title: String\n}\n"
         stripped = verify_swift.strip_swift_comments_and_strings(code)
-        issues = verify_swift.check_swiftui_swiftdata(stripped, "OrbitoaApp/EmptyViewBug.swift")
+        issues = verify_swift.check_swiftui_swiftdata(stripped, "NebliiApp/EmptyViewBug.swift")
         self.assertTrue(any("body" in i.message for i in issues))
 
     def test_view_struct_with_body_passes(self) -> None:
         code = "import SwiftUI\nstruct GoodView: View {\n    var body: some View {\n        Text(\"Hi\")\n    }\n}\n"
         stripped = verify_swift.strip_swift_comments_and_strings(code)
-        issues = verify_swift.check_swiftui_swiftdata(stripped, "OrbitoaApp/GoodView.swift")
+        issues = verify_swift.check_swiftui_swiftdata(stripped, "NebliiApp/GoodView.swift")
         self.assertEqual(issues, [])
 
     def test_non_view_struct_with_generic_view_constraint_passes(self) -> None:
         code = "import SwiftUI\nstruct Holder<Content: View> {\n    let content: Content\n}\n"
         stripped = verify_swift.strip_swift_comments_and_strings(code)
-        issues = verify_swift.check_swiftui_swiftdata(stripped, "OrbitoaApp/Holder.swift")
+        issues = verify_swift.check_swiftui_swiftdata(stripped, "NebliiApp/Holder.swift")
         self.assertEqual(issues, [])
 
     def test_material_without_reduce_transparency_fails(self) -> None:
         code = "import SwiftUI\nstruct GlassCard: View {\n    var body: some View {\n        Text(\"Hi\").background(.ultraThinMaterial)\n    }\n}\n"
         stripped = verify_swift.strip_swift_comments_and_strings(code)
-        issues = verify_swift.check_swiftui_swiftdata(stripped, "OrbitoaApp/GlassCard.swift")
+        issues = verify_swift.check_swiftui_swiftdata(stripped, "NebliiApp/GlassCard.swift")
         self.assertTrue(any("accessibilityReduceTransparency" in i.message for i in issues))
 
     def test_glass_effect_with_reduce_transparency_passes(self) -> None:
@@ -291,7 +291,7 @@ class SwiftUIAndSwiftDataTests(unittest.TestCase):
         }
         """
         stripped = verify_swift.strip_swift_comments_and_strings(code)
-        issues = verify_swift.check_swiftui_swiftdata(stripped, "OrbitoaApp/GlassCard.swift")
+        issues = verify_swift.check_swiftui_swiftdata(stripped, "NebliiApp/GlassCard.swift")
         self.assertEqual(issues, [])
 
 
@@ -300,7 +300,7 @@ class ConfigAndParityTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             create_minimal_valid_repo(root)
-            (root / "OrbitoaApp" / "App" / "Info.plist").write_text("<plist><broken>", encoding="utf-8")
+            (root / "NebliiApp" / "App" / "Info.plist").write_text("<plist><broken>", encoding="utf-8")
             issues = verify_swift.check_config_and_xml(root)
             self.assertTrue(any("Info.plist" in i.file_path for i in issues))
 
@@ -317,17 +317,17 @@ class ConfigAndParityTests(unittest.TestCase):
             root = Path(tmp)
             create_minimal_valid_repo(root)
             (root / "project.yml").write_text(
-                "name: Orbitoa\ntargets:\n  OrbitoaApp:\n    sources:\n      - path: OrbitoaMissingDir\n",
+                "name: Neblii\ntargets:\n  NebliiApp:\n    sources:\n      - path: NebliiMissingDir\n",
                 encoding="utf-8",
             )
             issues = verify_swift.check_config_and_xml(root)
-            self.assertTrue(any("OrbitoaMissingDir" in i.message for i in issues))
+            self.assertTrue(any("NebliiMissingDir" in i.message for i in issues))
 
     def test_feature_without_tests_fails_parity(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             create_minimal_valid_repo(root)
-            feat = root / "OrbitoaApp" / "Features" / "Planner"
+            feat = root / "NebliiApp" / "Features" / "Planner"
             feat.mkdir(parents=True, exist_ok=True)
             (feat / "PlannerView.swift").write_text("struct PlannerView {}\n", encoding="utf-8")
             issues = verify_swift.check_feature_test_parity(root)
@@ -337,10 +337,10 @@ class ConfigAndParityTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             create_minimal_valid_repo(root)
-            feat = root / "OrbitoaApp" / "Features" / "Planner"
+            feat = root / "NebliiApp" / "Features" / "Planner"
             feat.mkdir(parents=True, exist_ok=True)
             (feat / "PlannerView.swift").write_text("struct PlannerView {}\n", encoding="utf-8")
-            feat_tests = root / "OrbitoaAppTests" / "PlannerTests"
+            feat_tests = root / "NebliiAppTests" / "PlannerTests"
             feat_tests.mkdir(parents=True, exist_ok=True)
             (feat_tests / "PlannerTests.swift").write_text(
                 "import XCTest\nfinal class PlannerTests: XCTestCase {\n    func testPlan() { XCTAssertEqual(1, 1) }\n}\n",
@@ -355,7 +355,7 @@ class CliAndAuditBranchesTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             create_minimal_valid_repo(root)
-            (root / "OrbitoaApp" / "Logic.swift").write_text(
+            (root / "NebliiApp" / "Logic.swift").write_text(
                 "func check(a: Int, b: Int) -> Bool {\n    guard a >= 0 && b > 0 else { return false }\n    return a == b || a < b\n}\n",
                 encoding="utf-8",
             )
@@ -375,9 +375,9 @@ class CliAndAuditBranchesTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             create_minimal_valid_repo(root)
-            bad = root / "OrbitoaApp" / "Bad.swift"
+            bad = root / "NebliiApp" / "Bad.swift"
             bad.write_text("let x = items.first!\n", encoding="utf-8")
-            good = root / "OrbitoaApp" / "Good.swift"
+            good = root / "NebliiApp" / "Good.swift"
             good.write_text("let y = 42\n", encoding="utf-8")
 
             rc_good = verify_swift.main(["--root", str(root), "--strict", "--files", str(good)])
@@ -391,7 +391,7 @@ class CliAndAuditBranchesTests(unittest.TestCase):
             worktree_root = Path(tmp) / ".factory" / "worktrees" / "story-1"
             worktree_root.mkdir(parents=True, exist_ok=True)
             create_minimal_valid_repo(worktree_root)
-            (worktree_root / "OrbitoaApp" / "Broken.swift").write_text("let bad = items.first!\n", encoding="utf-8")
+            (worktree_root / "NebliiApp" / "Broken.swift").write_text("let bad = items.first!\n", encoding="utf-8")
 
             ok, issues = verify_swift.verify_project(worktree_root, strict=True)
             self.assertFalse(ok)
@@ -415,10 +415,10 @@ class IsolatedDefaultArgInitTests(unittest.TestCase):
         isolated = verify_swift.extract_isolated_type_names(stripped)
         self.assertEqual(isolated, {"MyService"})
 
-        issues = verify_swift.check_isolated_default_arg_inits(stripped, isolated, "OrbitoaApp/Consumer.swift")
+        issues = verify_swift.check_isolated_default_arg_inits(stripped, isolated, "NebliiApp/Consumer.swift")
         self.assertEqual(len(issues), 1)
         self.assertEqual(issues[0].severity, "error")
-        self.assertEqual(issues[0].file_path, "OrbitoaApp/Consumer.swift")
+        self.assertEqual(issues[0].file_path, "NebliiApp/Consumer.swift")
         self.assertEqual(issues[0].line, 5)
         self.assertEqual(
             issues[0].message,
@@ -439,7 +439,7 @@ class IsolatedDefaultArgInitTests(unittest.TestCase):
         isolated = verify_swift.extract_isolated_type_names(stripped)
         self.assertEqual(isolated, {"EngineActor"})
 
-        issues = verify_swift.check_isolated_default_arg_inits(stripped, isolated, "OrbitoaApp/Runner.swift")
+        issues = verify_swift.check_isolated_default_arg_inits(stripped, isolated, "NebliiApp/Runner.swift")
         self.assertEqual(len(issues), 1)
         self.assertEqual(issues[0].severity, "error")
         self.assertEqual(issues[0].line, 5)
@@ -462,7 +462,7 @@ class IsolatedDefaultArgInitTests(unittest.TestCase):
         isolated = verify_swift.extract_isolated_type_names(stripped)
         self.assertIn("IsolatedConfig", isolated)
 
-        issues = verify_swift.check_isolated_default_arg_inits(stripped, isolated, "OrbitoaApp/Holder.swift")
+        issues = verify_swift.check_isolated_default_arg_inits(stripped, isolated, "NebliiApp/Holder.swift")
         self.assertEqual(len(issues), 1)
         self.assertEqual(issues[0].line, 6)
         self.assertIn("IsolatedConfig", issues[0].message)
@@ -481,7 +481,7 @@ class IsolatedDefaultArgInitTests(unittest.TestCase):
         )
         stripped = verify_swift.strip_swift_comments_and_strings(src)
         isolated = verify_swift.extract_isolated_type_names(stripped)
-        issues = verify_swift.check_isolated_default_arg_inits(stripped, isolated, "OrbitoaApp/Consumer.swift")
+        issues = verify_swift.check_isolated_default_arg_inits(stripped, isolated, "NebliiApp/Consumer.swift")
         self.assertEqual(issues, [])
 
     def test_non_isolated_struct_and_class_default_arg_passes(self) -> None:
@@ -503,7 +503,7 @@ class IsolatedDefaultArgInitTests(unittest.TestCase):
         stripped = verify_swift.strip_swift_comments_and_strings(src)
         isolated = verify_swift.extract_isolated_type_names(stripped)
         self.assertEqual(isolated, set())
-        issues = verify_swift.check_isolated_default_arg_inits(stripped, isolated, "OrbitoaApp/Consumer.swift")
+        issues = verify_swift.check_isolated_default_arg_inits(stripped, isolated, "NebliiApp/Consumer.swift")
         self.assertEqual(issues, [])
 
     def test_commented_out_and_string_literal_default_arg_ignored(self) -> None:
@@ -523,19 +523,19 @@ class IsolatedDefaultArgInitTests(unittest.TestCase):
         stripped = verify_swift.strip_swift_comments_and_strings(src)
         isolated = verify_swift.extract_isolated_type_names(stripped)
         self.assertEqual(isolated, {"MyService"})
-        issues = verify_swift.check_isolated_default_arg_inits(stripped, isolated, "OrbitoaApp/Consumer.swift")
+        issues = verify_swift.check_isolated_default_arg_inits(stripped, isolated, "NebliiApp/Consumer.swift")
         self.assertEqual(issues, [])
 
     def test_cross_file_verify_project_full_and_single_file_scan(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             create_minimal_valid_repo(root)
-            service_file = root / "OrbitoaApp" / "MyService.swift"
+            service_file = root / "NebliiApp" / "MyService.swift"
             service_file.write_text(
                 "@MainActor\n@Observable\nfinal class MyService {}\n",
                 encoding="utf-8",
             )
-            consumer_file = root / "OrbitoaApp" / "ConsumerViewModel.swift"
+            consumer_file = root / "NebliiApp" / "ConsumerViewModel.swift"
             consumer_file.write_text(
                 "final class ConsumerViewModel {\n    init(service: MyService = MyService()) {}\n}\n",
                 encoding="utf-8",
@@ -544,7 +544,7 @@ class IsolatedDefaultArgInitTests(unittest.TestCase):
             ok_full, issues_full = verify_swift.verify_project(root, strict=True)
             self.assertFalse(ok_full)
             self.assertEqual(len(issues_full), 1)
-            self.assertEqual(issues_full[0].file_path, "OrbitoaApp/ConsumerViewModel.swift")
+            self.assertEqual(issues_full[0].file_path, "NebliiApp/ConsumerViewModel.swift")
             self.assertEqual(issues_full[0].line, 2)
             self.assertIn("MyService", issues_full[0].message)
 
@@ -555,7 +555,7 @@ class IsolatedDefaultArgInitTests(unittest.TestCase):
             )
             self.assertFalse(ok_single)
             self.assertEqual(len(issues_single), 1)
-            self.assertEqual(issues_single[0].file_path, "OrbitoaApp/ConsumerViewModel.swift")
+            self.assertEqual(issues_single[0].file_path, "NebliiApp/ConsumerViewModel.swift")
             self.assertEqual(issues_single[0].line, 2)
             self.assertIn("MyService", issues_single[0].message)
 
@@ -574,7 +574,7 @@ class IsolatedDefaultArgInitTests(unittest.TestCase):
         )
         stripped = verify_swift.strip_swift_comments_and_strings(src)
         isolated = verify_swift.extract_isolated_type_names(stripped)
-        issues = verify_swift.check_isolated_default_arg_inits(stripped, isolated, "OrbitoaApp/ButtonRow.swift")
+        issues = verify_swift.check_isolated_default_arg_inits(stripped, isolated, "NebliiApp/ButtonRow.swift")
         self.assertEqual(len(issues), 1)
         self.assertEqual(issues[0].line, 8)
         self.assertIn("MyService", issues[0].message)
@@ -597,7 +597,7 @@ class IsolatedDefaultArgInitTests(unittest.TestCase):
         stripped = verify_swift.strip_swift_comments_and_strings(src)
         isolated = verify_swift.extract_isolated_type_names(stripped)
         self.assertEqual(isolated, {"IsolatedMode"})
-        issues = verify_swift.check_isolated_default_arg_inits(stripped, isolated, "OrbitoaApp/Sub.swift")
+        issues = verify_swift.check_isolated_default_arg_inits(stripped, isolated, "NebliiApp/Sub.swift")
         self.assertEqual([i.line for i in issues], [8, 11])
 
         with tempfile.TemporaryDirectory() as repo_tmp, tempfile.TemporaryDirectory() as ext_tmp:
@@ -641,7 +641,7 @@ class IsolatedDefaultArgInitTests(unittest.TestCase):
         stripped = verify_swift.strip_swift_comments_and_strings(src)
         isolated = verify_swift.extract_isolated_type_names(stripped)
         self.assertEqual(isolated, {"MyService"})
-        issues = verify_swift.check_isolated_default_arg_inits(stripped, isolated, "OrbitoaApp/Builder.swift")
+        issues = verify_swift.check_isolated_default_arg_inits(stripped, isolated, "NebliiApp/Builder.swift")
         self.assertEqual(issues, [])
 
     def test_attributed_mixed_case_digit_types_and_operator_func_signatures(self) -> None:
@@ -661,7 +661,7 @@ class IsolatedDefaultArgInitTests(unittest.TestCase):
         stripped = verify_swift.strip_swift_comments_and_strings(src)
         isolated = verify_swift.extract_isolated_type_names(stripped)
         self.assertEqual(isolated, {"eXample2Actor", "myService2"})
-        issues = verify_swift.check_isolated_default_arg_inits(stripped, isolated, "OrbitoaApp/Ops.swift")
+        issues = verify_swift.check_isolated_default_arg_inits(stripped, isolated, "NebliiApp/Ops.swift")
         self.assertEqual([i.line for i in issues], [6, 7, 8, 9, 10])
 
 
@@ -675,7 +675,7 @@ class SwiftDataEntitlementSafetyTests(unittest.TestCase):
             ")\n"
         )
         stripped = verify_swift.strip_swift_comments_and_strings(src)
-        issues = verify_swift.check_swiftdata_entitlement_safety(stripped, "OrbitoaApp/Store.swift")
+        issues = verify_swift.check_swiftdata_entitlement_safety(stripped, "NebliiApp/Store.swift")
         self.assertEqual(issues, [])
 
     def test_safe_in_memory_config_with_explicit_none_passes(self) -> None:
@@ -688,7 +688,7 @@ class SwiftDataEntitlementSafetyTests(unittest.TestCase):
             ")\n"
         )
         stripped = verify_swift.strip_swift_comments_and_strings(src)
-        issues = verify_swift.check_swiftdata_entitlement_safety(stripped, "OrbitoaApp/Store.swift")
+        issues = verify_swift.check_swiftdata_entitlement_safety(stripped, "NebliiApp/Store.swift")
         self.assertEqual(issues, [])
 
     def test_group_container_identifier_flagged_with_exact_line_and_message(self) -> None:
@@ -696,16 +696,16 @@ class SwiftDataEntitlementSafetyTests(unittest.TestCase):
             "func makeConfig(schema: Schema) -> ModelConfiguration {\n"
             "    return ModelConfiguration(\n"
             "        schema: schema,\n"
-            '        groupContainer: .identifier("group.com.orbitoa.shared"),\n'
+            '        groupContainer: .identifier("group.com.neblii.shared"),\n'
             "        cloudKitDatabase: .none\n"
             "    )\n"
             "}\n"
         )
         stripped = verify_swift.strip_swift_comments_and_strings(src)
-        issues = verify_swift.check_swiftdata_entitlement_safety(stripped, "OrbitoaApp/Store.swift")
+        issues = verify_swift.check_swiftdata_entitlement_safety(stripped, "NebliiApp/Store.swift")
         self.assertEqual(len(issues), 1)
         self.assertEqual(issues[0].severity, "error")
-        self.assertEqual(issues[0].file_path, "OrbitoaApp/Store.swift")
+        self.assertEqual(issues[0].file_path, "NebliiApp/Store.swift")
         self.assertEqual(issues[0].line, 2)
         self.assertEqual(
             issues[0].message,
@@ -719,7 +719,7 @@ class SwiftDataEntitlementSafetyTests(unittest.TestCase):
             "let config = ModelConfiguration(schema: schema, groupContainer: .automatic, cloudKitDatabase: .none)\n"
         )
         stripped = verify_swift.strip_swift_comments_and_strings(src)
-        issues = verify_swift.check_swiftdata_entitlement_safety(stripped, "OrbitoaApp/Store.swift")
+        issues = verify_swift.check_swiftdata_entitlement_safety(stripped, "NebliiApp/Store.swift")
         self.assertEqual(len(issues), 1)
         self.assertEqual(issues[0].severity, "error")
         self.assertEqual(issues[0].line, 2)
@@ -738,7 +738,7 @@ class SwiftDataEntitlementSafetyTests(unittest.TestCase):
         )
         missing_issues = verify_swift.check_swiftdata_entitlement_safety(
             verify_swift.strip_swift_comments_and_strings(missing_src),
-            "OrbitoaApp/Store.swift",
+            "NebliiApp/Store.swift",
         )
         self.assertEqual(len(missing_issues), 1)
         self.assertEqual(missing_issues[0].severity, "error")
@@ -753,7 +753,7 @@ class SwiftDataEntitlementSafetyTests(unittest.TestCase):
         )
         auto_issues = verify_swift.check_swiftdata_entitlement_safety(
             verify_swift.strip_swift_comments_and_strings(auto_src),
-            "OrbitoaApp/Store.swift",
+            "NebliiApp/Store.swift",
         )
         self.assertEqual(len(auto_issues), 1)
         self.assertEqual(auto_issues[0].line, 1)
@@ -771,7 +771,7 @@ class SwiftDataEntitlementSafetyTests(unittest.TestCase):
             ")\n"
         )
         stripped = verify_swift.strip_swift_comments_and_strings(src)
-        issues = verify_swift.check_swiftdata_entitlement_safety(stripped, "OrbitoaApp/Store.swift")
+        issues = verify_swift.check_swiftdata_entitlement_safety(stripped, "NebliiApp/Store.swift")
         self.assertEqual(len(issues), 1)
         self.assertEqual(issues[0].severity, "error")
         self.assertEqual(issues[0].line, 1)
@@ -788,7 +788,7 @@ class SwiftDataEntitlementSafetyTests(unittest.TestCase):
             'let bothBad = ModelConfiguration(groupContainer: .identifier("g"))\n'
         )
         stripped = verify_swift.strip_swift_comments_and_strings(src)
-        issues = verify_swift.check_swiftdata_entitlement_safety(stripped, "OrbitoaApp/Store.swift")
+        issues = verify_swift.check_swiftdata_entitlement_safety(stripped, "NebliiApp/Store.swift")
         self.assertEqual(
             [(i.line, i.message) for i in issues],
             [
@@ -813,14 +813,14 @@ class SwiftDataEntitlementSafetyTests(unittest.TestCase):
             'let escaped = "prefix \\"ModelConfiguration()\\" suffix"\n'
         )
         stripped = verify_swift.strip_swift_comments_and_strings(src)
-        issues = verify_swift.check_swiftdata_entitlement_safety(stripped, "OrbitoaApp/Store.swift")
+        issues = verify_swift.check_swiftdata_entitlement_safety(stripped, "NebliiApp/Store.swift")
         self.assertEqual(issues, [])
 
     def test_boundary_variants_start_at_zero_multiline_paren_and_prior_tokens(self) -> None:
         # Starts at index 0 (kills pos = 1 mutation)
         at_zero = verify_swift.check_swiftdata_entitlement_safety(
             "ModelConfiguration()",
-            "OrbitoaApp/Store.swift",
+            "NebliiApp/Store.swift",
         )
         self.assertEqual(len(at_zero), 2)
         self.assertEqual([i.line for i in at_zero], [1, 1])
@@ -846,7 +846,7 @@ class SwiftDataEntitlementSafetyTests(unittest.TestCase):
         self.assertEqual(
             verify_swift.check_swiftdata_entitlement_safety(
                 verify_swift.strip_swift_comments_and_strings(boundary_src),
-                "OrbitoaApp/Store.swift",
+                "NebliiApp/Store.swift",
             ),
             [],
         )
@@ -859,7 +859,7 @@ class SwiftDataEntitlementSafetyTests(unittest.TestCase):
         )
         bad_suffix_issues = verify_swift.check_swiftdata_entitlement_safety(
             verify_swift.strip_swift_comments_and_strings(bad_suffixes_src),
-            "OrbitoaApp/Store.swift",
+            "NebliiApp/Store.swift",
         )
         self.assertEqual(
             [(i.line, i.message) for i in bad_suffix_issues],
@@ -880,7 +880,7 @@ class SwiftDataEntitlementSafetyTests(unittest.TestCase):
         )
         prior_issues = verify_swift.check_swiftdata_entitlement_safety(
             verify_swift.strip_swift_comments_and_strings(prior_and_multiline),
-            "OrbitoaApp/Store.swift",
+            "NebliiApp/Store.swift",
         )
         self.assertEqual(
             [(i.line, i.message) for i in prior_issues],
@@ -894,13 +894,13 @@ class SwiftDataEntitlementSafetyTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             create_minimal_valid_repo(root)
-            (root / "OrbitoaApp" / "CommentsOnly.swift").write_text(
+            (root / "NebliiApp" / "CommentsOnly.swift").write_text(
                 "import SwiftData\n"
                 "// ModelConfiguration(isStoredInMemoryOnly: true)\n"
                 'let sample = "ModelConfiguration(groupContainer: .automatic)"\n',
                 encoding="utf-8",
             )
-            (root / "OrbitoaAppTests" / "StoreTests.swift").write_text(
+            (root / "NebliiAppTests" / "StoreTests.swift").write_text(
                 "import XCTest\n"
                 "import SwiftData\n"
                 "final class StoreTests: XCTestCase {\n"
@@ -914,17 +914,17 @@ class SwiftDataEntitlementSafetyTests(unittest.TestCase):
             ok_tests_only, issues_tests_only = verify_swift.verify_project(root, strict=True)
             self.assertTrue(ok_tests_only, f"Unexpected issues: {issues_tests_only}")
 
-            (root / "OrbitoaApp" / "Store.swift").write_text(
+            (root / "NebliiApp" / "Store.swift").write_text(
                 "import SwiftData\nlet c = ModelConfiguration(isStoredInMemoryOnly: true)\n",
                 encoding="utf-8",
             )
             ok_app, issues_app = verify_swift.verify_project(root, strict=True)
             self.assertFalse(ok_app)
             self.assertEqual(len(issues_app), 2)
-            self.assertTrue(all(i.file_path == "OrbitoaApp/Store.swift" for i in issues_app))
+            self.assertTrue(all(i.file_path == "NebliiApp/Store.swift" for i in issues_app))
 
-            (root / "OrbitoaApp" / "Store.swift").unlink()
-            widgets_dir = root / "OrbitoaWidgets"
+            (root / "NebliiApp" / "Store.swift").unlink()
+            widgets_dir = root / "NebliiWidgets"
             widgets_dir.mkdir(parents=True, exist_ok=True)
             (widgets_dir / "WidgetStore.swift").write_text(
                 "import SwiftData\nlet w = ModelConfiguration(schema: schema, groupContainer: .automatic, cloudKitDatabase: .none)\n",
@@ -933,33 +933,33 @@ class SwiftDataEntitlementSafetyTests(unittest.TestCase):
             ok_widget, issues_widget = verify_swift.verify_project(root, strict=True)
             self.assertFalse(ok_widget)
             self.assertEqual(len(issues_widget), 1)
-            self.assertEqual(issues_widget[0].file_path, "OrbitoaWidgets/WidgetStore.swift")
+            self.assertEqual(issues_widget[0].file_path, "NebliiWidgets/WidgetStore.swift")
 
 
 if __name__ == "__main__":
     unittest.main()
 class LegacyBrandNameTests(unittest.TestCase):
-    def test_orbitoa_canonical_names_pass(self) -> None:
+    def test_neblii_canonical_names_pass(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            (root / "OrbitoaApp").mkdir()
-            (root / "OrbitoaApp" / "OrbitoaApp.swift").write_text(
-                "import SwiftUI\nstruct OrbitoaApp: App { var body: some Scene { WindowGroup { EmptyView() } } }\n",
+            (root / "NebliiApp").mkdir()
+            (root / "NebliiApp" / "NebliiApp.swift").write_text(
+                "import SwiftUI\nstruct NebliiApp: App { var body: some Scene { WindowGroup { EmptyView() } } }\n",
                 encoding="utf-8",
             )
-            (root / "project.yml").write_text("name: Orbitoa\n", encoding="utf-8")
+            (root / "project.yml").write_text("name: Neblii\n", encoding="utf-8")
             issues = verify_swift.check_legacy_brand_names(root)
             self.assertEqual(issues, [])
 
     def test_legacy_yolloa_reference_is_rejected(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            (root / "OrbitoaApp").mkdir()
-            (root / "OrbitoaApp" / "Legacy.swift").write_text(
+            (root / "NebliiApp").mkdir()
+            (root / "NebliiApp" / "Legacy.swift").write_text(
                 "let legacyName = \"Yolloa\"\n",
                 encoding="utf-8",
             )
             issues = verify_swift.check_legacy_brand_names(root)
             self.assertEqual(len(issues), 1)
             self.assertEqual(issues[0].severity, "error")
-            self.assertIn("Orbitoa", issues[0].message)
+            self.assertIn("Neblii", issues[0].message)

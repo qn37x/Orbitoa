@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Static verifier for Orbitoa Swift 6 / SwiftUI / SwiftData workspace."""
+"""Static verifier for Neblii Swift 6 / SwiftUI / SwiftData workspace."""
 
 from __future__ import annotations
 
@@ -623,8 +623,8 @@ def check_config_and_xml(root: Path) -> list[Issue]:
         ".swiftlint.yml",
         ".github/workflows/ios-ci.yml",
         "Package.swift",
-        "OrbitoaApp/App/Info.plist",
-        "OrbitoaApp/App/OrbitoaApp.entitlements",
+        "NebliiApp/App/Info.plist",
+        "NebliiApp/App/NebliiApp.entitlements",
     ]
     for rel in required_files:
         target = root / rel
@@ -660,13 +660,13 @@ def check_config_and_xml(root: Path) -> list[Issue]:
 
 
 def check_feature_test_parity(root: Path) -> list[Issue]:
-    """Ensure each OrbitoaApp/Features/<Name> directory has matching XCTest assertions under OrbitoaAppTests."""
+    """Ensure each NebliiApp/Features/<Name> directory has matching XCTest assertions under NebliiAppTests."""
     issues: list[Issue] = []
-    features_dir = root / "OrbitoaApp" / "Features"
+    features_dir = root / "NebliiApp" / "Features"
     if not features_dir.is_dir():
         return issues
 
-    tests_dir = root / "OrbitoaAppTests"
+    tests_dir = root / "NebliiAppTests"
     test_files = list(_iter_files_by_suffix(tests_dir, (".swift",))) if tests_dir.is_dir() else []
 
     for feature_dir in sorted(p for p in features_dir.iterdir() if p.is_dir()):
@@ -684,9 +684,9 @@ def check_feature_test_parity(root: Path) -> list[Issue]:
             issues.append(
                 Issue(
                     "error",
-                    f"OrbitoaApp/Features/{feature_name}",
+                    f"NebliiApp/Features/{feature_name}",
                     1,
-                    f"Feature '{feature_name}' lacks matching test file with XCTAssert or #expect under OrbitoaAppTests/",
+                    f"Feature '{feature_name}' lacks matching test file with XCTAssert or #expect under NebliiAppTests/",
                 )
             )
 
@@ -698,7 +698,7 @@ LEGACY_BRAND_RE = re.compile(r"yolloa", re.IGNORECASE)
 
 
 def check_legacy_brand_names(root: Path) -> list[Issue]:
-    """Reject legacy Yolloa brand references in canonical Orbitoa sources and configs."""
+    """Reject legacy Yolloa brand references in canonical Neblii sources and configs."""
     issues: list[Issue] = []
     config_files = [
         "project.yml",
@@ -708,7 +708,7 @@ def check_legacy_brand_names(root: Path) -> list[Issue]:
         ".github/workflows/build-unsigned-ipa.yml",
     ]
     candidates: list[Path] = [root / rel for rel in config_files if (root / rel).is_file()]
-    for folder in ("OrbitoaApp", "OrbitoaWidgets", "OrbitoaAppTests"):
+    for folder in ("NebliiApp", "NebliiWidgets", "NebliiAppTests"):
         target_dir = root / folder
         if target_dir.is_dir():
             candidates.extend(
@@ -719,7 +719,7 @@ def check_legacy_brand_names(root: Path) -> list[Issue]:
         rel = str(candidate.relative_to(root))
         if LEGACY_BRAND_RE.search(rel):
             issues.append(
-                Issue("error", rel, 1, f"Legacy brand name found in path '{rel}'; use 'Orbitoa'")
+                Issue("error", rel, 1, f"Legacy brand name found in path '{rel}'; use 'Neblii'")
             )
         content = candidate.read_text(encoding="utf-8")
         for line_no, line in enumerate(content.splitlines(), start=1):
@@ -729,7 +729,7 @@ def check_legacy_brand_names(root: Path) -> list[Issue]:
                         "error",
                         rel,
                         line_no,
-                        "Legacy brand reference 'Yolloa' found; canonical name is 'Orbitoa'",
+                        "Legacy brand reference 'Yolloa' found; canonical name is 'Neblii'",
                     )
                 )
                 break
@@ -740,14 +740,14 @@ def _target_name_for_path(rel_path: str) -> str | None:
     parts = Path(rel_path).parts
     if not parts:
         return None
-    if parts[0] in ("OrbitoaApp", "OrbitoaWidgets", "OrbitoaAppTests"):
+    if parts[0] in ("NebliiApp", "NebliiWidgets", "NebliiAppTests"):
         return parts[0]
     return None
 
 
 def _is_production_path(rel_path: str) -> bool:
     parts = Path(rel_path).parts
-    return bool(parts and parts[0] in ("OrbitoaApp", "OrbitoaWidgets"))
+    return bool(parts and parts[0] in ("NebliiApp", "NebliiWidgets"))
 
 
 def _resolve_swift_files(root: Path, files: list[Path] | None) -> list[Path]:
@@ -781,7 +781,7 @@ def audit_branches(root: Path, files: list[Path] | None = None) -> dict[str, obj
             rel_path = str(swift_file)
         raw = swift_file.read_text(encoding="utf-8")
         stripped = strip_swift_comments_and_strings(raw)
-        is_test = "OrbitoaAppTests" in Path(rel_path).parts or swift_file.name.endswith("Tests.swift")
+        is_test = "NebliiAppTests" in Path(rel_path).parts or swift_file.name.endswith("Tests.swift")
         if is_test:
             count = len(ASSERTION_PATTERN.findall(stripped))
             assertions += count
@@ -836,7 +836,7 @@ def verify_project(
         issues.extend(lex_issues)
 
         target = _target_name_for_path(rel_path)
-        if target in ("OrbitoaApp", "OrbitoaWidgets"):
+        if target in ("NebliiApp", "NebliiWidgets"):
             for _, type_name, line_no in extract_top_level_types(stripped):
                 key = (target, type_name)
                 if key in seen_types:
@@ -868,7 +868,7 @@ def verify_project(
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Static verifier for Orbitoa Swift project")
+    parser = argparse.ArgumentParser(description="Static verifier for Neblii Swift project")
     parser.add_argument("--root", default=".", help="Repository root directory")
     parser.add_argument("--strict", action="store_true", help="Treat warnings as errors")
     parser.add_argument("--files", nargs="*", help="Optional list of Swift files to verify")
