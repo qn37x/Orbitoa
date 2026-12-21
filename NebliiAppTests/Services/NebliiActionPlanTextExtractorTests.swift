@@ -1,6 +1,6 @@
+@testable import NebliiApp
 import Foundation
 import XCTest
-@testable import NebliiApp
 
 final class NebliiActionPlanTextExtractorTests: XCTestCase {
     func testExtractsVisualPlanFromVerboseMarkdownLaunchStrategy() {
