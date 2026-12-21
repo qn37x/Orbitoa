@@ -159,6 +159,7 @@ private extension AICompanionView {
                     .padding(.top, 56)
                 }
 
+                statusBannerSection
                 inputBarSection
             }
             .zIndex(0)
@@ -174,7 +175,6 @@ private extension AICompanionView {
                     .padding(.top, NebliiSpacing.xs)
 
                 modelStatusBanner
-                statusBannerSection
             }
             .zIndex(2)
         }

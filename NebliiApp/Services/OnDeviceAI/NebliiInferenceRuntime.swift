@@ -2,6 +2,9 @@
 import CoreImage
 #endif
 import Foundation
+#if canImport(MLX)
+import MLX
+#endif
 #if canImport(MLXLMCommon)
 import MLXLMCommon
 #endif
@@ -30,6 +33,8 @@ public extension NebliiInferenceRuntime {
 #if canImport(MLXVLM) && canImport(MLXLMCommon)
 /// Production actor runtime backed by `mlx-swift-lm` (`VLMModelFactory` and `ChatSession`).
 public actor LiveMLXInferenceRuntime: NebliiInferenceRuntime {
+    private static let gpuCacheLimitBytes = 32 * 1024 * 1024
+
     private var container: ModelContainer?
     private var session: ChatSession?
     private var activeConfiguration: NebliiRuntimeConfiguration?
@@ -39,7 +44,10 @@ public actor LiveMLXInferenceRuntime: NebliiInferenceRuntime {
     public func initialize(configuration: NebliiRuntimeConfiguration, systemPrompt: String) async throws {
         await close()
         do {
-            let modelConfig = Self.makeModelConfiguration(from: configuration)
+            #if canImport(MLX)
+            MLX.Memory.cacheLimit = Self.gpuCacheLimitBytes
+            #endif
+            let modelConfig = try await Self.makeModelConfiguration(from: configuration)
             let loaded = try await VLMModelFactory.shared.loadContainer(configuration: modelConfig)
             let chatSession = Self.makeChatSession(
                 container: loaded,
@@ -122,15 +130,23 @@ public actor LiveMLXInferenceRuntime: NebliiInferenceRuntime {
         session = nil
         container = nil
         activeConfiguration = nil
+        #if canImport(MLX)
+        MLX.Memory.clearCache()
+        #endif
     }
 
-    private static func makeModelConfiguration(from configuration: NebliiRuntimeConfiguration) -> MLXLMCommon.ModelConfiguration {
+    private static func makeModelConfiguration(
+        from configuration: NebliiRuntimeConfiguration
+    ) async throws -> MLXLMCommon.ModelConfiguration {
         let localURL = URL(fileURLWithPath: configuration.modelPath)
-        var isDir: ObjCBool = false
-        if FileManager.default.fileExists(atPath: localURL.path, isDirectory: &isDir), isDir.boolValue {
-            return MLXLMCommon.ModelConfiguration(directory: localURL)
-        }
-        return MLXLMCommon.ModelConfiguration(id: configuration.modelIdentifier)
+        let bundleDirectory = try await NebliiModelBundlePreparer.prepareLocalBundleDirectory(
+            modelURL: localURL,
+            modelIdentifier: configuration.modelIdentifier
+        )
+        return MLXLMCommon.ModelConfiguration(
+            directory: bundleDirectory,
+            extraEOSTokens: ["<|im_end|>"]
+        )
     }
 
     private static func makeChatSession(

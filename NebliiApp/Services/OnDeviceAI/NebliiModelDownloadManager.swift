@@ -314,10 +314,15 @@ public final class NebliiModelDownloadManager {
         isPausing = false
         transport.cancelDownload()
         if throwingOnFailure {
-            try removeItemIfExists(at: try resolvedModelURL())
+            let modelURL = try resolvedModelURL()
+            NebliiModelBundlePreparer.removeBundleDirectory(for: modelURL, fileManager: fileManager)
+            try removeItemIfExists(at: modelURL)
             try removeItemIfExists(at: try resolvedResumeURL())
         } else {
-            if let modelURL = try? resolvedModelURL() { try? removeItemIfExists(at: modelURL) }
+            if let modelURL = try? resolvedModelURL() {
+                NebliiModelBundlePreparer.removeBundleDirectory(for: modelURL, fileManager: fileManager)
+                try? removeItemIfExists(at: modelURL)
+            }
             if let resumeURL = try? resolvedResumeURL() { try? removeItemIfExists(at: resumeURL) }
         }
         hasResumeData = false
@@ -344,6 +349,15 @@ public final class NebliiModelDownloadManager {
             try? ModelStorageLocator.markExcludedFromBackup(fileURL)
             lastKnownProgress = 1.0
             state = .ready(modelURL: fileURL)
+            if (transport as AnyObject) === URLSessionModelDownloadTransport.sharedBackground {
+                let repoID = tier.huggingFaceRepo
+                Task.detached(priority: .utility) {
+                    _ = try? await NebliiModelBundlePreparer.prepareLocalBundleDirectory(
+                        modelURL: fileURL,
+                        modelIdentifier: repoID
+                    )
+                }
+            }
         case .paused(let resumeData):
             applyPaused(resumeData: resumeData, fallbackProgress: nil)
         case .failed(let message, let resumeData):
