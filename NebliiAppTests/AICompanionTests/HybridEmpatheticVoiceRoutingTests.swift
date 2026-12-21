@@ -16,43 +16,21 @@ private final class HybridVoiceMockTransport: ModelDownloadTransport, @unchecked
     func cancelDownload() {}
 }
 
-private final class HybridVoiceMockAudioSession: GemmaAudioRecordingSession, @unchecked Sendable {
-    private let lock = NSLock()
-    let wavData: Data
-    private var _startCount = 0
-    private var _stopCount = 0
-
-    var startCount: Int { lock.withLock { _startCount } }
-    var stopCount: Int { lock.withLock { _stopCount } }
-
-    init(wavData: Data) {
-        self.wavData = wavData
-    }
-
-    func requestMicrophonePermission() async -> Bool { true }
-    func startRecording(to fileURL: URL) throws { lock.withLock { _startCount += 1 } }
-    func stopRecording() throws -> Data {
-        lock.withLock { _stopCount += 1 }
-        return wavData
-    }
-    func cancelRecording() {}
-}
-
-private actor HybridVoiceMockRuntime: GemmaInferenceRuntime {
+private actor HybridVoiceMockRuntime: NebliiInferenceRuntime {
     private(set) var initializedPrompts: [String] = []
     private(set) var reconfiguredCalls: [(prompt: String, thinking: Bool)] = []
-    private(set) var sentPartsHistory: [[GemmaMessagePart]] = []
+    private(set) var sentPartsHistory: [[NebliiMessagePart]] = []
     var replies: [String] = []
 
     func enqueueReplies(_ values: [String]) {
         replies = values
     }
 
-    func initialize(configuration: GemmaRuntimeConfiguration, systemPrompt: String) async throws {
+    func initialize(configuration: NebliiRuntimeConfiguration, systemPrompt: String) async throws {
         initializedPrompts.append(systemPrompt)
     }
 
-    func send(parts: [GemmaMessagePart]) async throws -> String {
+    func send(parts: [NebliiMessagePart]) async throws -> String {
         sentPartsHistory.append(parts)
         return replies.isEmpty ? "Te escucho cansado. Respira hondo y elige solo un paso pequeño." : replies.removeFirst()
     }
@@ -64,6 +42,26 @@ private actor HybridVoiceMockRuntime: GemmaInferenceRuntime {
     }
 
     func close() async {}
+}
+
+private struct EmpatheticStreamingVoiceClient: TaskVoiceCaptureClient {
+    let transcripts: [String]
+
+    func requestAuthorization() async -> Bool { true }
+
+    func captureSampleTranscript() async throws -> String {
+        transcripts.last ?? ""
+    }
+
+    func streamLiveTranscript(
+        localeIdentifier: String?,
+        onPartialTranscript: @escaping @Sendable (String) -> Void
+    ) async throws -> String {
+        for partial in transcripts {
+            onPartialTranscript(partial)
+        }
+        return transcripts.last ?? ""
+    }
 }
 
 final class HybridEmpatheticVoiceRoutingTests: XCTestCase {
@@ -80,22 +78,17 @@ final class HybridEmpatheticVoiceRoutingTests: XCTestCase {
             .appendingPathComponent("neblii-hybrid-voice-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         tempDirs.append(dir)
-        let modelURL = try ModelStorageLocator.modelFileURL(baseDirectory: dir)
+        let modelURL = try ModelStorageLocator.modelFileURL(tier: .compact2B, baseDirectory: dir)
         try Data(repeating: 0x42, count: 64).write(to: modelURL)
         return modelURL
     }
 
-    private func makeWAVData(durationSeconds: Int) -> Data {
-        let pcmByteCount = max(32, durationSeconds * GemmaAudioFormatSpec.bytesPerSecond)
-        return GemmaAudioWAVProcessor.makeWAVData(fromPCM16Data: Data(repeating: 0x1A, count: pcmByteCount))
-    }
-
     func testInteractionModeThinkingFlagsAndEmpatheticPromptGuidelines() {
-        XCTAssertFalse(GemmaInteractionMode.quickTask.enablesThinking)
-        XCTAssertTrue(GemmaInteractionMode.strategicPlan.enablesThinking)
-        XCTAssertFalse(GemmaInteractionMode.empatheticVoice.enablesThinking)
+        XCTAssertFalse(NebliiInteractionMode.quickTask.enablesThinking)
+        XCTAssertTrue(NebliiInteractionMode.strategicPlan.enablesThinking)
+        XCTAssertFalse(NebliiInteractionMode.empatheticVoice.enablesThinking)
 
-        let prompt = GemmaPlannerPromptBuilder.empatheticVoicePrompt
+        let prompt = NebliiPlannerPromptBuilder.empatheticVoicePrompt
         let lowered = prompt.lowercased()
         XCTAssertTrue(lowered.contains("neblii"))
         XCTAssertTrue(lowered.contains("1 a 3 frases"))
@@ -104,13 +97,13 @@ final class HybridEmpatheticVoiceRoutingTests: XCTestCase {
         XCTAssertTrue(lowered.contains("create_task"))
         XCTAssertTrue(lowered.contains("add_subtasks_to_task"))
         XCTAssertTrue(lowered.contains("create_action_plan"))
-        for forbidden in ["gemma", "litert", "2b", "runtime", "análisis de voz"] {
+        for forbidden in ["qwen", "mlx", "2b", "4b", "runtime", "análisis de voz"] {
             XCTAssertFalse(lowered.contains(forbidden), "Found forbidden term '\(forbidden)' in empatheticVoicePrompt")
         }
     }
 
     @MainActor
-    func testEngineEmpatheticModeCapsAudioToSingleTwentySecondClipAndRecordsCleanMemory() async throws {
+    func testEngineEmpatheticModeSendsTextOnlyAndRecordsCleanMemory() async throws {
         let modelURL = try makeTempModelFile()
         let runtime = HybridVoiceMockRuntime()
         await runtime.enqueueReplies([
@@ -121,36 +114,19 @@ final class HybridEmpatheticVoiceRoutingTests: XCTestCase {
         let container = try NebliiModelContainerFactory.makeContainer(inMemory: true)
         let suiteName = "group.neblii.hybrid.engine.\(UUID().uuidString)"
         addTeardownBlock { UserDefaults(suiteName: suiteName)?.removePersistentDomain(forName: suiteName) }
-        let store = SwiftDataGemmaTaskStore(
+        let store = SwiftDataNebliiTaskStore(
             modelContext: container.mainContext,
             sharedDefaults: NebliiSharedDefaults(suiteName: suiteName)
         )
-        let engine = GemmaPlannerEngine(
+        let engine = NebliiPlannerEngine(
             runtime: runtime,
-            capabilities: GemmaDeviceCapabilities(physicalMemoryBytes: 8_000_000_000, isSimulator: false),
+            capabilities: NebliiDeviceCapabilities(physicalMemoryBytes: 8_000_000_000, isSimulator: false),
             observeMemoryWarnings: false,
             minimumModelBytes: 16
         )
 
-        let longClip = GemmaAudioClip(
-            wavData: makeWAVData(durationSeconds: 30),
-            durationSeconds: 30.0,
-            sampleRate: 16_000,
-            channelCount: 1,
-            chunkIndex: 0,
-            totalChunks: 2
-        )
-        let extraClip = GemmaAudioClip(
-            wavData: makeWAVData(durationSeconds: 5),
-            durationSeconds: 5.0,
-            sampleRate: 16_000,
-            channelCount: 1,
-            chunkIndex: 1,
-            totalChunks: 2
-        )
-
         let empatheticResponse = try await engine.send(
-            GemmaMultimodalRequest(text: "", audioClips: [longClip, extraClip]),
+            NebliiMultimodalRequest(text: "Me siento saturado con tantos pendientes hoy"),
             modelURL: modelURL,
             taskStore: store,
             mode: .empatheticVoice
@@ -160,20 +136,13 @@ final class HybridEmpatheticVoiceRoutingTests: XCTestCase {
         let reconfiguresAfterFirst = await runtime.reconfiguredCalls
         XCTAssertEqual(reconfiguresAfterFirst.count, 1)
         XCTAssertEqual(reconfiguresAfterFirst.first?.thinking, false)
-        XCTAssertEqual(reconfiguresAfterFirst.first?.prompt, GemmaPlannerPromptBuilder.empatheticVoicePrompt)
+        XCTAssertEqual(reconfiguresAfterFirst.first?.prompt, NebliiPlannerPromptBuilder.empatheticVoicePrompt)
 
         let firstSentParts = try XCTUnwrap(await runtime.sentPartsHistory.first)
-        let sentAudioPayloads = firstSentParts.compactMap { part -> Data? in
-            if case .audio(let data) = part { return data }
-            return nil
-        }
-        XCTAssertEqual(sentAudioPayloads.count, 1)
-        let sentDuration = GemmaAudioWAVProcessor.durationSeconds(forWAVData: sentAudioPayloads[0])
-        XCTAssertEqual(sentDuration, 20.0, accuracy: 0.05)
+        XCTAssertEqual(firstSentParts, [.text("Me siento saturado con tantos pendientes hoy")])
 
-        // Switching to strategicPlan verifies memory recorded "[Nota de voz emocional]" without raw audio bytes.
         _ = try await engine.send(
-            GemmaMultimodalRequest(text: "Ahora arma el plan semanal"),
+            NebliiMultimodalRequest(text: "Ahora arma el plan semanal"),
             modelURL: modelURL,
             taskStore: store,
             mode: .strategicPlan
@@ -181,7 +150,9 @@ final class HybridEmpatheticVoiceRoutingTests: XCTestCase {
         let reconfiguresAfterSecond = await runtime.reconfiguredCalls
         XCTAssertEqual(reconfiguresAfterSecond.count, 2)
         XCTAssertEqual(reconfiguresAfterSecond.last?.thinking, true)
-        XCTAssertTrue(reconfiguresAfterSecond.last?.prompt.contains("[Nota de voz emocional]") == true)
+        XCTAssertTrue(
+            reconfiguresAfterSecond.last?.prompt.contains("Me siento saturado con tantos pendientes hoy") == true
+        )
         XCTAssertTrue(reconfiguresAfterSecond.last?.prompt.contains("Suenas con mucha prisa hoy.") == true)
     }
 
@@ -234,29 +205,27 @@ final class HybridEmpatheticVoiceRoutingTests: XCTestCase {
     }
 
     @MainActor
-    func testViewModelHybridRoutingSeparatesQuickSTTFromEmpatheticOrbVoiceAndSpeechReply() async throws {
+    func testViewModelNativeSTTRoutingHandlesQuickDictationAndEmpatheticOrbCheckIn() async throws {
         let modelURL = try makeTempModelFile()
         let modelDir = modelURL.deletingLastPathComponent()
         let runtime = HybridVoiceMockRuntime()
         await runtime.enqueueReplies(["Se nota que traes mil cosas encima. Empecemos con solo cinco minutos."])
 
-        let audioSession = HybridVoiceMockAudioSession(wavData: makeWAVData(durationSeconds: 4))
-        let recorder = GemmaAudioRecorder(session: audioSession)
-        let caps = GemmaDeviceCapabilities(physicalMemoryBytes: 8_000_000_000, isSimulator: false)
-        let engine = GemmaPlannerEngine(
+        let caps = NebliiDeviceCapabilities(physicalMemoryBytes: 8_000_000_000, isSimulator: false)
+        let engine = NebliiPlannerEngine(
             runtime: runtime,
             capabilities: caps,
-            taskToolRegistry: GemmaTaskToolRegistry(),
+            taskToolRegistry: NebliiTaskToolRegistry(),
             observeMemoryWarnings: false,
             minimumModelBytes: 16
         )
-        let service = GemmaCompanionService(
-            downloadManager: ModelDownloadManager(
+        let service = NebliiCompanionService(
+            downloadManager: NebliiModelDownloadManager(
+                tier: .compact2B,
                 baseDirectory: modelDir,
                 transport: HybridVoiceMockTransport(),
                 minimumValidModelBytes: 16
             ),
-            audioRecorder: recorder,
             engine: engine,
             deviceCapabilities: caps
         )
@@ -265,30 +234,29 @@ final class HybridEmpatheticVoiceRoutingTests: XCTestCase {
         let suiteName = "group.neblii.hybrid.vm.\(UUID().uuidString)"
         addTeardownBlock { UserDefaults(suiteName: suiteName)?.removePersistentDomain(forName: suiteName) }
 
+        let voiceClient = EmpatheticStreamingVoiceClient(
+            transcripts: ["Traigo mil cosas encima", "Traigo mil cosas encima hoy"]
+        )
         let viewModel = AICompanionViewModel(
-            voiceClient: MockTaskVoiceCaptureClient(sampleTranscript: "Comprar fruta a las 6"),
+            voiceClient: voiceClient,
             sharedDefaults: NebliiSharedDefaults(suiteName: suiteName),
-            gemmaService: service,
+            companionService: service,
             voiceResponder: voiceResponder
         )
         viewModel.selectedLanguage = .spanish
         viewModel.attachModelContextIfNeeded(container.mainContext)
 
-        // 1. Quick dictation uses native STT into draftText and does not trigger spoken reply.
         await viewModel.startVoiceCapture()
-        XCTAssertEqual(viewModel.draftText, "Comprar fruta a las 6")
+        XCTAssertEqual(viewModel.draftText, "Traigo mil cosas encima hoy")
         XCTAssertTrue(voiceResponder.spokenUtterances.isEmpty)
-        XCTAssertEqual(audioSession.startCount, 0)
 
-        // 2. Orb long-press triggers empathetic native-audio capture + .empatheticVoice + voiceResponder.speak.
         let started = await viewModel.startEmpatheticVoiceCapture()
         XCTAssertTrue(started)
         XCTAssertTrue(viewModel.isListeningEmpathy)
-        XCTAssertEqual(audioSession.startCount, 1)
+        try? await Task.sleep(nanoseconds: 25_000_000)
 
         await viewModel.finishEmpatheticVoiceCapture(existingTasks: [], referenceDate: Date())
         XCTAssertFalse(viewModel.isListeningEmpathy)
-        XCTAssertEqual(audioSession.stopCount, 1)
         XCTAssertEqual(voiceResponder.spokenUtterances.count, 1)
         XCTAssertEqual(
             voiceResponder.spokenUtterances.first?.text,
@@ -297,9 +265,12 @@ final class HybridEmpatheticVoiceRoutingTests: XCTestCase {
         XCTAssertEqual(voiceResponder.spokenUtterances.first?.localeIdentifier, "es-MX")
         XCTAssertTrue(viewModel.isSpeakingReply)
 
+        let sentParts = try XCTUnwrap(await runtime.sentPartsHistory.last)
+        XCTAssertEqual(sentParts, [.text("Traigo mil cosas encima hoy")])
+
         let reconfigures = await runtime.reconfiguredCalls
         XCTAssertEqual(reconfigures.first?.thinking, false)
-        XCTAssertEqual(reconfigures.first?.prompt, GemmaPlannerPromptBuilder.empatheticVoicePrompt)
+        XCTAssertEqual(reconfigures.first?.prompt, NebliiPlannerPromptBuilder.empatheticVoicePrompt)
 
         viewModel.clearConversation()
         XCTAssertFalse(viewModel.isSpeakingReply)

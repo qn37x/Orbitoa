@@ -236,31 +236,29 @@ final class AICompanionViewModelTests: XCTestCase {
 
     @MainActor
     func testDefaultAndNilOptionalDependenciesInitializeCleanlyAndPreserveInjectedIdentity() {
+        let expectedTier = NebliiModelTierSelector.selectCurrentTier()
+        let expectedURL = NebliiModelSpec.downloadURL(for: expectedTier)
+
         let defaultViewModel = AICompanionViewModel()
         XCTAssertEqual(defaultViewModel.messages.count, 1)
-        XCTAssertFalse(defaultViewModel.gemmaService.hasPendingMedia)
-        XCTAssertEqual(defaultViewModel.gemmaService.downloadManager.sourceURL, GemmaModelSpec.downloadURL)
-        XCTAssertEqual(defaultViewModel.gemmaService.audioRecorder.state, .idle)
-        XCTAssertNotNil(defaultViewModel.gemmaService.audioRecorder.onAutoStop)
+        XCTAssertFalse(defaultViewModel.companionService.hasPendingMedia)
+        XCTAssertEqual(defaultViewModel.companionService.downloadManager.sourceURL, expectedURL)
 
-        let nilServiceViewModel = AICompanionViewModel(gemmaService: nil)
-        XCTAssertFalse(nilServiceViewModel.gemmaService.hasPendingMedia)
-        XCTAssertEqual(nilServiceViewModel.gemmaService.downloadManager.sourceURL, GemmaModelSpec.downloadURL)
-        XCTAssertEqual(nilServiceViewModel.gemmaService.audioRecorder.state, .idle)
-        XCTAssertFalse(nilServiceViewModel.gemmaService === defaultViewModel.gemmaService)
+        let nilServiceViewModel = AICompanionViewModel(companionService: nil)
+        XCTAssertFalse(nilServiceViewModel.companionService.hasPendingMedia)
+        XCTAssertEqual(nilServiceViewModel.companionService.downloadManager.sourceURL, expectedURL)
+        XCTAssertFalse(nilServiceViewModel.companionService === defaultViewModel.companionService)
 
-        let defaultService = GemmaCompanionService(downloadManager: nil, audioRecorder: nil)
-        XCTAssertEqual(defaultService.downloadManager.sourceURL, GemmaModelSpec.downloadURL)
-        XCTAssertEqual(defaultService.audioRecorder.state, .idle)
-        XCTAssertNotNil(defaultService.audioRecorder.onAutoStop)
+        let defaultService = NebliiCompanionService(downloadManager: nil)
+        XCTAssertEqual(defaultService.downloadManager.sourceURL, expectedURL)
 
         let injectedViewModel = AICompanionViewModel(
             voiceClient: MockTaskVoiceCaptureClient(),
             sharedDefaults: NebliiSharedDefaults(suiteName: suiteName),
             calendar: utcCalendar,
-            gemmaService: defaultService
+            companionService: defaultService
         )
-        XCTAssertTrue(injectedViewModel.gemmaService === defaultService)
+        XCTAssertTrue(injectedViewModel.companionService === defaultService)
     }
 }
 

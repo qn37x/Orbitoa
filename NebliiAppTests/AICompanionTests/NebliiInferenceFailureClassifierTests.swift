@@ -3,7 +3,7 @@ import XCTest
 
 @testable import NebliiApp
 
-final class GemmaInferenceFailureClassifierTests: XCTestCase {
+final class NebliiInferenceFailureClassifierTests: XCTestCase {
     private enum StubRuntimeError: Error, LocalizedError {
         case custom(String)
 
@@ -15,11 +15,11 @@ final class GemmaInferenceFailureClassifierTests: XCTestCase {
     }
 
     func testClassifiesTimeoutErrors() {
-        let deadline = GemmaInferenceFailureClassifier.classify(
+        let deadline = NebliiInferenceFailureClassifier.classify(
             StubRuntimeError.custom("Inference failed: DEADLINE_EXCEEDED (status 4)"),
             thermalState: .nominal
         )
-        let urlTimeout = GemmaInferenceFailureClassifier.classify(
+        let urlTimeout = NebliiInferenceFailureClassifier.classify(
             URLError(.timedOut),
             thermalState: .nominal
         )
@@ -29,12 +29,12 @@ final class GemmaInferenceFailureClassifierTests: XCTestCase {
     }
 
     func testClassifiesTokenLimitAndEmptyResponseErrors() {
-        let tokenLimit = GemmaInferenceFailureClassifier.classify(
+        let tokenLimit = NebliiInferenceFailureClassifier.classify(
             StubRuntimeError.custom("KV cache full: exceeds max_tokens limit (status 8)"),
             thermalState: .nominal
         )
-        let emptyOutput = GemmaInferenceFailureClassifier.classify(
-            StubRuntimeError.custom("LiteRT returned empty output with zero tokens"),
+        let emptyOutput = NebliiInferenceFailureClassifier.classify(
+            StubRuntimeError.custom("Engine returned empty output with zero tokens"),
             thermalState: .nominal
         )
         guard case .tokenLimitReached = tokenLimit else {
@@ -44,33 +44,36 @@ final class GemmaInferenceFailureClassifierTests: XCTestCase {
             return XCTFail("Expected emptyResponse, got \(emptyOutput)")
         }
         XCTAssertTrue(
-            GemmaInferenceFailureClassifier.isEmptyAfterStrippingThoughts("<thought>drafting strategy...")
+            NebliiInferenceFailureClassifier.isEmptyAfterStrippingThoughts("<think>drafting strategy...")
+        )
+        XCTAssertTrue(
+            NebliiInferenceFailureClassifier.isEmptyAfterStrippingThoughts("<thought>drafting strategy...")
         )
         XCTAssertFalse(
-            GemmaInferenceFailureClassifier.isEmptyAfterStrippingThoughts("   \n ")
+            NebliiInferenceFailureClassifier.isEmptyAfterStrippingThoughts("   \n ")
         )
     }
 
     func testClassifiesMetalMemoryThermalAndSessionResetErrors() {
-        let metal = GemmaInferenceFailureClassifier.classify(
+        let metal = NebliiInferenceFailureClassifier.classify(
             StubRuntimeError.custom("MTLCommandBuffer failed on GPU delegate (status -13)"),
             thermalState: .nominal
         )
-        let memory = GemmaInferenceFailureClassifier.classify(
+        let memory = NebliiInferenceFailureClassifier.classify(
             StubRuntimeError.custom("Generic abort"),
             wasInterruptedByMemoryWarning: true,
             thermalState: .nominal
         )
-        let thermal = GemmaInferenceFailureClassifier.classify(
+        let thermal = NebliiInferenceFailureClassifier.classify(
             StubRuntimeError.custom("Unknown failure"),
             thermalState: .critical
         )
-        let reset = GemmaInferenceFailureClassifier.classify(
+        let reset = NebliiInferenceFailureClassifier.classify(
             StubRuntimeError.custom("Unknown reset failure"),
             thermalState: .nominal,
             isSessionReset: true
         )
-        let fallback = GemmaInferenceFailureClassifier.classify(
+        let fallback = NebliiInferenceFailureClassifier.classify(
             StubRuntimeError.custom("Unexpected decode state"),
             thermalState: .nominal
         )

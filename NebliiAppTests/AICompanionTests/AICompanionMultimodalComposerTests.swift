@@ -25,27 +25,8 @@ private final class ComposerMockTransport: ModelDownloadTransport, @unchecked Se
     func cancelDownload() {}
 }
 
-private final class ComposerMockSession: GemmaAudioRecordingSession, @unchecked Sendable {
-    private let lock = NSLock()
-    let wavData: Data
-    private var _stopCount = 0
-    var stopCount: Int { lock.withLock { _stopCount } }
-
-    init(wavData: Data) {
-        self.wavData = wavData
-    }
-
-    func requestMicrophonePermission() async -> Bool { true }
-    func startRecording(to fileURL: URL) throws {}
-    func stopRecording() throws -> Data {
-        lock.withLock { _stopCount += 1 }
-        return wavData
-    }
-    func cancelRecording() {}
-}
-
-private actor SuspendingMockRuntime: GemmaInferenceRuntime {
-    private(set) var receivedParts: [[GemmaMessagePart]] = []
+private actor SuspendingMockRuntime: NebliiInferenceRuntime {
+    private(set) var receivedParts: [[NebliiMessagePart]] = []
     private var sendContinuation: CheckedContinuation<String, Error>?
     private var arrivedContinuation: CheckedContinuation<Void, Never>?
     private var hasArrived = false
@@ -68,9 +49,9 @@ private actor SuspendingMockRuntime: GemmaInferenceRuntime {
         sendContinuation = nil
     }
 
-    func initialize(configuration: GemmaRuntimeConfiguration, systemPrompt: String) async throws {}
+    func initialize(configuration: NebliiRuntimeConfiguration, systemPrompt: String) async throws {}
 
-    func send(parts: [GemmaMessagePart]) async throws -> String {
+    func send(parts: [NebliiMessagePart]) async throws -> String {
         receivedParts.append(parts)
         hasArrived = true
         arrivedContinuation?.resume()
@@ -90,38 +71,34 @@ private actor SuspendingMockRuntime: GemmaInferenceRuntime {
 final class AICompanionMultimodalComposerTests: XCTestCase {
     @MainActor
     private func makeReadyService(
-        runtime: SuspendingMockRuntime,
-        wavSeconds: Double = 2.0
-    ) throws -> (GemmaCompanionService, ComposerMockSession) {
+        runtime: SuspendingMockRuntime
+    ) throws -> NebliiCompanionService {
         let dir = FileManager.default.temporaryDirectory
             .appendingPathComponent("neblii-composer-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         addTeardownBlock { try? FileManager.default.removeItem(at: dir) }
-        try Data([0x4C, 0x54, 0x52, 0x54]).write(to: ModelStorageLocator.modelFileURL(baseDirectory: dir))
+        try Data([0x4E, 0x42, 0x4C, 0x49]).write(
+            to: ModelStorageLocator.modelFileURL(tier: .compact2B, baseDirectory: dir)
+        )
 
-        let pcmBytes = max(32, Int((wavSeconds * 32_000.0).rounded()))
-        let wav = GemmaAudioWAVProcessor.makeWAVData(fromPCM16Data: Data(repeating: 0x1F, count: pcmBytes))
-        let session = ComposerMockSession(wavData: wav)
-        let recorder = GemmaAudioRecorder(session: session)
-        let caps = GemmaDeviceCapabilities(physicalMemoryBytes: 8 * 1024 * 1024 * 1024, isSimulator: false)
-        let engine = GemmaPlannerEngine(
+        let caps = NebliiDeviceCapabilities(physicalMemoryBytes: 8 * 1024 * 1024 * 1024, isSimulator: false)
+        let engine = NebliiPlannerEngine(
             runtime: runtime,
             capabilities: caps,
-            taskToolRegistry: GemmaTaskToolRegistry(),
+            taskToolRegistry: NebliiTaskToolRegistry(),
             observeMemoryWarnings: false,
             minimumModelBytes: 1
         )
-        let service = GemmaCompanionService(
-            downloadManager: ModelDownloadManager(
+        return NebliiCompanionService(
+            downloadManager: NebliiModelDownloadManager(
+                tier: .compact2B,
                 baseDirectory: dir,
                 transport: ComposerMockTransport(),
                 minimumValidModelBytes: 1
             ),
-            audioRecorder: recorder,
             engine: engine,
             deviceCapabilities: caps
         )
-        return (service, session)
     }
 
     #if canImport(CoreGraphics) && canImport(ImageIO) && canImport(UniformTypeIdentifiers)
@@ -149,12 +126,12 @@ final class AICompanionMultimodalComposerTests: XCTestCase {
     @MainActor
     func testAttachTwelveImagesRespectsCapAndRemovesIndividualItem() async throws {
         let runtime = SuspendingMockRuntime()
-        let (service, _) = try makeReadyService(runtime: runtime)
+        let service = try makeReadyService(runtime: runtime)
         let sample = try makeSamplePNG()
         let batch = Array(repeating: sample, count: 14)
 
         await service.attachImages(batch)
-        XCTAssertEqual(service.attachedImages.count, GemmaCompanionService.maxAttachedImages)
+        XCTAssertEqual(service.attachedImages.count, NebliiCompanionService.maxAttachedImages)
         XCTAssertEqual(service.attachedImages.count, 12)
         XCTAssertEqual(service.remainingImageCapacity, 0)
         XCTAssertTrue(service.hasPendingMedia)
@@ -172,25 +149,22 @@ final class AICompanionMultimodalComposerTests: XCTestCase {
     #endif
 
     @MainActor
-    func testSendClearsPendingPillsImmediatelyBeforeInferenceCompletes() async throws {
+    func testSendClearsPendingImagesImmediatelyBeforeInferenceCompletes() async throws {
         let container = try NebliiModelContainerFactory.makeContainer(inMemory: true)
         let runtime = SuspendingMockRuntime()
         await runtime.setShouldSuspend(true)
-        let (service, _) = try makeReadyService(runtime: runtime)
+        let service = try makeReadyService(runtime: runtime)
         let viewModel = AICompanionViewModel(
             voiceClient: MockTaskVoiceCaptureClient(),
             sharedDefaults: NebliiSharedDefaults(suiteName: "group.neblii.composer.\(UUID().uuidString)"),
-            gemmaService: service
+            companionService: service
         )
 
         #if canImport(CoreGraphics) && canImport(ImageIO) && canImport(UniformTypeIdentifiers)
         await service.attachImages([try makeSamplePNG(), try makeSamplePNG()])
         XCTAssertEqual(service.attachedImages.count, 2)
-        #endif
-        await service.toggleAudioRecording()
-        await service.toggleAudioRecording()
-        XCTAssertEqual(service.attachedAudioClips.count, 1)
         XCTAssertTrue(service.hasPendingMedia)
+        #endif
 
         viewModel.draftText = "Schedule these notes"
         let sendTask = Task {
@@ -201,7 +175,6 @@ final class AICompanionMultimodalComposerTests: XCTestCase {
         XCTAssertTrue(viewModel.isThinking)
         XCTAssertEqual(viewModel.draftText, "")
         XCTAssertTrue(service.attachedImages.isEmpty)
-        XCTAssertTrue(service.attachedAudioClips.isEmpty)
         XCTAssertFalse(service.hasPendingMedia)
 
         await runtime.resumeSend(with: "Scheduled.")
@@ -211,41 +184,34 @@ final class AICompanionMultimodalComposerTests: XCTestCase {
     }
 
     @MainActor
-    func testOneTapSendWhileRecordingStopsFinalizesClearsAndSendsAudio() async throws {
+    func testNativeSTTVoiceFlowStreamsIntoDraftAndSubmitsTextOnlyWithoutWAV() async throws {
         let container = try NebliiModelContainerFactory.makeContainer(inMemory: true)
         let runtime = SuspendingMockRuntime()
-        let (service, session) = try makeReadyService(runtime: runtime, wavSeconds: 2.0)
+        let service = try makeReadyService(runtime: runtime)
+        let voiceClient = MockTaskVoiceCaptureClient(
+            isAuthorized: true,
+            sampleTranscript: "Organizar mis tareas de hoy",
+            partialTranscripts: ["Organizar", "Organizar mis tareas"]
+        )
         let viewModel = AICompanionViewModel(
-            voiceClient: MockTaskVoiceCaptureClient(),
-            sharedDefaults: NebliiSharedDefaults(suiteName: "group.neblii.onetap.\(UUID().uuidString)"),
-            gemmaService: service
+            voiceClient: voiceClient,
+            sharedDefaults: NebliiSharedDefaults(suiteName: "group.neblii.sttflow.\(UUID().uuidString)"),
+            companionService: service
         )
 
-        await service.toggleAudioRecording()
-        XCTAssertTrue(service.audioRecorder.isRecording)
-        XCTAssertEqual(viewModel.draftText, "")
+        await viewModel.startVoiceCapture()
+        XCTAssertEqual(viewModel.draftText, "Organizar mis tareas de hoy")
         XCTAssertTrue(viewModel.canSendCurrentInput)
 
         await viewModel.submitMultimodalTurn(existingTasks: [], in: container.mainContext)
-
-        XCTAssertFalse(service.audioRecorder.isRecording)
-        XCTAssertEqual(session.stopCount, 1)
-        XCTAssertTrue(service.attachedAudioClips.isEmpty)
-        XCTAssertFalse(service.hasPendingMedia)
-        XCTAssertEqual(viewModel.messages[1].text, "Voice note (2s)")
         XCTAssertEqual(viewModel.messages.last?.text, "Done!")
 
-        let lastParts = await runtime.receivedParts.last
-        let sentParts = try XCTUnwrap(lastParts)
-        let hasAudioPart = sentParts.contains { part in
-            if case .audio = part { return true }
-            return false
-        }
-        XCTAssertTrue(hasAudioPart)
+        let lastParts = try XCTUnwrap(await runtime.receivedParts.last)
+        XCTAssertEqual(lastParts, [.text("Organizar mis tareas de hoy")])
     }
 
     @MainActor
-    func testInputBarAndAttachmentStripEnableSendWhileRecordingAndHandleRemove() {
+    func testInputBarAndAttachmentStripEnableSendWhileListeningAndHandleRemove() {
         var draft = ""
         let binding = Binding<String>(get: { draft }, set: { draft = $0 })
         let items = (0..<10).map { idx in
@@ -255,29 +221,24 @@ final class AICompanionMultimodalComposerTests: XCTestCase {
 
         let strip = AICompanionAttachmentStripView(
             attachedImages: items,
-            isRecordingAudioClip: true,
-            audioElapsedSeconds: 9,
-            onRemoveImage: { removedID = $0 },
-            onClearAudio: {}
+            onRemoveImage: { removedID = $0 }
         )
         _ = strip.body
         strip.onRemoveImage?(items[4].id)
         XCTAssertEqual(removedID, items[4].id)
 
-        let recordingBar = AICompanionInputBar(
+        let listeningBar = AICompanionInputBar(
             draftText: binding,
-            isListeningVoice: false,
+            isListeningVoice: true,
             isThinking: false,
             canSend: false,
             onToggleVoice: {},
             onSend: {},
-            isRecordingAudioClip: true,
-            audioElapsedSeconds: 9,
             attachedImages: items,
             onPickPhoto: {},
             onRemoveImage: { removedID = $0 }
         )
-        _ = recordingBar.body
-        XCTAssertTrue(recordingBar.isSendEnabled)
+        _ = listeningBar.body
+        XCTAssertTrue(listeningBar.isSendEnabled)
     }
 }

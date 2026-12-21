@@ -4,50 +4,33 @@ import XCTest
 
 @testable import NebliiApp
 
-final class GemmaActionPlanTests: XCTestCase {
+final class NebliiActionPlanTests: XCTestCase {
     func testThinkingModeDetectorInfersAutomaticallyForStrategicAndMultiTaskPrompts() {
         XCTAssertFalse(
-            GemmaThinkingModeDetector.shouldEnableThinking(
-                text: "Comprar leche",
-                audioClips: []
-            )
+            NebliiThinkingModeDetector.shouldEnableThinking(text: "Comprar leche")
         )
         XCTAssertFalse(
-            GemmaThinkingModeDetector.shouldEnableThinking(
-                text: "Buy milk at 5pm",
-                audioClips: []
+            NebliiThinkingModeDetector.shouldEnableThinking(text: "Buy milk at 5pm")
+        )
+        XCTAssertTrue(
+            NebliiThinkingModeDetector.shouldEnableThinking(
+                text: "Ayúdame con la estrategia de lanzamiento de mi app"
             )
         )
         XCTAssertTrue(
-            GemmaThinkingModeDetector.shouldEnableThinking(
-                text: "Ayúdame con la estrategia de lanzamiento de mi app",
-                audioClips: []
+            NebliiThinkingModeDetector.shouldEnableThinking(
+                text: "Finish onboarding, record demo video, publish landing page"
             )
         )
         XCTAssertTrue(
-            GemmaThinkingModeDetector.shouldEnableThinking(
-                text: "Finish onboarding, record demo video, publish landing page",
-                audioClips: []
+            NebliiThinkingModeDetector.shouldEnableThinking(
+                text: "Clean desk and reply to investors then prepare pitch deck"
             )
         )
         XCTAssertTrue(
-            GemmaThinkingModeDetector.shouldEnableThinking(
-                text: "Clean desk and reply to investors then prepare pitch deck",
-                audioClips: []
-            )
-        )
-        let longClip = GemmaAudioClip(
-            wavData: Data([0x52, 0x49, 0x46, 0x46]),
-            durationSeconds: 11.0,
-            sampleRate: 16_000,
-            channelCount: 1,
-            chunkIndex: 0,
-            totalChunks: 1
-        )
-        XCTAssertTrue(
-            GemmaThinkingModeDetector.shouldEnableThinking(
-                text: "",
-                audioClips: [longClip]
+            NebliiThinkingModeDetector.shouldEnableThinking(
+                text: "Quick note",
+                userRequestedDeepPlan: true
             )
         )
     }
@@ -86,12 +69,28 @@ final class GemmaActionPlanTests: XCTestCase {
         XCTAssertEqual(stopVM.orbMood, .happy)
     }
 
-    func testThoughtSanitizerRemovesLeakedThoughtBlocks() {
-        let raw = "<thought>Step 1: analyze launch plan.</thought>\nOrganicé tu plan en 3 tareas principales."
+    func testThoughtSanitizerRemovesClosedAndStreamingQwenThinkBlocks() {
+        let closedThink = "<think>Step 1: analyze launch plan.</think>\nOrganicé tu plan en 3 tareas principales."
         XCTAssertEqual(
-            GemmaThoughtSanitizer.stripThoughtBlocks(from: raw),
+            NebliiThoughtSanitizer.stripThoughtBlocks(from: closedThink),
             "Organicé tu plan en 3 tareas principales."
         )
+
+        let extracted = NebliiThoughtSanitizer.extractThoughtAndReply(from: closedThink)
+        XCTAssertEqual(extracted.thought, "Step 1: analyze launch plan.")
+        XCTAssertEqual(extracted.visibleReply, "Organicé tu plan en 3 tareas principales.")
+
+        let partialStream = "Listo.\n<think>Evaluando bloqueos restantes sin cerrar"
+        XCTAssertEqual(
+            NebliiThoughtSanitizer.stripThoughtBlocks(from: partialStream),
+            "Listo."
+        )
+
+        let onlyUnclosedThink = "<think>Pensando internamente en prioridades..."
+        XCTAssertEqual(NebliiThoughtSanitizer.stripThoughtBlocks(from: onlyUnclosedThink), "")
+
+        let legacyThought = "<thought>Internal check.</thought>  Bloque agregado."
+        XCTAssertEqual(NebliiThoughtSanitizer.stripThoughtBlocks(from: legacyThought), "Bloque agregado.")
     }
 
     func testActionPlanPayloadDecodesJSONArrayString() throws {
@@ -106,7 +105,7 @@ final class GemmaActionPlanTests: XCTestCase {
             "tasks_json": tasksJSON
         ]
         let rawPayload = try JSONSerialization.data(withJSONObject: payloadDict)
-        let decoded = try JSONDecoder().decode(GemmaDecodedActionPlanPayload.self, from: rawPayload)
+        let decoded = try JSONDecoder().decode(NebliiDecodedActionPlanPayload.self, from: rawPayload)
         XCTAssertEqual(decoded.planTitle, "Estrategia de lanzamiento")
         XCTAssertEqual(decoded.tasks.count, 2)
         XCTAssertEqual(decoded.tasks[0].resolvedPriority, .high)
@@ -119,12 +118,12 @@ final class GemmaActionPlanTests: XCTestCase {
         let schema = Schema([NebliiTask.self, SubTask.self, TaskList.self])
         let config = ModelConfiguration(isStoredInMemoryOnly: true)
         let container = try ModelContainer(for: schema, configurations: [config])
-        let store = SwiftDataGemmaTaskStore(modelContext: container.mainContext)
+        let store = SwiftDataNebliiTaskStore(modelContext: container.mainContext)
 
-        let plan = GemmaProposedActionPlan(
+        let plan = NebliiProposedActionPlan(
             planTitle: "Estrategia de lanzamiento",
             tasks: [
-                GemmaProposedPlanTask(
+                NebliiProposedPlanTask(
                     title: "Landing y prensa",
                     emoji: "🌐",
                     priorityRaw: "high",

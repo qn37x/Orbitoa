@@ -3,7 +3,7 @@ import XCTest
 
 @testable import NebliiApp
 
-final class GemmaConfigurationTests: XCTestCase {
+final class NebliiConfigurationTests: XCTestCase {
     private func requiredInfoString(forKey key: String, in bundle: Bundle = .main) throws -> String {
         let objectValue = bundle.object(forInfoDictionaryKey: key)
         let dictValue = bundle.infoDictionary?[key]

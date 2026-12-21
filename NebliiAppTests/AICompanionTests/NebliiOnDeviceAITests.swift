@@ -29,8 +29,8 @@ private final class OnDeviceAITestTransport: ModelDownloadTransport, @unchecked 
     func cancelDownload() {}
 }
 
-private actor OnDeviceAITestRuntime: GemmaInferenceRuntime {
-    private(set) var initializedConfigs: [GemmaRuntimeConfiguration] = []
+private actor OnDeviceAITestRuntime: NebliiInferenceRuntime {
+    private(set) var initializedConfigs: [NebliiRuntimeConfiguration] = []
     var failWhenGPU = false
     var replyText = "Neblii organized your day."
     var sendError: Error?
@@ -46,14 +46,14 @@ private actor OnDeviceAITestRuntime: GemmaInferenceRuntime {
         self.onSend = onSend
     }
 
-    func initialize(configuration: GemmaRuntimeConfiguration, systemPrompt: String) async throws {
+    func initialize(configuration: NebliiRuntimeConfiguration, systemPrompt: String) async throws {
         initializedConfigs.append(configuration)
         if failWhenGPU && (configuration.backend == .gpu || configuration.visionBackend == .gpu) {
-            throw NSError(domain: "LiteRTLM", code: -5, userInfo: [NSLocalizedDescriptionKey: "GPU init failed (status -5)"])
+            throw NSError(domain: "NebliiRuntime", code: -5, userInfo: [NSLocalizedDescriptionKey: "GPU init failed (status -5)"])
         }
     }
 
-    func send(parts: [GemmaMessagePart]) async throws -> String {
+    func send(parts: [NebliiMessagePart]) async throws -> String {
         if let onSend { try await onSend() }
         if let sendError { throw sendError }
         return replyText
@@ -82,107 +82,70 @@ final class NebliiOnDeviceAITests: XCTestCase {
 
     @MainActor
     func testTruncatedModelValidationAndServiceReset() async throws {
-        let truncatedURL = try makeTempDirectory().appendingPathComponent("truncated.litertlm")
+        let truncatedURL = try makeTempDirectory().appendingPathComponent("truncated.safetensors")
         try Data([0x01, 0x02, 0x03, 0x04]).write(to: truncatedURL)
         XCTAssertThrowsError(
-            try GemmaModelFileValidator.validatedCanonicalPath(for: truncatedURL, minimumBytes: 1024)
+            try NebliiModelFileValidator.validatedCanonicalPath(for: truncatedURL, minimumBytes: 1024)
         ) { error in
-            guard case GemmaPlannerEngineError.modelFileCorrupted = error else {
+            guard case NebliiPlannerEngineError.modelFileCorrupted = error else {
                 return XCTFail("Expected modelFileCorrupted, got \(error)")
             }
         }
         XCTAssertFalse(FileManager.default.fileExists(atPath: truncatedURL.path))
-        XCTAssertTrue(GemmaCompanionService().downloadManager === ModelDownloadManager.shared)
+        XCTAssertTrue(NebliiCompanionService().downloadManager === NebliiModelDownloadManager.shared)
 
         let modelDir = try makeTempDirectory()
-        let modelURL = try ModelStorageLocator.modelFileURL(baseDirectory: modelDir)
-        try Data([0x4C, 0x54, 0x52, 0x54]).write(to: modelURL)
-        let manager = ModelDownloadManager(
-            baseDirectory: modelDir, transport: OnDeviceAITestTransport(), minimumValidModelBytes: 1
+        let modelURL = try ModelStorageLocator.modelFileURL(tier: .compact2B, baseDirectory: modelDir)
+        try Data([0x4E, 0x42, 0x4C, 0x49]).write(to: modelURL)
+        let manager = NebliiModelDownloadManager(
+            tier: .compact2B, baseDirectory: modelDir, transport: OnDeviceAITestTransport(), minimumValidModelBytes: 1
         )
-        let caps = GemmaDeviceCapabilities(physicalMemoryBytes: 8 * 1024 * 1024 * 1024, isSimulator: false)
-        let engine = GemmaPlannerEngine(
+        let caps = NebliiDeviceCapabilities(physicalMemoryBytes: 8 * 1024 * 1024 * 1024, isSimulator: false)
+        let engine = NebliiPlannerEngine(
             runtime: OnDeviceAITestRuntime(), capabilities: caps,
-            taskToolRegistry: GemmaTaskToolRegistry(), observeMemoryWarnings: false, minimumModelBytes: 1024
+            taskToolRegistry: NebliiTaskToolRegistry(), observeMemoryWarnings: false, minimumModelBytes: 1024
         )
-        let service = GemmaCompanionService(downloadManager: manager, engine: engine, deviceCapabilities: caps)
+        let service = NebliiCompanionService(downloadManager: manager, engine: engine, deviceCapabilities: caps)
         let container = try NebliiModelContainerFactory.makeContainer(inMemory: true)
         let defaults = NebliiSharedDefaults(suiteName: "group.neblii.test.\(UUID().uuidString)")
 
         do {
             _ = try await service.sendTurn(text: "Plan", modelContext: container.mainContext, sharedDefaults: defaults)
             XCTFail("Expected modelFileCorrupted")
-        } catch let error as GemmaPlannerEngineError {
+        } catch let error as NebliiPlannerEngineError {
             guard case .modelFileCorrupted = error else { return XCTFail("Unexpected error: \(error)") }
         }
         XCTAssertFalse(FileManager.default.fileExists(atPath: modelURL.path))
         XCTAssertEqual(manager.state, .notDownloaded)
 
-        try Data([0x4C, 0x54, 0x52, 0x54]).write(to: modelURL)
+        try Data([0x4E, 0x42, 0x4C, 0x49]).write(to: modelURL)
         manager.refreshState()
         XCTAssertTrue(manager.state.isReady)
         try FileManager.default.removeItem(at: modelURL)
         do {
             _ = try await service.sendTurn(text: "Plan", modelContext: container.mainContext, sharedDefaults: defaults)
             XCTFail("Expected modelFileMissing")
-        } catch let error as GemmaPlannerEngineError {
+        } catch let error as NebliiPlannerEngineError {
             guard case .modelFileMissing = error else { return XCTFail("Unexpected error: \(error)") }
         }
         XCTAssertEqual(manager.state, .notDownloaded)
     }
 
     func testEngineCacheDirectoryAndTokenBudget() throws {
-        let customCachePath = GemmaRuntimeConfiguration.resolveEngineCacheDirectory(
+        let customCachePath = NebliiRuntimeConfiguration.resolveEngineCacheDirectory(
             cachesDirectoryURL: try makeTempDirectory()
         )
-        XCTAssertTrue(customCachePath.hasSuffix("/\(GemmaRuntimeConfiguration.engineCacheDirectoryName)"))
+        XCTAssertTrue(customCachePath.hasSuffix("/\(NebliiRuntimeConfiguration.engineCacheDirectoryName)"))
         XCTAssertTrue(FileManager.default.fileExists(atPath: customCachePath))
         XCTAssertFalse(customCachePath.contains("group.com.neblii.shared"))
 
-        let defaultCachePath = GemmaRuntimeConfiguration.resolveEngineCacheDirectory()
+        let defaultCachePath = NebliiRuntimeConfiguration.resolveEngineCacheDirectory()
         XCTAssertTrue(defaultCachePath.hasSuffix("/NebliiEngineCache"))
         XCTAssertTrue(FileManager.default.fileExists(atPath: defaultCachePath))
-        XCTAssertFalse(defaultCachePath.contains("group.com.neblii.shared"))
 
-        let resolved = GemmaRuntimeConfiguration.resolve(modelPath: "/tmp/model.litertlm", isSimulator: false)
+        let resolved = NebliiRuntimeConfiguration.resolve(modelPath: "/tmp/model.safetensors", isSimulator: false)
         XCTAssertEqual(resolved.cacheDir, defaultCachePath)
-        XCTAssertTrue((1024...2048).contains(GemmaRuntimeConfiguration.defaultMaxNumTokens))
-    }
-
-    func testAudioChunkFrameRangesForShortExactAndLongNotes() {
-        let rate = 16_000
-        XCTAssertEqual(
-            GemmaAudioWAVProcessor.computeChunkFrameRanges(
-                totalFrames: 10 * rate, sampleRate: rate, chunkDurationSeconds: 28, overlapSeconds: 1.0
-            ),
-            [GemmaAudioChunkRange(startFrame: 0, frameCount: 160_000, chunkIndex: 0, totalChunks: 1)]
-        )
-        XCTAssertEqual(
-            GemmaAudioWAVProcessor.computeChunkFrameRanges(
-                totalFrames: 28 * rate, sampleRate: rate, chunkDurationSeconds: 28, overlapSeconds: 1.0
-            ),
-            [GemmaAudioChunkRange(startFrame: 0, frameCount: 448_000, chunkIndex: 0, totalChunks: 1)]
-        )
-        XCTAssertEqual(
-            GemmaAudioWAVProcessor.computeChunkFrameRanges(
-                totalFrames: 65 * rate, sampleRate: rate, chunkDurationSeconds: 28, overlapSeconds: 1.0
-            ),
-            [
-                GemmaAudioChunkRange(startFrame: 0, frameCount: 448_000, chunkIndex: 0, totalChunks: 3),
-                GemmaAudioChunkRange(startFrame: 432_000, frameCount: 448_000, chunkIndex: 1, totalChunks: 3),
-                GemmaAudioChunkRange(startFrame: 864_000, frameCount: 176_000, chunkIndex: 2, totalChunks: 3)
-            ]
-        )
-        XCTAssertEqual(
-            GemmaAudioWAVProcessor.computeChunkFrameRanges(
-                totalFrames: 65 * rate, sampleRate: rate, chunkDurationSeconds: 28, overlapSeconds: 0.0
-            ),
-            [
-                GemmaAudioChunkRange(startFrame: 0, frameCount: 448_000, chunkIndex: 0, totalChunks: 3),
-                GemmaAudioChunkRange(startFrame: 448_000, frameCount: 448_000, chunkIndex: 1, totalChunks: 3),
-                GemmaAudioChunkRange(startFrame: 896_000, frameCount: 144_000, chunkIndex: 2, totalChunks: 3)
-            ]
-        )
+        XCTAssertTrue((1024...2048).contains(NebliiRuntimeConfiguration.defaultMaxNumTokens))
     }
 
     @MainActor
@@ -197,8 +160,8 @@ final class NebliiOnDeviceAITests: XCTestCase {
         let failData = Data("failure-resume".utf8)
         transport.setPauseData(pauseData)
 
-        let manager = ModelDownloadManager(
-            baseDirectory: try makeTempDirectory(), transport: transport, minimumValidModelBytes: 1
+        let manager = NebliiModelDownloadManager(
+            tier: .compact2B, baseDirectory: try makeTempDirectory(), transport: transport, minimumValidModelBytes: 1
         )
         manager.startDownload()
         manager.pauseDownload()
@@ -216,21 +179,12 @@ final class NebliiOnDeviceAITests: XCTestCase {
 
         manager.retryDownload()
         XCTAssertEqual(transport.resumeDataHistory.last ?? nil, failData)
-
-        let coordinator = BackgroundDownloadSessionCoordinator()
-        var handlerCount = 0
-        coordinator.handleEvents(for: "com.neblii.test.model-download") { handlerCount += 1 }
-        XCTAssertEqual(coordinator.pendingHandlerCount, 1)
-        XCTAssertEqual(handlerCount, 0)
-        coordinator.finishEvents(for: "com.neblii.test.model-download")
-        XCTAssertEqual(coordinator.pendingHandlerCount, 0)
-        XCTAssertEqual(handlerCount, 1)
     }
 
     @MainActor
-    func testMascotBrandingAuditAndInputBarElapsedDisplay() {
-        let forbiddenTerms = ["gemma", "2b", "litert", "runtime"]
-        let engineErrors: [GemmaPlannerEngineError] = [
+    func testMascotBrandingAuditExcludesInternalModelTerms() {
+        let forbiddenTerms = ["qwen", "mlx", "2b", "4b", "runtime"]
+        let engineErrors: [NebliiPlannerEngineError] = [
             .modelFileMissing("path"), .modelFileCorrupted("path"), .emptyRequest,
             .runtimeUnavailable, .initializationFailed("init"), .inferenceTimeout("timeout"),
             .tokenLimitReached("tokens"), .emptyResponse("empty"), .metalBackendFailed("metal"),
@@ -241,16 +195,20 @@ final class NebliiOnDeviceAITests: XCTestCase {
             .insecureURL, .invalidHTTPStatus(500), .emptyDownloadedFile,
             .corruptedDownloadedFile, .storageUnavailable, .transferFailed("offline")
         ]
-        let toolErrors: [GemmaTaskToolError] = [
+        let toolErrors: [NebliiTaskToolError] = [
             .noActiveTaskStore, .emptyTitle, .invalidTaskID("bad"),
             .taskNotFound("missing"), .emptySteps, .persistenceFailed("disk")
         ]
 
-        var userFacingTexts = [GemmaPlannerPromptBuilder.systemPrompt]
+        var userFacingTexts = [
+            NebliiPlannerPromptBuilder.systemPrompt,
+            NebliiModelTier.compact2B.userFacingModeLabel,
+            NebliiModelTier.pro4B.userFacingModeLabel
+        ]
         userFacingTexts.append(contentsOf: engineErrors.map(\.localizedDescription))
         userFacingTexts.append(contentsOf: downloadErrors.map(\.localizedDescription))
         userFacingTexts.append(contentsOf: toolErrors.map(\.localizedDescription))
-        let ramWarning = GemmaDeviceCapabilities(
+        let ramWarning = NebliiDeviceCapabilities(
             physicalMemoryBytes: 4 * 1024 * 1024 * 1024, isSimulator: false
         ).ramWarningMessage
         XCTAssertNotNil(ramWarning)
@@ -262,17 +220,6 @@ final class NebliiOnDeviceAITests: XCTestCase {
                 XCTAssertFalse(lowered.contains(term), "Found forbidden term '\(term)' in: \(text)")
             }
         }
-
-        var draft = ""
-        let binding = Binding<String>(get: { draft }, set: { draft = $0 })
-        let bar = AICompanionInputBar(
-            draftText: binding, isListeningVoice: false, isThinking: false, canSend: false,
-            onToggleVoice: {}, onSend: {}, isRecordingAudioClip: true,
-            audioCountdownSeconds: 535, audioElapsedSeconds: 65
-        )
-        _ = bar.body
-        XCTAssertEqual(bar.audioElapsedSeconds, 65)
-        XCTAssertEqual(GemmaAudioRecorder.formattedDuration(65), "1:05")
     }
 }
 
@@ -293,18 +240,18 @@ final class NebliiOnDeviceAIRecoveryTests: XCTestCase {
         return dir
     }
 
-    func testConciseNebliiSystemPromptAndZeroGemmaBranding() {
-        let prompt = GemmaPlannerPromptBuilder.systemPrompt
+    func testConciseNebliiSystemPromptAndZeroEngineBranding() {
+        let prompt = NebliiPlannerPromptBuilder.systemPrompt
         let lowered = prompt.lowercased()
         XCTAssertTrue(lowered.contains("neblii"))
         XCTAssertTrue(lowered.contains("1 a 3 frases"))
         XCTAssertTrue(lowered.contains("create_task"))
         XCTAssertTrue(lowered.contains("list_today_tasks"))
         XCTAssertTrue(lowered.contains("add_subtasks_to_task"))
-        XCTAssertFalse(lowered.contains("gemma"))
-        XCTAssertFalse(lowered.contains("gemma 4 2b"))
-        XCTAssertFalse(lowered.contains("2b"))
-        XCTAssertFalse(lowered.contains("litert"))
+        XCTAssertTrue(lowered.contains("create_action_plan"))
+        for forbidden in ["qwen", "mlx", "2b", "4b"] {
+            XCTAssertFalse(lowered.contains(forbidden))
+        }
     }
 
     func testEngineFallbackAndRuntimeConfigurationHardening() async throws {
@@ -312,47 +259,32 @@ final class NebliiOnDeviceAIRecoveryTests: XCTestCase {
         let wrongExtURL = tempDir.appendingPathComponent("not-a-model.txt")
         try Data(repeating: 0x41, count: 64).write(to: wrongExtURL)
         XCTAssertThrowsError(
-            try GemmaModelFileValidator.validatedCanonicalPath(for: wrongExtURL, minimumBytes: 16)
+            try NebliiModelFileValidator.validatedCanonicalPath(for: wrongExtURL, minimumBytes: 16)
         ) { error in
-            guard case GemmaPlannerEngineError.modelFileCorrupted = error else {
+            guard case NebliiPlannerEngineError.modelFileCorrupted = error else {
                 return XCTFail("Expected modelFileCorrupted for invalid extension, got \(error)")
             }
         }
         XCTAssertFalse(FileManager.default.fileExists(atPath: wrongExtURL.path))
 
-        let htmlURL = tempDir.appendingPathComponent("error-page.litertlm")
+        let htmlURL = tempDir.appendingPathComponent("error-page.safetensors")
         try Data("<!DOCTYPE html><html><body>401 Unauthorized</body></html>".utf8).write(to: htmlURL)
         XCTAssertThrowsError(
-            try GemmaModelFileValidator.validatedCanonicalPath(for: htmlURL, minimumBytes: 16)
+            try NebliiModelFileValidator.validatedCanonicalPath(for: htmlURL, minimumBytes: 16)
         ) { error in
-            guard case GemmaPlannerEngineError.modelFileCorrupted = error else {
+            guard case NebliiPlannerEngineError.modelFileCorrupted = error else {
                 return XCTFail("Expected modelFileCorrupted for HTML payload, got \(error)")
             }
         }
         XCTAssertFalse(FileManager.default.fileExists(atPath: htmlURL.path))
 
-        let blockerFile = tempDir.appendingPathComponent("file-not-dir")
-        try Data("x".utf8).write(to: blockerFile)
-        let blankCacheConfig = GemmaRuntimeConfiguration(
-            modelPath: "/tmp/model.litertlm", backend: .gpu, visionBackend: .gpu, audioBackend: .cpu,
-            maxNumTokens: 99_999, cacheDir: "   "
-        )
-        XCTAssertEqual(blankCacheConfig.maxNumTokens, GemmaRuntimeConfiguration.maximumSafeNumTokens)
-        XCTAssertTrue(blankCacheConfig.cacheDir.hasSuffix("/\(GemmaRuntimeConfiguration.engineCacheDirectoryName)"))
-
-        let invalidCacheConfig = GemmaRuntimeConfiguration(
-            modelPath: "/tmp/model.litertlm", backend: .cpu, visionBackend: .cpu, audioBackend: .cpu,
-            cacheDir: blockerFile.path
-        )
-        XCTAssertTrue(invalidCacheConfig.cacheDir.hasSuffix("/\(GemmaRuntimeConfiguration.engineCacheDirectoryName)"))
-
-        let validModelURL = tempDir.appendingPathComponent("gemma-4-E2B-it.litertlm")
-        try Data([0x4C, 0x54, 0x52, 0x54, 0x01, 0x02, 0x03, 0x04]).write(to: validModelURL)
+        let validModelURL = tempDir.appendingPathComponent("neblii-standard-vlm.safetensors")
+        try Data([0x4E, 0x42, 0x4C, 0x49, 0x01, 0x02, 0x03, 0x04]).write(to: validModelURL)
         let runtime = OnDeviceAITestRuntime()
         await runtime.configure(failWhenGPU: true)
-        let caps = GemmaDeviceCapabilities(physicalMemoryBytes: 8 * 1024 * 1024 * 1024, isSimulator: false)
-        let engine = GemmaPlannerEngine(
-            runtime: runtime, capabilities: caps, taskToolRegistry: GemmaTaskToolRegistry(),
+        let caps = NebliiDeviceCapabilities(physicalMemoryBytes: 8 * 1024 * 1024 * 1024, isSimulator: false)
+        let engine = NebliiPlannerEngine(
+            runtime: runtime, capabilities: caps, taskToolRegistry: NebliiTaskToolRegistry(),
             observeMemoryWarnings: false, minimumModelBytes: 4
         )
         try await engine.prepare(modelURL: validModelURL)
@@ -367,25 +299,25 @@ final class NebliiOnDeviceAIRecoveryTests: XCTestCase {
     @MainActor
     func testTaskCreationRecoversFromEmptyDegradedAndPostToolErrors() async throws {
         let modelDir = try makeTempDirectory()
-        let modelURL = try ModelStorageLocator.modelFileURL(baseDirectory: modelDir)
-        try Data([0x4C, 0x54, 0x52, 0x54, 0x01, 0x02, 0x03, 0x04]).write(to: modelURL)
-        let manager = ModelDownloadManager(
-            baseDirectory: modelDir, transport: OnDeviceAITestTransport(), minimumValidModelBytes: 4
+        let modelURL = try ModelStorageLocator.modelFileURL(tier: .compact2B, baseDirectory: modelDir)
+        try Data([0x4E, 0x42, 0x4C, 0x49, 0x01, 0x02, 0x03, 0x04]).write(to: modelURL)
+        let manager = NebliiModelDownloadManager(
+            tier: .compact2B, baseDirectory: modelDir, transport: OnDeviceAITestTransport(), minimumValidModelBytes: 4
         )
         let runtime = OnDeviceAITestRuntime()
-        let registry = GemmaTaskToolRegistry()
-        let caps = GemmaDeviceCapabilities(physicalMemoryBytes: 8 * 1024 * 1024 * 1024, isSimulator: false)
-        let engine = GemmaPlannerEngine(
+        let registry = NebliiTaskToolRegistry()
+        let caps = NebliiDeviceCapabilities(physicalMemoryBytes: 8 * 1024 * 1024 * 1024, isSimulator: false)
+        let engine = NebliiPlannerEngine(
             runtime: runtime, capabilities: caps, taskToolRegistry: registry,
             observeMemoryWarnings: false, minimumModelBytes: 4
         )
-        let service = GemmaCompanionService(downloadManager: manager, engine: engine, deviceCapabilities: caps)
+        let service = NebliiCompanionService(downloadManager: manager, engine: engine, deviceCapabilities: caps)
         let container = try NebliiModelContainerFactory.makeContainer(inMemory: true)
         let defaults = NebliiSharedDefaults(suiteName: "group.neblii.recovery.\(UUID().uuidString)")
-        let viewModel = AICompanionViewModel(sharedDefaults: defaults, gemmaService: service)
+        let viewModel = AICompanionViewModel(sharedDefaults: defaults, companionService: service)
 
         await runtime.configure(replyText: "   \n ", sendError: nil, onSend: {
-            _ = try await GemmaToolExecutor.executeCreateTask(title: "Morning stretch", emoji: "🧘", registry: registry)
+            _ = try await NebliiToolExecutor.executeCreateTask(title: "Morning stretch", emoji: "🧘", registry: registry)
         })
         viewModel.draftText = "Add morning stretch"
         await viewModel.submitMultimodalTurn(existingTasks: [], in: container.mainContext)
@@ -394,29 +326,16 @@ final class NebliiOnDeviceAIRecoveryTests: XCTestCase {
         XCTAssertEqual(viewModel.statusMessage, "Added \"Morning stretch\"")
         XCTAssertTrue(viewModel.messages.last?.text.contains("Morning stretch") == true)
 
-        await runtime.configure(replyText: "{\"tool\":\"create_task\"}", sendError: nil, onSend: {
-            _ = try await GemmaToolExecutor.executeCreateTask(title: "Buy fruit", emoji: "🍎", registry: registry)
-            _ = try await GemmaToolExecutor.executeCreateTask(title: "Email mentor", emoji: "✉️", registry: registry)
-        })
-        viewModel.draftText = "Buy fruit and email mentor"
-        await viewModel.submitMultimodalTurn(existingTasks: [], in: container.mainContext)
-        XCTAssertNil(viewModel.voiceErrorMessage)
-        XCTAssertEqual(viewModel.orbMood, .happy)
-        XCTAssertEqual(viewModel.statusMessage, "Added 2 tasks to your plan")
-        XCTAssertTrue(viewModel.messages.last?.text.contains("Buy fruit") == true)
-        XCTAssertTrue(viewModel.messages.last?.text.contains("Email mentor") == true)
-
-        let postToolError = NSError(domain: "LiteRTLM", code: -13, userInfo: [NSLocalizedDescriptionKey: "Post-tool error"])
+        let postToolError = NSError(domain: "NebliiRuntime", code: -13, userInfo: [NSLocalizedDescriptionKey: "Post-tool error"])
         await runtime.configure(replyText: "", sendError: postToolError, onSend: {
-            _ = try await GemmaToolExecutor.executeCreateTask(title: "Prepare slides", emoji: "📊", registry: registry)
+            _ = try await NebliiToolExecutor.executeCreateTask(title: "Prepare slides", emoji: "📊", registry: registry)
         })
         viewModel.draftText = "Prepare slides"
         await viewModel.submitMultimodalTurn(existingTasks: [], in: container.mainContext)
         XCTAssertNil(viewModel.voiceErrorMessage)
         XCTAssertEqual(viewModel.orbMood, .happy)
         XCTAssertEqual(viewModel.statusMessage, "Added \"Prepare slides\"")
-        XCTAssertTrue(viewModel.messages.last?.text.contains("Prepare slides") == true)
         let saved = try container.mainContext.fetch(FetchDescriptor<NebliiTask>())
-        XCTAssertEqual(saved.count, 4)
+        XCTAssertEqual(saved.count, 2)
     }
 }

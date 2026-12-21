@@ -4,7 +4,7 @@ import XCTest
 
 @testable import NebliiApp
 
-private actor ThinkingModeMockRuntime: GemmaInferenceRuntime {
+private actor ThinkingModeMockRuntime: NebliiInferenceRuntime {
     var initializedPrompts: [String] = []
     var reconfiguredCalls: [(prompt: String, thinking: Bool)] = []
     var resetPrompts: [String] = []
@@ -14,11 +14,11 @@ private actor ThinkingModeMockRuntime: GemmaInferenceRuntime {
         replies = values
     }
 
-    func initialize(configuration: GemmaRuntimeConfiguration, systemPrompt: String) async throws {
+    func initialize(configuration: NebliiRuntimeConfiguration, systemPrompt: String) async throws {
         initializedPrompts.append(systemPrompt)
     }
 
-    func send(parts: [GemmaMessagePart]) async throws -> String {
+    func send(parts: [NebliiMessagePart]) async throws -> String {
         replies.isEmpty ? "Done." : replies.removeFirst()
     }
 
@@ -33,7 +33,7 @@ private actor ThinkingModeMockRuntime: GemmaInferenceRuntime {
     func close() async {}
 }
 
-final class GemmaConversationMemoryTests: XCTestCase {
+final class NebliiConversationMemoryTests: XCTestCase {
     private var tempDirectoryURL: URL?
 
     override func tearDown() {
@@ -44,21 +44,31 @@ final class GemmaConversationMemoryTests: XCTestCase {
         super.tearDown()
     }
 
-    func testMemoryWindowBoundsTurnsAndAugmentsSystemPrompt() {
-        var window = GemmaConversationMemoryWindow(maxTurns: 2, maxCharactersPerEntry: 60)
+    func testMemoryWindowBoundsTurnsStripsThinkBlocksAndAugmentsSystemPrompt() {
+        var window = NebliiConversationMemoryWindow(maxTurns: 2, maxCharactersPerEntry: 80)
         XCTAssertEqual(window.augmentedSystemPrompt(basePrompt: "Base"), "Base")
 
         window.recordTurn(userText: "First turn", assistantReply: "First reply")
-        window.recordTurn(userText: "Second turn", assistantReply: "Second reply")
-        window.recordTurn(userText: "Third turn", assistantReply: "Third reply")
+        window.recordTurn(
+            userText: "Second turn",
+            assistantReply: "<think>Internal reasoning step</think>\nSecond reply"
+        )
+        window.recordTurn(
+            userText: "Third turn",
+            assistantReply: "Third reply <think>unclosed tail"
+        )
 
         XCTAssertEqual(window.turns.count, 2)
         XCTAssertEqual(window.turns.first?.userText, "Second turn")
+        XCTAssertEqual(window.turns.first?.assistantReply, "Second reply")
         XCTAssertEqual(window.turns.last?.userText, "Third turn")
+        XCTAssertEqual(window.turns.last?.assistantReply, "Third reply")
 
         let augmented = window.augmentedSystemPrompt(basePrompt: "Base")
         XCTAssertTrue(augmented.hasPrefix("Base\n\nRecent conversation context"))
         XCTAssertFalse(augmented.contains("First turn"))
+        XCTAssertFalse(augmented.contains("<think>"))
+        XCTAssertFalse(augmented.contains("Internal reasoning"))
         XCTAssertTrue(augmented.contains("User: Second turn"))
         XCTAssertTrue(augmented.contains("Assistant: Third reply"))
 
@@ -72,7 +82,7 @@ final class GemmaConversationMemoryTests: XCTestCase {
         let modelURL = try makeTemporaryModelFile()
         let runtime = ThinkingModeMockRuntime()
         await runtime.enqueueReplies([
-            "Planned morning deep work at 9 AM.",
+            "<think>Checking morning slot</think>Planned morning deep work at 9 AM.",
             "Split your project into 3 milestones.",
             "Fresh start confirmed."
         ])
@@ -82,26 +92,27 @@ final class GemmaConversationMemoryTests: XCTestCase {
         addTeardownBlock {
             UserDefaults(suiteName: suiteName)?.removePersistentDomain(forName: suiteName)
         }
-        let store = SwiftDataGemmaTaskStore(
+        let store = SwiftDataNebliiTaskStore(
             modelContext: container.mainContext,
             sharedDefaults: NebliiSharedDefaults(suiteName: suiteName)
         )
-        let engine = GemmaPlannerEngine(
+        let engine = NebliiPlannerEngine(
             runtime: runtime,
-            capabilities: GemmaDeviceCapabilities(physicalMemoryBytes: 8_000_000_000, isSimulator: false),
+            capabilities: NebliiDeviceCapabilities(physicalMemoryBytes: 8_000_000_000, isSimulator: false),
             observeMemoryWarnings: false,
             minimumModelBytes: 16
         )
 
-        _ = try await engine.send(
-            GemmaMultimodalRequest(text: "Schedule deep work tomorrow morning"),
+        let firstResponse = try await engine.send(
+            NebliiMultimodalRequest(text: "Schedule deep work tomorrow morning"),
             modelURL: modelURL,
             taskStore: store,
             enableThinking: false
         )
+        XCTAssertEqual(firstResponse.replyText, "Planned morning deep work at 9 AM.")
 
         _ = try await engine.send(
-            GemmaMultimodalRequest(text: "Now break down my launch week strategically"),
+            NebliiMultimodalRequest(text: "Now break down my launch week strategically"),
             modelURL: modelURL,
             taskStore: store,
             enableThinking: true
@@ -112,10 +123,11 @@ final class GemmaConversationMemoryTests: XCTestCase {
         XCTAssertEqual(reconfigures.first?.thinking, true)
         XCTAssertTrue(reconfigures.first?.prompt.contains("Schedule deep work tomorrow morning") == true)
         XCTAssertTrue(reconfigures.first?.prompt.contains("Planned morning deep work at 9 AM.") == true)
+        XCTAssertFalse(reconfigures.first?.prompt.contains("<think>") == true)
 
         try await engine.resetConversation()
         _ = try await engine.send(
-            GemmaMultimodalRequest(text: "Plan a brand new week"),
+            NebliiMultimodalRequest(text: "Plan a brand new week"),
             modelURL: modelURL,
             taskStore: store,
             enableThinking: true
@@ -128,10 +140,10 @@ final class GemmaConversationMemoryTests: XCTestCase {
 
     private func makeTemporaryModelFile() throws -> URL {
         let dir = FileManager.default.temporaryDirectory
-            .appendingPathComponent("GemmaMemoryTests-\(UUID().uuidString)", isDirectory: true)
+            .appendingPathComponent("NebliiMemoryTests-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         tempDirectoryURL = dir
-        let fileURL = dir.appendingPathComponent("gemma-test.litertlm")
+        let fileURL = dir.appendingPathComponent("neblii-test.safetensors")
         try Data(repeating: 0x42, count: 64).write(to: fileURL)
         return fileURL
     }

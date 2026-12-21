@@ -4,12 +4,12 @@ import XCTest
 
 @testable import NebliiApp
 
-private actor CancellationProbeRuntime: GemmaInferenceRuntime {
+private actor CancellationProbeRuntime: NebliiInferenceRuntime {
     private(set) var sendCallCount = 0
 
-    func initialize(configuration: GemmaRuntimeConfiguration, systemPrompt: String) async throws {}
+    func initialize(configuration: NebliiRuntimeConfiguration, systemPrompt: String) async throws {}
 
-    func send(parts: [GemmaMessagePart]) async throws -> String {
+    func send(parts: [NebliiMessagePart]) async throws -> String {
         sendCallCount += 1
         return "ok"
     }
@@ -18,9 +18,9 @@ private actor CancellationProbeRuntime: GemmaInferenceRuntime {
     func close() async {}
 }
 
-private struct NoopTaskStore: GemmaTaskStoreServing {
-    func createTask(_ input: GemmaCreateTaskInput) async throws -> GemmaCreatedTaskResult {
-        GemmaCreatedTaskResult(
+private struct NoopTaskStore: NebliiTaskStoreServing {
+    func createTask(_ input: NebliiCreateTaskInput) async throws -> NebliiCreatedTaskResult {
+        NebliiCreatedTaskResult(
             taskID: UUID().uuidString,
             title: input.title,
             emoji: input.emoji,
@@ -32,31 +32,14 @@ private struct NoopTaskStore: GemmaTaskStoreServing {
         )
     }
 
-    func addSubtasks(taskID: String, steps: [String]) async throws -> GemmaAddedSubtasksResult {
-        GemmaAddedSubtasksResult(taskID: taskID, addedCount: steps.count, totalSubtaskCount: steps.count)
+    func addSubtasks(taskID: String, steps: [String]) async throws -> NebliiAddedSubtasksResult {
+        NebliiAddedSubtasksResult(taskID: taskID, addedCount: steps.count, totalSubtaskCount: steps.count)
     }
 
-    func listTodayTasks() async throws -> [GemmaTodayTaskSummary] { [] }
+    func listTodayTasks() async throws -> [NebliiTodayTaskSummary] { [] }
 }
 
 final class NebliiPerformanceRegressionTests: XCTestCase {
-    func testZeroCopyWAVSliceMatchesFullDataAndComputesExactDuration() {
-        let pcm = Data((0..<32_000).map { UInt8($0 & 0xFF) })
-        let fullWAV = GemmaAudioWAVProcessor.makeWAVData(fromPCM16Data: pcm)
-        let sliceWAV = GemmaAudioWAVProcessor.makeWAVData(fromPCM16Slice: pcm[...])
-        XCTAssertEqual(fullWAV, sliceWAV)
-        XCTAssertEqual(GemmaAudioWAVProcessor.durationSeconds(forWAVData: fullWAV), 1.0, accuracy: 0.001)
-
-        let threeSecondPCM = Data(repeating: 0x11, count: 96_000)
-        let threeSecondWAV = GemmaAudioWAVProcessor.makeWAVData(fromPCM16Data: threeSecondPCM)
-        let chunks = GemmaAudioWAVProcessor.chunkWAVData(threeSecondWAV, maxDurationSeconds: 2, overlapSeconds: 0.5)
-        XCTAssertEqual(chunks.count, 2)
-        XCTAssertEqual(chunks[0].chunkIndex, 0)
-        XCTAssertEqual(chunks[0].totalChunks, 2)
-        XCTAssertEqual(chunks[0].durationSeconds, 2.0, accuracy: 0.01)
-        XCTAssertEqual(chunks[1].durationSeconds, 1.5, accuracy: 0.01)
-    }
-
     @MainActor
     func testFocusTimerThrottlesSnapshotWritesAndSyncsDisplayProperties() {
         let suite = "group.neblii.perf.focus.\(UUID().uuidString)"
@@ -85,7 +68,6 @@ final class NebliiPerformanceRegressionTests: XCTestCase {
         let initialSnapshotRemaining = defaults.loadFocusSnapshot()?.remainingSeconds
         XCTAssertEqual(initialSnapshotRemaining, 60)
 
-        // Ticks 1..14 should not write to UserDefaults on every second.
         for second in 1..<FocusTimerViewModel.snapshotPersistIntervalSeconds {
             currentTime = start.addingTimeInterval(TimeInterval(second))
             viewModel.tickOnce()
@@ -93,7 +75,6 @@ final class NebliiPerformanceRegressionTests: XCTestCase {
         XCTAssertEqual(viewModel.state.remainingSeconds, 60 - (FocusTimerViewModel.snapshotPersistIntervalSeconds - 1))
         XCTAssertEqual(defaults.loadFocusSnapshot()?.remainingSeconds, 60)
 
-        // Tick 15 hits the throttle boundary and persists the updated snapshot.
         currentTime = start.addingTimeInterval(TimeInterval(FocusTimerViewModel.snapshotPersistIntervalSeconds))
         viewModel.tickOnce()
         XCTAssertEqual(
@@ -164,20 +145,20 @@ final class NebliiPerformanceRegressionTests: XCTestCase {
         XCTAssertEqual(homeTask.listID, second.id)
     }
 
-    func testGemmaPlannerEngineRespectsTaskCancellationBeforeRuntimeSend() async throws {
+    func testNebliiPlannerEngineRespectsTaskCancellationBeforeRuntimeSend() async throws {
         let dir = FileManager.default.temporaryDirectory
             .appendingPathComponent("neblii-cancel-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: dir) }
 
-        let modelURL = dir.appendingPathComponent("test.litertlm")
-        try Data([0x4C, 0x54, 0x52, 0x54]).write(to: modelURL)
+        let modelURL = dir.appendingPathComponent("test.safetensors")
+        try Data([0x4E, 0x42, 0x4C, 0x49]).write(to: modelURL)
 
         let runtime = CancellationProbeRuntime()
-        let engine = GemmaPlannerEngine(
+        let engine = NebliiPlannerEngine(
             runtime: runtime,
-            capabilities: GemmaDeviceCapabilities(physicalMemoryBytes: 8 * 1024 * 1024 * 1024, isSimulator: false),
-            taskToolRegistry: GemmaTaskToolRegistry(),
+            capabilities: NebliiDeviceCapabilities(physicalMemoryBytes: 8 * 1024 * 1024 * 1024, isSimulator: false),
+            taskToolRegistry: NebliiTaskToolRegistry(),
             observeMemoryWarnings: false,
             minimumModelBytes: 1
         )
@@ -185,7 +166,7 @@ final class NebliiPerformanceRegressionTests: XCTestCase {
         let cancelledTask = Task {
             withUnsafeCurrentTask { $0?.cancel() }
             return try await engine.send(
-                GemmaMultimodalRequest(text: "Plan my day"),
+                NebliiMultimodalRequest(text: "Plan my day"),
                 modelURL: modelURL,
                 taskStore: NoopTaskStore()
             )

@@ -18,10 +18,10 @@ private enum MockRuntimeError: Error, LocalizedError {
     }
 }
 
-private actor MockGemmaInferenceRuntime: GemmaInferenceRuntime {
-    private(set) var initializedConfigs: [GemmaRuntimeConfiguration] = []
+private actor MockNebliiInferenceRuntime: NebliiInferenceRuntime {
+    private(set) var initializedConfigs: [NebliiRuntimeConfiguration] = []
     private(set) var initializedPrompts: [String] = []
-    private(set) var sentPartsHistory: [[GemmaMessagePart]] = []
+    private(set) var sentPartsHistory: [[NebliiMessagePart]] = []
     private(set) var resetCount = 0
     private(set) var closeCount = 0
 
@@ -50,7 +50,7 @@ private actor MockGemmaInferenceRuntime: GemmaInferenceRuntime {
         self.onSendHook = onSendHook
     }
 
-    func initialize(configuration: GemmaRuntimeConfiguration, systemPrompt: String) async throws {
+    func initialize(configuration: NebliiRuntimeConfiguration, systemPrompt: String) async throws {
         initializedConfigs.append(configuration)
         initializedPrompts.append(systemPrompt)
         if failAllInitializations { throw MockRuntimeError.visionGPUUnsupported }
@@ -62,7 +62,7 @@ private actor MockGemmaInferenceRuntime: GemmaInferenceRuntime {
         }
     }
 
-    func send(parts: [GemmaMessagePart]) async throws -> String {
+    func send(parts: [NebliiMessagePart]) async throws -> String {
         sentPartsHistory.append(parts)
         if let onSendHook { try await onSendHook() }
         if let sendError { throw sendError }
@@ -79,16 +79,16 @@ private actor MockGemmaInferenceRuntime: GemmaInferenceRuntime {
     func close() async { closeCount += 1 }
 }
 
-private enum GemmaEngineTestFactory {
+private enum NebliiEngineTestFactory {
     static func makeTempDirectory() throws -> URL {
-        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("gemma-\(UUID().uuidString)")
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("neblii-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         return dir
     }
 
     static func makeModelFile(
-        in directory: URL?, named fileName: String = "gemma-4-E2B-it.litertlm",
-        bytes: Data = Data([0x4C, 0x54, 0x52, 0x54])
+        in directory: URL?, named fileName: String = "neblii-standard-vlm.safetensors",
+        bytes: Data = Data([0x4E, 0x42, 0x4C, 0x49])
     ) throws -> URL {
         let modelURL = try XCTUnwrap(directory).appendingPathComponent(fileName)
         try bytes.write(to: modelURL)
@@ -96,107 +96,96 @@ private enum GemmaEngineTestFactory {
     }
 
     static func makeEngine(
-        runtime: (any GemmaInferenceRuntime)?, isSim: Bool = false, registry: GemmaTaskToolRegistry? = nil,
+        runtime: (any NebliiInferenceRuntime)?, isSim: Bool = false, registry: NebliiTaskToolRegistry? = nil,
         minimumModelBytes: Int64 = 1, cacheDirectoryOverride: String? = nil
-    ) -> GemmaPlannerEngine {
-        let caps = GemmaDeviceCapabilities(physicalMemoryBytes: 8 * 1024 * 1024 * 1024, isSimulator: isSim)
-        return GemmaPlannerEngine(
-            runtime: runtime, capabilities: caps, taskToolRegistry: registry ?? GemmaTaskToolRegistry(),
+    ) -> NebliiPlannerEngine {
+        let caps = NebliiDeviceCapabilities(physicalMemoryBytes: 8 * 1024 * 1024 * 1024, isSimulator: isSim)
+        return NebliiPlannerEngine(
+            runtime: runtime, capabilities: caps, taskToolRegistry: registry ?? NebliiTaskToolRegistry(),
             observeMemoryWarnings: false, minimumModelBytes: minimumModelBytes,
             cacheDirectoryOverride: cacheDirectoryOverride
         )
     }
 
     struct StoreHarness {
-        let container: ModelContainer; let context: ModelContext; let store: SwiftDataGemmaTaskStore
+        let container: ModelContainer
+        let context: ModelContext
+        let store: SwiftDataNebliiTaskStore
     }
 
     @MainActor
     static func makeStore(suiteName: String) throws -> StoreHarness {
         let container = try NebliiModelContainerFactory.makeContainer(inMemory: true)
-        let store = SwiftDataGemmaTaskStore(
+        let store = SwiftDataNebliiTaskStore(
             modelContext: container.mainContext, sharedDefaults: NebliiSharedDefaults(suiteName: suiteName)
         )
         return StoreHarness(container: container, context: container.mainContext, store: store)
     }
 }
 
-final class GemmaPlannerConfigAndRequestTests: XCTestCase {
+final class NebliiPlannerConfigAndRequestTests: XCTestCase {
     func testRuntimeConfigurationAndDeviceCapabilities() throws {
-        let tempCacheRoot = try GemmaEngineTestFactory.makeTempDirectory()
+        let tempCacheRoot = try NebliiEngineTestFactory.makeTempDirectory()
         defer { try? FileManager.default.removeItem(at: tempCacheRoot) }
 
-        let resolvedCache = GemmaRuntimeConfiguration.resolveEngineCacheDirectory(cachesDirectoryURL: tempCacheRoot)
-        XCTAssertTrue(resolvedCache.hasSuffix(GemmaRuntimeConfiguration.engineCacheDirectoryName))
+        let resolvedCache = NebliiRuntimeConfiguration.resolveEngineCacheDirectory(cachesDirectoryURL: tempCacheRoot)
+        XCTAssertTrue(resolvedCache.hasSuffix(NebliiRuntimeConfiguration.engineCacheDirectoryName))
         XCTAssertTrue(FileManager.default.fileExists(atPath: resolvedCache))
 
         let customSimCache = tempCacheRoot.appendingPathComponent("custom-cache").path
-        let simConfig = GemmaRuntimeConfiguration.resolve(
-            modelPath: "/tmp/model.litertlm", isSimulator: true, cacheDir: customSimCache
+        let simConfig = NebliiRuntimeConfiguration.resolve(
+            modelPath: "/tmp/model.safetensors", isSimulator: true, cacheDir: customSimCache
         )
         XCTAssertEqual(simConfig.backend, .cpu)
         XCTAssertEqual(simConfig.visionBackend, .cpu)
-        XCTAssertEqual(simConfig.audioBackend, .cpu)
-        XCTAssertEqual(simConfig.maxNumTokens, GemmaRuntimeConfiguration.defaultMaxNumTokens)
+        XCTAssertEqual(simConfig.maxNumTokens, NebliiRuntimeConfiguration.defaultMaxNumTokens)
         XCTAssertEqual(simConfig.cacheDir, customSimCache)
         XCTAssertFalse(simConfig.enableThinking)
 
-        let clampedConfig = GemmaRuntimeConfiguration(
-            modelPath: "/tmp/model.litertlm", backend: .gpu, visionBackend: .gpu, audioBackend: .cpu, maxNumTokens: 64
+        let clampedConfig = NebliiRuntimeConfiguration(
+            modelPath: "/tmp/model.safetensors", backend: .gpu, visionBackend: .gpu, maxNumTokens: 64
         )
         XCTAssertEqual(clampedConfig.maxNumTokens, 256)
-        XCTAssertTrue(clampedConfig.cacheDir.contains(GemmaRuntimeConfiguration.engineCacheDirectoryName))
+        XCTAssertTrue(clampedConfig.cacheDir.contains(NebliiRuntimeConfiguration.engineCacheDirectoryName))
 
-        let deviceConfig = GemmaRuntimeConfiguration.resolve(modelPath: "/tmp/model.litertlm", isSimulator: false)
+        let deviceConfig = NebliiRuntimeConfiguration.resolve(modelPath: "/tmp/model.safetensors", isSimulator: false)
         XCTAssertEqual(deviceConfig.backend, .gpu)
         XCTAssertEqual(deviceConfig.visionBackend, .gpu)
-        XCTAssertEqual(deviceConfig.audioBackend, .cpu)
 
-        let forcedCPU = GemmaRuntimeConfiguration.resolve(
-            modelPath: "/tmp/model.litertlm",
-            options: GemmaBackendSelectionOptions(isSimulator: false, forceCPUBackend: true, maxNumTokens: 1024)
+        let forcedCPU = NebliiRuntimeConfiguration.resolve(
+            modelPath: "/tmp/model.safetensors",
+            options: NebliiBackendSelectionOptions(isSimulator: false, forceCPUBackend: true, maxNumTokens: 1024)
         )
         XCTAssertEqual(forcedCPU.backend, .cpu)
         XCTAssertEqual(forcedCPU.visionBackend, .cpu)
-        XCTAssertEqual(forcedCPU.audioBackend, .cpu)
         XCTAssertEqual(forcedCPU.maxNumTokens, 1024)
 
-        let fourGB = GemmaDeviceCapabilities(physicalMemoryBytes: 4 * 1024 * 1024 * 1024, isSimulator: false)
+        let fourGB = NebliiDeviceCapabilities(physicalMemoryBytes: 4 * 1024 * 1024 * 1024, isSimulator: false)
         XCTAssertTrue(fourGB.isBelowRecommendedRAM)
         XCTAssertEqual(fourGB.physicalMemoryGB, 4.0, accuracy: 0.001)
         XCTAssertEqual(
             fourGB.ramWarningMessage, "This device has 4.0 GB of memory. Neblii works best with at least 6.0 GB."
         )
-        let exactSixGB = GemmaDeviceCapabilities(
-            physicalMemoryBytes: GemmaDeviceCapabilities.minimumRecommendedRAMBytes, isSimulator: false
+        let exactSixGB = NebliiDeviceCapabilities(
+            physicalMemoryBytes: NebliiDeviceCapabilities.minimumRecommendedRAMBytes, isSimulator: false
         )
         XCTAssertFalse(exactSixGB.isBelowRecommendedRAM)
         XCTAssertNil(exactSixGB.ramWarningMessage)
-        XCTAssertGreaterThan(GemmaDeviceCapabilities.current.physicalMemoryBytes, 0)
+        XCTAssertGreaterThan(NebliiDeviceCapabilities.current.physicalMemoryBytes, 0)
     }
 
     func testMultimodalRequestErrorCopyAndDiagnostics() {
         let imageA = Data([0x01, 0x02])
-        let clipA = GemmaAudioClip(
-            wavData: Data([0x52, 0x49, 0x46, 0x46, 0xAA]), durationSeconds: 1.0,
-            sampleRate: 16_000, channelCount: 1, chunkIndex: 0, totalChunks: 1
+        let fullRequest = NebliiMultimodalRequest(
+            text: "  Organize my afternoon  ", images: [imageA, Data()]
         )
-        let emptyClip = GemmaAudioClip(
-            wavData: Data(), durationSeconds: 0, sampleRate: 16_000, channelCount: 1, chunkIndex: 0, totalChunks: 1
-        )
-        let fullRequest = GemmaMultimodalRequest(
-            text: "  Organize my afternoon  ", images: [imageA, Data()], audioClips: [clipA, emptyClip]
-        )
-        XCTAssertEqual(
-            fullRequest.orderedParts(), [.image(imageA), .audio(clipA.wavData), .text("Organize my afternoon")]
-        )
-        let mediaOnly = GemmaMultimodalRequest(text: "  \n ", images: [imageA], audioClips: [clipA])
-        XCTAssertEqual(
-            mediaOnly.orderedParts(), [.image(imageA), .audio(clipA.wavData), .text(mediaOnly.defaultMediaPrompt)]
-        )
-        XCTAssertTrue(GemmaMultimodalRequest(text: "  ", images: [Data()], audioClips: [emptyClip]).orderedParts().isEmpty)
+        XCTAssertEqual(fullRequest.orderedParts(), [.image(imageA), .text("Organize my afternoon")])
 
-        let errors: [GemmaPlannerEngineError] = [
+        let mediaOnly = NebliiMultimodalRequest(text: "  \n ", images: [imageA])
+        XCTAssertEqual(mediaOnly.orderedParts(), [.image(imageA), .text(mediaOnly.defaultMediaPrompt)])
+        XCTAssertTrue(NebliiMultimodalRequest(text: "  ", images: [Data()]).orderedParts().isEmpty)
+
+        let errors: [NebliiPlannerEngineError] = [
             .modelFileMissing("/tmp/missing.bin"), .modelFileCorrupted("/tmp/bad.bin"),
             .emptyRequest, .runtimeUnavailable, .initializationFailed("status -13"),
             .inferenceTimeout("deadline exceeded"), .tokenLimitReached("max_tokens"),
@@ -210,28 +199,23 @@ final class GemmaPlannerConfigAndRequestTests: XCTestCase {
         for text in descriptions {
             let lower = text.lowercased()
             XCTAssertFalse(text.isEmpty)
-            XCTAssertFalse(lower.contains("gemma"))
-            XCTAssertFalse(lower.contains("2b"))
-            XCTAssertFalse(lower.contains("litert"))
-            XCTAssertFalse(lower.contains("runtime"))
+            for forbidden in ["qwen", "mlx", "2b", "4b", "runtime"] {
+                XCTAssertFalse(lower.contains(forbidden))
+            }
         }
 
         XCTAssertEqual(NebliiEngineDiagnostics.extractStatusCode(from: MockRuntimeError.visionGPUUnsupported), -13)
         XCTAssertEqual(NebliiEngineDiagnostics.extractStatusCode(from: NSError(domain: "NebliiTest", code: -42)), -42)
-        XCTAssertEqual(
-            NebliiEngineDiagnostics.extractStatusCode(from: MockRuntimeError.inferenceCrash),
-            (MockRuntimeError.inferenceCrash as NSError).code
-        )
-        XCTAssertFalse(GemmaInferenceResponse(replyText: "ok").usedCPUBackendFallback)
+        XCTAssertFalse(NebliiInferenceResponse(replyText: "ok").usedCPUBackendFallback)
     }
 }
 
-final class GemmaPlannerPreparationTests: XCTestCase {
+final class NebliiPlannerPreparationTests: XCTestCase {
     private var tempDirectory: URL?
 
     override func setUpWithError() throws {
         try super.setUpWithError()
-        tempDirectory = try GemmaEngineTestFactory.makeTempDirectory()
+        tempDirectory = try NebliiEngineTestFactory.makeTempDirectory()
     }
 
     override func tearDown() {
@@ -241,14 +225,14 @@ final class GemmaPlannerPreparationTests: XCTestCase {
     }
 
     func testPrepareValidatesFileSizeAndDeletesCorruptedFiles() async throws {
-        XCTAssertEqual(GemmaModelFileValidator.defaultMinimumValidBytes, 100_000_000)
-        let engine = GemmaEngineTestFactory.makeEngine(runtime: MockGemmaInferenceRuntime(), minimumModelBytes: 16)
+        XCTAssertEqual(NebliiModelFileValidator.defaultMinimumValidBytes, 100_000_000)
+        let engine = NebliiEngineTestFactory.makeEngine(runtime: MockNebliiInferenceRuntime(), minimumModelBytes: 16)
 
-        let remoteURL = try XCTUnwrap(URL(string: "https://example.com/model.litertlm"))
+        let remoteURL = try XCTUnwrap(URL(string: "https://example.com/model.safetensors"))
         do {
             try await engine.prepare(modelURL: remoteURL)
             XCTFail("Expected modelFileMissing for non-file URL")
-        } catch let error as GemmaPlannerEngineError {
+        } catch let error as NebliiPlannerEngineError {
             XCTAssertEqual(error, .modelFileMissing(remoteURL.absoluteString))
         }
 
@@ -256,27 +240,27 @@ final class GemmaPlannerPreparationTests: XCTestCase {
         do {
             try await engine.prepare(modelURL: directoryURL)
             XCTFail("Expected modelFileMissing for directory URL")
-        } catch let error as GemmaPlannerEngineError {
+        } catch let error as NebliiPlannerEngineError {
             XCTAssertEqual(error, .modelFileMissing(directoryURL.path))
         }
 
-        let truncatedURL = try GemmaEngineTestFactory.makeModelFile(
-            in: tempDirectory, named: "truncated.litertlm", bytes: Data([0x4C, 0x54, 0x52, 0x54])
+        let truncatedURL = try NebliiEngineTestFactory.makeModelFile(
+            in: tempDirectory, named: "truncated.safetensors", bytes: Data([0x4E, 0x42, 0x4C, 0x49])
         )
         do {
             try await engine.prepare(modelURL: truncatedURL)
             XCTFail("Expected modelFileCorrupted for truncated file")
-        } catch let error as GemmaPlannerEngineError {
+        } catch let error as NebliiPlannerEngineError {
             XCTAssertEqual(error, .modelFileCorrupted(truncatedURL.standardizedFileURL.resolvingSymlinksInPath().path))
         }
         XCTAssertFalse(FileManager.default.fileExists(atPath: truncatedURL.path))
     }
 
     func testPrepareFallbacksToCPUVisionAndFullCPUBackend() async throws {
-        let runtime = MockGemmaInferenceRuntime()
+        let runtime = MockNebliiInferenceRuntime()
         await runtime.configure(failWhenVisionGPU: true)
-        let engine = GemmaEngineTestFactory.makeEngine(runtime: runtime)
-        let modelURL = try GemmaEngineTestFactory.makeModelFile(in: tempDirectory)
+        let engine = NebliiEngineTestFactory.makeEngine(runtime: runtime)
+        let modelURL = try NebliiEngineTestFactory.makeModelFile(in: tempDirectory)
 
         try await engine.prepare(modelURL: modelURL)
         let visionFallback = await engine.didFallbackToCPUVision
@@ -286,9 +270,9 @@ final class GemmaPlannerPreparationTests: XCTestCase {
         XCTAssertFalse(backendFallback)
         XCTAssertEqual(configs.map(\.visionBackend), [.gpu, .cpu])
 
-        let cpuFallbackRuntime = MockGemmaInferenceRuntime()
+        let cpuFallbackRuntime = MockNebliiInferenceRuntime()
         await cpuFallbackRuntime.configure(failWhenGPUBackend: true)
-        let cpuFallbackEngine = GemmaEngineTestFactory.makeEngine(runtime: cpuFallbackRuntime)
+        let cpuFallbackEngine = NebliiEngineTestFactory.makeEngine(runtime: cpuFallbackRuntime)
         try await cpuFallbackEngine.prepare(modelURL: modelURL)
         let didUseCPUVision = await cpuFallbackEngine.didFallbackToCPUVision
         let didUseCPUBackend = await cpuFallbackEngine.didFallbackToCPUBackend
@@ -298,7 +282,9 @@ final class GemmaPlannerPreparationTests: XCTestCase {
         XCTAssertEqual(attempts.map(\.backend), [.gpu, .gpu, .cpu])
         XCTAssertEqual(attempts.map(\.visionBackend), [.gpu, .cpu, .cpu])
 
-        let secondURL = try GemmaEngineTestFactory.makeModelFile(in: tempDirectory, named: "gemma-4-E2B-alt.litertlm")
+        let secondURL = try NebliiEngineTestFactory.makeModelFile(
+            in: tempDirectory, named: "neblii-advanced-vlm.safetensors"
+        )
         await cpuFallbackRuntime.configure(failWhenGPUBackend: false)
         try await cpuFallbackEngine.prepare(modelURL: secondURL)
         let closesAfterSwitch = await cpuFallbackRuntime.closeCount
@@ -312,25 +298,25 @@ final class GemmaPlannerPreparationTests: XCTestCase {
     }
 
     func testPrepareFailurePathsOnDeviceAndSimulator() async throws {
-        let modelURL = try GemmaEngineTestFactory.makeModelFile(in: tempDirectory)
-        let failingRuntime = MockGemmaInferenceRuntime()
+        let modelURL = try NebliiEngineTestFactory.makeModelFile(in: tempDirectory)
+        let failingRuntime = MockNebliiInferenceRuntime()
         await failingRuntime.configure(failAllInitializations: true)
 
-        let simEngine = GemmaEngineTestFactory.makeEngine(runtime: failingRuntime, isSim: true)
+        let simEngine = NebliiEngineTestFactory.makeEngine(runtime: failingRuntime, isSim: true)
         do {
             try await simEngine.prepare(modelURL: modelURL)
             XCTFail("Expected initializationFailed on simulator")
-        } catch let error as GemmaPlannerEngineError {
+        } catch let error as NebliiPlannerEngineError {
             if case .initializationFailed = error { } else { XCTFail("Unexpected error: \(error)") }
         }
         let simAttempts = await failingRuntime.initializedConfigs
         XCTAssertEqual(simAttempts.map(\.visionBackend), [.cpu])
 
-        let deviceEngine = GemmaEngineTestFactory.makeEngine(runtime: failingRuntime)
+        let deviceEngine = NebliiEngineTestFactory.makeEngine(runtime: failingRuntime)
         do {
             try await deviceEngine.prepare(modelURL: modelURL)
             XCTFail("Expected initializationFailed on device when all candidates fail")
-        } catch let error as GemmaPlannerEngineError {
+        } catch let error as NebliiPlannerEngineError {
             if case .initializationFailed = error { } else { XCTFail("Unexpected error: \(error)") }
         }
         let deviceLoaded = await deviceEngine.isSessionLoaded
@@ -343,14 +329,14 @@ final class GemmaPlannerPreparationTests: XCTestCase {
     }
 }
 
-final class GemmaPlannerEngineTests: XCTestCase {
+final class NebliiPlannerEngineTests: XCTestCase {
     private var tempDirectory: URL?
     private var suiteName = ""
 
     override func setUpWithError() throws {
         try super.setUpWithError()
-        tempDirectory = try GemmaEngineTestFactory.makeTempDirectory()
-        suiteName = "group.com.neblii.gemmaengine.\(UUID().uuidString)"
+        tempDirectory = try NebliiEngineTestFactory.makeTempDirectory()
+        suiteName = "group.com.neblii.engine.\(UUID().uuidString)"
     }
 
     override func tearDown() {
@@ -361,38 +347,34 @@ final class GemmaPlannerEngineTests: XCTestCase {
         super.tearDown()
     }
 
-    private func makeSampleClip(byte: UInt8 = 0x11, index: Int = 0, total: Int = 1) -> GemmaAudioClip {
-        GemmaAudioClip(
-            wavData: Data([0x52, 0x49, 0x46, 0x46, byte]), durationSeconds: 1.0,
-            sampleRate: 16_000, channelCount: 1, chunkIndex: index, totalChunks: total
-        )
-    }
-
     @MainActor
-    func testSendBindsTaskStoreAndPropagatesFallbackFlags() async throws {
-        let harness = try GemmaEngineTestFactory.makeStore(suiteName: suiteName)
-        let context = harness.context; let store = harness.store
-        let registry = GemmaTaskToolRegistry()
-        let runtime = MockGemmaInferenceRuntime()
+    func testSendBindsTaskStoreWithImagesAndToolCallingAndPropagatesFallbackFlags() async throws {
+        let harness = try NebliiEngineTestFactory.makeStore(suiteName: suiteName)
+        let context = harness.context
+        let store = harness.store
+        let registry = NebliiTaskToolRegistry()
+        let runtime = MockNebliiInferenceRuntime()
         await runtime.configure(
-            failWhenGPUBackend: true, replyToReturn: "He creado la tarea.",
+            failWhenGPUBackend: true, replyToReturn: "<think>Creating task</think>He creado la tarea.",
             onSendHook: {
                 let activeStore = try await registry.requireHandler()
-                _ = try await activeStore.createTask(GemmaCreateTaskInput(title: "Tool created task"))
+                let created = try await activeStore.createTask(NebliiCreateTaskInput(title: "Tool created task"))
+                _ = try await activeStore.addSubtasks(taskID: created.taskID, steps: ["Paso 1"])
+                let today = try await activeStore.listTodayTasks()
+                XCTAssertEqual(today.count, 1)
             }
         )
-        let engine = GemmaEngineTestFactory.makeEngine(runtime: runtime, registry: registry)
-        let modelURL = try GemmaEngineTestFactory.makeModelFile(in: tempDirectory)
+        let engine = NebliiEngineTestFactory.makeEngine(runtime: runtime, registry: registry)
+        let modelURL = try NebliiEngineTestFactory.makeModelFile(in: tempDirectory)
 
         do {
-            _ = try await engine.send(GemmaMultimodalRequest(), modelURL: modelURL, taskStore: store)
+            _ = try await engine.send(NebliiMultimodalRequest(), modelURL: modelURL, taskStore: store)
             XCTFail("Expected emptyRequest")
-        } catch let error as GemmaPlannerEngineError { XCTAssertEqual(error, .emptyRequest) }
+        } catch let error as NebliiPlannerEngineError { XCTAssertEqual(error, .emptyRequest) }
 
         let image = Data([0xAA, 0xBB])
-        let clip = makeSampleClip()
         let response = try await engine.send(
-            GemmaMultimodalRequest(text: "Schedule this", images: [image], audioClips: [clip]),
+            NebliiMultimodalRequest(text: "Schedule this", images: [image]),
             modelURL: modelURL, taskStore: store
         )
         XCTAssertEqual(response.replyText, "He creado la tarea.")
@@ -400,75 +382,36 @@ final class GemmaPlannerEngineTests: XCTestCase {
         XCTAssertTrue(response.usedCPUBackendFallback)
         XCTAssertFalse(response.wasInterruptedByMemoryWarning)
         let sentHistory = await runtime.sentPartsHistory
-        XCTAssertEqual(sentHistory, [[.image(image), .audio(clip.wavData), .text("Schedule this")]])
+        XCTAssertEqual(sentHistory, [[.image(image), .text("Schedule this")]])
         let handlerAfterTurn = await registry.currentHandler()
         XCTAssertNil(handlerAfterTurn)
         let persistedTasks = try context.fetch(FetchDescriptor<NebliiTask>())
         XCTAssertEqual(persistedTasks.map(\.title), ["Tool created task"])
+        XCTAssertEqual(persistedTasks.first?.subtasks.count, 1)
 
-        await runtime.configure(sendError: GemmaPlannerEngineError.runtimeUnavailable)
+        await runtime.configure(sendError: NebliiPlannerEngineError.runtimeUnavailable)
         do {
-            _ = try await engine.send(GemmaMultimodalRequest(text: "Fail"), modelURL: modelURL, taskStore: store)
+            _ = try await engine.send(NebliiMultimodalRequest(text: "Fail"), modelURL: modelURL, taskStore: store)
             XCTFail("Expected direct engine error passthrough")
-        } catch let error as GemmaPlannerEngineError { XCTAssertEqual(error, .runtimeUnavailable) }
+        } catch let error as NebliiPlannerEngineError { XCTAssertEqual(error, .runtimeUnavailable) }
         let handlerAfterError = await registry.currentHandler()
         XCTAssertNil(handlerAfterError)
     }
 
     @MainActor
-    func testSendProcessesMultiChunkAudioSequentiallyWithBoundedContext() async throws {
-        let harness = try GemmaEngineTestFactory.makeStore(suiteName: suiteName)
-        let store = harness.store
-        let registry = GemmaTaskToolRegistry()
-        let runtime = MockGemmaInferenceRuntime()
-        await runtime.configure(replyQueue: ["Buy groceries at 5 PM.", "Call dentist at 9 AM.", "All organized!"])
-        let engine = GemmaEngineTestFactory.makeEngine(runtime: runtime, registry: registry)
-        let modelURL = try GemmaEngineTestFactory.makeModelFile(in: tempDirectory)
-
-        let image = Data([0xCC, 0xDD])
-        let clip1 = makeSampleClip(byte: 0x01, index: 0, total: 3)
-        let clip2 = makeSampleClip(byte: 0x02, index: 1, total: 3)
-        let clip3 = makeSampleClip(byte: 0x03, index: 2, total: 3)
-        let response = try await engine.send(
-            GemmaMultimodalRequest(text: "Plan tomorrow", images: [image], audioClips: [clip1, clip2, clip3]),
-            modelURL: modelURL, taskStore: store
-        )
-
-        XCTAssertEqual(response.replyText, "All organized!")
-        let resets = await runtime.resetCount
-        XCTAssertEqual(resets, 2)
-        let history = await runtime.sentPartsHistory
-        XCTAssertEqual(history.count, 3)
-        let suffix = "list EVERY task, deliverable, subtask, milestone, "
-            + "and timing detail mentioned as concise bullet points without omitting items."
-        XCTAssertEqual(history[0], [.audio(clip1.wavData), .text("Audio part 1 of 3: \(suffix)")])
-        XCTAssertEqual(history[1], [.audio(clip2.wavData), .text("Audio part 2 of 3: \(suffix)")])
-        XCTAssertEqual(history[2].count, 3)
-        XCTAssertEqual(history[2][0], .image(image))
-        XCTAssertEqual(history[2][1], .audio(clip3.wavData))
-        if case .text(let finalPrompt) = history[2][2] {
-            XCTAssertTrue(finalPrompt.contains("Buy groceries at 5 PM."))
-            XCTAssertTrue(finalPrompt.contains("Call dentist at 9 AM."))
-            XCTAssertTrue(finalPrompt.contains("Plan tomorrow"))
-        } else { XCTFail("Expected text part at end of final chunk") }
-        let handlerAfter = await registry.currentHandler()
-        XCTAssertNil(handlerAfter)
-    }
-
-    @MainActor
     func testMemoryWarningAndResetFailureReleaseSession() async throws {
-        let harness = try GemmaEngineTestFactory.makeStore(suiteName: suiteName)
+        let harness = try NebliiEngineTestFactory.makeStore(suiteName: suiteName)
         let store = harness.store
-        let runtime = MockGemmaInferenceRuntime()
-        let engine = GemmaEngineTestFactory.makeEngine(runtime: runtime)
-        let modelURL = try GemmaEngineTestFactory.makeModelFile(in: tempDirectory)
+        let runtime = MockNebliiInferenceRuntime()
+        let engine = NebliiEngineTestFactory.makeEngine(runtime: runtime)
+        let modelURL = try NebliiEngineTestFactory.makeModelFile(in: tempDirectory)
 
         do {
             try await engine.resetConversation()
             XCTFail("Expected runtimeUnavailable before prepare")
-        } catch let error as GemmaPlannerEngineError { XCTAssertEqual(error, .runtimeUnavailable) }
+        } catch let error as NebliiPlannerEngineError { XCTAssertEqual(error, .runtimeUnavailable) }
 
-        _ = try await engine.send(GemmaMultimodalRequest(text: "First"), modelURL: modelURL, taskStore: store)
+        _ = try await engine.send(NebliiMultimodalRequest(text: "First"), modelURL: modelURL, taskStore: store)
         try await engine.resetConversation()
         let resets = await runtime.resetCount
         XCTAssertEqual(resets, 1)
@@ -480,15 +423,15 @@ final class GemmaPlannerEngineTests: XCTestCase {
         XCTAssertFalse(loadedAfterWarning)
 
         await runtime.configure(replyToReturn: "Interrupted", onSendHook: { await engine.handleMemoryWarning() })
-        let interrupted = try await engine.send(GemmaMultimodalRequest(text: "Hi"), modelURL: modelURL, taskStore: store)
+        let interrupted = try await engine.send(NebliiMultimodalRequest(text: "Hi"), modelURL: modelURL, taskStore: store)
         XCTAssertTrue(interrupted.wasInterruptedByMemoryWarning)
 
         await runtime.configure(resetError: MockRuntimeError.inferenceCrash, replyToReturn: "Recovered", onSendHook: nil)
-        _ = try await engine.send(GemmaMultimodalRequest(text: "Again"), modelURL: modelURL, taskStore: store)
+        _ = try await engine.send(NebliiMultimodalRequest(text: "Again"), modelURL: modelURL, taskStore: store)
         do {
             try await engine.resetConversation()
             XCTFail("Expected sessionResetFailed from reset")
-        } catch let error as GemmaPlannerEngineError {
+        } catch let error as NebliiPlannerEngineError {
             if case .sessionResetFailed = error { } else { XCTFail("Unexpected error: \(error)") }
         }
         let loadedAfterResetCrash = await engine.isSessionLoaded

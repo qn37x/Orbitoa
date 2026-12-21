@@ -5,11 +5,11 @@ import XCTest
 
 @testable import NebliiApp
 
-private actor ChatHistoryResetTrackingRuntime: GemmaInferenceRuntime {
+private actor ChatHistoryResetTrackingRuntime: NebliiInferenceRuntime {
     private(set) var resetCount = 0
 
-    func initialize(configuration: GemmaRuntimeConfiguration, systemPrompt: String) async throws {}
-    func send(parts: [GemmaMessagePart]) async throws -> String { "Neblii organized your day." }
+    func initialize(configuration: NebliiRuntimeConfiguration, systemPrompt: String) async throws {}
+    func send(parts: [NebliiMessagePart]) async throws -> String { "Neblii organized your day." }
     func resetConversation(systemPrompt: String) async throws { resetCount += 1 }
     func close() async {}
 }
@@ -32,18 +32,22 @@ final class AICompanionChatHistoryTests: XCTestCase {
     }
 
     @MainActor
-    private func makeServiceWithTrackingRuntime() throws -> (GemmaCompanionService, ChatHistoryResetTrackingRuntime) {
+    private func makeServiceWithTrackingRuntime() throws -> (NebliiCompanionService, ChatHistoryResetTrackingRuntime) {
         let runtime = ChatHistoryResetTrackingRuntime()
         let modelDir = try makeTempDirectory()
-        let modelURL = try ModelStorageLocator.modelFileURL(baseDirectory: modelDir)
-        try Data([0x4C, 0x54, 0x52, 0x54, 0x01, 0x02]).write(to: modelURL)
-        let manager = ModelDownloadManager(baseDirectory: modelDir, minimumValidModelBytes: 4)
-        let caps = GemmaDeviceCapabilities(physicalMemoryBytes: 8 * 1024 * 1024 * 1024, isSimulator: false)
-        let engine = GemmaPlannerEngine(
-            runtime: runtime, capabilities: caps, taskToolRegistry: GemmaTaskToolRegistry(),
+        let modelURL = try ModelStorageLocator.modelFileURL(tier: .compact2B, baseDirectory: modelDir)
+        try Data([0x4E, 0x42, 0x4C, 0x49, 0x01, 0x02]).write(to: modelURL)
+        let manager = NebliiModelDownloadManager(
+            tier: .compact2B,
+            baseDirectory: modelDir,
+            minimumValidModelBytes: 4
+        )
+        let caps = NebliiDeviceCapabilities(physicalMemoryBytes: 8 * 1024 * 1024 * 1024, isSimulator: false)
+        let engine = NebliiPlannerEngine(
+            runtime: runtime, capabilities: caps, taskToolRegistry: NebliiTaskToolRegistry(),
             observeMemoryWarnings: false, minimumModelBytes: 4
         )
-        let service = GemmaCompanionService(downloadManager: manager, engine: engine, deviceCapabilities: caps)
+        let service = NebliiCompanionService(downloadManager: manager, engine: engine, deviceCapabilities: caps)
         return (service, runtime)
     }
 
@@ -78,7 +82,7 @@ final class AICompanionChatHistoryTests: XCTestCase {
         try await service.engine.prepare(modelURL: modelURL)
 
         let store = ChatHistoryStore(modelContext: container.mainContext)
-        let vm = AICompanionViewModel(sharedDefaults: defaults, gemmaService: service, store: store)
+        let vm = AICompanionViewModel(sharedDefaults: defaults, companionService: service, store: store)
         vm.draftText = "Do laundry for 30 minutes"
         vm.sendDraft(existingTasks: [])
         XCTAssertEqual(try container.mainContext.fetchCount(FetchDescriptor<NebliiChatMessage>()), 2)
@@ -101,7 +105,7 @@ final class AICompanionChatHistoryTests: XCTestCase {
         try await service.engine.prepare(modelURL: modelURL)
 
         let store = ChatHistoryStore(modelContext: container.mainContext)
-        let vm = AICompanionViewModel(sharedDefaults: defaults, gemmaService: service, store: store)
+        let vm = AICompanionViewModel(sharedDefaults: defaults, companionService: service, store: store)
         let t0 = Date(timeIntervalSince1970: 1_700_000_000)
 
         vm.draftText = "First session task"
