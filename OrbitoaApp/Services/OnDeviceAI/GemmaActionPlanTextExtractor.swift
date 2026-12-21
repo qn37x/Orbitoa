@@ -190,11 +190,10 @@ private extension GemmaActionPlanTextExtractor {
         }
         var body = String(line.dropFirst(2)).trimmingCharacters(in: .whitespaces)
         body = stripInlineMarkdown(body)
-        for prefix in ["Acción:", "Action:", "Tarea:", "Task:", "Paso:", "Step:"] {
-            if body.lowercased().hasPrefix(prefix.lowercased()) {
-                body = String(body.dropFirst(prefix.count)).trimmingCharacters(in: .whitespaces)
-                break
-            }
+        let prefixes = ["Acción:", "Action:", "Tarea:", "Task:", "Paso:", "Step:"]
+        for prefix in prefixes where body.lowercased().hasPrefix(prefix.lowercased()) {
+            body = String(body.dropFirst(prefix.count)).trimmingCharacters(in: .whitespaces)
+            break
         }
         guard body.count >= 4 else { return nil }
         return truncate(body, limit: 110)
