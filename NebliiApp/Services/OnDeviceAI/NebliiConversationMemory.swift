@@ -1,7 +1,7 @@
 import Foundation
 
-/// Single user/assistant turn summary retained for continuity when LiteRT-LM recreates a conversation.
-public struct GemmaConversationTurnSummary: Equatable, Sendable {
+/// Single user/assistant turn summary retained for continuity when the local session resets across modes.
+public struct NebliiConversationTurnSummary: Equatable, Sendable {
     public let userText: String
     public let assistantReply: String
 
@@ -12,25 +12,26 @@ public struct GemmaConversationTurnSummary: Equatable, Sendable {
 }
 
 /// Bounded rolling window of recent turns injected into the system prompt on mode switches.
-public struct GemmaConversationMemoryWindow: Equatable, Sendable {
+/// Automatically strips `<think>...</think>` reasoning blocks before persisting assistant turns.
+public struct NebliiConversationMemoryWindow: Equatable, Sendable {
     public let maxTurns: Int
     public let maxCharactersPerEntry: Int
-    public private(set) var turns: [GemmaConversationTurnSummary] = []
+    public private(set) var turns: [NebliiConversationTurnSummary] = []
 
     public init(maxTurns: Int = 6, maxCharactersPerEntry: Int = 280) {
         self.maxTurns = max(1, maxTurns)
         self.maxCharactersPerEntry = max(40, maxCharactersPerEntry)
     }
 
-    /// Appends a sanitized turn summary and trims the oldest turns beyond `maxTurns`.
+    /// Appends a sanitized turn summary (stripping `<think>` blocks) and trims oldest turns beyond `maxTurns`.
     public mutating func recordTurn(userText: String, assistantReply: String) {
-        let cleanUser = sanitize(userText)
-        let cleanAssistant = sanitize(assistantReply)
+        let cleanUser = sanitize(NebliiThoughtSanitizer.stripThoughtBlocks(from: userText))
+        let cleanAssistant = sanitize(NebliiThoughtSanitizer.stripThoughtBlocks(from: assistantReply))
         guard !cleanUser.isEmpty || !cleanAssistant.isEmpty else {
             return
         }
         turns.append(
-            GemmaConversationTurnSummary(
+            NebliiConversationTurnSummary(
                 userText: cleanUser.isEmpty ? "[Media attachment]" : cleanUser,
                 assistantReply: cleanAssistant
             )

@@ -2,7 +2,7 @@ import Foundation
 import Observation
 import SwiftData
 
-/// Observable coordinator managing Neblii AI chat turns, live voice capture, and SwiftData scheduling.
+/// Observable coordinator managing Neblii chat turns, live native STT voice capture, and SwiftData scheduling.
 @Observable
 @MainActor
 public final class AICompanionViewModel {
@@ -17,7 +17,7 @@ public final class AICompanionViewModel {
     public var voiceErrorMessage: String?
     public var statusMessage: String?
     public let quickPrompts: [AICompanionQuickPrompt]
-    public let gemmaService: GemmaCompanionService
+    public let companionService: NebliiCompanionService
     public let voiceResponder: any NebliiVoiceSpeechResponding
     public internal(set) var chatHistoryStore: ChatHistoryStore?
     public internal(set) var activeSessionID: UUID?
@@ -29,8 +29,8 @@ public final class AICompanionViewModel {
     var voiceCaptureTask: Task<Void, Never>?
     var activeSpeechTask: Task<String, Error>?
     var activeVoiceSessionID: UUID?
-    var empatheticStartTask: Task<Void, Never>?
-    var empatheticAutoStopTask: Task<Void, Never>?
+    var empatheticVoiceTask: Task<String, Error>?
+    var empatheticTranscriptBuffer: String = ""
     var attachedModelContext: ModelContext?
     var activeSession: NebliiChatSession?
     var sessionGeneration: Int = 0
@@ -57,8 +57,7 @@ public final class AICompanionViewModel {
     public var canSendCurrentInput: Bool {
         !isThinking && (
             !draftText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-                || gemmaService.hasPendingMedia
-                || gemmaService.audioRecorder.isRecording
+                || companionService.hasPendingMedia
         )
     }
 
@@ -67,7 +66,7 @@ public final class AICompanionViewModel {
         sharedDefaults: NebliiSharedDefaults = NebliiSharedDefaults(),
         calendar: Calendar = .current,
         quickPrompts: [AICompanionQuickPrompt] = AICompanionQuickPrompt.defaultPrompts,
-        gemmaService: GemmaCompanionService? = nil,
+        companionService: NebliiCompanionService? = nil,
         store: ChatHistoryStore? = nil,
         voiceResponder: (any NebliiVoiceSpeechResponding)? = nil,
         isSpokenReplyEnabled: Bool = true
@@ -76,7 +75,7 @@ public final class AICompanionViewModel {
         self.sharedDefaults = sharedDefaults
         self.calendar = calendar
         self.quickPrompts = quickPrompts
-        self.gemmaService = gemmaService ?? GemmaCompanionService()
+        self.companionService = companionService ?? NebliiCompanionService()
         self.voiceResponder = voiceResponder ?? NebliiVoiceSpeechResponder()
         self.messages = [Self.makeWelcomeMessage()]
         self.draftText = ""
@@ -261,8 +260,7 @@ public final class AICompanionViewModel {
         cancelVoiceCapture()
         cancelEmpatheticVoiceCapture()
         voiceResponder.stopSpeaking()
-        gemmaService.cancelActiveRecording()
-        gemmaService.clearPendingMedia()
+        companionService.clearPendingMedia()
         if let store = chatHistoryStore, let session = activeSession {
             store.clearMessages(in: session)
             chatSessions = store.fetchSessions()
@@ -273,12 +271,12 @@ public final class AICompanionViewModel {
         isThinking = false
         voiceErrorMessage = nil
         statusMessage = nil
-        Task { await gemmaService.resetConversation() }
+        Task { await companionService.resetConversation() }
     }
 }
 
 public extension AICompanionViewModel {
-    /// Submits text, images, and audio (stopping live voice capture first) and infers Thinking Mode automatically.
+    /// Submits text and images (stopping live voice capture first) and infers Thinking Mode automatically.
     func submitMultimodalTurn(
         existingTasks: [NebliiTask],
         in context: ModelContext,
@@ -287,32 +285,34 @@ public extension AICompanionViewModel {
         guard !isThinking else { return }
         if isListeningVoice { stopVoiceCapture() }
 
-        let snapshottedAudio = await captureAudioSnapshotForTurn()
         let trimmed = draftText.trimmingCharacters(in: .whitespacesAndNewlines)
-        let snapshottedImages = gemmaService.attachedImages.map(\.data)
-        let hasMedia = !snapshottedImages.isEmpty || !snapshottedAudio.isEmpty
+        let snapshottedImages = companionService.attachedImages.map(\.data)
+        let hasMedia = !snapshottedImages.isEmpty
         guard !trimmed.isEmpty || hasMedia else { return }
 
-        guard gemmaService.isModelReady else {
-            handleOfflineMultimodalFallback(hasMedia: hasMedia, existingTasks: existingTasks, referenceDate: referenceDate)
+        guard companionService.isModelReady else {
+            handleOfflineMultimodalFallback(
+                hasMedia: hasMedia,
+                existingTasks: existingTasks,
+                referenceDate: referenceDate
+            )
             return
         }
 
         let userLabel = AICompanionTaskPersistence.makeMultimodalUserLabel(
-            trimmedText: trimmed, imageCount: snapshottedImages.count, audioClips: snapshottedAudio
+            trimmedText: trimmed, imageCount: snapshottedImages.count
         )
         let turnGeneration = beginMultimodalTurn(userLabel: userLabel, referenceDate: referenceDate)
-        let shouldThink = GemmaThinkingModeDetector.shouldEnableThinking(text: trimmed, audioClips: snapshottedAudio)
+        let shouldThink = NebliiThinkingModeDetector.shouldEnableThinking(text: trimmed)
 
         do {
-            let response = try await gemmaService.sendTurn(
+            let response = try await companionService.sendTurn(
                 text: trimmed,
                 modelContext: context,
                 sharedDefaults: sharedDefaults,
                 calendar: calendar,
                 referenceDate: referenceDate,
                 imagesOverride: snapshottedImages,
-                audioClipsOverride: snapshottedAudio,
                 enableThinking: shouldThink
             )
             guard sessionGeneration == turnGeneration else { return }
@@ -323,15 +323,6 @@ public extension AICompanionViewModel {
         }
     }
 
-    private func captureAudioSnapshotForTurn() async -> [GemmaAudioClip] {
-        var clips = gemmaService.attachedAudioClips
-        if gemmaService.audioRecorder.isRecording {
-            let finalized = await gemmaService.stopRecordingAndFinalizeAudio()
-            if !finalized.isEmpty { clips = finalized }
-        }
-        return clips
-    }
-
     private func handleOfflineMultimodalFallback(
         hasMedia: Bool,
         existingTasks: [NebliiTask],
@@ -340,13 +331,13 @@ public extension AICompanionViewModel {
         if !hasMedia {
             sendDraft(existingTasks: existingTasks, referenceDate: referenceDate)
         } else {
-            statusMessage = "Finish private AI setup above to use voice notes and photos."
+            statusMessage = "Finish private AI setup above to analyze photos."
         }
     }
 
     internal func beginMultimodalTurn(userLabel: String, referenceDate: Date) -> Int {
         draftText = ""
-        gemmaService.clearPendingMedia()
+        companionService.clearPendingMedia()
         voiceErrorMessage = nil
         statusMessage = nil
         let userMessage = AICompanionMessage(role: .user, text: userLabel, timestamp: referenceDate)
@@ -357,12 +348,12 @@ public extension AICompanionViewModel {
         return sessionGeneration
     }
 
-    internal func applyMultimodalResponse(_ response: GemmaInferenceResponse, referenceDate: Date) {
+    internal func applyMultimodalResponse(_ response: NebliiInferenceResponse, referenceDate: Date) {
         let mappedPlan = AICompanionTaskPersistence.makeProposedTasks(from: response.proposedPlans)
         let cleanedReply = response.replyText.trimmingCharacters(in: .whitespacesAndNewlines)
         let fallbackText = !response.proposedPlans.isEmpty
-            ? GemmaInferenceResponse.planPreviewConfirmationText(for: response.proposedPlans)
-            : GemmaInferenceResponse.positiveConfirmationText(for: response.createdTasks)
+            ? NebliiInferenceResponse.planPreviewConfirmationText(for: response.proposedPlans)
+            : NebliiInferenceResponse.positiveConfirmationText(for: response.createdTasks)
         let assistantMessage = AICompanionMessage(
             role: .assistant,
             text: cleanedReply.isEmpty ? fallbackText : cleanedReply,
@@ -376,7 +367,7 @@ public extension AICompanionViewModel {
         orbMood = .happy
         voiceErrorMessage = nil
         if !response.createdTasks.isEmpty {
-            statusMessage = GemmaInferenceResponse.positiveStatusSummary(for: response.createdTasks)
+            statusMessage = NebliiInferenceResponse.positiveStatusSummary(for: response.createdTasks)
         } else if !response.proposedPlans.isEmpty {
             statusMessage = "Your plan is ready to review"
         }
@@ -385,12 +376,12 @@ public extension AICompanionViewModel {
     internal func handleMultimodalError(_ error: Error) {
         isThinking = false
         orbMood = .idle
-        if error is GemmaPlannerEngineError || error is ModelDownloadError || error is GemmaTaskToolError {
+        if error is NebliiPlannerEngineError || error is ModelDownloadError || error is NebliiTaskToolError {
             voiceErrorMessage = error.localizedDescription
         } else if error is CancellationError {
             voiceErrorMessage = "Neblii's transmission was paused before landing. Try sending that again."
         } else {
-            voiceErrorMessage = "Neblii hit an uncharted anomaly. Try sending that again."
+            voiceErrorMessage = "Neblii hit an unexpected hiccup. Try sending that again."
         }
     }
 }

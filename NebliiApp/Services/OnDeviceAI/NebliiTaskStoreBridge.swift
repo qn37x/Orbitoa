@@ -4,8 +4,8 @@ import os
 #endif
 import SwiftData
 
-/// Input payload decoded from Gemma's `create_task` tool invocation.
-public struct GemmaCreateTaskInput: Equatable, Sendable {
+/// Input payload decoded from Neblii's `create_task` tool invocation.
+public struct NebliiCreateTaskInput: Equatable, Sendable {
     public let title: String
     public let emoji: String
     public let colorHex: String
@@ -26,8 +26,8 @@ public struct GemmaCreateTaskInput: Equatable, Sendable {
     }
 }
 
-/// Result returned to Gemma after creating a `NebliiTask` in SwiftData.
-public struct GemmaCreatedTaskResult: Equatable, Sendable {
+/// Result returned to Neblii after creating a `NebliiTask` in SwiftData.
+public struct NebliiCreatedTaskResult: Equatable, Sendable {
     public let taskID: String
     public let title: String
     public let emoji: String
@@ -62,8 +62,8 @@ public struct GemmaCreatedTaskResult: Equatable, Sendable {
     }
 }
 
-/// Result returned to Gemma after appending subtasks to an existing `NebliiTask`.
-public struct GemmaAddedSubtasksResult: Equatable, Sendable {
+/// Result returned to Neblii after appending subtasks to an existing `NebliiTask`.
+public struct NebliiAddedSubtasksResult: Equatable, Sendable {
     public let taskID: String
     public let addedCount: Int
     public let totalSubtaskCount: Int
@@ -80,7 +80,7 @@ public struct GemmaAddedSubtasksResult: Equatable, Sendable {
 }
 
 /// Summary of an existing task on today's schedule returned by `list_today_tasks`.
-public struct GemmaTodayTaskSummary: Equatable, Sendable {
+public struct NebliiTodayTaskSummary: Equatable, Sendable {
     public let taskID: String
     public let title: String
     public let emoji: String
@@ -119,8 +119,8 @@ public struct GemmaTodayTaskSummary: Equatable, Sendable {
     }
 }
 
-/// Errors emitted by Gemma task tool execution and persistence bridging.
-public enum GemmaTaskToolError: Error, LocalizedError, Equatable, Sendable {
+/// Errors emitted by Neblii task tool execution and persistence bridging.
+public enum NebliiTaskToolError: Error, LocalizedError, Equatable, Sendable {
     case noActiveTaskStore
     case emptyTitle
     case invalidTaskID(String)
@@ -146,46 +146,46 @@ public enum GemmaTaskToolError: Error, LocalizedError, Equatable, Sendable {
     }
 }
 
-/// Concurrency-safe service interface bridging Gemma tools to Neblii's task store.
-public protocol GemmaTaskStoreServing: Sendable {
-    func createTask(_ input: GemmaCreateTaskInput) async throws -> GemmaCreatedTaskResult
-    func addSubtasks(taskID: String, steps: [String]) async throws -> GemmaAddedSubtasksResult
-    func listTodayTasks() async throws -> [GemmaTodayTaskSummary]
-    func recordedCreatedTasks() async -> [GemmaCreatedTaskResult]
-    func proposeActionPlan(_ plan: GemmaProposedActionPlan) async throws -> GemmaProposedActionPlan
-    func recordedProposedPlans() async -> [GemmaProposedActionPlan]
+/// Concurrency-safe service interface bridging Neblii tools to Neblii's task store.
+public protocol NebliiTaskStoreServing: Sendable {
+    func createTask(_ input: NebliiCreateTaskInput) async throws -> NebliiCreatedTaskResult
+    func addSubtasks(taskID: String, steps: [String]) async throws -> NebliiAddedSubtasksResult
+    func listTodayTasks() async throws -> [NebliiTodayTaskSummary]
+    func recordedCreatedTasks() async -> [NebliiCreatedTaskResult]
+    func proposeActionPlan(_ plan: NebliiProposedActionPlan) async throws -> NebliiProposedActionPlan
+    func recordedProposedPlans() async -> [NebliiProposedActionPlan]
 }
 
-public extension GemmaTaskStoreServing {
-    func recordedCreatedTasks() async -> [GemmaCreatedTaskResult] { [] }
-    func proposeActionPlan(_ plan: GemmaProposedActionPlan) async throws -> GemmaProposedActionPlan { plan }
-    func recordedProposedPlans() async -> [GemmaProposedActionPlan] { [] }
+public extension NebliiTaskStoreServing {
+    func recordedCreatedTasks() async -> [NebliiCreatedTaskResult] { [] }
+    func proposeActionPlan(_ plan: NebliiProposedActionPlan) async throws -> NebliiProposedActionPlan { plan }
+    func recordedProposedPlans() async -> [NebliiProposedActionPlan] { [] }
 }
 
-/// Actor registry holding the active `GemmaTaskStoreServing` instance for tool invocations.
-public actor GemmaTaskToolRegistry {
-    public static let shared = GemmaTaskToolRegistry()
+/// Actor registry holding the active `NebliiTaskStoreServing` instance for tool invocations.
+public actor NebliiTaskToolRegistry {
+    public static let shared = NebliiTaskToolRegistry()
 
-    private var handler: (any GemmaTaskStoreServing)?
+    private var handler: (any NebliiTaskStoreServing)?
 
     public init() {}
 
-    public func setHandler(_ handler: (any GemmaTaskStoreServing)?) {
+    public func setHandler(_ handler: (any NebliiTaskStoreServing)?) {
         self.handler = handler
     }
 
-    public func currentHandler() -> (any GemmaTaskStoreServing)? {
+    public func currentHandler() -> (any NebliiTaskStoreServing)? {
         handler
     }
 
-    public func requireHandler() throws -> any GemmaTaskStoreServing {
-        guard let handler else { throw GemmaTaskToolError.noActiveTaskStore }
+    public func requireHandler() throws -> any NebliiTaskStoreServing {
+        guard let handler else { throw NebliiTaskToolError.noActiveTaskStore }
         return handler
     }
 
     /// Installs `handler` for the duration of `operation` and restores the previous handler on exit.
     public func withHandler<T: Sendable>(
-        _ handler: any GemmaTaskStoreServing,
+        _ handler: any NebliiTaskStoreServing,
         operation: @Sendable () async throws -> T
     ) async throws -> T {
         let previous = self.handler
@@ -195,8 +195,8 @@ public actor GemmaTaskToolRegistry {
     }
 }
 
-/// Color-matching and ISO-8601 date-parsing helpers for Gemma tool payloads.
-public enum GemmaBadgeColorMapper: Sendable {
+/// Color-matching and ISO-8601 date-parsing helpers for Neblii tool payloads.
+public enum NebliiBadgeColorMapper: Sendable {
     private struct RGBComponents {
         let red: Int
         let green: Int
@@ -286,9 +286,9 @@ public enum GemmaBadgeColorMapper: Sendable {
     }
 }
 
-/// Main-actor SwiftData implementation of `GemmaTaskStoreServing` keeping widget snapshots synced.
+/// Main-actor SwiftData implementation of `NebliiTaskStoreServing` keeping widget snapshots synced.
 @MainActor
-public final class SwiftDataGemmaTaskStore: GemmaTaskStoreServing {
+public final class SwiftDataNebliiTaskStore: NebliiTaskStoreServing {
     #if canImport(os)
     private static let logger = Logger(
         subsystem: Bundle.main.bundleIdentifier ?? "com.neblii.app",
@@ -300,8 +300,8 @@ public final class SwiftDataGemmaTaskStore: GemmaTaskStoreServing {
     private let sharedDefaults: NebliiSharedDefaults
     private let calendar: Calendar
     private let nowProvider: @Sendable () -> Date
-    public private(set) var createdTasks: [GemmaCreatedTaskResult] = []
-    public private(set) var proposedPlans: [GemmaProposedActionPlan] = []
+    public private(set) var createdTasks: [NebliiCreatedTaskResult] = []
+    public private(set) var proposedPlans: [NebliiProposedActionPlan] = []
 
     public init(
         modelContext: ModelContext,
@@ -315,13 +315,13 @@ public final class SwiftDataGemmaTaskStore: GemmaTaskStoreServing {
         self.nowProvider = nowProvider
     }
 
-    public func createTask(_ input: GemmaCreateTaskInput) async throws -> GemmaCreatedTaskResult {
+    public func createTask(_ input: NebliiCreateTaskInput) async throws -> NebliiCreatedTaskResult {
         let trimmedTitle = input.title.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmedTitle.isEmpty else { throw GemmaTaskToolError.emptyTitle }
+        guard !trimmedTitle.isEmpty else { throw NebliiTaskToolError.emptyTitle }
 
         let trimmedEmoji = input.emoji.trimmingCharacters(in: .whitespacesAndNewlines)
         let now = nowProvider()
-        let startTime = GemmaBadgeColorMapper.parseISO8601Date(input.scheduledStartISO, calendar: calendar)
+        let startTime = NebliiBadgeColorMapper.parseISO8601Date(input.scheduledStartISO, calendar: calendar)
         let section = startTime.map {
             TimeOfDaySection.section(forHour: calendar.component(.hour, from: $0))
         } ?? .anytime
@@ -329,7 +329,7 @@ public final class SwiftDataGemmaTaskStore: GemmaTaskStoreServing {
         let task = NebliiTask(
             title: trimmedTitle,
             emoji: trimmedEmoji.isEmpty ? "✅" : trimmedEmoji,
-            badgeColor: GemmaBadgeColorMapper.nearestBadgeColor(forHex: input.colorHex),
+            badgeColor: NebliiBadgeColorMapper.nearestBadgeColor(forHex: input.colorHex),
             section: section,
             scheduledDate: startTime.map { calendar.startOfDay(for: $0) },
             startTime: startTime,
@@ -341,35 +341,35 @@ public final class SwiftDataGemmaTaskStore: GemmaTaskStoreServing {
         try saveContext()
         syncWidgetSnapshots(forDay: startTime ?? now)
 
-        let created = GemmaCreatedTaskResult(
+        let created = NebliiCreatedTaskResult(
             taskID: task.id.uuidString, title: task.title, emoji: task.emoji,
             badgeColorHex: task.badgeColor.hexValue, durationMinutes: task.durationMinutes,
-            scheduledStartISO: startTime.map { GemmaBadgeColorMapper.formatISO8601Date($0) },
+            scheduledStartISO: startTime.map { NebliiBadgeColorMapper.formatISO8601Date($0) },
             sectionRaw: task.sectionRaw, subtaskCount: task.subtasks.count
         )
         createdTasks.append(created)
         return created
     }
 
-    public func recordedCreatedTasks() async -> [GemmaCreatedTaskResult] { createdTasks }
-    public func proposeActionPlan(_ plan: GemmaProposedActionPlan) async throws -> GemmaProposedActionPlan {
-        guard !plan.tasks.isEmpty else { throw GemmaTaskToolError.emptySteps }
+    public func recordedCreatedTasks() async -> [NebliiCreatedTaskResult] { createdTasks }
+    public func proposeActionPlan(_ plan: NebliiProposedActionPlan) async throws -> NebliiProposedActionPlan {
+        guard !plan.tasks.isEmpty else { throw NebliiTaskToolError.emptySteps }
         proposedPlans.append(plan)
         return plan
     }
-    public func recordedProposedPlans() async -> [GemmaProposedActionPlan] { proposedPlans }
+    public func recordedProposedPlans() async -> [NebliiProposedActionPlan] { proposedPlans }
 
-    public func addSubtasks(taskID: String, steps: [String]) async throws -> GemmaAddedSubtasksResult {
+    public func addSubtasks(taskID: String, steps: [String]) async throws -> NebliiAddedSubtasksResult {
         let trimmedID = taskID.trimmingCharacters(in: .whitespacesAndNewlines)
         guard let targetUUID = UUID(uuidString: trimmedID) else {
-            throw GemmaTaskToolError.invalidTaskID(taskID)
+            throw NebliiTaskToolError.invalidTaskID(taskID)
         }
         let cleanSteps = cleanedSteps(from: steps)
-        guard !cleanSteps.isEmpty else { throw GemmaTaskToolError.emptySteps }
+        guard !cleanSteps.isEmpty else { throw NebliiTaskToolError.emptySteps }
 
         let allTasks = try fetchAllTasks()
         guard let task = allTasks.first(where: { $0.id == targetUUID }) else {
-            throw GemmaTaskToolError.taskNotFound(taskID)
+            throw NebliiTaskToolError.taskNotFound(taskID)
         }
 
         let nextOrder = (task.subtasks.map(\.sortOrder).max() ?? -1) + 1
@@ -377,24 +377,24 @@ public final class SwiftDataGemmaTaskStore: GemmaTaskStoreServing {
         try saveContext()
         syncWidgetSnapshots(forDay: task.scheduledDate ?? task.startTime ?? nowProvider())
 
-        return GemmaAddedSubtasksResult(
+        return NebliiAddedSubtasksResult(
             taskID: task.id.uuidString,
             addedCount: cleanSteps.count,
             totalSubtaskCount: task.subtasks.count
         )
     }
 
-    public func listTodayTasks() async throws -> [GemmaTodayTaskSummary] {
+    public func listTodayTasks() async throws -> [NebliiTodayTaskSummary] {
         let allTasks = try fetchAllTasks()
         let filtered = TodayReshuffleEngine.filterTasks(
             allTasks, forDay: nowProvider(), includeAnytime: true, calendar: calendar
         )
         return TodayReshuffleEngine.sortTasks(filtered, by: .chronological).map { task in
-            GemmaTodayTaskSummary(
+            NebliiTodayTaskSummary(
                 taskID: task.id.uuidString, title: task.title, emoji: task.emoji,
                 durationMinutes: task.durationMinutes,
-                scheduledStartISO: task.startTime.map { GemmaBadgeColorMapper.formatISO8601Date($0) },
-                scheduledEndISO: task.endTime.map { GemmaBadgeColorMapper.formatISO8601Date($0) },
+                scheduledStartISO: task.startTime.map { NebliiBadgeColorMapper.formatISO8601Date($0) },
+                scheduledEndISO: task.endTime.map { NebliiBadgeColorMapper.formatISO8601Date($0) },
                 sectionRaw: task.sectionRaw, isCompleted: task.isCompleted,
                 subtaskCount: task.subtasks.count
             )
@@ -420,7 +420,7 @@ public final class SwiftDataGemmaTaskStore: GemmaTaskStoreServing {
             #if canImport(os)
             Self.logger.error("Failed to fetch tasks: \(error.localizedDescription)")
             #endif
-            throw GemmaTaskToolError.persistenceFailed(error.localizedDescription)
+            throw NebliiTaskToolError.persistenceFailed(error.localizedDescription)
         }
     }
 
@@ -429,7 +429,7 @@ public final class SwiftDataGemmaTaskStore: GemmaTaskStoreServing {
             #if canImport(os)
             Self.logger.error("Failed to save task context: \(error.localizedDescription)")
             #endif
-            throw GemmaTaskToolError.persistenceFailed(error.localizedDescription)
+            throw NebliiTaskToolError.persistenceFailed(error.localizedDescription)
         }
     }
 

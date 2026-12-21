@@ -42,7 +42,7 @@ public extension AICompanionViewModel {
         }
     }
 
-    /// Requests permission and streams spoken words in real time into `draftText`.
+    /// Requests permission and streams spoken words in real time into `draftText` via native iOS STT.
     func startVoiceCapture() async {
         guard !isListeningVoice else { return }
         guard !Task.isCancelled else {
@@ -91,21 +91,17 @@ public extension AICompanionViewModel {
         }
     }
 
-    /// Starts native-audio empathetic check-in capture via `gemmaService.audioRecorder` (capped at 20 s).
+    /// Starts native iOS STT capture for an empathetic voice check-in (zero raw WAV sent to LLM).
     func beginEmpatheticVoiceCapture() {
-        guard !isListeningEmpathy, !isThinking, empatheticStartTask == nil else { return }
+        guard !isListeningEmpathy, !isThinking else { return }
         voiceResponder.stopSpeaking()
         cancelVoiceCapture()
-        empatheticStartTask = Task { [weak self] in
-            guard let self else { return }
-            _ = await self.startEmpatheticVoiceCapture()
-            if !Task.isCancelled {
-                self.empatheticStartTask = nil
-            }
+        Task { [weak self] in
+            _ = await self?.startEmpatheticVoiceCapture()
         }
     }
 
-    /// Requests microphone access and starts recording native WAV audio for an empathetic voice check-in.
+    /// Requests speech/microphone authorization and begins streaming STT for an empathetic check-in.
     @discardableResult
     func startEmpatheticVoiceCapture() async -> Bool {
         guard !isListeningEmpathy, !isThinking, !Task.isCancelled else { return false }
@@ -113,66 +109,75 @@ public extension AICompanionViewModel {
         cancelVoiceCapture()
         voiceErrorMessage = nil
         statusMessage = nil
+        empatheticTranscriptBuffer = ""
 
-        let started = await gemmaService.audioRecorder.startRecording()
-        guard started else {
+        let authorized = await voiceClient.requestAuthorization()
+        guard authorized else {
             isListeningEmpathy = false
             orbMood = .idle
-            switch gemmaService.audioRecorder.state {
-            case .permissionDenied:
-                voiceErrorMessage = GemmaAudioRecorderError.permissionDenied.localizedDescription
-            case .failed(let message):
-                voiceErrorMessage = message
-            case .idle, .recording, .finished:
-                break
-            }
+            voiceErrorMessage = TaskVoiceCaptureError.notAuthorized.localizedDescription
             return false
         }
 
         isListeningEmpathy = true
         orbMood = .thinking
-        scheduleEmpatheticAutoStop()
+        let localeID = selectedLanguage.localeIdentifier
+        let onPartial: @Sendable (String) -> Void = { [weak self] partial in
+            let target = self
+            Task { @MainActor in
+                guard let target, target.isListeningEmpathy else { return }
+                let trimmed = partial.trimmingCharacters(in: .whitespacesAndNewlines)
+                if !trimmed.isEmpty {
+                    target.empatheticTranscriptBuffer = trimmed
+                }
+            }
+        }
+        empatheticVoiceTask = Task<String, Error> { [voiceClient] in
+            try await voiceClient.streamLiveTranscript(
+                localeIdentifier: localeID,
+                onPartialTranscript: onPartial
+            )
+        }
         return true
     }
 
-    /// Cancels an active empathetic voice capture without sending audio.
+    /// Cancels an active empathetic voice check-in without sending a turn.
     func cancelEmpatheticVoiceCapture() {
-        empatheticStartTask?.cancel()
-        empatheticStartTask = nil
-        empatheticAutoStopTask?.cancel()
-        empatheticAutoStopTask = nil
+        empatheticVoiceTask?.cancel()
+        empatheticVoiceTask = nil
+        empatheticTranscriptBuffer = ""
         if isListeningEmpathy {
             isListeningEmpathy = false
-            gemmaService.cancelActiveRecording()
             orbMood = .idle
         }
     }
 
-    /// Finalizes empathetic voice capture (capped at 20 s), sends `.empatheticVoice` audio, and speaks the reply.
+    /// Finalizes native STT capture, sends the transcribed text in `.empatheticVoice` mode, and speaks the reply.
     func finishEmpatheticVoiceCapture(
         existingTasks: [NebliiTask],
         in context: ModelContext? = nil,
         referenceDate: Date = Date()
     ) async {
         _ = existingTasks
-        if let startTask = empatheticStartTask {
-            await startTask.value
-            empatheticStartTask = nil
-        }
-        empatheticAutoStopTask?.cancel()
-        empatheticAutoStopTask = nil
-
-        guard isListeningEmpathy || gemmaService.audioRecorder.isRecording else { return }
+        guard isListeningEmpathy || empatheticVoiceTask != nil else { return }
         isListeningEmpathy = false
 
-        let clips = await gemmaService.stopRecordingAndFinalizeAudio()
-        guard let firstClip = clips.first else {
-            voiceErrorMessage = gemmaService.mediaErrorMessage ?? GemmaAudioRecorderError.emptyRecording.localizedDescription
+        var transcript = empatheticTranscriptBuffer.trimmingCharacters(in: .whitespacesAndNewlines)
+        if let activeTask = empatheticVoiceTask {
+            activeTask.cancel()
+            if transcript.isEmpty, let resolved = try? await activeTask.value {
+                transcript = resolved.trimmingCharacters(in: .whitespacesAndNewlines)
+            }
+            empatheticVoiceTask = nil
+        }
+        empatheticTranscriptBuffer = ""
+
+        guard !transcript.isEmpty else {
+            voiceErrorMessage = TaskVoiceCaptureError.emptyTranscript.localizedDescription
             orbMood = .idle
             return
         }
-        let boundedClip = Self.boundedEmpatheticClip(firstClip)
-        guard gemmaService.isModelReady else {
+        guard companionService.isModelReady else {
             statusMessage = "Finish private AI setup above to use voice check-ins."
             orbMood = .idle
             return
@@ -185,20 +190,16 @@ public extension AICompanionViewModel {
         }
         defer { _ = fallbackContainer }
 
-        let userLabel = AICompanionTaskPersistence.makeMultimodalUserLabel(
-            trimmedText: "", imageCount: 0, audioClips: [boundedClip]
-        )
-        let turnGeneration = beginMultimodalTurn(userLabel: userLabel, referenceDate: referenceDate)
+        let turnGeneration = beginMultimodalTurn(userLabel: transcript, referenceDate: referenceDate)
 
         do {
-            let response = try await gemmaService.sendTurn(
-                text: "",
+            let response = try await companionService.sendTurn(
+                text: transcript,
                 modelContext: resolvedContext,
                 sharedDefaults: sharedDefaults,
                 calendar: calendar,
                 referenceDate: referenceDate,
                 imagesOverride: [],
-                audioClipsOverride: [boundedClip],
                 mode: .empatheticVoice
             )
             guard sessionGeneration == turnGeneration else { return }
@@ -227,39 +228,6 @@ private extension AICompanionViewModel {
         let spokenText = replyText.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !spokenText.isEmpty else { return }
         voiceResponder.speak(spokenText, localeIdentifier: selectedLanguage.localeIdentifier)
-    }
-    func scheduleEmpatheticAutoStop() {
-        empatheticAutoStopTask?.cancel()
-        let maxSeconds = GemmaPlannerEngine.maxEmpatheticAudioDurationSeconds
-        empatheticAutoStopTask = Task { [weak self] in
-            try? await Task.sleep(for: .seconds(maxSeconds))
-            guard !Task.isCancelled, let self, self.isListeningEmpathy else { return }
-            await self.finishEmpatheticVoiceCapture(existingTasks: [], in: self.attachedModelContext)
-        }
-    }
-
-    static func boundedEmpatheticClip(_ clip: GemmaAudioClip) -> GemmaAudioClip {
-        let limit = GemmaPlannerEngine.maxEmpatheticAudioDurationSeconds
-        let maxSeconds = Double(limit)
-        let measured = GemmaAudioWAVProcessor.durationSeconds(forWAVData: clip.wavData)
-        guard clip.durationSeconds > maxSeconds || measured > maxSeconds else {
-            return GemmaAudioClip(
-                wavData: clip.wavData, durationSeconds: clip.durationSeconds,
-                sampleRate: clip.sampleRate, channelCount: clip.channelCount, chunkIndex: 0, totalChunks: 1
-            )
-        }
-        if let trimmed = GemmaAudioWAVProcessor.chunkWAVData(
-            clip.wavData, maxDurationSeconds: limit, overlapSeconds: 0.0
-        ).first {
-            return GemmaAudioClip(
-                wavData: trimmed.wavData, durationSeconds: min(trimmed.durationSeconds, maxSeconds),
-                sampleRate: trimmed.sampleRate, channelCount: trimmed.channelCount, chunkIndex: 0, totalChunks: 1
-            )
-        }
-        return GemmaAudioClip(
-            wavData: clip.wavData, durationSeconds: maxSeconds,
-            sampleRate: clip.sampleRate, channelCount: clip.channelCount, chunkIndex: 0, totalChunks: 1
-        )
     }
 
     func makeVoiceSpeechTask(

@@ -1,7 +1,7 @@
 import Foundation
 import SwiftUI
 
-/// Adaptive iOS 26 Liquid Glass composer matching idle, keyboard, live voice, and draft-ready states.
+/// Adaptive iOS 26 Liquid Glass composer matching idle, keyboard, live native STT voice, and draft-ready states.
 public struct AICompanionInputBar: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @FocusState private var isFieldFocused: Bool
@@ -12,15 +12,10 @@ public struct AICompanionInputBar: View {
     public let canSend: Bool
     public let onToggleVoice: () -> Void
     public let onSend: () -> Void
-    public let isRecordingAudioClip: Bool
-    public let audioCountdownSeconds: Int
-    public let audioElapsedSeconds: Int?
     public let attachedImages: [AttachedImageItem]
-    public let attachedAudioDurationSeconds: Int?
     public let onPickPhoto: (() -> Void)?
     public let onCaptureCamera: (() -> Void)?
     public let onRemoveImage: ((UUID) -> Void)?
-    public let onClearAudio: (() -> Void)?
     public let selectedLanguage: AICompanionLanguageOption
     public let onSelectLanguage: ((AICompanionLanguageOption) -> Void)?
     public let onFocusChange: ((Bool) -> Void)?
@@ -32,15 +27,10 @@ public struct AICompanionInputBar: View {
         canSend: Bool,
         onToggleVoice: @escaping () -> Void,
         onSend: @escaping () -> Void,
-        isRecordingAudioClip: Bool = false,
-        audioCountdownSeconds: Int = GemmaAudioFormatSpec.maxClipDurationSeconds,
-        audioElapsedSeconds: Int? = nil,
         attachedImages: [AttachedImageItem] = [],
-        attachedAudioDurationSeconds: Int? = nil,
         onPickPhoto: (() -> Void)? = nil,
         onCaptureCamera: (() -> Void)? = nil,
         onRemoveImage: ((UUID) -> Void)? = nil,
-        onClearAudio: (() -> Void)? = nil,
         selectedLanguage: AICompanionLanguageOption = .english,
         onSelectLanguage: ((AICompanionLanguageOption) -> Void)? = nil,
         onFocusChange: ((Bool) -> Void)? = nil
@@ -51,22 +41,17 @@ public struct AICompanionInputBar: View {
         self.canSend = canSend
         self.onToggleVoice = onToggleVoice
         self.onSend = onSend
-        self.isRecordingAudioClip = isRecordingAudioClip
-        self.audioCountdownSeconds = audioCountdownSeconds
-        self.audioElapsedSeconds = audioElapsedSeconds
         self.attachedImages = attachedImages
-        self.attachedAudioDurationSeconds = attachedAudioDurationSeconds
         self.onPickPhoto = onPickPhoto
         self.onCaptureCamera = onCaptureCamera
         self.onRemoveImage = onRemoveImage
-        self.onClearAudio = onClearAudio
         self.selectedLanguage = selectedLanguage
         self.onSelectLanguage = onSelectLanguage
         self.onFocusChange = onFocusChange
     }
 
     public var isSendEnabled: Bool {
-        !isThinking && (canSend || isRecordingAudioClip || isListeningVoice)
+        !isThinking && (canSend || isListeningVoice)
     }
 
     private var hasDraftText: Bool {
@@ -78,7 +63,7 @@ public struct AICompanionInputBar: View {
     }
 
     private var isExpanded: Bool {
-        isFieldFocused || hasDraftText || hasAttachments || isRecordingAudioClip || isListeningVoice
+        isFieldFocused || hasDraftText || hasAttachments || isListeningVoice
     }
 
     public var body: some View {
@@ -86,12 +71,7 @@ public struct AICompanionInputBar: View {
             if hasAttachments {
                 AICompanionAttachmentStripView(
                     attachedImages: attachedImages,
-                    isRecordingAudioClip: isRecordingAudioClip,
-                    audioCountdownSeconds: audioCountdownSeconds,
-                    audioElapsedSeconds: audioElapsedSeconds,
-                    attachedAudioDurationSeconds: attachedAudioDurationSeconds,
-                    onRemoveImage: onRemoveImage,
-                    onClearAudio: onClearAudio
+                    onRemoveImage: onRemoveImage
                 )
             }
 
@@ -105,11 +85,7 @@ public struct AICompanionInputBar: View {
 
 private extension AICompanionInputBar {
     var hasAttachments: Bool {
-        !attachedImages.isEmpty || attachedAudioDurationSeconds != nil || isRecordingAudioClip
-    }
-
-    var isVoiceActive: Bool {
-        isListeningVoice || isRecordingAudioClip
+        !attachedImages.isEmpty
     }
 
     var composerContainer: some View {
@@ -137,15 +113,15 @@ private extension AICompanionInputBar {
 
     var expandedFooterRow: some View {
         HStack(alignment: .center, spacing: NebliiSpacing.xs) {
-            if !hasDraftText && !isVoiceActive {
+            if !hasDraftText && !isListeningVoice {
                 languageAndToolsMenu
             }
 
             Spacer(minLength: NebliiSpacing.xs)
 
-            if isVoiceActive && !isThinking {
+            if isListeningVoice && !isThinking {
                 stopVoiceCircleButton
-            } else if hasDraftText && !isVoiceActive && !isThinking {
+            } else if hasDraftText && !isListeningVoice && !isThinking {
                 resetDraftButton
             }
 
@@ -175,7 +151,7 @@ private extension AICompanionInputBar {
             }
         }
         .accessibilityLabel("Brain dump message")
-        .accessibilityHint("Type tasks, times, or ask Neblii AI to organize your day")
+        .accessibilityHint("Type tasks, times, or ask Neblii to organize your day")
     }
 
     var stopVoiceCircleButton: some View {
@@ -188,7 +164,7 @@ private extension AICompanionInputBar {
                 .overlay(Circle().strokeBorder(NebliiColor.hairlineBorder, lineWidth: 1))
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("Stop voice recording")
+        .accessibilityLabel("Stop voice capture")
     }
 
     var resetDraftButton: some View {
@@ -268,7 +244,7 @@ private extension AICompanionInputBar {
             .padding(.horizontal, 16)
             .frame(height: 40)
             .background(NebliiColor.cosmicLatte.opacity(0.85), in: Capsule())
-        } else if isVoiceActive {
+        } else if isListeningVoice {
             Button {
                 isFieldFocused = false
                 onSend()
@@ -286,7 +262,7 @@ private extension AICompanionInputBar {
             }
             .buttonStyle(.plain)
             .disabled(!isSendEnabled)
-            .accessibilityLabel("Send live voice message to Neblii AI")
+            .accessibilityLabel("Send live voice message to Neblii")
         } else if hasDraftOrMedia {
             Button {
                 isFieldFocused = false
@@ -305,7 +281,7 @@ private extension AICompanionInputBar {
             }
             .buttonStyle(.plain)
             .disabled(!isSendEnabled)
-            .accessibilityLabel("Send to Neblii AI")
+            .accessibilityLabel("Send to Neblii")
         } else {
             Button(action: onToggleVoice) {
                 HStack(spacing: 6) {
@@ -320,7 +296,7 @@ private extension AICompanionInputBar {
                 .background(NebliiColor.cosmicLatte, in: Capsule())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("Speak to Neblii AI")
+            .accessibilityLabel("Speak to Neblii")
             .accessibilityHint("Starts real-time speech transcription")
         }
     }
@@ -336,7 +312,7 @@ struct AICompanionInputBarLeafView: View {
     let onFocusChange: (Bool) -> Void
 
     var body: some View {
-        let service = viewModel.gemmaService
+        let service = viewModel.companionService
         let draftBinding = Binding<String>(
             get: { viewModel.draftText },
             set: { viewModel.draftText = $0 }
@@ -349,16 +325,10 @@ struct AICompanionInputBarLeafView: View {
             canSend: viewModel.canSendCurrentInput,
             onToggleVoice: onToggleVoice,
             onSend: onSend,
-            isRecordingAudioClip: service.audioRecorder.isRecording,
-            audioCountdownSeconds: service.audioRecorder.remainingSeconds,
-            audioElapsedSeconds: service.audioRecorder.elapsedSeconds,
             attachedImages: service.attachedImages,
-            attachedAudioDurationSeconds: service.attachedAudioClips.isEmpty
-                ? nil : service.attachedAudioDurationSeconds,
             onPickPhoto: onPickPhoto,
             onCaptureCamera: onCaptureCamera,
             onRemoveImage: { id in service.removeAttachedImage(id: id) },
-            onClearAudio: { service.clearAttachedAudio() },
             selectedLanguage: viewModel.selectedLanguage,
             onSelectLanguage: { viewModel.selectedLanguage = $0 },
             onFocusChange: onFocusChange

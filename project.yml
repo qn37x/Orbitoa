@@ -13,9 +13,9 @@ settings:
     IPHONEOS_DEPLOYMENT_TARGET: "18.0"
 
 packages:
-  LiteRTLM:
-    url: https://github.com/google-ai-edge/LiteRT-LM
-    from: 0.20.1
+  mlx-swift-lm:
+    url: https://github.com/ml-explore/mlx-swift-lm
+    from: 2.31.3
 
 targets:
   NebliiApp:
@@ -30,8 +30,10 @@ targets:
     dependencies:
       - target: NebliiWidgets
         embed: true
-      - package: LiteRTLM
-        product: LiteRTLM
+      - package: mlx-swift-lm
+        product: MLXVLM
+      - package: mlx-swift-lm
+        product: MLXLMCommon
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.neblii.app

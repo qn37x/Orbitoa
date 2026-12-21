@@ -13,7 +13,7 @@ let package = Package(
         )
     ],
     dependencies: [
-        .package(url: "https://github.com/google-ai-edge/LiteRT-LM", from: "0.20.1")
+        .package(url: "https://github.com/ml-explore/mlx-swift-lm", from: "2.31.3")
     ],
     targets: [
         .target(

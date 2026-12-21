@@ -64,7 +64,6 @@ public struct AICompanionView: View {
             activeViewModel.cancelVoiceCapture()
             activeViewModel.cancelEmpatheticVoiceCapture()
             activeViewModel.voiceResponder.stopSpeaking()
-            activeViewModel.gemmaService.cancelActiveRecording()
         }
 
         return attachMediaSheets(to: baseContent)
@@ -79,7 +78,7 @@ private extension AICompanionView {
     func handleAppear() {
         activeViewModel.attachModelContextIfNeeded(modelContext)
         guard !hasSeenModelSetupModal,
-              case .notDownloaded = activeViewModel.gemmaService.downloadManager.state else { return }
+              case .notDownloaded = activeViewModel.companionService.downloadManager.state else { return }
         hasSeenModelSetupModal = true
         isShowingModelSetupModal = true
     }
@@ -91,7 +90,7 @@ private extension AICompanionView {
             isListeningEmpathy: activeViewModel.isListeningEmpathy,
             isThinking: activeViewModel.isThinking,
             isSpeaking: activeViewModel.isSpeakingReply,
-            downloadState: activeViewModel.gemmaService.downloadManager.state,
+            downloadState: activeViewModel.companionService.downloadManager.state,
             hasStatus: activeViewModel.statusMessage != nil
         )
     }
@@ -227,8 +226,7 @@ private extension AICompanionView {
                     activeViewModel.cancelVoiceCapture()
                     activeViewModel.cancelEmpatheticVoiceCapture()
                     activeViewModel.voiceResponder.stopSpeaking()
-                    activeViewModel.gemmaService.cancelActiveRecording()
-                    onDismiss()
+                            onDismiss()
                 } label: {
                     Image(systemName: "xmark")
                         .font(.system(size: 15, weight: .semibold))
@@ -244,10 +242,12 @@ private extension AICompanionView {
     }
 
     var modelStatusBanner: some View {
-        let downloadManager = activeViewModel.gemmaService.downloadManager
-        return GemmaModelStatusBannerView(
+        let downloadManager = activeViewModel.companionService.downloadManager
+        return NebliiModelStatusBannerView(
             downloadState: downloadManager.state,
-            ramWarningMessage: activeViewModel.gemmaService.ramWarningMessage,
+            ramWarningMessage: activeViewModel.companionService.ramWarningMessage,
+            modeLabel: activeViewModel.companionService.userFacingModeLabel,
+            approximateSizeLabel: activeViewModel.companionService.approximateDownloadSizeLabel,
             onDownload: { isShowingModelSetupModal = true },
             onPause: { downloadManager.pauseDownload() },
             onResume: { downloadManager.resumeDownload() },
@@ -266,10 +266,10 @@ private extension AICompanionView {
                 .nebliiAutoDismiss(id: "voice-\(errorText)", after: .seconds(4.5)) {
                     activeViewModel.voiceErrorMessage = nil
                 }
-        } else if let mediaError = activeViewModel.gemmaService.mediaErrorMessage {
+        } else if let mediaError = activeViewModel.companionService.mediaErrorMessage {
             bannerPill(text: mediaError, icon: "exclamationmark.circle.fill", tint: NebliiColor.destructive)
                 .nebliiAutoDismiss(id: "media-\(mediaError)", after: .seconds(4.5)) {
-                    activeViewModel.gemmaService.clearMediaError()
+                    activeViewModel.companionService.clearMediaError()
                 }
         } else if let statusText = activeViewModel.statusMessage {
             bannerPill(text: statusText, icon: "checkmark.circle.fill", tint: NebliiColor.success)
@@ -346,7 +346,7 @@ private extension AICompanionView {
 
     var cameraCaptureAction: (() -> Void)? {
         #if canImport(UIKit)
-        return GemmaCameraPickerSheet.isCameraAvailable ? { isShowingCameraSheet = true } : nil
+        return NebliiCameraPickerSheet.isCameraAvailable ? { isShowingCameraSheet = true } : nil
         #else
         return nil
         #endif
@@ -374,16 +374,17 @@ private extension AICompanionView {
     }
 
     func handleToggleVoice() {
-        if activeViewModel.gemmaService.audioRecorder.isRecording { activeViewModel.gemmaService.cancelActiveRecording() }
         if activeViewModel.isListeningVoice { activeViewModel.stopVoiceCapture() } else { activeViewModel.beginVoiceCapture() }
     }
 
     @ViewBuilder
     func attachMediaSheets<Content: View>(to content: Content) -> some View {
         let withSetupModal = content.sheet(isPresented: $isShowingModelSetupModal) {
-            let dm = activeViewModel.gemmaService.downloadManager
+            let dm = activeViewModel.companionService.downloadManager
             ModelSetupModalView(
-                downloadState: dm.state, ramWarningMessage: activeViewModel.gemmaService.ramWarningMessage,
+                downloadState: dm.state, ramWarningMessage: activeViewModel.companionService.ramWarningMessage,
+                modeLabel: activeViewModel.companionService.userFacingModeLabel,
+                approximateSizeLabel: activeViewModel.companionService.approximateDownloadSizeLabel,
                 onDownload: { dm.startDownload() }, onPause: { dm.pauseDownload() },
                 onResume: { dm.resumeDownload() }, onRetry: { dm.retryDownload() },
                 onDismiss: { isShowingModelSetupModal = false }
@@ -392,10 +393,10 @@ private extension AICompanionView {
         let withPhotoPicker = applyPhotoPicker(to: withSetupModal)
         #if canImport(UIKit)
         withPhotoPicker.sheet(isPresented: $isShowingCameraSheet) {
-            GemmaCameraPickerSheet(
+            NebliiCameraPickerSheet(
                 onCapture: { data in
                     isShowingCameraSheet = false
-                    Task { await activeViewModel.gemmaService.attachImage(rawData: data) }
+                    Task { await activeViewModel.companionService.attachImage(rawData: data) }
                 },
                 onCancel: { isShowingCameraSheet = false }
             )
@@ -411,7 +412,7 @@ private extension AICompanionView {
         content
             .photosPicker(
                 isPresented: $isShowingPhotoPicker, selection: $selectedPhotoItems,
-                maxSelectionCount: GemmaCompanionService.maxAttachedImages,
+                maxSelectionCount: NebliiCompanionService.maxAttachedImages,
                 selectionBehavior: .ordered, matching: .images
             )
             .onChange(of: selectedPhotoItems) { _, newItems in
@@ -423,7 +424,7 @@ private extension AICompanionView {
                     for item in newItems {
                         if let data = try? await item.loadTransferable(type: Data.self) { loadedData.append(data) }
                     }
-                    if !loadedData.isEmpty { await activeViewModel.gemmaService.attachImages(loadedData) }
+                    if !loadedData.isEmpty { await activeViewModel.companionService.attachImages(loadedData) }
                 }
             }
         #else

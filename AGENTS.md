@@ -4,10 +4,10 @@ Guidance for contributors and coding agents working in the **Neblii** iOS reposi
 
 ## 1. Project Overview & Targets
 
-Neblii is a native iOS 18.0 visual daily planner built with Swift 6 strict concurrency (`SWIFT_VERSION: "6.0"`, `SWIFT_STRICT_CONCURRENCY: complete`, Xcode 16.2) using SwiftUI, SwiftData, WidgetKit, ActivityKit, AppIntents, and on-device Gemma inference via `LiteRTLM` (`https://github.com/google-ai-edge/LiteRT-LM`, `from: 0.20.1`).
+Neblii is a native iOS 18.0 visual daily planner built with Swift 6 strict concurrency (`SWIFT_VERSION: "6.0"`, `SWIFT_STRICT_CONCURRENCY: complete`, Xcode 16.2) using SwiftUI, SwiftData, WidgetKit, ActivityKit, AppIntents, and on-device Qwen 3.5 multimodal inference via `mlx-swift-lm` (`https://github.com/ml-explore/mlx-swift-lm`, `from: 2.31.3`, `MLXVLM` & `MLXLMCommon`).
 
 - **`Neblii`** (`project.yml` / `Package.swift`): XcodeGen project specification and SwiftPM package manifest.
-- **`NebliiApp`** (`com.neblii.app`): Main iOS application target (iOS 18.0+, iPhone & iPad) embedding `NebliiWidgets` and `LiteRTLM`.
+- **`NebliiApp`** (`com.neblii.app`): Main iOS application target (iOS 18.0+, iPhone & iPad) embedding `NebliiWidgets`, `MLXVLM`, and `MLXLMCommon`.
 - **`NebliiWidgets`** (`com.neblii.app.widgets`): WidgetKit & ActivityKit app extension (`APPLICATION_EXTENSION_API_ONLY: YES`), sharing `NebliiApp/SystemIntegrations/NebliiFocusActivityAttributes.swift`.
 - **`NebliiAppTests`** (`com.neblii.app.tests`): Unit and integration `XCTest` bundle hosted by `NebliiApp`.
 - **`NebliiDesignSystem`**: SwiftPM library product in `Package.swift` backed by `NebliiApp/DesignSystem`.
@@ -34,7 +34,7 @@ Never introduce any legacy or alternate app names.
   - `Navigation/` — `AppTab`, `AppRoute`, `AppRouter`, `NebliiTabShellView`
   - `Persistence/` — `NebliiPersistence.swift` (`NebliiAppGroup`, `WidgetTaskSnapshot`, `FocusActivitySnapshot`, `NebliiSharedDefaults`, `NebliiSeedStore`) and `NebliiModelContainerFactory.swift` (`NebliiModelStorageTier`, `NebliiModelContainerFactory`)
   - `RootWiring/` — `NebliiRootCoordinator`, `NebliiRootContainerView`, `NebliiRouteDestinationView`, `NebliiSheetDestinationView`
-  - `Services/OnDeviceAI/` — On-device Gemma integration using `LiteRTLM` (`GemmaAudioRecorder`, `GemmaCompanionService`, `GemmaImagePreprocessor`, `GemmaPlannerEngine`, `GemmaTaskStoreBridge`, `GemmaTaskTools`, `ModelDownloadManager`)
+  - `Services/OnDeviceAI/` — On-device Qwen 3.5 (2B / 4B) integration using `mlx-swift-lm` (`NebliiCompanionService`, `NebliiImagePreprocessor`, `NebliiInferenceRuntime`, `NebliiModelDownloadManager`, `NebliiModelTierSelector`, `NebliiPlannerEngine`, `NebliiTaskStoreBridge`, `NebliiTaskTools`)
   - `SystemIntegrations/` — `NebliiAppIntents`, `NebliiFocusActivityAttributes`, `NebliiLiveActivityManager`, `WidgetGalleryGuideView`, `WidgetGalleryPreviewCards`
 - `NebliiWidgets/` — Home/Lock Screen widgets, Focus Live Activity, `NebliiWidgetStore`, `Info.plist`, `NebliiWidgets.entitlements`
 - `NebliiAppTests/` — XCTest suites organized by feature and integration boundary

@@ -12,7 +12,7 @@ final class NebliiAppDelegate: NSObject, UIApplicationDelegate {
         handleEventsForBackgroundURLSession identifier: String,
         completionHandler: @escaping () -> Void
     ) {
-        ModelDownloadManager.handleBackgroundSessionEvents(
+        NebliiModelDownloadManager.handleBackgroundSessionEvents(
             identifier: identifier,
             completionHandler: completionHandler
         )

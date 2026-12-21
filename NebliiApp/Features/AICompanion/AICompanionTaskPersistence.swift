@@ -68,31 +68,22 @@ enum AICompanionTaskPersistence {
 
     static func makeMultimodalUserLabel(
         trimmedText: String,
-        imageCount: Int,
-        audioClips: [GemmaAudioClip]
+        imageCount: Int
     ) -> String {
         if !trimmedText.isEmpty { return trimmedText }
-        let hasImages = imageCount > 0
-        let hasAudio = !audioClips.isEmpty
-        let audioSeconds = Int(audioClips.map(\.durationSeconds).reduce(0.0, +).rounded())
-        let photoLabel = imageCount == 1 ? "Attached photo" : "Attached \(imageCount) photos"
-        if hasImages && hasAudio {
-            return "\(photoLabel) & voice note (\(audioSeconds)s)"
-        }
-        if hasAudio {
-            return "Voice note (\(audioSeconds)s)"
-        }
-        return photoLabel
+        return imageCount == 1 ? "Attached photo" : "Attached \(imageCount) photos"
     }
 
-    static func makeProposedTasks(from plans: [GemmaProposedActionPlan]) -> (title: String?, tasks: [AICompanionProposedTask]) {
+    static func makeProposedTasks(
+        from plans: [NebliiProposedActionPlan]
+    ) -> (title: String?, tasks: [AICompanionProposedTask]) {
         guard let firstPlan = plans.first else { return (nil, []) }
         let proposals = plans.flatMap { plan in
             plan.tasks.map { item in
                 AICompanionProposedTask(
                     title: item.title,
                     emoji: item.emoji,
-                    badgeColor: GemmaBadgeColorMapper.nearestBadgeColor(forHex: item.colorHex),
+                    badgeColor: NebliiBadgeColorMapper.nearestBadgeColor(forHex: item.colorHex),
                     section: .anytime,
                     priority: item.resolvedPriority,
                     categoryName: plan.planTitle,

@@ -17,8 +17,7 @@ public extension AICompanionViewModel {
         cancelVoiceCapture()
         cancelEmpatheticVoiceCapture()
         voiceResponder.stopSpeaking()
-        gemmaService.cancelActiveRecording()
-        gemmaService.clearPendingMedia()
+        companionService.clearPendingMedia()
         draftText = ""
         voiceErrorMessage = nil
         statusMessage = nil
@@ -39,7 +38,7 @@ public extension AICompanionViewModel {
         }
 
         messages = [Self.makeWelcomeMessage(at: date)]
-        Task { await gemmaService.resetConversation() }
+        Task { await companionService.resetConversation() }
         return created
     }
 
@@ -49,8 +48,7 @@ public extension AICompanionViewModel {
         cancelVoiceCapture()
         cancelEmpatheticVoiceCapture()
         voiceResponder.stopSpeaking()
-        gemmaService.cancelActiveRecording()
-        gemmaService.clearPendingMedia()
+        companionService.clearPendingMedia()
         draftText = ""
         voiceErrorMessage = nil
         statusMessage = nil
@@ -63,7 +61,7 @@ public extension AICompanionViewModel {
         if let store = chatHistoryStore {
             chatSessions = store.fetchSessions()
         }
-        Task { await gemmaService.resetConversation() }
+        Task { await companionService.resetConversation() }
     }
 
     /// Deletes `session` from persistence, switching or creating a fresh session if it was active.

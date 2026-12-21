@@ -21,19 +21,19 @@ public protocol ModelDownloadTransport: Sendable {
     func cancelDownload()
 }
 
-/// Coordinates background `URLSession` launch events and active `ModelDownloadManager` refreshes.
+/// Coordinates background `URLSession` launch events and active `NebliiModelDownloadManager` refreshes.
 @MainActor
 public final class BackgroundDownloadSessionCoordinator {
     public static let shared = BackgroundDownloadSessionCoordinator()
 
     private var pendingCompletionHandlers: [String: () -> Void] = [:]
-    private weak var activeManager: ModelDownloadManager?
+    private weak var activeManager: NebliiModelDownloadManager?
 
     public init() {}
 
     public var pendingHandlerCount: Int { pendingCompletionHandlers.count }
 
-    public func registerManager(_ manager: ModelDownloadManager) { activeManager = manager }
+    public func registerManager(_ manager: NebliiModelDownloadManager) { activeManager = manager }
 
     public func handleEvents(for identifier: String, completionHandler: @escaping () -> Void) {
         pendingCompletionHandlers[identifier] = completionHandler

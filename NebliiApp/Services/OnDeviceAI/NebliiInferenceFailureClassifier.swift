@@ -1,8 +1,8 @@
 import Foundation
 
-/// Classifies raw `LiteRT-LM` / runtime exceptions into granular `GemmaPlannerEngineError` cases
-/// so user-facing space-themed copy stays friendly while still pinpointing the failure mode for debugging.
-public enum GemmaInferenceFailureClassifier: Sendable {
+/// Classifies raw on-device runtime exceptions into granular `NebliiPlannerEngineError` cases
+/// so user-facing copy stays friendly while still pinpointing the failure mode for diagnostics.
+public enum NebliiInferenceFailureClassifier: Sendable {
     private static let memoryKeywords = [
         "out of memory", "oom", "memory warning", "memory limit",
         "bad_alloc", "allocation failed", "jetsam", "insufficient memory"
@@ -30,14 +30,14 @@ public enum GemmaInferenceFailureClassifier: Sendable {
         "reset conversation", "session closed", "invalid session", "conversation closed"
     ]
 
-    /// Maps an arbitrary runtime error and device state into a specific `GemmaPlannerEngineError`.
+    /// Maps an arbitrary runtime error and device state into a specific `NebliiPlannerEngineError`.
     public static func classify(
         _ error: Error,
         wasInterruptedByMemoryWarning: Bool = false,
         thermalState: ProcessInfo.ThermalState = ProcessInfo.processInfo.thermalState,
         isSessionReset: Bool = false
-    ) -> GemmaPlannerEngineError {
-        if let engineError = error as? GemmaPlannerEngineError {
+    ) -> NebliiPlannerEngineError {
+        if let engineError = error as? NebliiPlannerEngineError {
             return engineError
         }
 
@@ -79,20 +79,20 @@ public enum GemmaInferenceFailureClassifier: Sendable {
     }
 
     /// Returns true when a non-empty raw reply produced zero visible text after stripping thought blocks
-    /// (including truncated replies that never closed an opening thought tag).
+    /// (including truncated replies that never closed an opening `<think>` or `<thought>` tag).
     public static func isEmptyAfterStrippingThoughts(_ rawReply: String) -> Bool {
         let trimmedRaw = rawReply.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmedRaw.isEmpty else { return false }
-        let stripped = GemmaThoughtSanitizer.stripThoughtBlocks(from: rawReply)
+        let stripped = NebliiThoughtSanitizer.stripThoughtBlocks(from: rawReply)
         if stripped.isEmpty { return true }
         let lowered = stripped.lowercased()
-        return lowered.hasPrefix("<thought>") || lowered.hasPrefix("<|thought|>")
+        return lowered.hasPrefix("<think>") || lowered.hasPrefix("<thought>") || lowered.hasPrefix("<|thought|>")
     }
 
     /// Throws `.emptyResponse` when `rawReply` only contained stripped thought tokens and no task/plan mutations occurred.
     public static func validateVisibleReply(_ rawReply: String, createdCount: Int, plansCount: Int) throws {
         guard createdCount == 0, plansCount == 0, isEmptyAfterStrippingThoughts(rawReply) else { return }
-        throw GemmaPlannerEngineError.emptyResponse("Thought stream ended without a visible reply")
+        throw NebliiPlannerEngineError.emptyResponse("Thought stream ended without a visible reply")
     }
 
     private static func isTimeoutError(_ error: Error, combined: String, statusCode: Int?) -> Bool {

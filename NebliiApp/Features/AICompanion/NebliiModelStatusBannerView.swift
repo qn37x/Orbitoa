@@ -8,6 +8,8 @@ import UIKit
 public struct ModelSetupModalView: View {
     public let downloadState: ModelDownloadState
     public let ramWarningMessage: String?
+    public let modeLabel: String
+    public let approximateSizeLabel: String
     public let onDownload: () -> Void
     public let onPause: () -> Void
     public let onResume: () -> Void
@@ -17,6 +19,8 @@ public struct ModelSetupModalView: View {
     public init(
         downloadState: ModelDownloadState,
         ramWarningMessage: String?,
+        modeLabel: String = NebliiModelTier.compact2B.userFacingModeLabel,
+        approximateSizeLabel: String = NebliiModelTier.compact2B.approximateSizeLabel,
         onDownload: @escaping () -> Void,
         onPause: @escaping () -> Void,
         onResume: @escaping () -> Void,
@@ -25,6 +29,8 @@ public struct ModelSetupModalView: View {
     ) {
         self.downloadState = downloadState
         self.ramWarningMessage = ramWarningMessage
+        self.modeLabel = modeLabel
+        self.approximateSizeLabel = approximateSizeLabel
         self.onDownload = onDownload
         self.onPause = onPause
         self.onResume = onResume
@@ -104,7 +110,7 @@ public struct ModelSetupModalView: View {
     private var subtitle: String {
         switch downloadState {
         case .notDownloaded:
-            return "Download a one-time 2.6 GB package so your plans, voice notes, "
+            return "Download a one-time \(approximateSizeLabel) package so your plans, notes, "
                 + "and photos stay 100% on your iPhone—even offline."
         case .downloading:
             return "You can keep using the app—your download continues safely in the background."
@@ -129,7 +135,7 @@ public struct ModelSetupModalView: View {
                 HStack {
                     Text("\(pct)% complete")
                     Spacer()
-                    Text(ModelDownloadManager.formattedByteProgress(bytesWritten: written, totalBytes: total))
+                    Text(NebliiModelDownloadManager.formattedByteProgress(bytesWritten: written, totalBytes: total))
                         .monospacedDigit()
                 }
                 .font(NebliiTypography.caption)
@@ -142,7 +148,7 @@ public struct ModelSetupModalView: View {
     private var primaryActionButton: some View {
         let config: (title: String, action: () -> Void) = {
             switch downloadState {
-            case .notDownloaded: return ("Download (2.6 GB)", onDownload)
+            case .notDownloaded: return ("Download (\(approximateSizeLabel))", onDownload)
             case .downloading: return ("Pause download", onPause)
             case .paused: return ("Resume download", onResume)
             case .ready: return ("Start planning", onDismiss)
@@ -164,9 +170,11 @@ public struct ModelSetupModalView: View {
 
 /// Compact cosmic banner showing on-device setup progress, readiness, and device RAM guidance.
 @MainActor
-public struct GemmaModelStatusBannerView: View {
+public struct NebliiModelStatusBannerView: View {
     public let downloadState: ModelDownloadState
     public let ramWarningMessage: String?
+    public let modeLabel: String
+    public let approximateSizeLabel: String
     public let onDownload: () -> Void
     public let onPause: () -> Void
     public let onResume: () -> Void
@@ -175,6 +183,8 @@ public struct GemmaModelStatusBannerView: View {
     public init(
         downloadState: ModelDownloadState,
         ramWarningMessage: String?,
+        modeLabel: String = NebliiModelTier.compact2B.userFacingModeLabel,
+        approximateSizeLabel: String = NebliiModelTier.compact2B.approximateSizeLabel,
         onDownload: @escaping () -> Void,
         onPause: @escaping () -> Void,
         onResume: @escaping () -> Void,
@@ -182,6 +192,8 @@ public struct GemmaModelStatusBannerView: View {
     ) {
         self.downloadState = downloadState
         self.ramWarningMessage = ramWarningMessage
+        self.modeLabel = modeLabel
+        self.approximateSizeLabel = approximateSizeLabel
         self.onDownload = onDownload
         self.onPause = onPause
         self.onResume = onResume
@@ -208,7 +220,7 @@ public struct GemmaModelStatusBannerView: View {
     }
 }
 
-private extension GemmaModelStatusBannerView {
+private extension NebliiModelStatusBannerView {
     var amberTint: Color {
         NebliiColor.hex("#FFB36B")
     }
@@ -253,7 +265,7 @@ private extension GemmaModelStatusBannerView {
                 ActionRowContent(
                     icon: "arrow.down.circle.fill",
                     tint: NebliiColor.cosmicLatte,
-                    title: "Enable private on-device AI (2.6 GB)",
+                    title: "Enable private on-device AI (\(approximateSizeLabel))",
                     buttonTitle: "Set up",
                     accessibilityHint: "Downloads the private assistant to your device"
                 ),
@@ -319,7 +331,7 @@ private extension GemmaModelStatusBannerView {
     func downloadingCard(progress: Double, bytesWritten: Int64, totalBytes: Int64) -> some View {
         let clamped = min(1.0, max(0.0, progress))
         let pct = Int((clamped * 100).rounded())
-        let byteText = ModelDownloadManager.formattedByteProgress(
+        let byteText = NebliiModelDownloadManager.formattedByteProgress(
             bytesWritten: bytesWritten,
             totalBytes: totalBytes
         )
@@ -360,7 +372,7 @@ private extension GemmaModelStatusBannerView {
                 .foregroundStyle(NebliiColor.success)
                 .accessibilityHidden(true)
 
-            Text("Private AI is ready on your device")
+            Text("Neblii está lista en tu dispositivo • \(modeLabel)")
                 .font(NebliiTypography.caption)
                 .foregroundStyle(Color.white.opacity(0.9))
 
@@ -394,7 +406,7 @@ private extension GemmaModelStatusBannerView {
 
 #if canImport(UIKit)
 /// UIKit camera capture sheet delivering JPEG data back to SwiftUI.
-struct GemmaCameraPickerSheet: UIViewControllerRepresentable {
+struct NebliiCameraPickerSheet: UIViewControllerRepresentable {
     let onCapture: (Data) -> Void
     let onCancel: () -> Void
 

@@ -9,12 +9,12 @@ import ImageIO
 import UniformTypeIdentifiers
 #endif
 
-/// Configuration controlling maximum edge size and JPEG compression quality for Gemma vision inputs.
-public struct GemmaImagePreprocessingConfig: Equatable, Sendable {
+/// Configuration controlling maximum edge size and JPEG compression quality for Neblii vision inputs.
+public struct NebliiImagePreprocessingConfig: Equatable, Sendable {
     public let maxDimension: Int
     public let jpegQuality: Double
 
-    public static let defaultConfig = GemmaImagePreprocessingConfig()
+    public static let defaultConfig = NebliiImagePreprocessingConfig()
 
     public init(maxDimension: Int = 1024, jpegQuality: Double = 0.82) {
         self.maxDimension = max(64, maxDimension)
@@ -24,7 +24,7 @@ public struct GemmaImagePreprocessingConfig: Equatable, Sendable {
 }
 
 /// Downscaled, EXIF-normalized JPEG image payload ready for multimodal inference.
-public struct GemmaProcessedImage: Equatable, Sendable {
+public struct NebliiProcessedImage: Equatable, Sendable {
     public let data: Data
     public let width: Int
     public let height: Int
@@ -38,8 +38,8 @@ public struct GemmaProcessedImage: Equatable, Sendable {
     }
 }
 
-/// Typed failures emitted by `GemmaImagePreprocessor`.
-public enum GemmaImagePreprocessorError: Error, LocalizedError, Equatable, Sendable {
+/// Typed failures emitted by `NebliiImagePreprocessor`.
+public enum NebliiImagePreprocessorError: Error, LocalizedError, Equatable, Sendable {
     case emptyData
     case invalidImageData
     case encodingFailed
@@ -57,7 +57,7 @@ public enum GemmaImagePreprocessorError: Error, LocalizedError, Equatable, Senda
 }
 
 /// Thread-safe, UIKit-free ImageIO downscaler and JPEG encoder for multimodal image inputs.
-public enum GemmaImagePreprocessor: Sendable {
+public enum NebliiImagePreprocessor: Sendable {
     /// Computes aspect-ratio-preserving target dimensions capped at `maxDimension` without upscaling.
     public static func targetDimensions(
         originalWidth: Int,
@@ -85,10 +85,10 @@ public enum GemmaImagePreprocessor: Sendable {
     /// Decodes raw image bytes off the main thread, applies orientation transforms, downscales, and encodes JPEG.
     public static func prepareImageData(
         _ rawData: Data,
-        config: GemmaImagePreprocessingConfig = .defaultConfig
-    ) throws -> GemmaProcessedImage {
+        config: NebliiImagePreprocessingConfig = .defaultConfig
+    ) throws -> NebliiProcessedImage {
         guard !rawData.isEmpty else {
-            throw GemmaImagePreprocessorError.emptyData
+            throw NebliiImagePreprocessorError.emptyData
         }
 
         #if canImport(ImageIO) && canImport(CoreGraphics) && canImport(UniformTypeIdentifiers)
@@ -97,7 +97,7 @@ public enum GemmaImagePreprocessor: Sendable {
         ]
         guard let imageSource = CGImageSourceCreateWithData(rawData as CFData, sourceOptions as CFDictionary),
               CGImageSourceGetCount(imageSource) > 0 else {
-            throw GemmaImagePreprocessorError.invalidImageData
+            throw NebliiImagePreprocessorError.invalidImageData
         }
 
         let thumbnailOptions: [CFString: Any] = [
@@ -111,7 +111,7 @@ public enum GemmaImagePreprocessor: Sendable {
             0,
             thumbnailOptions as CFDictionary
         ) else {
-            throw GemmaImagePreprocessorError.invalidImageData
+            throw NebliiImagePreprocessorError.invalidImageData
         }
 
         let outputData = NSMutableData()
@@ -121,7 +121,7 @@ public enum GemmaImagePreprocessor: Sendable {
             1,
             nil
         ) else {
-            throw GemmaImagePreprocessorError.encodingFailed
+            throw NebliiImagePreprocessorError.encodingFailed
         }
 
         let destinationOptions: [CFString: Any] = [
@@ -129,22 +129,22 @@ public enum GemmaImagePreprocessor: Sendable {
         ]
         CGImageDestinationAddImage(destination, thumbnail, destinationOptions as CFDictionary)
         guard CGImageDestinationFinalize(destination) else {
-            throw GemmaImagePreprocessorError.encodingFailed
+            throw NebliiImagePreprocessorError.encodingFailed
         }
 
         let encodedData = outputData as Data
         guard !encodedData.isEmpty else {
-            throw GemmaImagePreprocessorError.encodingFailed
+            throw NebliiImagePreprocessorError.encodingFailed
         }
 
-        return GemmaProcessedImage(
+        return NebliiProcessedImage(
             data: encodedData,
             width: thumbnail.width,
             height: thumbnail.height,
             originalByteCount: rawData.count
         )
         #else
-        throw GemmaImagePreprocessorError.invalidImageData
+        throw NebliiImagePreprocessorError.invalidImageData
         #endif
     }
 }

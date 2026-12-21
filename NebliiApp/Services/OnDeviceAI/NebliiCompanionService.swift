@@ -5,9 +5,9 @@ import os
 #endif
 import SwiftData
 
-private enum GemmaCompanionLog {
+private enum NebliiCompanionLog {
     #if canImport(os)
-    private static let logger = Logger(subsystem: "com.neblii.app", category: "GemmaCompanionService")
+    private static let logger = Logger(subsystem: "com.neblii.app", category: "NebliiCompanionService")
     #endif
     static func error(_ message: String) {
         #if canImport(os)
@@ -51,7 +51,6 @@ private final class ImageProcessingTaskBox: @unchecked Sendable {
         }
     }
 
-    /// Drops the stored handle without cancelling it, but only when it still refers to `finished`.
     func clear(ifCurrent finished: Task<([AttachedImageItem], String?), Never>) {
         lock.withLock {
             if task == finished { task = nil }
@@ -66,20 +65,18 @@ private final class ImageProcessingTaskBox: @unchecked Sendable {
     }
 }
 
-/// Main-actor service coordinating Gemma 4 model downloads, multimodal capture, and tool-enabled inference.
+/// Main-actor service coordinating Neblii's on-device model downloads, image attachments, and tool-enabled inference.
 @Observable
 @MainActor
-public final class GemmaCompanionService {
+public final class NebliiCompanionService {
     public static let maxAttachedImages = 12
-    private static let thumbnailConfig = GemmaImagePreprocessingConfig(maxDimension: 180, jpegQuality: 0.72)
+    private static let thumbnailConfig = NebliiImagePreprocessingConfig(maxDimension: 180, jpegQuality: 0.72)
 
-    public let downloadManager: ModelDownloadManager
-    public let audioRecorder: GemmaAudioRecorder
-    public let engine: GemmaPlannerEngine
-    public let deviceCapabilities: GemmaDeviceCapabilities
+    public let downloadManager: NebliiModelDownloadManager
+    public let engine: NebliiPlannerEngine
+    public let deviceCapabilities: NebliiDeviceCapabilities
 
     public private(set) var attachedImages: [AttachedImageItem] = []
-    public private(set) var attachedAudioClips: [GemmaAudioClip] = []
     public private(set) var mediaErrorMessage: String?
     public private(set) var isProcessingImage = false
 
@@ -93,38 +90,36 @@ public final class GemmaCompanionService {
         deviceCapabilities.ramWarningMessage
     }
 
+    public var userFacingModeLabel: String {
+        deviceCapabilities.userFacingModeLabel
+    }
+
+    public var approximateDownloadSizeLabel: String {
+        downloadManager.tier.approximateSizeLabel
+    }
+
     public var hasPendingMedia: Bool {
-        !attachedImages.isEmpty || !attachedAudioClips.isEmpty
+        !attachedImages.isEmpty
     }
 
     public var remainingImageCapacity: Int {
         max(0, Self.maxAttachedImages - attachedImages.count)
     }
 
-    public var attachedAudioDurationSeconds: Int {
-        let total = attachedAudioClips.map(\.durationSeconds).reduce(0.0, +)
-        return Int(total.rounded())
-    }
-
     public init(
-        downloadManager: ModelDownloadManager? = nil,
-        audioRecorder: GemmaAudioRecorder? = nil,
-        engine: GemmaPlannerEngine? = nil,
-        deviceCapabilities: GemmaDeviceCapabilities = .current
+        downloadManager: NebliiModelDownloadManager? = nil,
+        engine: NebliiPlannerEngine? = nil,
+        deviceCapabilities: NebliiDeviceCapabilities = .current
     ) {
         self.downloadManager = downloadManager ?? .shared
-        self.audioRecorder = audioRecorder ?? GemmaAudioRecorder()
         self.deviceCapabilities = deviceCapabilities
-        self.engine = engine ?? GemmaPlannerEngine(capabilities: deviceCapabilities)
-        self.audioRecorder.onAutoStop = { [weak self] clips in
-            self?.handleRecordedAudioClips(clips)
-        }
+        self.engine = engine ?? NebliiPlannerEngine(capabilities: deviceCapabilities)
     }
 
     /// Downscales and JPEG-encodes one raw image off the main actor, appending it up to `maxAttachedImages`.
     public func attachImage(
         rawData: Data,
-        config: GemmaImagePreprocessingConfig = .defaultConfig
+        config: NebliiImagePreprocessingConfig = .defaultConfig
     ) async {
         await attachImages([rawData], config: config)
     }
@@ -132,7 +127,7 @@ public final class GemmaCompanionService {
     /// Downscales and JPEG-encodes multiple raw images off the main actor, appending up to `maxAttachedImages`.
     public func attachImages(
         _ rawImages: [Data],
-        config: GemmaImagePreprocessingConfig = .defaultConfig
+        config: NebliiImagePreprocessingConfig = .defaultConfig
     ) async {
         guard !rawImages.isEmpty else { return }
         let availableSlots = remainingImageCapacity
@@ -154,8 +149,8 @@ public final class GemmaCompanionService {
             for rawData in batch {
                 if Task.isCancelled { break }
                 do {
-                    let processed = try GemmaImagePreprocessor.prepareImageData(rawData, config: config)
-                    let thumb = try? GemmaImagePreprocessor.prepareImageData(rawData, config: thumbConfig)
+                    let processed = try NebliiImagePreprocessor.prepareImageData(rawData, config: config)
+                    let thumb = try? NebliiImagePreprocessor.prepareImageData(rawData, config: thumbConfig)
                     items.append(
                         AttachedImageItem(
                             data: processed.data,
@@ -200,69 +195,20 @@ public final class GemmaCompanionService {
         attachedImages = []
     }
 
-    /// Starts or stops the chunked audio recorder for short or long voice notes and stores captured WAV chunks.
-    public func toggleAudioRecording() async {
-        if audioRecorder.isRecording {
-            let clips = audioRecorder.stopRecording()
-            handleRecordedAudioClips(clips)
-            return
-        }
-
-        mediaErrorMessage = nil
-        let started = await audioRecorder.startRecording()
-        guard !started else { return }
-
-        switch audioRecorder.state {
-        case .permissionDenied:
-            mediaErrorMessage = GemmaAudioRecorderError.permissionDenied.localizedDescription
-        case .failed(let message):
-            mediaErrorMessage = message
-        case .idle, .recording, .finished:
-            break
-        }
-    }
-
-    /// Stops an active recording and returns finalized WAV chunks immediately without leaving stale pills behind.
-    public func stopRecordingAndFinalizeAudio() async -> [GemmaAudioClip] {
-        guard audioRecorder.isRecording else { return [] }
-        let clips = audioRecorder.stopRecording()
-        if clips.isEmpty {
-            if case .failed(let message) = audioRecorder.state {
-                mediaErrorMessage = message
-            } else {
-                mediaErrorMessage = GemmaAudioRecorderError.emptyRecording.localizedDescription
-            }
-        } else {
-            mediaErrorMessage = nil
-        }
-        return clips
-    }
-
-    /// Cancels any active audio clip recording without attaching partial audio.
-    public func cancelActiveRecording() {
-        audioRecorder.cancelRecording()
-    }
-
-    /// Removes any pending audio clips from the composer.
-    public func clearAttachedAudio() {
-        attachedAudioClips = []
-    }
-
     /// Dismisses any transient media error banner.
     public func clearMediaError() {
         mediaErrorMessage = nil
     }
 
-    /// Clears all pending media attachments and transient media errors.
+    /// Clears all pending image attachments and transient media errors.
     public func clearPendingMedia() {
         imageProcessingTaskBox.replace(with: nil)
         isProcessingImage = false
         attachedImages = []
-        attachedAudioClips = []
         mediaErrorMessage = nil
     }
 
-    /// Sends pending (or pre-snapshotted) media and text to `GemmaPlannerEngine`, clearing pills immediately.
+    /// Sends pending (or pre-snapshotted) images and text to `NebliiPlannerEngine`, clearing pills immediately.
     public func sendTurn(
         text: String,
         modelContext: ModelContext,
@@ -270,38 +216,36 @@ public final class GemmaCompanionService {
         calendar: Calendar = .current,
         referenceDate: Date = Date(),
         imagesOverride: [Data]? = nil,
-        audioClipsOverride: [GemmaAudioClip]? = nil,
         enableThinking: Bool? = nil,
-        mode: GemmaInteractionMode? = nil
-    ) async throws -> GemmaInferenceResponse {
+        mode: NebliiInteractionMode? = nil
+    ) async throws -> NebliiInferenceResponse {
         guard let modelURL = downloadManager.state.modelURL else {
-            let expectedPath = (try? ModelStorageLocator.modelFileURL().path) ?? GemmaModelSpec.modelFileName
-            throw GemmaPlannerEngineError.modelFileMissing(expectedPath)
+            let expectedPath = (try? ModelStorageLocator.modelFileURL(tier: downloadManager.tier).path)
+                ?? NebliiModelSpec.modelFileName(for: downloadManager.tier)
+            throw NebliiPlannerEngineError.modelFileMissing(expectedPath)
         }
 
         let images = imagesOverride ?? attachedImages.map(\.data)
-        let audioClips = audioClipsOverride ?? attachedAudioClips
         clearPendingMedia()
 
-        let request = GemmaMultimodalRequest(
+        let request = NebliiMultimodalRequest(
             text: text,
-            images: images,
-            audioClips: audioClips
+            images: images
         )
 
-        let store = SwiftDataGemmaTaskStore(
+        let store = SwiftDataNebliiTaskStore(
             modelContext: modelContext,
             sharedDefaults: sharedDefaults,
             calendar: calendar,
             nowProvider: { referenceDate }
         )
 
-        let resolvedMode: GemmaInteractionMode
+        let resolvedMode: NebliiInteractionMode
         if let mode {
             resolvedMode = mode
         } else {
-            let shouldThink = enableThinking ?? GemmaThinkingModeDetector.shouldEnableThinking(
-                text: text, audioClips: audioClips, userRequestedDeepPlan: false
+            let shouldThink = enableThinking ?? NebliiThinkingModeDetector.shouldEnableThinking(
+                text: text, userRequestedDeepPlan: false
             )
             resolvedMode = shouldThink ? .strategicPlan : .quickTask
         }
@@ -310,13 +254,13 @@ public final class GemmaCompanionService {
             return try await engine.send(
                 request, modelURL: modelURL, taskStore: store, mode: resolvedMode
             )
-        } catch let engineError as GemmaPlannerEngineError {
+        } catch let engineError as NebliiPlannerEngineError {
             if !store.createdTasks.isEmpty || !store.proposedPlans.isEmpty {
                 clearPendingMedia()
                 let reply = !store.proposedPlans.isEmpty
-                    ? GemmaInferenceResponse.planPreviewConfirmationText(for: store.proposedPlans)
-                    : GemmaInferenceResponse.positiveConfirmationText(for: store.createdTasks)
-                return GemmaInferenceResponse(
+                    ? NebliiInferenceResponse.planPreviewConfirmationText(for: store.proposedPlans)
+                    : NebliiInferenceResponse.positiveConfirmationText(for: store.createdTasks)
+                return NebliiInferenceResponse(
                     replyText: reply,
                     createdTasks: store.createdTasks,
                     proposedPlans: store.proposedPlans,
@@ -338,15 +282,15 @@ public final class GemmaCompanionService {
         }
     }
 
-    /// Resets the on-device conversation history and clears pending media attachments.
+    /// Resets the on-device conversation history and clears pending image attachments.
     public func resetConversation() async {
         clearPendingMedia()
         do {
             try await engine.resetConversation()
-        } catch GemmaPlannerEngineError.runtimeUnavailable {
+        } catch NebliiPlannerEngineError.runtimeUnavailable {
             // No active model session loaded yet; clearing pending media is sufficient.
         } catch {
-            GemmaCompanionLog.error("Failed resetting on-device conversation: \(error.localizedDescription)")
+            NebliiCompanionLog.error("Failed resetting on-device conversation: \(error.localizedDescription)")
             mediaErrorMessage = error.localizedDescription
         }
     }
@@ -354,16 +298,5 @@ public final class GemmaCompanionService {
     /// Releases native runtime session handles to reclaim memory.
     public func releaseEngineSession() async {
         await engine.releaseSession()
-    }
-
-    private func handleRecordedAudioClips(_ clips: [GemmaAudioClip]) {
-        if !clips.isEmpty {
-            attachedAudioClips = clips
-            mediaErrorMessage = nil
-        } else if case .failed(let message) = audioRecorder.state {
-            mediaErrorMessage = message
-        } else {
-            mediaErrorMessage = GemmaAudioRecorderError.emptyRecording.localizedDescription
-        }
     }
 }

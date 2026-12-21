@@ -4,22 +4,30 @@ import Observation
 import os
 #endif
 
-/// Specification and Hugging Face download source for the Gemma 4 LiteRT-LM model.
-public enum GemmaModelSpec: Sendable {
-    public static let modelFileName = "gemma-4-E2B-it.litertlm"
-    public static let resumeFileName = "gemma-4-E2B-it.litertlm.resume"
+/// Specification and Hugging Face download source for Neblii's on-device MLX multimodal weights.
+public enum NebliiModelSpec: Sendable {
     public static let modelsDirectoryName = "NebliiModels"
-    public static let huggingFaceRepo = "litert-community/gemma-4-E2B-it-litert-lm"
-    public static let expectedApproximateBytes: Int64 = 2_600_000_000
     public static let minimumValidModelBytes: Int64 = 100_000_000
 
-    public static let downloadURL: URL = {
-        var components = URLComponents()
-        components.scheme = "https"
-        components.host = "huggingface.co"
-        components.path = "/\(huggingFaceRepo)/resolve/main/\(modelFileName)"
-        return components.url ?? URL(fileURLWithPath: "/")
-    }()
+    public static func huggingFaceRepo(for tier: NebliiModelTier = .compact2B) -> String {
+        tier.huggingFaceRepo
+    }
+
+    public static func modelFileName(for tier: NebliiModelTier = .compact2B) -> String {
+        "\(tier.localDirectoryName).safetensors"
+    }
+
+    public static func resumeFileName(for tier: NebliiModelTier = .compact2B) -> String {
+        tier.resumeFileName
+    }
+
+    public static func expectedApproximateBytes(for tier: NebliiModelTier = .compact2B) -> Int64 {
+        tier.expectedApproximateBytes
+    }
+
+    public static func downloadURL(for tier: NebliiModelTier = .compact2B) -> URL {
+        tier.downloadURL
+    }
 }
 
 /// Lifecycle state for the on-device model download.
@@ -64,12 +72,21 @@ public enum ModelDownloadError: Error, LocalizedError, Equatable, Sendable {
 
 /// Resolves on-device model storage locations and marks them excluded from iCloud backups.
 public enum ModelStorageLocator: Sendable {
-    public static func modelsDirectoryURL(fileManager: FileManager = .default, baseDirectory: URL? = nil) throws -> URL {
+    public static func modelsDirectoryURL(
+        fileManager: FileManager = .default,
+        baseDirectory: URL? = nil
+    ) throws -> URL {
         let rootDirectory: URL
-        if let baseDirectory { rootDirectory = baseDirectory } else if let appSupport = try? fileManager.url(
+        if let baseDirectory {
+            rootDirectory = baseDirectory
+        } else if let appSupport = try? fileManager.url(
             for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true
-        ) { rootDirectory = appSupport } else { throw ModelDownloadError.storageUnavailable }
-        let directoryURL = rootDirectory.appendingPathComponent(GemmaModelSpec.modelsDirectoryName, isDirectory: true)
+        ) {
+            rootDirectory = appSupport
+        } else {
+            throw ModelDownloadError.storageUnavailable
+        }
+        let directoryURL = rootDirectory.appendingPathComponent(NebliiModelSpec.modelsDirectoryName, isDirectory: true)
         if !fileManager.fileExists(atPath: directoryURL.path) {
             try fileManager.createDirectory(at: directoryURL, withIntermediateDirectories: true)
         }
@@ -77,19 +94,29 @@ public enum ModelStorageLocator: Sendable {
         return directoryURL
     }
 
-    public static func modelFileURL(fileManager: FileManager = .default, baseDirectory: URL? = nil) throws -> URL {
+    public static func modelFileURL(
+        tier: NebliiModelTier = .compact2B,
+        fileManager: FileManager = .default,
+        baseDirectory: URL? = nil
+    ) throws -> URL {
         try modelsDirectoryURL(fileManager: fileManager, baseDirectory: baseDirectory)
-            .appendingPathComponent(GemmaModelSpec.modelFileName, isDirectory: false)
+            .appendingPathComponent(NebliiModelSpec.modelFileName(for: tier), isDirectory: false)
     }
 
-    public static func resumeDataFileURL(fileManager: FileManager = .default, baseDirectory: URL? = nil) throws -> URL {
+    public static func resumeDataFileURL(
+        tier: NebliiModelTier = .compact2B,
+        fileManager: FileManager = .default,
+        baseDirectory: URL? = nil
+    ) throws -> URL {
         try modelsDirectoryURL(fileManager: fileManager, baseDirectory: baseDirectory)
-            .appendingPathComponent(GemmaModelSpec.resumeFileName, isDirectory: false)
+            .appendingPathComponent(NebliiModelSpec.resumeFileName(for: tier), isDirectory: false)
     }
 
     public static func markExcludedFromBackup(_ url: URL) throws {
-        var targetURL = url; var values = URLResourceValues()
-        values.isExcludedFromBackup = true; try targetURL.setResourceValues(values)
+        var targetURL = url
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        try targetURL.setResourceValues(values)
     }
 
     static func fileSizeBytes(at url: URL, fileManager: FileManager) -> Int64 {
@@ -100,20 +127,21 @@ public enum ModelStorageLocator: Sendable {
     }
 }
 
-/// Observable coordinator managing resumable on-device Gemma model downloads and local storage.
+/// Observable coordinator managing resumable on-device Neblii model downloads and local storage.
 @Observable
 @MainActor
-public final class ModelDownloadManager {
-    public static let shared = ModelDownloadManager()
+public final class NebliiModelDownloadManager {
+    public static let shared = NebliiModelDownloadManager()
 
     #if canImport(os)
     private static let logger = Logger(
-        subsystem: Bundle.main.bundleIdentifier ?? "com.neblii.app", category: "ModelDownloadManager"
+        subsystem: Bundle.main.bundleIdentifier ?? "com.neblii.app", category: "NebliiModelDownloadManager"
     )
     #endif
 
     public private(set) var state: ModelDownloadState
     public private(set) var hasResumeData: Bool
+    public let tier: NebliiModelTier
     public let sourceURL: URL
 
     private let baseDirectory: URL?
@@ -125,15 +153,23 @@ public final class ModelDownloadManager {
     private var isPausing = false
 
     public init(
-        sourceURL: URL = GemmaModelSpec.downloadURL, baseDirectory: URL? = nil,
-        fileManager: FileManager = .default, transport: (any ModelDownloadTransport)? = nil,
-        minimumValidModelBytes: Int64 = GemmaModelSpec.minimumValidModelBytes
+        tier: NebliiModelTier? = nil,
+        sourceURL: URL? = nil,
+        baseDirectory: URL? = nil,
+        fileManager: FileManager = .default,
+        transport: (any ModelDownloadTransport)? = nil,
+        minimumValidModelBytes: Int64 = NebliiModelSpec.minimumValidModelBytes
     ) {
+        let resolvedTier = tier ?? NebliiModelTierSelector.selectCurrentTier()
         let resolvedTransport = transport ?? URLSessionModelDownloadTransport.sharedBackground
-        self.sourceURL = sourceURL; self.baseDirectory = baseDirectory
-        self.fileManager = fileManager; self.transport = resolvedTransport
+        self.tier = resolvedTier
+        self.sourceURL = sourceURL ?? NebliiModelSpec.downloadURL(for: resolvedTier)
+        self.baseDirectory = baseDirectory
+        self.fileManager = fileManager
+        self.transport = resolvedTransport
         self.minimumValidModelBytes = max(1, minimumValidModelBytes)
-        self.state = .notDownloaded; self.hasResumeData = false
+        self.state = .notDownloaded
+        self.hasResumeData = false
         if (resolvedTransport as AnyObject) === URLSessionModelDownloadTransport.sharedBackground {
             BackgroundDownloadSessionCoordinator.shared.registerManager(self)
         }
@@ -160,20 +196,30 @@ public final class ModelDownloadManager {
 
     public func startDownload() {
         guard sourceURL.scheme?.lowercased() == "https" else {
-            state = .failed(ModelDownloadError.insecureURL.localizedDescription); return
+            state = .failed(ModelDownloadError.insecureURL.localizedDescription)
+            return
         }
         guard !state.isDownloading else { return }
         do {
             let destinationURL = try resolvedModelURL()
             if validateOrPurgeModelFile(at: destinationURL) == .valid {
                 try ModelStorageLocator.markExcludedFromBackup(destinationURL)
-                isPausing = false; lastKnownProgress = 1.0; state = .ready(modelURL: destinationURL); return
+                isPausing = false
+                lastKnownProgress = 1.0
+                state = .ready(modelURL: destinationURL)
+                return
             }
             let resumeData = try loadResumeData()
             hasResumeData = resumeData != nil
             let initial = min(1.0, max(0.0, state.isPaused ? state.progress : lastKnownProgress))
-            let token = UUID(); transferToken = token; isPausing = false
-            state = .downloading(progress: initial, bytesWritten: 0, totalBytes: GemmaModelSpec.expectedApproximateBytes)
+            let token = UUID()
+            transferToken = token
+            isPausing = false
+            state = .downloading(
+                progress: initial,
+                bytesWritten: 0,
+                totalBytes: NebliiModelSpec.expectedApproximateBytes(for: tier)
+            )
             transport.startDownload(
                 from: sourceURL, resumeData: resumeData, destinationURL: destinationURL
             ) { [weak self] event in
@@ -182,12 +228,16 @@ public final class ModelDownloadManager {
                     self.handleTransportEvent(event)
                 }
             }
-        } catch { state = .failed(error.localizedDescription) }
+        } catch {
+            state = .failed(error.localizedDescription)
+        }
     }
 
     public func pauseDownload() {
         guard state.isDownloading, !isPausing else { return }
-        isPausing = true; let currentProgress = state.progress; let token = transferToken
+        isPausing = true
+        let currentProgress = state.progress
+        let token = transferToken
         transport.pauseDownload { [weak self] resumeData in
             Task { @MainActor [weak self] in
                 guard let self, self.transferToken == token else { return }
@@ -196,15 +246,27 @@ public final class ModelDownloadManager {
         }
     }
 
-    public func resumeDownload() { guard !state.isDownloading, !state.isReady else { return }; startDownload() }
-    public func retryDownload() { guard !state.isDownloading else { return }; startDownload() }
+    public func resumeDownload() {
+        guard !state.isDownloading, !state.isReady else { return }
+        startDownload()
+    }
+
+    public func retryDownload() {
+        guard !state.isDownloading else { return }
+        startDownload()
+    }
 
     public func cancelDownload() {
-        transferToken = UUID(); isPausing = false; transport.cancelDownload()
-        clearPersistedResumeData(); lastKnownProgress = 0.0
+        transferToken = UUID()
+        isPausing = false
+        transport.cancelDownload()
+        clearPersistedResumeData()
+        lastKnownProgress = 0.0
         if let modelURL = try? resolvedModelURL(), validateOrPurgeModelFile(at: modelURL) == .valid {
             state = .ready(modelURL: modelURL)
-        } else { state = .notDownloaded }
+        } else {
+            state = .notDownloaded
+        }
     }
 
     public func deleteDownloadedModel() throws { try resetStoredModelState(throwingOnFailure: true) }
@@ -217,33 +279,50 @@ public final class ModelDownloadManager {
             let status = validateOrPurgeModelFile(at: modelURL)
             if status == .valid {
                 try ModelStorageLocator.markExcludedFromBackup(modelURL)
-                hasResumeData = resumeExists; lastKnownProgress = 1.0; state = .ready(modelURL: modelURL); return
+                hasResumeData = resumeExists
+                lastKnownProgress = 1.0
+                state = .ready(modelURL: modelURL)
+                return
             }
-            hasResumeData = resumeExists; if state.isDownloading { return }
-            if status == .purgedCorrupted || !resumeExists { lastKnownProgress = 0.0; state = .notDownloaded } else {
+            hasResumeData = resumeExists
+            if state.isDownloading { return }
+            if status == .purgedCorrupted || !resumeExists {
+                lastKnownProgress = 0.0
+                state = .notDownloaded
+            } else {
                 state = .paused(progress: state.isPaused ? state.progress : lastKnownProgress)
             }
-        } catch { hasResumeData = false; state = .failed(error.localizedDescription) }
+        } catch {
+            hasResumeData = false
+            state = .failed(error.localizedDescription)
+        }
     }
 
     private enum ModelFileValidation { case valid, missing, purgedCorrupted }
 
     private func validateOrPurgeModelFile(at modelURL: URL) -> ModelFileValidation {
-        let size = fileSize(modelURL); if size >= minimumValidModelBytes { return .valid }
+        let size = fileSize(modelURL)
+        if size >= minimumValidModelBytes { return .valid }
         guard size > 0 else { return .missing }
         Self.logWarning("Deleted truncated model file (\(size) bytes < \(minimumValidModelBytes) bytes).")
-        try? removeItemIfExists(at: modelURL); return .purgedCorrupted
+        try? removeItemIfExists(at: modelURL)
+        return .purgedCorrupted
     }
 
     private func resetStoredModelState(throwingOnFailure: Bool) throws {
-        transferToken = UUID(); isPausing = false; transport.cancelDownload()
+        transferToken = UUID()
+        isPausing = false
+        transport.cancelDownload()
         if throwingOnFailure {
-            try removeItemIfExists(at: try resolvedModelURL()); try removeItemIfExists(at: try resolvedResumeURL())
+            try removeItemIfExists(at: try resolvedModelURL())
+            try removeItemIfExists(at: try resolvedResumeURL())
         } else {
             if let modelURL = try? resolvedModelURL() { try? removeItemIfExists(at: modelURL) }
             if let resumeURL = try? resolvedResumeURL() { try? removeItemIfExists(at: resumeURL) }
         }
-        hasResumeData = false; lastKnownProgress = 0.0; state = .notDownloaded
+        hasResumeData = false
+        lastKnownProgress = 0.0
+        state = .notDownloaded
     }
 
     private func handleTransportEvent(_ event: ModelDownloadEvent) {
@@ -255,63 +334,92 @@ public final class ModelDownloadManager {
             state = .downloading(progress: progress, bytesWritten: bytesWritten, totalBytes: totalBytes)
         case .completed(let fileURL):
             guard state.isDownloading else { return }
-            isPausing = false; clearPersistedResumeData()
+            isPausing = false
+            clearPersistedResumeData()
             guard validateOrPurgeModelFile(at: fileURL) == .valid else {
-                lastKnownProgress = 0.0; state = .notDownloaded; return
+                lastKnownProgress = 0.0
+                state = .notDownloaded
+                return
             }
             try? ModelStorageLocator.markExcludedFromBackup(fileURL)
-            lastKnownProgress = 1.0; state = .ready(modelURL: fileURL)
-        case .paused(let resumeData): applyPaused(resumeData: resumeData, fallbackProgress: nil)
+            lastKnownProgress = 1.0
+            state = .ready(modelURL: fileURL)
+        case .paused(let resumeData):
+            applyPaused(resumeData: resumeData, fallbackProgress: nil)
         case .failed(let message, let resumeData):
             guard state.isDownloading else { return }
-            isPausing = false; storeOrRefreshResumeData(resumeData); state = .failed(message)
+            isPausing = false
+            storeOrRefreshResumeData(resumeData)
+            state = .failed(message)
         }
     }
 
     private func applyPaused(resumeData: Data?, fallbackProgress: Double?) {
-        isPausing = false; guard state.isDownloading else { return }
+        isPausing = false
+        guard state.isDownloading else { return }
         storeOrRefreshResumeData(resumeData)
-        let progress = fallbackProgress ?? state.progress; lastKnownProgress = progress; state = .paused(progress: progress)
+        let progress = fallbackProgress ?? state.progress
+        lastKnownProgress = progress
+        state = .paused(progress: progress)
     }
+
     private func storeOrRefreshResumeData(_ resumeData: Data?) {
         if let resumeData, !resumeData.isEmpty { persistResumeData(resumeData) } else { refreshResumeDataFlag() }
     }
+
     private func resolvedModelURL() throws -> URL {
-        try ModelStorageLocator.modelFileURL(fileManager: fileManager, baseDirectory: baseDirectory)
+        try ModelStorageLocator.modelFileURL(tier: tier, fileManager: fileManager, baseDirectory: baseDirectory)
     }
+
     private func resolvedResumeURL() throws -> URL {
-        try ModelStorageLocator.resumeDataFileURL(fileManager: fileManager, baseDirectory: baseDirectory)
+        try ModelStorageLocator.resumeDataFileURL(tier: tier, fileManager: fileManager, baseDirectory: baseDirectory)
     }
-    private func fileSize(_ url: URL) -> Int64 { ModelStorageLocator.fileSizeBytes(at: url, fileManager: fileManager) }
+
+    private func fileSize(_ url: URL) -> Int64 {
+        ModelStorageLocator.fileSizeBytes(at: url, fileManager: fileManager)
+    }
+
     private func loadResumeData() throws -> Data? {
-        let resumeURL = try resolvedResumeURL(); guard fileSize(resumeURL) > 0 else { return nil }
-        let data = try Data(contentsOf: resumeURL); return data.isEmpty ? nil : data
+        let resumeURL = try resolvedResumeURL()
+        guard fileSize(resumeURL) > 0 else { return nil }
+        let data = try Data(contentsOf: resumeURL)
+        return data.isEmpty ? nil : data
     }
+
     private func persistResumeData(_ data: Data) {
         guard let resumeURL = try? resolvedResumeURL() else { return }
         do {
-            try data.write(to: resumeURL, options: .atomic); try ModelStorageLocator.markExcludedFromBackup(resumeURL)
+            try data.write(to: resumeURL, options: .atomic)
+            try ModelStorageLocator.markExcludedFromBackup(resumeURL)
             hasResumeData = true
-        } catch { hasResumeData = false }
+        } catch {
+            hasResumeData = false
+        }
     }
+
     private func clearPersistedResumeData() {
         if let resumeURL = try? resolvedResumeURL() { try? removeItemIfExists(at: resumeURL) }
         hasResumeData = false
     }
+
     private func refreshResumeDataFlag() {
         guard let resumeURL = try? resolvedResumeURL() else { hasResumeData = false; return }
         hasResumeData = fileSize(resumeURL) > 0
     }
+
     private func removeItemIfExists(at url: URL) throws {
         if fileManager.fileExists(atPath: url.path) { try fileManager.removeItem(at: url) }
     }
+
     private static func logWarning(_ message: String) {
         #if canImport(os)
         logger.warning("\(message, privacy: .public)")
         #endif
     }
+
     private nonisolated static func formatByteCount(_ bytes: Int64) -> String {
-        let clamped = max(Int64(0), bytes); let locale = Locale(identifier: "en_US_POSIX")
+        let clamped = max(Int64(0), bytes)
+        let locale = Locale(identifier: "en_US_POSIX")
         if clamped >= 1_000_000_000 { return String(format: "%.2f GB", locale: locale, Double(clamped) / 1e9) }
         if clamped >= 1_000_000 { return "\(clamped / 1_000_000) MB" }
         if clamped >= 1_000 { return "\(clamped / 1_000) KB" }

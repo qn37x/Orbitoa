@@ -3,14 +3,14 @@ import Foundation
 import os
 #endif
 
-/// Execution backend selected for language, vision, and audio sub-pipelines.
-public enum GemmaBackendKind: String, Equatable, Sendable {
+/// Execution backend selected for on-device language and vision pipelines.
+public enum NebliiBackendKind: String, Equatable, Sendable {
     case gpu
     case cpu
 }
 
-/// Interaction mode selecting system prompt, thinking budget, and multimodal guardrails.
-public enum GemmaInteractionMode: Equatable, Sendable {
+/// Interaction mode selecting system prompt, thinking budget, and guardrails.
+public enum NebliiInteractionMode: Equatable, Sendable {
     case quickTask
     case strategicPlan
     case empatheticVoice
@@ -20,19 +20,24 @@ public enum GemmaInteractionMode: Equatable, Sendable {
     }
 }
 
-/// Options controlling hardware backend selection and token limits for `GemmaRuntimeConfiguration`.
-public struct GemmaBackendSelectionOptions: Equatable, Sendable {
+/// Options controlling hardware backend selection, model tier, and token limits.
+public struct NebliiBackendSelectionOptions: Equatable, Sendable {
     public let isSimulator: Bool
     public let preferCPUForVision: Bool
     public let forceCPUBackend: Bool
     public let maxNumTokens: Int
     public let cacheDir: String?
     public let enableThinking: Bool
+    public let tier: NebliiModelTier
 
     public init(
-        isSimulator: Bool, preferCPUForVision: Bool = false, forceCPUBackend: Bool = false,
-        maxNumTokens: Int = GemmaRuntimeConfiguration.defaultMaxNumTokens, cacheDir: String? = nil,
-        enableThinking: Bool = false
+        isSimulator: Bool,
+        preferCPUForVision: Bool = false,
+        forceCPUBackend: Bool = false,
+        maxNumTokens: Int = NebliiRuntimeConfiguration.defaultMaxNumTokens,
+        cacheDir: String? = nil,
+        enableThinking: Bool = false,
+        tier: NebliiModelTier = .compact2B
     ) {
         self.isSimulator = isSimulator
         self.preferCPUForVision = preferCPUForVision
@@ -40,40 +45,48 @@ public struct GemmaBackendSelectionOptions: Equatable, Sendable {
         self.maxNumTokens = maxNumTokens
         self.cacheDir = cacheDir
         self.enableThinking = enableThinking
+        self.tier = tier
     }
 }
 
-/// Hardware backend and conversation configuration resolved for `LiteRTLM`.
-public struct GemmaRuntimeConfiguration: Equatable, Sendable {
+/// Hardware backend, model tier, and conversation configuration resolved for `LiveMLXInferenceRuntime`.
+public struct NebliiRuntimeConfiguration: Equatable, Sendable {
     public static let defaultMaxNumTokens: Int = 2048
     public static let maximumSafeNumTokens: Int = 4096
     public static let engineCacheDirectoryName = "NebliiEngineCache"
 
     public let modelPath: String
-    public let backend: GemmaBackendKind
-    public let visionBackend: GemmaBackendKind
-    public let audioBackend: GemmaBackendKind
+    public let modelIdentifier: String
+    public let tier: NebliiModelTier
+    public let backend: NebliiBackendKind
+    public let visionBackend: NebliiBackendKind
     public let maxNumTokens: Int
     public let cacheDir: String
     public let enableThinking: Bool
 
     public init(
-        modelPath: String, backend: GemmaBackendKind, visionBackend: GemmaBackendKind,
-        audioBackend: GemmaBackendKind,
-        maxNumTokens: Int = GemmaRuntimeConfiguration.defaultMaxNumTokens,
-        cacheDir: String? = nil, enableThinking: Bool = false
+        modelPath: String,
+        modelIdentifier: String? = nil,
+        tier: NebliiModelTier = .compact2B,
+        backend: NebliiBackendKind,
+        visionBackend: NebliiBackendKind,
+        maxNumTokens: Int = NebliiRuntimeConfiguration.defaultMaxNumTokens,
+        cacheDir: String? = nil,
+        enableThinking: Bool = false
     ) {
         self.modelPath = modelPath
+        self.modelIdentifier = modelIdentifier ?? tier.huggingFaceRepo
+        self.tier = tier
         self.backend = backend
         self.visionBackend = visionBackend
-        self.audioBackend = audioBackend
         self.maxNumTokens = min(max(256, maxNumTokens), Self.maximumSafeNumTokens)
         self.cacheDir = Self.validatedCacheDirectory(cacheDir)
         self.enableThinking = enableThinking
     }
 
     private static func validatedCacheDirectory(
-        _ requested: String?, fileManager: FileManager = .default
+        _ requested: String?,
+        fileManager: FileManager = .default
     ) -> String {
         guard let trimmed = requested?.trimmingCharacters(in: .whitespacesAndNewlines),
               !trimmed.isEmpty else {
@@ -96,7 +109,8 @@ public struct GemmaRuntimeConfiguration: Equatable, Sendable {
 
     /// Resolves and creates a writable app-private engine cache directory under Caches.
     public static func resolveEngineCacheDirectory(
-        fileManager: FileManager = .default, cachesDirectoryURL: URL? = nil
+        fileManager: FileManager = .default,
+        cachesDirectoryURL: URL? = nil
     ) -> String {
         let baseURL = cachesDirectoryURL
             ?? fileManager.urls(for: .cachesDirectory, in: .userDomainMask).first
@@ -108,48 +122,77 @@ public struct GemmaRuntimeConfiguration: Equatable, Sendable {
 
     /// Resolves CPU-only Simulator defaults or Metal-accelerated device defaults with optional CPU vision fallback.
     public static func resolve(
-        modelPath: String, isSimulator: Bool, preferCPUForVision: Bool = false, cacheDir: String? = nil
-    ) -> GemmaRuntimeConfiguration {
-        let options = GemmaBackendSelectionOptions(
-            isSimulator: isSimulator, preferCPUForVision: preferCPUForVision, cacheDir: cacheDir
+        modelPath: String,
+        isSimulator: Bool,
+        preferCPUForVision: Bool = false,
+        cacheDir: String? = nil,
+        tier: NebliiModelTier = .compact2B
+    ) -> NebliiRuntimeConfiguration {
+        let options = NebliiBackendSelectionOptions(
+            isSimulator: isSimulator,
+            preferCPUForVision: preferCPUForVision,
+            cacheDir: cacheDir,
+            tier: tier
         )
         return resolve(modelPath: modelPath, options: options)
     }
 
     /// Resolves runtime configuration from structured backend selection options.
     public static func resolve(
-        modelPath: String, options: GemmaBackendSelectionOptions
-    ) -> GemmaRuntimeConfiguration {
+        modelPath: String,
+        options: NebliiBackendSelectionOptions
+    ) -> NebliiRuntimeConfiguration {
         if options.isSimulator || options.forceCPUBackend {
-            return GemmaRuntimeConfiguration(
-                modelPath: modelPath, backend: .cpu, visionBackend: .cpu, audioBackend: .cpu,
-                maxNumTokens: options.maxNumTokens, cacheDir: options.cacheDir,
+            return NebliiRuntimeConfiguration(
+                modelPath: modelPath,
+                tier: options.tier,
+                backend: .cpu,
+                visionBackend: .cpu,
+                maxNumTokens: options.maxNumTokens,
+                cacheDir: options.cacheDir,
                 enableThinking: options.enableThinking
             )
         }
-        return GemmaRuntimeConfiguration(
-            modelPath: modelPath, backend: .gpu,
-            visionBackend: options.preferCPUForVision ? .cpu : .gpu, audioBackend: .cpu,
-            maxNumTokens: options.maxNumTokens, cacheDir: options.cacheDir,
+        return NebliiRuntimeConfiguration(
+            modelPath: modelPath,
+            tier: options.tier,
+            backend: .gpu,
+            visionBackend: options.preferCPUForVision ? .cpu : .gpu,
+            maxNumTokens: options.maxNumTokens,
+            cacheDir: options.cacheDir,
             enableThinking: options.enableThinking
         )
     }
 }
 
-/// Device RAM and simulator capability probe with memory guard recommendations.
-public struct GemmaDeviceCapabilities: Equatable, Sendable {
+/// Device RAM, safe headroom, simulator probe, and resolved on-device model tier.
+public struct NebliiDeviceCapabilities: Equatable, Sendable {
     public static let minimumRecommendedRAMBytes: UInt64 = 6 * 1024 * 1024 * 1024
 
     public let physicalMemoryBytes: UInt64
+    public let availableMemoryBytes: UInt64?
     public let isSimulator: Bool
+    public let selectedTier: NebliiModelTier
 
-    public init(physicalMemoryBytes: UInt64, isSimulator: Bool) {
+    public init(
+        physicalMemoryBytes: UInt64,
+        availableMemoryBytes: UInt64? = nil,
+        isSimulator: Bool
+    ) {
         self.physicalMemoryBytes = physicalMemoryBytes
+        self.availableMemoryBytes = availableMemoryBytes
         self.isSimulator = isSimulator
+        self.selectedTier = NebliiModelTierSelector.selectTier(
+            physicalMemoryBytes: physicalMemoryBytes,
+            availableMemoryBytes: availableMemoryBytes
+        )
     }
 
     public var physicalMemoryGB: Double { Double(physicalMemoryBytes) / Double(1024 * 1024 * 1024) }
     public var isBelowRecommendedRAM: Bool { physicalMemoryBytes < Self.minimumRecommendedRAMBytes }
+
+    /// User-facing mode label (`"Modo estándar"` or `"Modo avanzado"`), never exposing internal model names.
+    public var userFacingModeLabel: String { selectedTier.userFacingModeLabel }
 
     public var ramWarningMessage: String? {
         guard isBelowRecommendedRAM else { return nil }
@@ -157,74 +200,76 @@ public struct GemmaDeviceCapabilities: Equatable, Sendable {
         return "This device has \(formattedGB) GB of memory. Neblii works best with at least 6.0 GB."
     }
 
-    public static var current: GemmaDeviceCapabilities {
+    public static var current: NebliiDeviceCapabilities {
         #if targetEnvironment(simulator)
         let runningInSimulator = true
         #else
         let runningInSimulator = false
         #endif
-        return GemmaDeviceCapabilities(
-            physicalMemoryBytes: ProcessInfo.processInfo.physicalMemory, isSimulator: runningInSimulator
+        return NebliiDeviceCapabilities(
+            physicalMemoryBytes: ProcessInfo.processInfo.physicalMemory,
+            availableMemoryBytes: NebliiModelTierSelector.currentAvailableMemoryBytes(),
+            isSimulator: runningInSimulator
         )
     }
 }
 
-/// Ordered multimodal content unit sent to the inference runtime.
-public enum GemmaMessagePart: Equatable, Sendable {
+/// Ordered multimodal content unit sent to the inference runtime (text and images only).
+public enum NebliiMessagePart: Equatable, Sendable {
     case image(Data)
-    case audio(Data)
     case text(String)
 }
 
-/// Multimodal user turn enforcing `[image..., audio..., text]` ordering.
-public struct GemmaMultimodalRequest: Equatable, Sendable {
+/// Multimodal user turn enforcing `[image..., text]` ordering (up to 12 images; zero audio clips).
+public struct NebliiMultimodalRequest: Equatable, Sendable {
+    public static let maxImages = 12
+
     public let text: String
     public let images: [Data]
-    public let audioClips: [GemmaAudioClip]
     public let defaultMediaPrompt: String
 
     public init(
-        text: String = "", images: [Data] = [], audioClips: [GemmaAudioClip] = [],
+        text: String = "",
+        images: [Data] = [],
         defaultMediaPrompt: String =
             "Analiza este contenido y organiza las tareas usando las herramientas disponibles."
     ) {
         self.text = text
-        self.images = images
-        self.audioClips = audioClips
+        self.images = Array(images.prefix(Self.maxImages))
         self.defaultMediaPrompt = defaultMediaPrompt
     }
 
-    /// Produces parts strictly ordered as images, then audio clips, then user text (or default prompt if media-only).
-    public func orderedParts() -> [GemmaMessagePart] {
-        let imageParts = images.filter { !$0.isEmpty }.map { GemmaMessagePart.image($0) }
-        let audioParts = audioClips.filter { !$0.wavData.isEmpty }.map { GemmaMessagePart.audio($0.wavData) }
+    /// Produces parts strictly ordered as images followed by user text (or default prompt if image-only).
+    public func orderedParts() -> [NebliiMessagePart] {
+        let imageParts = images.filter { !$0.isEmpty }.map { NebliiMessagePart.image($0) }
         let trimmedText = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        if imageParts.isEmpty && audioParts.isEmpty && trimmedText.isEmpty { return [] }
+        if imageParts.isEmpty && trimmedText.isEmpty { return [] }
 
-        var parts: [GemmaMessagePart] = []
-        parts.reserveCapacity(imageParts.count + audioParts.count + 1)
+        var parts: [NebliiMessagePart] = []
+        parts.reserveCapacity(imageParts.count + 1)
         parts.append(contentsOf: imageParts)
-        parts.append(contentsOf: audioParts)
         parts.append(.text(trimmedText.isEmpty ? defaultMediaPrompt : trimmedText))
         return parts
     }
 }
 
-/// Response metadata returned by `GemmaPlannerEngine` after a turn completes.
-public struct GemmaInferenceResponse: Equatable, Sendable {
+/// Response metadata returned by `NebliiPlannerEngine` after a turn completes.
+public struct NebliiInferenceResponse: Equatable, Sendable {
     public let replyText: String
     public let usedCPUFallbackForVision: Bool
     public let usedCPUBackendFallback: Bool
     public let wasInterruptedByMemoryWarning: Bool
-    public let createdTasks: [GemmaCreatedTaskResult]
-    public let proposedPlans: [GemmaProposedActionPlan]
+    public let createdTasks: [NebliiCreatedTaskResult]
+    public let proposedPlans: [NebliiProposedActionPlan]
     public let usedThinkingMode: Bool
 
     public init(
-        replyText: String, usedCPUFallbackForVision: Bool = false,
-        usedCPUBackendFallback: Bool = false, wasInterruptedByMemoryWarning: Bool = false,
-        createdTasks: [GemmaCreatedTaskResult] = [],
-        proposedPlans: [GemmaProposedActionPlan] = [],
+        replyText: String,
+        usedCPUFallbackForVision: Bool = false,
+        usedCPUBackendFallback: Bool = false,
+        wasInterruptedByMemoryWarning: Bool = false,
+        createdTasks: [NebliiCreatedTaskResult] = [],
+        proposedPlans: [NebliiProposedActionPlan] = [],
         usedThinkingMode: Bool = false
     ) {
         self.replyText = replyText
@@ -238,7 +283,7 @@ public struct GemmaInferenceResponse: Equatable, Sendable {
 
     /// Detects blank or raw tool-call/JSON replies that should be replaced with clean user confirmation.
     public static func isDegradedReply(_ text: String) -> Bool {
-        let trimmed = GemmaThoughtSanitizer.stripThoughtBlocks(from: text)
+        let trimmed = NebliiThoughtSanitizer.stripThoughtBlocks(from: text)
         if trimmed.isEmpty { return true }
         let lowered = trimmed.lowercased()
         let rawPrefixes = [
@@ -249,7 +294,7 @@ public struct GemmaInferenceResponse: Equatable, Sendable {
     }
 
     /// Builds a concise preview confirmation message for structured plans awaiting user approval.
-    public static func planPreviewConfirmationText(for plans: [GemmaProposedActionPlan]) -> String {
+    public static func planPreviewConfirmationText(for plans: [NebliiProposedActionPlan]) -> String {
         guard let first = plans.first else { return "Neblii prepared a structured plan for your review." }
         let taskCount = plans.reduce(0) { $0 + $1.tasks.count }
         let subCount = plans.reduce(0) { $0 + $1.totalSubtaskCount }
@@ -258,7 +303,7 @@ public struct GemmaInferenceResponse: Equatable, Sendable {
     }
 
     /// Builds a concise, positive confirmation message listing tasks persisted during the turn.
-    public static func positiveConfirmationText(for tasks: [GemmaCreatedTaskResult]) -> String {
+    public static func positiveConfirmationText(for tasks: [NebliiCreatedTaskResult]) -> String {
         guard let first = tasks.first else { return "Neblii updated your tasks." }
         if tasks.count == 1 {
             return "Neblii added \(first.emoji) \"\(first.title)\" to your plan."
@@ -269,39 +314,58 @@ public struct GemmaInferenceResponse: Equatable, Sendable {
     }
 
     /// Builds a short positive status banner label for persisted tasks.
-    public static func positiveStatusSummary(for tasks: [GemmaCreatedTaskResult]) -> String {
+    public static func positiveStatusSummary(for tasks: [NebliiCreatedTaskResult]) -> String {
         guard let first = tasks.first else { return "Neblii updated your plan" }
         if tasks.count == 1 { return "Added \"\(first.title)\"" }
         return "Added \(tasks.count) tasks to your plan"
     }
 }
 
-/// Validates local model files before engine initialization and clears truncated or corrupted files.
-public enum GemmaModelFileValidator: Sendable {
+/// Validates local model files or MLX directories before engine initialization and clears corrupted artifacts.
+public enum NebliiModelFileValidator: Sendable {
     public static let defaultMinimumValidBytes: Int64 = 100_000_000
-    public static let supportedExtensions: Set<String> = ["litertlm", "task", "bin"]
+    public static let supportedExtensions: Set<String> = ["safetensors", "bin", "mlx"]
     private static let invalidHeaderPrefixes = ["<!doctype", "<html", "<?xml", "{\"error\""]
 
-    /// Verifies `modelURL` points to a readable, valid model artifact, deleting corrupted files.
+    /// Verifies `modelURL` points to a readable, valid model file or MLX bundle directory, deleting corrupted items.
     public static func validatedCanonicalPath(
-        for modelURL: URL, minimumBytes: Int64 = defaultMinimumValidBytes, fileManager: FileManager = .default
+        for modelURL: URL,
+        minimumBytes: Int64 = defaultMinimumValidBytes,
+        fileManager: FileManager = .default
     ) throws -> String {
         guard modelURL.isFileURL else {
-            throw GemmaPlannerEngineError.modelFileMissing(modelURL.absoluteString)
+            throw NebliiPlannerEngineError.modelFileMissing(modelURL.absoluteString)
         }
         let canonicalURL = modelURL.standardizedFileURL.resolvingSymlinksInPath()
         var isDir: ObjCBool = false
-        guard fileManager.fileExists(atPath: canonicalURL.path, isDirectory: &isDir), !isDir.boolValue else {
-            throw GemmaPlannerEngineError.modelFileMissing(modelURL.path)
+        guard fileManager.fileExists(atPath: canonicalURL.path, isDirectory: &isDir) else {
+            throw NebliiPlannerEngineError.modelFileMissing(modelURL.path)
         }
+        if isDir.boolValue {
+            let weightsURL = canonicalURL.appendingPathComponent("model.safetensors", isDirectory: false)
+            guard fileManager.fileExists(atPath: weightsURL.path) else {
+                throw NebliiPlannerEngineError.modelFileCorrupted(canonicalURL.path)
+            }
+            _ = try validateSingleFile(weightsURL, minimumBytes: minimumBytes, fileManager: fileManager)
+            return canonicalURL.path
+        }
+        return try validateSingleFile(canonicalURL, minimumBytes: minimumBytes, fileManager: fileManager)
+    }
+
+    private static func validateSingleFile(
+        _ canonicalURL: URL,
+        minimumBytes: Int64,
+        fileManager: FileManager
+    ) throws -> String {
         let ext = canonicalURL.pathExtension.lowercased()
         let attributes = try? fileManager.attributesOfItem(atPath: canonicalURL.path)
         let fileSize = (attributes?[.size] as? NSNumber)?.int64Value ?? 0
         let hasValidExt = supportedExtensions.contains(ext)
         let isReadable = fileManager.isReadableFile(atPath: canonicalURL.path)
-        if !hasValidExt || !isReadable || fileSize <= 0 || fileSize < max(1, minimumBytes) || hasInvalidHeader(at: canonicalURL) {
+        if !hasValidExt || !isReadable || fileSize <= 0 || fileSize < max(1, minimumBytes)
+            || hasInvalidHeader(at: canonicalURL) {
             try? fileManager.removeItem(at: canonicalURL)
-            throw GemmaPlannerEngineError.modelFileCorrupted(canonicalURL.path)
+            throw NebliiPlannerEngineError.modelFileCorrupted(canonicalURL.path)
         }
         return canonicalURL.path
     }
@@ -318,8 +382,8 @@ public enum GemmaModelFileValidator: Sendable {
     }
 }
 
-/// Errors thrown by `GemmaPlannerEngine` during model validation, setup, or inference.
-public enum GemmaPlannerEngineError: Error, LocalizedError, Equatable, Sendable {
+/// Errors thrown by `NebliiPlannerEngine` during model validation, setup, or inference.
+public enum NebliiPlannerEngineError: Error, LocalizedError, Equatable, Sendable {
     case modelFileMissing(String)
     case modelFileCorrupted(String)
     case emptyRequest
@@ -341,25 +405,25 @@ public enum GemmaPlannerEngineError: Error, LocalizedError, Equatable, Sendable 
         case .modelFileCorrupted:
             return "Neblii's local files were incomplete and have been cleared. Please download again."
         case .emptyRequest:
-            return "Share a note, photo, or voice memo so Neblii can help organize your day."
+            return "Share a note or photo so Neblii can help organize your day."
         case .runtimeUnavailable:
             return "Neblii isn't available on this device right now."
         case .initializationFailed:
             return "Neblii couldn't wake up on the launchpad. Please try again."
         case .inferenceTimeout:
-            return "Neblii drifted past its orbit window. Please try again."
+            return "Neblii drifted past its response window. Please try again."
         case .tokenLimitReached:
-            return "Neblii's star chart is full for this orbit. Start a new chat or shorten your message."
+            return "Neblii's context is full for this chat. Start a new chat or shorten your message."
         case .emptyResponse:
-            return "Neblii's signal returned silent from deep space. Please try again."
+            return "Neblii returned an empty signal. Please try again."
         case .metalBackendFailed:
-            return "Neblii's thrusters hit cosmic interference. Please try again."
+            return "Neblii hit a local graphics hiccup. Please try again."
         case .memoryPressure:
-            return "Neblii's cabin ran low on fuel. Close other apps and try again."
+            return "Neblii ran low on available memory. Close other apps and try again."
         case .thermalThrottle:
-            return "Neblii's core is running too hot to land. Let your iPhone cool down a moment."
+            return "Neblii paused while your iPhone cools down. Try again in a moment."
         case .sessionResetFailed:
-            return "Neblii lost its orbital lock while resetting course. Please try again."
+            return "Neblii couldn't reset this session cleanly. Please try again."
         case .inferenceFailed:
             return "Neblii drifted off course mid-thought. Please try again."
         }
@@ -385,17 +449,17 @@ public enum NebliiEngineDiagnostics: Sendable {
 
     /// Logs technical engine failure metadata via `os.Logger` for device diagnostics.
     public static func logEngineFailure(
-        stage: String, configuration: GemmaRuntimeConfiguration?, error: Error
+        stage: String, configuration: NebliiRuntimeConfiguration?, error: Error
     ) {
         let statusText = extractStatusCode(from: error).map { String($0) } ?? "none"
         let backend = configuration?.backend.rawValue ?? "none"
         let vision = configuration?.visionBackend.rawValue ?? "none"
-        let audio = configuration?.audioBackend.rawValue ?? "none"
+        let tier = configuration?.tier.rawValue ?? "none"
         let maxTokens = configuration.map { String($0.maxNumTokens) } ?? "none"
         let cacheDir = configuration?.cacheDir ?? "none"
         let details =
-            "stage=\(stage) status=\(statusText) backend=\(backend) vision=\(vision) "
-            + "audio=\(audio) maxNumTokens=\(maxTokens) cacheDir=\(cacheDir) "
+            "stage=\(stage) status=\(statusText) tier=\(tier) backend=\(backend) vision=\(vision) "
+            + "maxNumTokens=\(maxTokens) cacheDir=\(cacheDir) "
             + "localized=\(error.localizedDescription) raw=\(String(describing: error))"
         #if canImport(os)
         logger.error("NebliiEngine failure: \(details, privacy: .public)")

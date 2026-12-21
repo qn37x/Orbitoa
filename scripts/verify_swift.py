@@ -511,7 +511,7 @@ def check_isolated_default_arg_inits(
     return issues
 
 
-MODEL_CONFIG_CALL_RE = re.compile(r"\bModelConfiguration\s*\(")
+MODEL_CONFIG_CALL_RE = re.compile(r"(?<!MLXLMCommon\.)\bModelConfiguration\s*\(")
 UNSAFE_GROUP_CONTAINER_RE = re.compile(
     r"\bgroupContainer\s*:\s*\.(?:identifier\b|automatic\b)"
 )
