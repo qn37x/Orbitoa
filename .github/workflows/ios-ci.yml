@@ -78,6 +78,8 @@ jobs:
             -project Neblii.xcodeproj \
             -scheme NebliiApp \
             -destination "$SIM_DEST" \
+            -skipPackagePluginValidation \
+            -skipMacroValidation \
             CODE_SIGN_STYLE=Manual \
             CODE_SIGN_IDENTITY="-" \
             CODE_SIGNING_REQUIRED=NO

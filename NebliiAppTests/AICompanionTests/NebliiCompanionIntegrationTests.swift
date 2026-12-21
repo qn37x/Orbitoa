@@ -329,7 +329,7 @@ final class AICompanionMultimodalViewModelTests: NebliiTempTestCase {
     }
 }
 
-final class NebliiCompanionBannerAndInputBarViewTests: XCTestCase {
+final class NebliiBannerAndInputBarViewTests: XCTestCase {
     @MainActor
     func testStatusBannerInputBarAndCompanionViewInstantiateAcrossStates() async throws {
         let modelURL = URL(fileURLWithPath: "/tmp/neblii-standard-vlm.safetensors")
