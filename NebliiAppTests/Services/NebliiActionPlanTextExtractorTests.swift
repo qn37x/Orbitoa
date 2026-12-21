@@ -1,6 +1,6 @@
 import Foundation
-@testable import NebliiApp
 import XCTest
+@testable import NebliiApp
 
 final class NebliiActionPlanTextExtractorTests: XCTestCase {
     func testExtractsVisualPlanFromVerboseMarkdownLaunchStrategy() {
@@ -119,6 +119,7 @@ private actor PlanFallbackMockRuntime: NebliiInferenceRuntime {
 
 private actor PlanFallbackMockStore: NebliiTaskStoreServing {
     func listTodayTasks() async throws -> [NebliiTaskSummary] { [] }
+    // swiftlint:disable:next function_parameter_count
     func createTask(
         title: String,
         emoji: String,
