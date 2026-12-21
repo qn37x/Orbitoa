@@ -212,8 +212,8 @@ public enum NebliiToolCatalog: Sendable {
     ]
 
     #if canImport(MLXLMCommon)
-    /// Returns OpenAI/Qwen-compatible `ToolSpec` definitions for `MLXLMCommon.ChatSession`.
-    public static func makeMLXToolSpecs() -> [ToolSpec] {
+    /// Returns OpenAI/Qwen-compatible tool schema definitions (`[String: any Sendable]`) for `ChatSession`.
+    public static func makeMLXToolSpecs() -> [[String: any Sendable]] {
         [
             createTaskToolSpec(),
             addSubtasksToolSpec(),
@@ -236,90 +236,89 @@ public enum NebliiToolCatalog: Sendable {
         )
     }
 
-    private static func createTaskToolSpec() -> ToolSpec {
-        [
-            "type": "function",
-            "function": [
-                "name": "create_task",
-                "description":
-                    "Creates a new task with emoji, color hex, duration, optional ISO start time, and subtasks.",
-                "parameters": [
-                    "type": "object",
-                    "properties": [
-                        "title": ["type": "string", "description": "Concise actionable task title."],
-                        "emoji": ["type": "string", "description": "Single emoji icon for the task."],
-                        "colorHex": ["type": "string", "description": "Hex color code such as #FFF8E7 or #D6ECFF."],
-                        "durationMinutes": ["type": "integer", "description": "Task duration in minutes."],
-                        "scheduledStartISO": ["type": "string", "description": "Optional ISO-8601 start date-time."],
-                        "subtasks": [
-                            "type": "array",
-                            "items": ["type": "string"],
-                            "description": "Optional list of 3 to 6 actionable subtask titles."
-                        ]
-                    ],
-                    "required": ["title"]
-                ]
-            ]
-        ]
+    private static func schemaProperty(_ type: String, description: String) -> [String: any Sendable] {
+        ["type": type, "description": description]
     }
 
-    private static func addSubtasksToolSpec() -> ToolSpec {
-        [
-            "type": "function",
-            "function": [
-                "name": "add_subtasks_to_task",
-                "description": "Appends actionable steps as subtasks to an existing task.",
-                "parameters": [
-                    "type": "object",
-                    "properties": [
-                        "taskId": ["type": "string", "description": "UUID string of the existing task."],
-                        "steps": [
-                            "type": "array",
-                            "items": ["type": "string"],
-                            "description": "Actionable steps to append."
-                        ]
-                    ],
-                    "required": ["taskId", "steps"]
-                ]
-            ]
-        ]
+    private static func stringArrayProperty(description: String) -> [String: any Sendable] {
+        let items: [String: any Sendable] = ["type": "string"]
+        return ["type": "array", "items": items, "description": description]
     }
 
-    private static func listTodayTasksToolSpec() -> ToolSpec {
-        [
-            "type": "function",
-            "function": [
-                "name": "list_today_tasks",
-                "description": "Returns today's tasks and time blocks to prevent scheduling overlaps.",
-                "parameters": [
-                    "type": "object",
-                    "properties": [String: any Sendable]()
-                ]
-            ]
+    private static func makeFunctionToolSpec(
+        name: String,
+        description: String,
+        properties: [String: any Sendable],
+        required: [String] = []
+    ) -> [String: any Sendable] {
+        var parameters: [String: any Sendable] = [
+            "type": "object",
+            "properties": properties
         ]
+        if !required.isEmpty {
+            parameters["required"] = required
+        }
+        let function: [String: any Sendable] = [
+            "name": name,
+            "description": description,
+            "parameters": parameters
+        ]
+        return ["type": "function", "function": function]
     }
 
-    private static func createActionPlanToolSpec() -> ToolSpec {
-        [
-            "type": "function",
-            "function": [
-                "name": "create_action_plan",
-                "description":
-                    "Proposes a structured multi-task plan with main tasks, priorities, and subtasks for confirmation.",
-                "parameters": [
-                    "type": "object",
-                    "properties": [
-                        "planTitle": ["type": "string", "description": "Short overarching title for the plan."],
-                        "tasksJSON": [
-                            "type": "string",
-                            "description":
-                                "JSON array of objects with title, emoji, priority, durationMinutes, subtasks."
-                        ]
-                    ],
-                    "required": ["planTitle", "tasksJSON"]
-                ]
-            ]
+    private static func createTaskToolSpec() -> [String: any Sendable] {
+        let properties: [String: any Sendable] = [
+            "title": schemaProperty("string", description: "Concise actionable task title."),
+            "emoji": schemaProperty("string", description: "Single emoji icon for the task."),
+            "colorHex": schemaProperty("string", description: "Hex color code such as #FFF8E7 or #D6ECFF."),
+            "durationMinutes": schemaProperty("integer", description: "Task duration in minutes."),
+            "scheduledStartISO": schemaProperty("string", description: "Optional ISO-8601 start date-time."),
+            "subtasks": stringArrayProperty(description: "Optional list of 3 to 6 actionable subtask titles.")
         ]
+        return makeFunctionToolSpec(
+            name: "create_task",
+            description: "Creates a new task with emoji, color hex, duration, optional ISO start time, and subtasks.",
+            properties: properties,
+            required: ["title"]
+        )
+    }
+
+    private static func addSubtasksToolSpec() -> [String: any Sendable] {
+        let properties: [String: any Sendable] = [
+            "taskId": schemaProperty("string", description: "UUID string of the existing task."),
+            "steps": stringArrayProperty(description: "Actionable steps to append.")
+        ]
+        return makeFunctionToolSpec(
+            name: "add_subtasks_to_task",
+            description: "Appends actionable steps as subtasks to an existing task.",
+            properties: properties,
+            required: ["taskId", "steps"]
+        )
+    }
+
+    private static func listTodayTasksToolSpec() -> [String: any Sendable] {
+        makeFunctionToolSpec(
+            name: "list_today_tasks",
+            description: "Returns today's tasks and time blocks to prevent scheduling overlaps.",
+            properties: [:]
+        )
+    }
+
+    private static func createActionPlanToolSpec() -> [String: any Sendable] {
+        let properties: [String: any Sendable] = [
+            "planTitle": schemaProperty("string", description: "Short overarching title for the plan."),
+            "tasksJSON": schemaProperty(
+                "string",
+                description: "JSON array of objects with title, emoji, priority, durationMinutes, subtasks."
+            )
+        ]
+        return makeFunctionToolSpec(
+            name: "create_action_plan",
+            description:
+                "Proposes a structured multi-task plan with main tasks, priorities, and subtasks for confirmation.",
+            properties: properties,
+            required: ["planTitle", "tasksJSON"]
+        )
     }
     #endif
 }
