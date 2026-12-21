@@ -215,6 +215,12 @@ public enum GemmaPlannerPromptBuilder: Sendable {
     expresó una intención accionable clara; si solo se desahoga, acompáñalo y propón una sola micro-acción de enfoque \
     sin forzar tareas.
     """
+
+    public static let plainFallbackPrompt: String = """
+    Eres Orbitoa, la compañera de planificación y estrategia dentro de la app Orbitoa. Habla siempre en primera \
+    persona como Orbitoa y nunca menciones modelos internos ni herramientas.
+    Responde directamente en el mismo idioma del usuario con un plan claro, práctico y accionable en pasos breves.
+    """
 }
 
 #if canImport(LiteRTLM)

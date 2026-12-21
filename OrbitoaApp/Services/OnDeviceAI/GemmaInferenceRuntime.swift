@@ -13,12 +13,20 @@ public protocol GemmaInferenceRuntime: Sendable {
     func send(parts: [GemmaMessagePart]) async throws -> String
     func resetConversation(systemPrompt: String) async throws
     func reconfigureConversation(systemPrompt: String, enableThinking: Bool) async throws
+    func reconfigureConversation(systemPrompt: String, enableThinking: Bool, includeTools: Bool) async throws
     func close() async
 }
 
 public extension GemmaInferenceRuntime {
     func reconfigureConversation(systemPrompt: String, enableThinking: Bool) async throws {
         try await resetConversation(systemPrompt: systemPrompt)
+    }
+
+    func reconfigureConversation(
+        systemPrompt: String, enableThinking: Bool, includeTools: Bool
+    ) async throws {
+        _ = includeTools
+        try await reconfigureConversation(systemPrompt: systemPrompt, enableThinking: enableThinking)
     }
 }
 
@@ -72,6 +80,14 @@ public actor LiveLiteRTLMRuntime: GemmaInferenceRuntime {
     }
 
     public func reconfigureConversation(systemPrompt: String, enableThinking: Bool) async throws {
+        try await reconfigureConversation(
+            systemPrompt: systemPrompt, enableThinking: enableThinking, includeTools: true
+        )
+    }
+
+    public func reconfigureConversation(
+        systemPrompt: String, enableThinking: Bool, includeTools: Bool
+    ) async throws {
         guard let engine, let activeConfiguration else { throw GemmaPlannerEngineError.runtimeUnavailable }
         let updated = GemmaRuntimeConfiguration(
             modelPath: activeConfiguration.modelPath, backend: activeConfiguration.backend,
@@ -80,7 +96,7 @@ public actor LiveLiteRTLMRuntime: GemmaInferenceRuntime {
             enableThinking: enableThinking
         )
         let replacement = try await makeConversation(
-            with: engine, configuration: updated, systemPrompt: systemPrompt
+            with: engine, configuration: updated, systemPrompt: systemPrompt, includeTools: includeTools
         )
         self.conversation = replacement
         self.activeConfiguration = updated
@@ -90,11 +106,16 @@ public actor LiveLiteRTLMRuntime: GemmaInferenceRuntime {
     private static func makeBackend(_ kind: GemmaBackendKind) -> Backend { kind == .gpu ? .gpu : .cpu() }
 
     private func makeConversation(
-        with engine: Engine, configuration: GemmaRuntimeConfiguration, systemPrompt: String
+        with engine: Engine,
+        configuration: GemmaRuntimeConfiguration,
+        systemPrompt: String,
+        includeTools: Bool = true
     ) async throws -> Conversation {
         let config = ConversationConfig(
-            systemMessage: Message(systemPrompt, role: .system), tools: GemmaToolCatalog.makeTools(),
-            thinkingConfig: ThinkingConfig(enableThinking: configuration.enableThinking), automaticToolCalling: true
+            systemMessage: Message(systemPrompt, role: .system),
+            tools: includeTools ? GemmaToolCatalog.makeTools() : [],
+            thinkingConfig: ThinkingConfig(enableThinking: configuration.enableThinking),
+            automaticToolCalling: includeTools
         )
         return try await engine.createConversation(with: config)
     }

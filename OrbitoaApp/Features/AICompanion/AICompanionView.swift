@@ -161,6 +161,7 @@ private extension AICompanionView {
                     .padding(.top, 56)
                 }
 
+                statusBannerSection
                 inputBarSection
             }
             .zIndex(0)
@@ -176,7 +177,6 @@ private extension AICompanionView {
                     .padding(.top, OrbitoaSpacing.xs)
 
                 modelStatusBanner
-                statusBannerSection
             }
             .zIndex(2)
         }
@@ -206,10 +206,10 @@ private extension AICompanionView {
             } label: {
                 VStack(alignment: .leading, spacing: 5) {
                     Capsule()
-                        .fill(Color.white.opacity(0.92))
+                        .fill(OrbitoaColor.primaryInk)
                         .frame(width: 16, height: 2)
                     Capsule()
-                        .fill(Color.white.opacity(0.92))
+                        .fill(OrbitoaColor.primaryInk)
                         .frame(width: 10, height: 2)
                 }
                 .frame(width: 44, height: 44)
@@ -232,7 +232,7 @@ private extension AICompanionView {
                 } label: {
                     Image(systemName: "xmark")
                         .font(.system(size: 15, weight: .semibold))
-                        .foregroundStyle(Color.white.opacity(0.9))
+                        .foregroundStyle(OrbitoaColor.primaryInk)
                         .frame(width: 44, height: 44)
                         .contentShape(Circle())
                         .orbitoaGlassCircle(isInteractive: true)

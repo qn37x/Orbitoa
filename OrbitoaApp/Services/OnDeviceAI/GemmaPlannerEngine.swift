@@ -307,11 +307,16 @@ private extension GemmaPlannerEngine {
 
     func retryAfterResetOrCPUFallback(context: SendContext) async throws -> String {
         do {
-            try await context.runtime.reconfigureConversation(systemPrompt: systemPrompt, enableThinking: false)
+            try await context.runtime.reconfigureConversation(
+                systemPrompt: systemPrompt, enableThinking: false, includeTools: true
+            )
             activeInteractionMode = .quickTask
             return try await performSend(context: context, systemPrompt: systemPrompt, enableThinking: false)
         } catch {
             if await shouldAbortRetry(error: error, context: context) { throw error }
+            if let plainReply = await retryWithoutToolsIfPossible(context: context, priorError: error) {
+                return plainReply
+            }
             guard !didFallbackToCPUBackend, !deviceCapabilities.isSimulator else { throw error }
             OrbitoaEngineDiagnostics.logEngineFailure(
                 stage: "send_retry_cpu_fallback", configuration: activeConfiguration, error: error
@@ -326,7 +331,34 @@ private extension GemmaPlannerEngine {
             )
             try await context.runtime.initialize(configuration: cpuConfig, systemPrompt: systemPrompt)
             markLoaded(path: context.canonicalPath, configuration: cpuConfig)
-            return try await performSend(context: context, systemPrompt: systemPrompt, enableThinking: false)
+            do {
+                return try await performSend(context: context, systemPrompt: systemPrompt, enableThinking: false)
+            } catch {
+                if await shouldAbortRetry(error: error, context: context) { throw error }
+                if let plainReply = await retryWithoutToolsIfPossible(context: context, priorError: error) {
+                    return plainReply
+                }
+                throw error
+            }
+        }
+    }
+
+    func retryWithoutToolsIfPossible(context: SendContext, priorError: any Error) async -> String? {
+        OrbitoaEngineDiagnostics.logEngineFailure(
+            stage: "send_retry_plain_no_tools", configuration: activeConfiguration, error: priorError
+        )
+        do {
+            let plainPrompt = GemmaPlannerPromptBuilder.plainFallbackPrompt
+            try await context.runtime.reconfigureConversation(
+                systemPrompt: plainPrompt, enableThinking: false, includeTools: false
+            )
+            activeInteractionMode = .quickTask
+            return try await performSend(context: context, systemPrompt: plainPrompt, enableThinking: false)
+        } catch {
+            OrbitoaEngineDiagnostics.logEngineFailure(
+                stage: "send_retry_plain_no_tools_failed", configuration: activeConfiguration, error: error
+            )
+            return nil
         }
     }
 
