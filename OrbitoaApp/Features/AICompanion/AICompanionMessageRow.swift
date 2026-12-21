@@ -75,7 +75,7 @@ public struct AICompanionMessageRow: View {
             ? OrbitoaColor.hairlineBorder
             : OrbitoaColor.hairlineBorder
 
-        return Text(message.text)
+        return formattedMessageText
             .font(.system(size: 17, weight: .regular))
             .lineSpacing(3)
             .foregroundStyle(OrbitoaColor.primaryInk)
@@ -85,6 +85,17 @@ public struct AICompanionMessageRow: View {
             .background(shape.fill(fillColor))
             .overlay(shape.strokeBorder(borderColor, lineWidth: 1))
             .accessibilityLabel("\(isUser ? "You" : "Orbitoa AI"): \(message.text)")
+    }
+
+    private var formattedMessageText: Text {
+        let cleaned = GemmaActionPlanTextExtractor.sanitizeDisplayMarkdown(message.text)
+        let options = AttributedString.MarkdownParsingOptions(
+            interpretedSyntax: .inlineOnlyPreservingWhitespace
+        )
+        if let attributed = try? AttributedString(markdown: cleaned, options: options) {
+            return Text(attributed)
+        }
+        return Text(cleaned)
     }
 
     private var proposalsSection: some View {

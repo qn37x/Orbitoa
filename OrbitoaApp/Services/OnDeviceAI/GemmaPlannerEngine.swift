@@ -144,7 +144,8 @@ public actor GemmaPlannerEngine {
             rawReplyText, createdCount: newlyCreated.count, plansCount: newPlans.count
         )
         let response = makeResponse(
-            rawReply: rawReplyText, newlyCreated: newlyCreated, newPlans: newPlans, usedThinking: effectiveThinking
+            rawReply: rawReplyText, newlyCreated: newlyCreated, newPlans: newPlans,
+            usedThinking: effectiveThinking, userRequestText: request.text
         )
         memoryWindow.recordTurn(userText: recordedUserText, assistantReply: response.replyText)
         return response
@@ -281,7 +282,8 @@ private extension GemmaPlannerEngine {
             stage: "send_post_tool_recovered", configuration: activeConfiguration, error: error
         )
         let recovered = makeResponse(
-            rawReply: "", newlyCreated: newlyCreated, newPlans: newPlans, usedThinking: effectiveThinking
+            rawReply: "", newlyCreated: newlyCreated, newPlans: newPlans,
+            usedThinking: effectiveThinking, userRequestText: sendContext.request.text
         )
         memoryWindow.recordTurn(userText: recordedUserText, assistantReply: recovered.replyText)
         return recovered
@@ -390,22 +392,18 @@ private extension GemmaPlannerEngine {
 
     func makeResponse(
         rawReply: String, newlyCreated: [GemmaCreatedTaskResult],
-        newPlans: [GemmaProposedActionPlan], usedThinking: Bool
+        newPlans: [GemmaProposedActionPlan], usedThinking: Bool, userRequestText: String
     ) -> GemmaInferenceResponse {
         let sanitized = GemmaThoughtSanitizer.stripThoughtBlocks(from: rawReply)
-        let finalReply: String
-        if !newPlans.isEmpty && GemmaInferenceResponse.isDegradedReply(sanitized) {
-            finalReply = GemmaInferenceResponse.planPreviewConfirmationText(for: newPlans)
-        } else if !newlyCreated.isEmpty && GemmaInferenceResponse.isDegradedReply(sanitized) {
-            finalReply = GemmaInferenceResponse.positiveConfirmationText(for: newlyCreated)
-        } else {
-            finalReply = sanitized.isEmpty ? rawReply : sanitized
-        }
+        let resolved = GemmaActionPlanTextExtractor.resolvePlanAndReply(
+            sanitizedReply: sanitized, rawReply: rawReply,
+            newlyCreated: newlyCreated, newPlans: newPlans, userRequestText: userRequestText
+        )
         return GemmaInferenceResponse(
-            replyText: finalReply, usedCPUFallbackForVision: didFallbackToCPUVision,
+            replyText: resolved.reply, usedCPUFallbackForVision: didFallbackToCPUVision,
             usedCPUBackendFallback: didFallbackToCPUBackend,
             wasInterruptedByMemoryWarning: interruptedDuringActiveTurn,
-            createdTasks: newlyCreated, proposedPlans: newPlans, usedThinkingMode: usedThinking
+            createdTasks: newlyCreated, proposedPlans: resolved.plans, usedThinkingMode: usedThinking
         )
     }
 
