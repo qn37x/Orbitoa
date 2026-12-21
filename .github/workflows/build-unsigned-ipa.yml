@@ -6,6 +6,7 @@ on:
     branches:
       - ci/unsigned-ipa
       - gemini/neblii-ios26-ui-overhaul
+      - Neblii
 
 jobs:
   build-unsigned-ipa:

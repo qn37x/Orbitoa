@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+      - Neblii
       - "factory/**"
   pull_request:
     branches:
