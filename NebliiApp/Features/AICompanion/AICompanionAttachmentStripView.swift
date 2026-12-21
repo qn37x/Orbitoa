@@ -37,7 +37,7 @@ private extension AICompanionAttachmentStripView {
                 .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
                 .overlay(
                     RoundedRectangle(cornerRadius: 12, style: .continuous)
-                        .strokeBorder(Color.white.opacity(0.18), lineWidth: 1)
+                        .strokeBorder(NebliiColor.hairlineBorder, lineWidth: 1)
                 )
 
             if let onRemoveImage {
@@ -77,10 +77,10 @@ private extension AICompanionAttachmentStripView {
 
     var placeholderThumbnail: some View {
         ZStack {
-            NebliiColor.aiBubble
+            NebliiColor.oledElevated
             Image(systemName: "photo.fill")
                 .font(.system(size: 20, weight: .semibold))
-                .foregroundStyle(NebliiColor.cosmicLatte)
+                .foregroundStyle(NebliiColor.warmCream)
         }
         .accessibilityLabel("Attached photo")
     }

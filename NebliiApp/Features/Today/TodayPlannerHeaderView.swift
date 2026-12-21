@@ -91,7 +91,6 @@ public struct TodayPlannerHeaderView: View {
             .tint(NebliiColor.warmCream)
             .padding(NebliiSpacing.sm)
             .frame(width: 320)
-            .preferredColorScheme(.dark)
             .presentationCompactAdaptation(.popover)
         }
     }

@@ -66,7 +66,6 @@ public struct FocusCustomDurationSheet: View {
         .padding(.bottom, NebliiSpacing.lg)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(NebliiColor.oledSurface.ignoresSafeArea())
-        .preferredColorScheme(.dark)
     }
 }
 
@@ -129,6 +128,5 @@ public struct FocusAlarmSheet: View {
         .padding(.top, NebliiSpacing.md)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(NebliiColor.oledSurface.ignoresSafeArea())
-        .preferredColorScheme(.dark)
     }
 }

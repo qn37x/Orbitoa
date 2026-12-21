@@ -154,8 +154,7 @@ struct TaskTagsPickerSheet: View {
         .padding(.horizontal, NebliiSpacing.md)
         .padding(.top, NebliiSpacing.lg)
         .padding(.bottom, NebliiSpacing.md)
-        .background(NebliiColor.hex("#0B0B0D").ignoresSafeArea())
-        .preferredColorScheme(.dark)
+        .background(NebliiColor.canvas.ignoresSafeArea())
         .onAppear {
             customTags = UserDefaults.standard.stringArray(forKey: Self.customTagsDefaultsKey) ?? []
         }
@@ -188,7 +187,7 @@ private extension TaskTagsPickerSheet {
                 .foregroundStyle(NebliiColor.primaryInk)
                 .padding(.horizontal, 14)
                 .frame(height: 36)
-                .background(Color.white.opacity(0.1), in: Capsule())
+                .background(NebliiColor.oledElevated, in: Capsule())
             }
             .buttonStyle(.plain)
 
@@ -202,7 +201,7 @@ private extension TaskTagsPickerSheet {
                     .foregroundStyle(NebliiColor.primaryInk)
                     .padding(.horizontal, 16)
                     .frame(height: 36)
-                    .background(Color.white.opacity(0.14), in: Capsule())
+                    .background(NebliiColor.oledElevated, in: Capsule())
             }
             .buttonStyle(.plain)
         }
@@ -218,7 +217,7 @@ private extension TaskTagsPickerSheet {
                     .foregroundStyle(NebliiColor.primaryInk)
                     .padding(.horizontal, 16)
                     .frame(height: 38)
-                    .overlay(Capsule().strokeBorder(Color.white.opacity(0.24), lineWidth: 1))
+                    .overlay(Capsule().strokeBorder(NebliiColor.hairlineBorder, lineWidth: 1))
             }
             .buttonStyle(.plain)
 
@@ -237,7 +236,7 @@ private extension TaskTagsPickerSheet {
                 .foregroundStyle(NebliiColor.primaryInk)
                 .padding(.horizontal, 16)
                 .frame(height: 38)
-                .overlay(Capsule().strokeBorder(Color.white.opacity(0.24), lineWidth: 1))
+                .overlay(Capsule().strokeBorder(NebliiColor.hairlineBorder, lineWidth: 1))
             }
             .buttonStyle(.plain)
         }
@@ -269,12 +268,12 @@ private extension TaskTagsPickerSheet {
             .padding(.horizontal, 14)
             .frame(height: 38)
             .background(
-                isSelected ? NebliiColor.warmCream : Color.white.opacity(0.06),
+                isSelected ? NebliiColor.warmCream : NebliiColor.oledElevated,
                 in: Capsule()
             )
             .overlay(
                 Capsule().strokeBorder(
-                    isSelected ? NebliiColor.warmCream : Color.white.opacity(0.22),
+                    isSelected ? NebliiColor.warmCream : NebliiColor.hairlineBorder,
                     lineWidth: 1
                 )
             )

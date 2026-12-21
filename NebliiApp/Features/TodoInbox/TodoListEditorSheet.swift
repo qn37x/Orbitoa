@@ -136,7 +136,7 @@ private extension TodoListEditorSheet {
                     if isPinned {
                         Label("Pinned", systemImage: "pin.fill")
                             .font(NebliiTypography.caption)
-                            .foregroundStyle(NebliiColor.cosmicLatte)
+                            .foregroundStyle(NebliiColor.warmCream)
                     }
                 }
             }
@@ -239,7 +239,7 @@ private extension TodoListEditorSheet {
                 .overlay(
                     RoundedRectangle(cornerRadius: NebliiRadius.sm, style: .continuous)
                         .strokeBorder(
-                            isSelected ? NebliiColor.cosmicLatte : NebliiColor.divider,
+                            isSelected ? NebliiColor.warmCream : NebliiColor.divider,
                             lineWidth: isSelected ? 2 : 1
                         )
                 )
@@ -294,7 +294,7 @@ private extension TodoListEditorSheet {
             .overlay(
                 RoundedRectangle(cornerRadius: NebliiRadius.sm, style: .continuous)
                     .strokeBorder(
-                        isSelected ? NebliiColor.cosmicLatte : NebliiColor.divider,
+                        isSelected ? NebliiColor.warmCream : NebliiColor.divider,
                         lineWidth: isSelected ? 2 : 1
                     )
             )
@@ -365,7 +365,7 @@ private extension TodoListEditorSheet {
                     .foregroundStyle(NebliiColor.secondaryInk)
             }
         }
-        .tint(NebliiColor.cosmicLatte)
+        .tint(NebliiColor.warmCream)
         .padding(NebliiSpacing.md)
         .nebliiCardStyle()
     }

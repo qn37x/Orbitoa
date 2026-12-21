@@ -58,7 +58,6 @@ public struct AICompanionView: View {
             }
             .background(NebliiColor.oledSurface.ignoresSafeArea())
         }
-        .preferredColorScheme(.dark)
         .onAppear { handleAppear() }
         .onDisappear {
             activeViewModel.cancelVoiceCapture()
@@ -115,7 +114,7 @@ private extension AICompanionView {
                 let drawerShape = RoundedRectangle(cornerRadius: 28, style: .continuous)
                 stage
                     .clipShape(drawerShape)
-                    .overlay(drawerShape.strokeBorder(Color.white.opacity(0.14), lineWidth: 1))
+                    .overlay(drawerShape.strokeBorder(NebliiColor.hairlineBorder, lineWidth: 1))
             } else {
                 stage
             }
@@ -205,10 +204,10 @@ private extension AICompanionView {
             } label: {
                 VStack(alignment: .leading, spacing: 5) {
                     Capsule()
-                        .fill(Color.white.opacity(0.92))
+                        .fill(NebliiColor.primaryInk)
                         .frame(width: 16, height: 2)
                     Capsule()
-                        .fill(Color.white.opacity(0.92))
+                        .fill(NebliiColor.primaryInk)
                         .frame(width: 10, height: 2)
                 }
                 .frame(width: 44, height: 44)
@@ -230,7 +229,7 @@ private extension AICompanionView {
                 } label: {
                     Image(systemName: "xmark")
                         .font(.system(size: 15, weight: .semibold))
-                        .foregroundStyle(Color.white.opacity(0.9))
+                        .foregroundStyle(NebliiColor.primaryInk)
                         .frame(width: 44, height: 44)
                         .contentShape(Circle())
                         .nebliiGlassCircle(isInteractive: true)
@@ -328,6 +327,17 @@ private extension AICompanionView {
                             onDismissPlan: { activeViewModel.dismissProposedPlan(in: message.id) }
                         )
                         .id(message.id)
+                    }
+
+                    if activeViewModel.isThinking {
+                        HStack(spacing: NebliiSpacing.xs) {
+                            NebliiAIOrbStateView(state: .thinking, size: 32)
+                            Text("Thinking…")
+                                .font(NebliiTypography.cardSubtitle)
+                                .foregroundStyle(NebliiColor.secondaryInk)
+                            Spacer(minLength: 0)
+                        }
+                        .id("neblii-thinking-indicator")
                     }
                 }
                 .padding(.horizontal, NebliiSpacing.md)

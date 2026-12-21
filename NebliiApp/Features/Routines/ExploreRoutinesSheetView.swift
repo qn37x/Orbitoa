@@ -119,7 +119,6 @@ public struct ExploreRoutinesSheetView: View {
             .scrollDismissesKeyboard(.interactively)
         }
         .background(NebliiColor.canvas.ignoresSafeArea())
-        .preferredColorScheme(.dark)
         .sensoryFeedback(.success, trigger: addedIDs.count)
     }
 
@@ -156,7 +155,7 @@ public struct ExploreRoutinesSheetView: View {
             )
             .font(NebliiTypography.bodyRegular)
             .foregroundStyle(NebliiColor.primaryInk)
-            .tint(NebliiColor.cosmicLatte)
+            .tint(NebliiColor.warmCream)
             .accessibilityLabel("Search routines")
 
             if !searchQuery.isEmpty {
@@ -242,7 +241,7 @@ public struct ExploreRoutinesSheetView: View {
     private func confirmationPill(text: String) -> some View {
         HStack(spacing: NebliiSpacing.xs) {
             Image(systemName: "checkmark.circle.fill")
-                .foregroundStyle(NebliiColor.cosmicLatte)
+                .foregroundStyle(NebliiColor.warmCream)
             Text(text)
                 .font(NebliiTypography.caption)
                 .foregroundStyle(NebliiColor.primaryInk)

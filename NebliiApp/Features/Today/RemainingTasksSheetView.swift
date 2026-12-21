@@ -76,7 +76,6 @@ public struct RemainingTasksSheetView: View {
             }
         }
         .background(NebliiColor.canvas.ignoresSafeArea())
-        .preferredColorScheme(.dark)
         .sheet(isPresented: $isShowingMoreOptions) {
             moreOptionsSheet
                 .presentationDetents([.medium, .large])
@@ -137,14 +136,14 @@ public struct RemainingTasksSheetView: View {
 
                 Image(systemName: isSelected ? "checkmark" : "")
                     .font(.system(size: 13, weight: .bold))
-                    .foregroundStyle(NebliiColor.cosmicLatteInk)
+                    .foregroundStyle(NebliiColor.invertedInk)
                     .frame(width: 26, height: 26)
                     .background(
-                        Circle().fill(isSelected ? NebliiColor.cosmicLatte : Color.clear)
+                        Circle().fill(isSelected ? NebliiColor.warmCream : Color.clear)
                     )
                     .overlay(
                         Circle().strokeBorder(
-                            isSelected ? NebliiColor.cosmicLatte : NebliiColor.tertiaryInk,
+                            isSelected ? NebliiColor.warmCream : NebliiColor.tertiaryInk,
                             lineWidth: 1.6
                         )
                     )
@@ -158,7 +157,7 @@ public struct RemainingTasksSheetView: View {
             .overlay(
                 RoundedRectangle(cornerRadius: NebliiRadius.card, style: .continuous)
                     .strokeBorder(
-                        isSelected ? NebliiColor.cosmicLatte.opacity(0.45) : NebliiColor.hairlineBorder,
+                        isSelected ? NebliiColor.warmCream.opacity(0.45) : NebliiColor.hairlineBorder,
                         lineWidth: 1
                     )
             )
@@ -216,7 +215,7 @@ public struct RemainingTasksSheetView: View {
             Spacer()
             Image(systemName: "checkmark.seal.fill")
                 .font(.system(size: 42))
-                .foregroundStyle(NebliiColor.cosmicLatte)
+                .foregroundStyle(NebliiColor.warmCream)
             Text("Nothing left to reschedule")
                 .font(NebliiTypography.sectionHeading)
                 .foregroundStyle(NebliiColor.primaryInk)
@@ -261,7 +260,7 @@ public struct RemainingTasksSheetView: View {
                     DatePicker("Target date", selection: $customTargetDate, displayedComponents: [.date])
                         .datePickerStyle(.graphical)
                         .labelsHidden()
-                        .tint(NebliiColor.cosmicLatte)
+                        .tint(NebliiColor.warmCream)
                         .padding(NebliiSpacing.xs)
                         .background(
                             NebliiColor.oledSurface,
@@ -308,7 +307,6 @@ public struct RemainingTasksSheetView: View {
             }
         }
         .background(NebliiColor.canvas.ignoresSafeArea())
-        .preferredColorScheme(.dark)
     }
 
     private func toggleSelection(for id: UUID) {

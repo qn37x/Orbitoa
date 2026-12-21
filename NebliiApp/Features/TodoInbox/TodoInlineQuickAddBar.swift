@@ -1,8 +1,13 @@
 import SwiftUI
+#if canImport(UIKit)
+import UIKit
+#endif
 
 /// Inline iOS 26 Liquid Glass quick-add bar matching the reference quick-capture drawer above the keyboard.
 struct TodoInlineQuickAddBar: View {
     @FocusState private var isTitleFocused: Bool
+    @State private var hasReceivedFocus = false
+    @State private var isTransitioningToSheet = false
 
     @Binding var title: String
     @Binding var selectedListID: UUID?
@@ -29,28 +34,32 @@ struct TodoInlineQuickAddBar: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: NebliiSpacing.md) {
-            TextField(
-                "",
-                text: $title,
-                prompt: Text(isListeningVoice ? "Listening…" : "Just one thing")
-                    .foregroundStyle(Color.white.opacity(0.65)),
-                axis: .vertical
-            )
-            .font(.system(size: 20, weight: .regular))
-            .foregroundStyle(NebliiColor.primaryInk)
-            .tint(NebliiColor.warmCream)
-            .lineLimit(1...3)
-            .focused($isTitleFocused)
-            .submitLabel(.done)
-            .onSubmit {
-                if hasTitle {
-                    onSave()
-                } else {
-                    onDismiss()
+        let content = VStack(alignment: .leading, spacing: NebliiSpacing.md) {
+            HStack(alignment: .top, spacing: NebliiSpacing.xs) {
+                TextField(
+                    "",
+                    text: $title,
+                    prompt: Text(isListeningVoice ? "Listening…" : "Just one thing")
+                        .foregroundStyle(NebliiColor.secondaryInk),
+                    axis: .vertical
+                )
+                .font(.system(size: 20, weight: .regular))
+                .foregroundStyle(NebliiColor.primaryInk)
+                .tint(NebliiColor.warmCream)
+                .lineLimit(1...3)
+                .focused($isTitleFocused)
+                .submitLabel(.done)
+                .onSubmit {
+                    if hasTitle {
+                        onSave()
+                    } else {
+                        onDismiss()
+                    }
                 }
+                .accessibilityLabel("Quick task title")
+
+                dismissButton
             }
-            .accessibilityLabel("Quick task title")
 
             HStack(spacing: NebliiSpacing.xs) {
                 listPickerPill
@@ -70,12 +79,46 @@ struct TodoInlineQuickAddBar: View {
         .padding(.horizontal, NebliiSpacing.xs)
         .padding(.bottom, NebliiSpacing.xs)
         .onAppear {
+            isTransitioningToSheet = false
             isTitleFocused = true
         }
+        .onChange(of: isTitleFocused) { _, focused in
+            if focused {
+                hasReceivedFocus = true
+            } else if hasReceivedFocus && !isListeningVoice && !isTransitioningToSheet {
+                onDismiss()
+            }
+        }
+
+        #if canImport(UIKit)
+        content.onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
+            if hasReceivedFocus && !isListeningVoice && !isTransitioningToSheet {
+                onDismiss()
+            }
+        }
+        #else
+        content
+        #endif
     }
 }
 
 private extension TodoInlineQuickAddBar {
+    var dismissButton: some View {
+        Button {
+            isTitleFocused = false
+            onDismiss()
+        } label: {
+            Image(systemName: "xmark")
+                .font(.system(size: 12, weight: .bold))
+                .foregroundStyle(NebliiColor.secondaryInk)
+                .frame(width: 28, height: 28)
+                .background(NebliiColor.oledElevated, in: Circle())
+                .overlay(Circle().strokeBorder(NebliiColor.hairlineBorder, lineWidth: 1))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Close quick add")
+    }
+
     var listPickerPill: some View {
         Menu {
             Button {
@@ -102,8 +145,8 @@ private extension TodoInlineQuickAddBar {
                 .lineLimit(1)
                 .padding(.horizontal, 12)
                 .frame(height: 36)
-                .background(Color.white.opacity(0.1), in: Capsule())
-                .overlay(Capsule().strokeBorder(Color.white.opacity(0.14), lineWidth: 1))
+                .background(NebliiColor.oledElevated, in: Capsule())
+                .overlay(Capsule().strokeBorder(NebliiColor.hairlineBorder, lineWidth: 1))
         }
         .accessibilityLabel("List: \(activeListLabel)")
     }
@@ -129,14 +172,15 @@ private extension TodoInlineQuickAddBar {
                 .foregroundStyle(NebliiColor.primaryInk)
                 .padding(.horizontal, 12)
                 .frame(height: 36)
-                .background(Color.white.opacity(0.1), in: Capsule())
-                .overlay(Capsule().strokeBorder(Color.white.opacity(0.14), lineWidth: 1))
+                .background(NebliiColor.oledElevated, in: Capsule())
+                .overlay(Capsule().strokeBorder(NebliiColor.hairlineBorder, lineWidth: 1))
         }
         .accessibilityLabel("Duration: \(durationMinutes) minutes")
     }
 
     var moreOptionsButton: some View {
         Button {
+            isTransitioningToSheet = true
             isTitleFocused = false
             onOpenFullComposer()
         } label: {
@@ -144,8 +188,8 @@ private extension TodoInlineQuickAddBar {
                 .font(.system(size: 14, weight: .bold))
                 .foregroundStyle(NebliiColor.primaryInk)
                 .frame(width: 36, height: 36)
-                .background(Color.white.opacity(0.1), in: Circle())
-                .overlay(Circle().strokeBorder(Color.white.opacity(0.14), lineWidth: 1))
+                .background(NebliiColor.oledElevated, in: Circle())
+                .overlay(Circle().strokeBorder(NebliiColor.hairlineBorder, lineWidth: 1))
         }
         .buttonStyle(.plain)
         .accessibilityLabel("More task options")
@@ -154,15 +198,16 @@ private extension TodoInlineQuickAddBar {
 
     var scanButton: some View {
         Button {
+            isTransitioningToSheet = true
             isTitleFocused = false
             onOpenFullComposer()
         } label: {
             Image(systemName: "viewfinder")
                 .font(.system(size: 15, weight: .semibold))
-                .foregroundStyle(NebliiColor.primaryInk.opacity(0.9))
+                .foregroundStyle(NebliiColor.primaryInk)
                 .frame(width: 38, height: 38)
-                .background(Color.white.opacity(0.1), in: Circle())
-                .overlay(Circle().strokeBorder(Color.white.opacity(0.14), lineWidth: 1))
+                .background(NebliiColor.oledElevated, in: Circle())
+                .overlay(Circle().strokeBorder(NebliiColor.hairlineBorder, lineWidth: 1))
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Full task details")
@@ -178,7 +223,7 @@ private extension TodoInlineQuickAddBar {
         } label: {
             Image(systemName: hasTitle ? "checkmark" : (isListeningVoice ? "stop.fill" : "waveform"))
                 .font(.system(size: 16, weight: .bold))
-                .foregroundStyle(isListeningVoice ? Color.white : NebliiColor.invertedInk)
+                .foregroundStyle(NebliiColor.invertedInk)
                 .frame(width: 40, height: 40)
                 .background(
                     isListeningVoice ? NebliiColor.destructive : NebliiColor.warmCream,

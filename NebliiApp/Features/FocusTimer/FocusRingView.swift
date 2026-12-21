@@ -54,7 +54,7 @@ public struct FocusRingView: View {
 
         ZStack {
             Circle()
-                .fill(NebliiColor.cosmicLatte.opacity(isRunning ? 0.08 : 0.04))
+                .fill(NebliiColor.warmCream.opacity(isRunning ? 0.08 : 0.04))
                 .frame(width: size + 24, height: size + 24)
                 .blur(radius: 18)
                 .accessibilityHidden(true)
@@ -88,12 +88,12 @@ public struct FocusRingView: View {
         Circle()
             .trim(from: 0, to: displayedProgress)
             .stroke(
-                NebliiColor.cosmicLatte.opacity(arcOpacity),
+                NebliiColor.warmCream.opacity(arcOpacity),
                 style: StrokeStyle(lineWidth: ringWidth, lineCap: .round)
             )
             .rotationEffect(.degrees(-90))
             .frame(width: diameter, height: diameter)
-            .shadow(color: NebliiColor.cosmicLatte.opacity(isRunning ? 0.24 : 0.1), radius: 10, x: 0, y: 0)
+            .shadow(color: NebliiColor.warmCream.opacity(isRunning ? 0.24 : 0.1), radius: 10, x: 0, y: 0)
     }
 
     private func tipArrowIndicator(radius: CGFloat) -> some View {
@@ -103,7 +103,7 @@ public struct FocusRingView: View {
 
         return Image(systemName: "arrow.right")
             .font(.system(size: 13, weight: .bold))
-            .foregroundStyle(NebliiColor.cosmicLatteInk)
+            .foregroundStyle(NebliiColor.invertedInk)
             .rotationEffect(.radians(angle + Double.pi / 2))
             .offset(x: offsetX, y: offsetY)
             .accessibilityHidden(true)

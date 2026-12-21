@@ -73,7 +73,7 @@ public struct AICompanionMessageRow: View {
         let fillColor: Color = isUser ? NebliiColor.oledSurface : NebliiColor.oledElevated
         let borderColor: Color = isUser
             ? NebliiColor.hairlineBorder
-            : NebliiColor.cosmicLatte.opacity(0.14)
+            : NebliiColor.hairlineBorder
 
         return Text(message.text)
             .font(.system(size: 17, weight: .regular))
@@ -134,11 +134,11 @@ public struct AICompanionMessageRow: View {
                 VStack(alignment: .leading, spacing: NebliiSpacing.xxs) {
                     Text("Repack \(action.slotCount) remaining \(noun)")
                         .font(NebliiTypography.cardTitle)
-                        .foregroundStyle(Color.white)
+                        .foregroundStyle(NebliiColor.primaryInk)
 
                     Text(reshuffleDetailText(for: action))
                         .font(NebliiTypography.caption)
-                        .foregroundStyle(Color.white.opacity(0.74))
+                        .foregroundStyle(NebliiColor.secondaryInk)
                 }
             }
 
@@ -168,7 +168,7 @@ public struct AICompanionMessageRow: View {
         }
         .padding(NebliiSpacing.md)
         .background(shape.fill(NebliiColor.oledSurface))
-        .overlay(shape.strokeBorder(Color.white.opacity(0.12), lineWidth: 1))
+        .overlay(shape.strokeBorder(NebliiColor.hairlineBorder, lineWidth: 1))
     }
 
     private func reshuffleDetailText(for action: AICompanionSuggestedAction) -> String {

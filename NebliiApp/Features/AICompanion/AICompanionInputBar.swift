@@ -140,7 +140,7 @@ private extension AICompanionInputBar {
         )
         .font(.system(size: 16, weight: .regular))
         .foregroundStyle(NebliiColor.primaryInk)
-        .tint(NebliiColor.cosmicLatte)
+        .tint(NebliiColor.warmCream)
         .lineLimit(1...5)
         .focused($isFieldFocused)
         .submitLabel(.send)
@@ -243,7 +243,8 @@ private extension AICompanionInputBar {
             }
             .padding(.horizontal, 16)
             .frame(height: 40)
-            .background(NebliiColor.cosmicLatte.opacity(0.85), in: Capsule())
+            .background(NebliiColor.cosmicLatte.opacity(0.9), in: Capsule())
+            .overlay(Capsule().strokeBorder(NebliiColor.hairlineBorder, lineWidth: 1))
         } else if isListeningVoice {
             Button {
                 isFieldFocused = false
@@ -259,6 +260,7 @@ private extension AICompanionInputBar {
                 .padding(.horizontal, 16)
                 .frame(height: 40)
                 .background(NebliiColor.cosmicLatte, in: Capsule())
+                .overlay(Capsule().strokeBorder(NebliiColor.hairlineBorder, lineWidth: 1))
             }
             .buttonStyle(.plain)
             .disabled(!isSendEnabled)
@@ -278,6 +280,7 @@ private extension AICompanionInputBar {
                 .padding(.horizontal, 16)
                 .frame(height: 40)
                 .background(NebliiColor.cosmicLatte, in: Capsule())
+                .overlay(Capsule().strokeBorder(NebliiColor.hairlineBorder, lineWidth: 1))
             }
             .buttonStyle(.plain)
             .disabled(!isSendEnabled)
@@ -294,6 +297,7 @@ private extension AICompanionInputBar {
                 .padding(.horizontal, 16)
                 .frame(height: 40)
                 .background(NebliiColor.cosmicLatte, in: Capsule())
+                .overlay(Capsule().strokeBorder(NebliiColor.hairlineBorder, lineWidth: 1))
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Speak to Neblii")

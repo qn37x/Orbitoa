@@ -85,7 +85,6 @@ public struct TodayDailyBriefSheet: View {
                 .padding(.bottom, NebliiSpacing.md)
         }
         .background(NebliiColor.canvas.ignoresSafeArea())
-        .preferredColorScheme(.dark)
     }
 
     private var headerBar: some View {
@@ -147,7 +146,7 @@ public struct TodayDailyBriefSheet: View {
                     HStack(spacing: 6) {
                         Image(systemName: "heart.circle.fill")
                             .font(.system(size: 14, weight: .semibold))
-                            .foregroundStyle(NebliiColor.cosmicLatte)
+                            .foregroundStyle(NebliiColor.warmCream)
                         Text("Log mood")
                             .font(NebliiTypography.chipLabel)
                             .foregroundStyle(NebliiColor.primaryInk)
@@ -190,7 +189,7 @@ public struct TodayDailyBriefSheet: View {
                 if weatherAuth.status == .notDetermined {
                     Image(systemName: "chevron.right")
                         .font(.system(size: 13, weight: .bold))
-                        .foregroundStyle(NebliiColor.cosmicLatte)
+                        .foregroundStyle(NebliiColor.warmCream)
                 }
             }
             .padding(NebliiSpacing.md)

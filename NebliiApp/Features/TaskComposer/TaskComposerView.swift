@@ -118,7 +118,6 @@ public struct TaskComposerView: View {
             .scrollDismissesKeyboard(.interactively)
         }
         .background(NebliiColor.canvas.ignoresSafeArea())
-        .preferredColorScheme(.dark)
         .sheet(isPresented: $isShowingVisualsSheet) {
             TaskVisualsPickerSheet(
                 selectedEmoji: $viewModel.emoji,
@@ -393,7 +392,7 @@ private extension TaskComposerView {
                     .padding(.horizontal, 14)
                     .frame(height: 38)
                     .background(NebliiColor.oledSurface, in: Capsule())
-                    .overlay(Capsule().strokeBorder(Color.white.opacity(0.2), lineWidth: 1))
+                    .overlay(Capsule().strokeBorder(NebliiColor.hairlineBorder, lineWidth: 1))
                 }
                 .buttonStyle(.plain)
             }

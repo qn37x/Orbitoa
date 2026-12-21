@@ -165,7 +165,6 @@ public struct TaskComposerCalendarCard: View {
                 .tint(NebliiColor.warmCream)
                 .padding(NebliiSpacing.sm)
                 .frame(width: 320)
-                .preferredColorScheme(.dark)
                 .presentationCompactAdaptation(.popover)
             }
         }
@@ -190,7 +189,6 @@ public struct TaskComposerCalendarCard: View {
             .buttonStyle(.plain)
             .popover(isPresented: $isShowingDurationPopover, attachmentAnchor: .rect(.bounds), arrowEdge: .top) {
                 durationWheelPopover
-                    .preferredColorScheme(.dark)
                     .presentationCompactAdaptation(.popover)
             }
         }

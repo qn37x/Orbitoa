@@ -61,7 +61,7 @@ public struct AICompanionActionPlanCard: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(planTitle)
                     .font(NebliiTypography.cardTitle)
-                    .foregroundStyle(Color.white)
+                    .foregroundStyle(NebliiColor.primaryInk)
                     .lineLimit(2)
 
                 Text("\(proposals.count) tareas principales • \(totalSubtaskCount) subtareas")
@@ -90,7 +90,7 @@ public struct AICompanionActionPlanCard: View {
 
                 Text(task.title)
                     .font(NebliiTypography.cardSubtitle.weight(.semibold))
-                    .foregroundStyle(Color.white)
+                    .foregroundStyle(NebliiColor.primaryInk)
                     .lineLimit(2)
 
                 Spacer(minLength: NebliiSpacing.xxs)
@@ -122,7 +122,7 @@ public struct AICompanionActionPlanCard: View {
 
                             Text(step)
                                 .font(NebliiTypography.caption)
-                                .foregroundStyle(Color.white.opacity(0.82))
+                                .foregroundStyle(NebliiColor.secondaryInk)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                     }

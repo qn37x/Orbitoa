@@ -41,7 +41,7 @@ public struct ModelSetupModalView: View {
     public var body: some View {
         VStack(spacing: NebliiSpacing.lg) {
             Capsule()
-                .fill(Color.white.opacity(0.22))
+                .fill(NebliiColor.hairlineBorder)
                 .frame(width: 40, height: 4)
                 .padding(.top, NebliiSpacing.sm)
 
@@ -64,7 +64,7 @@ public struct ModelSetupModalView: View {
             if let warning = ramWarningMessage {
                 Text(warning)
                     .font(NebliiTypography.caption)
-                    .foregroundStyle(NebliiColor.hex("#FFB36B"))
+                    .foregroundStyle(NebliiColor.priorityMediumInk)
                     .multilineTextAlignment(.center)
                     .padding(.horizontal, NebliiSpacing.md)
             }
@@ -84,7 +84,6 @@ public struct ModelSetupModalView: View {
         }
         .frame(maxWidth: .infinity)
         .background(NebliiColor.oledSurface.ignoresSafeArea())
-        .preferredColorScheme(.dark)
     }
 
     private var orbState: NebliiAIOrbVisualState {
@@ -131,7 +130,7 @@ public struct ModelSetupModalView: View {
             let pct = Int((clamped * 100).rounded())
             VStack(spacing: 8) {
                 ProgressView(value: clamped)
-                    .tint(NebliiColor.cosmicLatte)
+                    .tint(NebliiColor.warmCream)
                 HStack {
                     Text("\(pct)% complete")
                     Spacer()
@@ -222,7 +221,7 @@ public struct NebliiModelStatusBannerView: View {
 
 private extension NebliiModelStatusBannerView {
     var amberTint: Color {
-        NebliiColor.hex("#FFB36B")
+        NebliiColor.priorityMediumInk
     }
 
     var cardShape: RoundedRectangle {
@@ -238,7 +237,7 @@ private extension NebliiModelStatusBannerView {
 
             Text(message)
                 .font(NebliiTypography.caption)
-                .foregroundStyle(Color.white)
+                .foregroundStyle(NebliiColor.primaryInk)
                 .lineLimit(2)
 
             Spacer(minLength: 0)
@@ -264,7 +263,7 @@ private extension NebliiModelStatusBannerView {
             actionRow(
                 ActionRowContent(
                     icon: "arrow.down.circle.fill",
-                    tint: NebliiColor.cosmicLatte,
+                    tint: NebliiColor.warmCream,
                     title: "Enable private on-device AI (\(approximateSizeLabel))",
                     buttonTitle: "Set up",
                     accessibilityHint: "Downloads the private assistant to your device"
@@ -310,7 +309,7 @@ private extension NebliiModelStatusBannerView {
 
             Text(content.title)
                 .font(NebliiTypography.caption)
-                .foregroundStyle(Color.white)
+                .foregroundStyle(NebliiColor.primaryInk)
                 .lineLimit(2)
 
             Spacer(minLength: NebliiSpacing.xs)
@@ -324,8 +323,8 @@ private extension NebliiModelStatusBannerView {
         }
         .padding(.horizontal, NebliiSpacing.sm)
         .padding(.vertical, 6)
-        .background(NebliiColor.aiBubble.opacity(0.92), in: cardShape)
-        .overlay(cardShape.strokeBorder(Color.white.opacity(0.12), lineWidth: 1))
+        .background(NebliiColor.elevatedSurface, in: cardShape)
+        .overlay(cardShape.strokeBorder(NebliiColor.hairlineBorder, lineWidth: 1))
     }
 
     func downloadingCard(progress: Double, bytesWritten: Int64, totalBytes: Int64) -> some View {
@@ -341,28 +340,28 @@ private extension NebliiModelStatusBannerView {
                 HStack(spacing: NebliiSpacing.xs) {
                     Text("Preparing private AI • \(pct)%")
                         .font(NebliiTypography.caption)
-                        .foregroundStyle(Color.white)
+                        .foregroundStyle(NebliiColor.primaryInk)
                     Spacer(minLength: 0)
                     Text(byteText)
                         .font(NebliiTypography.caption.monospacedDigit())
-                        .foregroundStyle(Color.white.opacity(0.75))
+                        .foregroundStyle(NebliiColor.secondaryInk)
                 }
 
                 ProgressView(value: clamped)
-                    .tint(NebliiColor.cosmicLatte)
+                    .tint(NebliiColor.warmCream)
             }
 
             capsuleButton(
                 title: "Pause",
-                tint: NebliiColor.cosmicLatte,
+                tint: NebliiColor.warmCream,
                 hint: "Pauses the private assistant download",
                 action: onPause
             )
         }
         .padding(.horizontal, NebliiSpacing.sm)
         .padding(.vertical, NebliiSpacing.xs)
-        .background(NebliiColor.aiBubble.opacity(0.92), in: cardShape)
-        .overlay(cardShape.strokeBorder(Color.white.opacity(0.12), lineWidth: 1))
+        .background(NebliiColor.elevatedSurface, in: cardShape)
+        .overlay(cardShape.strokeBorder(NebliiColor.hairlineBorder, lineWidth: 1))
     }
 
     var readyBadge: some View {
@@ -374,13 +373,13 @@ private extension NebliiModelStatusBannerView {
 
             Text("Neblii está lista en tu dispositivo • \(modeLabel)")
                 .font(NebliiTypography.caption)
-                .foregroundStyle(Color.white.opacity(0.9))
+                .foregroundStyle(NebliiColor.primaryInk)
 
             Spacer(minLength: 0)
         }
         .padding(.horizontal, NebliiSpacing.sm)
         .padding(.vertical, NebliiSpacing.xs)
-        .background(NebliiColor.aiBubble.opacity(0.78), in: cardShape)
+        .background(NebliiColor.elevatedSurface, in: cardShape)
         .overlay(cardShape.strokeBorder(NebliiColor.success.opacity(0.32), lineWidth: 1))
     }
 
@@ -393,7 +392,7 @@ private extension NebliiModelStatusBannerView {
         Button(action: action) {
             Text(title)
                 .font(NebliiTypography.caption.weight(.semibold))
-                .foregroundStyle(NebliiColor.cosmicLatteInk)
+                .foregroundStyle(NebliiColor.invertedInk)
                 .padding(.horizontal, NebliiSpacing.sm)
                 .frame(minHeight: 36)
                 .background(tint, in: Capsule())

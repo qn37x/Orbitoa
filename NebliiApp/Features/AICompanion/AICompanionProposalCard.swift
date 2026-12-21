@@ -73,7 +73,7 @@ public struct AICompanionProposalCard: View {
 
                     Text(proposal.section.displayTitle)
                         .font(NebliiTypography.sectionPill)
-                        .foregroundStyle(NebliiColor.cosmicLatte)
+                        .foregroundStyle(NebliiColor.warmCream)
                 }
             }
 
@@ -87,7 +87,7 @@ public struct AICompanionProposalCard: View {
                 HStack(alignment: .top, spacing: NebliiSpacing.xs) {
                     Image(systemName: "circle")
                         .font(.system(size: 10, weight: .semibold))
-                        .foregroundStyle(NebliiColor.cosmicLatte.opacity(0.75))
+                        .foregroundStyle(NebliiColor.warmCream.opacity(0.75))
                         .padding(.top, 4)
                         .accessibilityHidden(true)
 

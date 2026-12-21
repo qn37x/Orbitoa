@@ -210,7 +210,7 @@ public struct SettingsOptionPickerSheet<Option: Identifiable & Hashable>: View {
                                 if isSelected {
                                     Image(systemName: "checkmark.circle.fill")
                                         .font(.system(size: 20, weight: .semibold))
-                                        .foregroundStyle(NebliiColor.cosmicLatte)
+                                        .foregroundStyle(NebliiColor.warmCream)
                                 }
                             }
                             .padding(.horizontal, NebliiSpacing.md)
@@ -279,7 +279,7 @@ public struct SettingsNotificationsSheet: View {
                     )
                     .font(.system(size: 16, weight: .regular, design: .default))
                     .foregroundStyle(NebliiColor.primaryInk)
-                    .tint(NebliiColor.cosmicLatte)
+                    .tint(NebliiColor.warmCream)
                     .padding(.horizontal, NebliiSpacing.md)
                     .padding(.vertical, 14)
                     .frame(minHeight: 52)
@@ -487,7 +487,7 @@ public struct NebliiProInfoSheet: View {
         HStack(alignment: .top, spacing: NebliiSpacing.xs) {
             Image(systemName: "checkmark.circle.fill")
                 .font(.system(size: 15, weight: .semibold))
-                .foregroundStyle(NebliiColor.cosmicLatte)
+                .foregroundStyle(NebliiColor.warmCream)
                 .accessibilityHidden(true)
 
             Text(text)

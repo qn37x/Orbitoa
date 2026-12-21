@@ -371,7 +371,7 @@ struct TodoUndoDeletionBanner: View {
             Button(action: onUndo) {
                 Text("Undo")
                     .font(NebliiTypography.caption.weight(.bold))
-                    .foregroundStyle(NebliiColor.cosmicLatte)
+                    .foregroundStyle(NebliiColor.warmCream)
                     .padding(.horizontal, NebliiSpacing.sm)
                     .frame(minHeight: 44)
             }
