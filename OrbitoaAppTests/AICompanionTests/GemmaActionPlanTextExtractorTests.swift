@@ -1,6 +1,6 @@
+@testable import OrbitoaApp
 import Foundation
 import XCTest
-@testable import OrbitoaApp
 
 final class GemmaActionPlanTextExtractorTests: XCTestCase {
     func testExtractsVisualPlanFromVerboseMarkdownLaunchStrategy() {
