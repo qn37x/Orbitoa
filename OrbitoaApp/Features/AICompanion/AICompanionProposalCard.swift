@@ -73,7 +73,7 @@ public struct AICompanionProposalCard: View {
 
                     Text(proposal.section.displayTitle)
                         .font(OrbitoaTypography.sectionPill)
-                        .foregroundStyle(OrbitoaColor.cosmicLatte)
+                        .foregroundStyle(OrbitoaColor.warmCream)
                 }
             }
 
@@ -87,7 +87,7 @@ public struct AICompanionProposalCard: View {
                 HStack(alignment: .top, spacing: OrbitoaSpacing.xs) {
                     Image(systemName: "circle")
                         .font(.system(size: 10, weight: .semibold))
-                        .foregroundStyle(OrbitoaColor.cosmicLatte.opacity(0.75))
+                        .foregroundStyle(OrbitoaColor.warmCream.opacity(0.75))
                         .padding(.top, 4)
                         .accessibilityHidden(true)
 

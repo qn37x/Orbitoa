@@ -22,7 +22,7 @@ public struct QuickAddDraftPayload: Identifiable, Sendable {
     }
 }
 
-/// Compact keyboard-attached inline quick-add bar for creating Today tasks or promoting to full composer.
+/// Compact adaptive Liquid Glass quick-add bar for creating Today tasks or promoting to full composer.
 public struct QuickAddTaskBarSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
@@ -53,115 +53,145 @@ public struct QuickAddTaskBarSheet: View {
     }
 
     public var body: some View {
-        VStack(alignment: .leading, spacing: OrbitoaSpacing.sm) {
-            HStack(spacing: OrbitoaSpacing.sm) {
-                TextField(
-                    "",
-                    text: $viewModel.title,
-                    prompt: Text("Add a task...").foregroundStyle(OrbitoaColor.secondaryInk)
-                )
-                .font(.system(size: 18, weight: .medium))
-                .foregroundStyle(OrbitoaColor.primaryInk)
-                .tint(OrbitoaColor.cosmicLatte)
-                .focused($isTitleFocused)
-                .submitLabel(.done)
-                .onSubmit(commitQuickTask)
-                .accessibilityLabel("Quick task title")
-
-                Button(action: commitQuickTask) {
-                    Image(systemName: "checkmark")
-                        .font(.system(size: 15, weight: .bold))
-                        .foregroundStyle(
-                            viewModel.canSave ? OrbitoaColor.cosmicLatteInk : OrbitoaColor.tertiaryInk
-                        )
-                        .frame(width: 38, height: 38)
-                        .background(
-                            Circle().fill(
-                                viewModel.canSave ? OrbitoaColor.cosmicLatte : OrbitoaColor.oledElevated
-                            )
-                        )
-                }
-                .buttonStyle(.plain)
-                .disabled(!viewModel.canSave)
-                .accessibilityLabel("Save quick task")
-            }
-
-            HStack(spacing: OrbitoaSpacing.xs) {
-                Button(action: cycleSection) {
-                    HStack(spacing: 5) {
-                        Image(systemName: viewModel.section.systemImage)
-                            .font(.system(size: 11, weight: .bold))
-                        Text(viewModel.section.calendarDisplayTitle)
-                            .font(OrbitoaTypography.microLabel)
-                            .tracking(0.6)
-                    }
-                    .foregroundStyle(OrbitoaColor.primaryInk)
-                    .padding(.horizontal, 12)
-                    .frame(height: 34)
-                    .background(OrbitoaColor.oledElevated, in: Capsule())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Time of day: \(viewModel.section.menuTitle)")
-
-                Button(action: cycleRepeat) {
-                    HStack(spacing: 5) {
-                        Image(systemName: "arrow.2.squarepath")
-                            .font(.system(size: 11, weight: .bold))
-                        Text(viewModel.repeatRule.quickAddLabel)
-                            .font(OrbitoaTypography.microLabel)
-                            .tracking(0.6)
-                    }
-                    .foregroundStyle(OrbitoaColor.primaryInk)
-                    .padding(.horizontal, 12)
-                    .frame(height: 34)
-                    .background(OrbitoaColor.oledElevated, in: Capsule())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Repeat: \(viewModel.repeatRule.displayName)")
-
-                Button(action: toggleVoiceCapture) {
-                    HStack(spacing: 5) {
-                        Image(systemName: viewModel.voiceState == .listening ? "waveform" : "mic.fill")
-                            .font(.system(size: 12, weight: .bold))
-                        Text(viewModel.voiceState == .listening ? "Listening" : "Speak")
-                            .font(OrbitoaTypography.chipLabel)
-                    }
-                    .foregroundStyle(OrbitoaColor.cosmicLatteInk)
-                    .padding(.horizontal, 14)
-                    .frame(height: 34)
-                    .background(OrbitoaColor.cosmicLatte, in: Capsule())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Speak to add task")
-
-                Spacer(minLength: OrbitoaSpacing.xxs)
-
-                Button(action: promoteToFullComposer) {
-                    Image(systemName: "ellipsis")
-                        .font(.system(size: 15, weight: .bold))
-                        .foregroundStyle(OrbitoaColor.primaryInk)
-                        .frame(width: 36, height: 36)
-                        .orbitoaGlassCircle(isInteractive: true)
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Open full Add task composer")
-            }
+        VStack(alignment: .leading, spacing: OrbitoaSpacing.md) {
+            inputHeaderRow
+            controlsRow
         }
         .padding(.horizontal, OrbitoaSpacing.md)
-        .padding(.vertical, OrbitoaSpacing.md)
-        .background(OrbitoaColor.oledSurface.ignoresSafeArea())
-        .preferredColorScheme(.dark)
+        .padding(.top, OrbitoaSpacing.md)
+        .padding(.bottom, OrbitoaSpacing.sm)
+        .orbitoaGlassSurface(cornerRadius: 26)
+        .padding(.horizontal, OrbitoaSpacing.xs)
+        .padding(.vertical, OrbitoaSpacing.xs)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .background(OrbitoaColor.canvas.ignoresSafeArea())
         .onAppear { isTitleFocused = true }
         .onDisappear { viewModel.cancelVoiceCapture() }
     }
+}
 
-    private func cycleSection() {
+private extension QuickAddTaskBarSheet {
+    var inputHeaderRow: some View {
+        HStack(spacing: OrbitoaSpacing.sm) {
+            TextField(
+                "",
+                text: $viewModel.title,
+                prompt: Text(viewModel.voiceState == .listening ? "Listening…" : "Add a task...")
+                    .foregroundStyle(OrbitoaColor.secondaryInk)
+            )
+            .font(.system(size: 19, weight: .regular))
+            .foregroundStyle(OrbitoaColor.primaryInk)
+            .tint(OrbitoaColor.warmCream)
+            .focused($isTitleFocused)
+            .submitLabel(.done)
+            .onSubmit(commitQuickTask)
+            .accessibilityLabel("Quick task title")
+
+            Button(action: commitQuickTask) {
+                Image(systemName: "checkmark")
+                    .font(.system(size: 15, weight: .bold))
+                    .foregroundStyle(
+                        viewModel.canSave ? OrbitoaColor.invertedInk : OrbitoaColor.tertiaryInk
+                    )
+                    .frame(width: 38, height: 38)
+                    .background(
+                        Circle().fill(
+                            viewModel.canSave ? OrbitoaColor.warmCream : OrbitoaColor.oledElevated
+                        )
+                    )
+                    .overlay(
+                        Circle().strokeBorder(OrbitoaColor.hairlineBorder, lineWidth: viewModel.canSave ? 0 : 1)
+                    )
+            }
+            .buttonStyle(.plain)
+            .disabled(!viewModel.canSave)
+            .accessibilityLabel("Save quick task")
+        }
+    }
+
+    var controlsRow: some View {
+        HStack(spacing: OrbitoaSpacing.xs) {
+            Button(action: cycleSection) {
+                HStack(spacing: 5) {
+                    Image(systemName: viewModel.section.systemImage)
+                        .font(.system(size: 11, weight: .bold))
+                    Text(viewModel.section.calendarDisplayTitle)
+                        .font(OrbitoaTypography.microLabel)
+                        .tracking(0.6)
+                }
+                .foregroundStyle(OrbitoaColor.primaryInk)
+                .padding(.horizontal, 12)
+                .frame(height: 36)
+                .background(OrbitoaColor.oledElevated, in: Capsule())
+                .overlay(Capsule().strokeBorder(OrbitoaColor.hairlineBorder, lineWidth: 1))
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Time of day: \(viewModel.section.menuTitle)")
+
+            Button(action: cycleRepeat) {
+                HStack(spacing: 5) {
+                    Image(systemName: "arrow.2.squarepath")
+                        .font(.system(size: 11, weight: .bold))
+                    Text(viewModel.repeatRule.quickAddLabel)
+                        .font(OrbitoaTypography.microLabel)
+                        .tracking(0.6)
+                }
+                .foregroundStyle(OrbitoaColor.primaryInk)
+                .padding(.horizontal, 12)
+                .frame(height: 36)
+                .background(OrbitoaColor.oledElevated, in: Capsule())
+                .overlay(Capsule().strokeBorder(OrbitoaColor.hairlineBorder, lineWidth: 1))
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Repeat: \(viewModel.repeatRule.displayName)")
+
+            Button(action: toggleVoiceCapture) {
+                let isListening = viewModel.voiceState == .listening
+                HStack(spacing: 5) {
+                    Image(systemName: isListening ? "waveform" : "mic.fill")
+                        .font(.system(size: 12, weight: .bold))
+                    Text(isListening ? "Listening" : "Speak")
+                        .font(OrbitoaTypography.chipLabel)
+                }
+                .foregroundStyle(isListening ? OrbitoaColor.invertedInk : OrbitoaColor.cosmicLatteInk)
+                .padding(.horizontal, 14)
+                .frame(height: 36)
+                .background(
+                    isListening ? OrbitoaColor.destructive : OrbitoaColor.cosmicLatte,
+                    in: Capsule()
+                )
+                .overlay(
+                    Capsule().strokeBorder(
+                        isListening ? Color.clear : OrbitoaColor.hairlineBorder,
+                        lineWidth: 1
+                    )
+                )
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Speak to add task")
+
+            Spacer(minLength: OrbitoaSpacing.xxs)
+
+            Button(action: promoteToFullComposer) {
+                Image(systemName: "ellipsis")
+                    .font(.system(size: 15, weight: .bold))
+                    .foregroundStyle(OrbitoaColor.primaryInk)
+                    .frame(width: 36, height: 36)
+                    .background(OrbitoaColor.oledElevated, in: Circle())
+                    .overlay(Circle().strokeBorder(OrbitoaColor.hairlineBorder, lineWidth: 1))
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Open full Add task composer")
+        }
+    }
+
+    func cycleSection() {
         let all = TimeOfDaySection.allCases
         guard let currentIndex = all.firstIndex(of: viewModel.section) else { return }
         viewModel.section = all[(currentIndex + 1) % all.count]
     }
 
-    private func cycleRepeat() {
+    func cycleRepeat() {
         let cycle = Self.repeatCycle
         guard let currentIndex = cycle.firstIndex(of: viewModel.repeatRule) else {
             viewModel.repeatRule = .none
@@ -170,7 +200,7 @@ public struct QuickAddTaskBarSheet: View {
         viewModel.repeatRule = cycle[(currentIndex + 1) % cycle.count]
     }
 
-    private func toggleVoiceCapture() {
+    func toggleVoiceCapture() {
         if viewModel.voiceState == .listening {
             viewModel.cancelVoiceCapture()
         } else {
@@ -178,7 +208,7 @@ public struct QuickAddTaskBarSheet: View {
         }
     }
 
-    private func promoteToFullComposer() {
+    func promoteToFullComposer() {
         viewModel.cancelVoiceCapture()
         let payload = QuickAddDraftPayload(
             title: viewModel.title,
@@ -190,7 +220,7 @@ public struct QuickAddTaskBarSheet: View {
         onPromoteToComposer(payload)
     }
 
-    private func commitQuickTask() {
+    func commitQuickTask() {
         guard viewModel.canSave else { return }
         viewModel.applyInferredVisualStyle()
         if let saved = try? viewModel.saveTask(in: modelContext) {

@@ -85,7 +85,7 @@ private extension TodoTaskRowCard {
         Button(action: onToggleComplete) {
             ZStack {
                 Circle()
-                    .fill(task.isCompleted ? OrbitoaColor.cosmicLatte : Color.clear)
+                    .fill(task.isCompleted ? OrbitoaColor.warmCream : Color.clear)
                     .frame(width: 26, height: 26)
                     .overlay {
                         if !task.isCompleted {
@@ -97,7 +97,7 @@ private extension TodoTaskRowCard {
                 if task.isCompleted {
                     Image(systemName: "checkmark")
                         .font(.system(size: 12, weight: .bold))
-                        .foregroundStyle(OrbitoaColor.cosmicLatteInk)
+                        .foregroundStyle(OrbitoaColor.invertedInk)
                 }
             }
             .frame(width: 44, height: 44)

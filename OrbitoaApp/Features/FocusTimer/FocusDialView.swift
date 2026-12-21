@@ -95,18 +95,18 @@ public struct FocusDialView: View {
             Circle()
                 .trim(from: 0, to: dialFraction)
                 .stroke(
-                    OrbitoaColor.cosmicLatte,
+                    OrbitoaColor.warmCream,
                     style: StrokeStyle(lineWidth: ringWidth, lineCap: .round)
                 )
                 .rotationEffect(.degrees(-90))
                 .frame(width: diameter, height: diameter)
-                .shadow(color: OrbitoaColor.cosmicLatte.opacity(0.22), radius: 10, x: 0, y: 0)
+                .shadow(color: OrbitoaColor.warmCream.opacity(0.22), radius: 10, x: 0, y: 0)
 
             ForEach(1..<tickCount, id: \.self) { index in
                 let fraction = Double(index) / 120.0
                 let degrees = fraction * 360.0
                 Capsule()
-                    .fill(OrbitoaColor.cosmicLatteInk.opacity(0.26))
+                    .fill(OrbitoaColor.invertedInk.opacity(0.26))
                     .frame(width: 1.5, height: ringWidth * 0.44)
                     .offset(y: -radius)
                     .rotationEffect(.degrees(degrees))
@@ -114,7 +114,7 @@ public struct FocusDialView: View {
 
             Image(systemName: "arrow.down")
                 .font(.system(size: 12, weight: .bold))
-                .foregroundStyle(OrbitoaColor.cosmicLatteInk)
+                .foregroundStyle(OrbitoaColor.invertedInk)
                 .rotationEffect(.radians(tipAngle))
                 .offset(x: tipX, y: tipY)
         }

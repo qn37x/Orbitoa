@@ -37,7 +37,6 @@ public struct TodoEditListsView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .background(OrbitoaColor.canvas.ignoresSafeArea())
         .toolbar(.hidden, for: .navigationBar)
-        .preferredColorScheme(.dark)
         .onChange(of: lists.map(\.id)) { _, _ in
             orderedLists = lists
         }

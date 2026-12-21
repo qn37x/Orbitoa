@@ -73,7 +73,7 @@ public struct AICompanionMessageRow: View {
         let fillColor: Color = isUser ? OrbitoaColor.oledSurface : OrbitoaColor.oledElevated
         let borderColor: Color = isUser
             ? OrbitoaColor.hairlineBorder
-            : OrbitoaColor.cosmicLatte.opacity(0.14)
+            : OrbitoaColor.hairlineBorder
 
         return Text(message.text)
             .font(.system(size: 17, weight: .regular))
@@ -134,11 +134,11 @@ public struct AICompanionMessageRow: View {
                 VStack(alignment: .leading, spacing: OrbitoaSpacing.xxs) {
                     Text("Repack \(action.slotCount) remaining \(noun)")
                         .font(OrbitoaTypography.cardTitle)
-                        .foregroundStyle(Color.white)
+                        .foregroundStyle(OrbitoaColor.primaryInk)
 
                     Text(reshuffleDetailText(for: action))
                         .font(OrbitoaTypography.caption)
-                        .foregroundStyle(Color.white.opacity(0.74))
+                        .foregroundStyle(OrbitoaColor.secondaryInk)
                 }
             }
 
@@ -168,7 +168,7 @@ public struct AICompanionMessageRow: View {
         }
         .padding(OrbitoaSpacing.md)
         .background(shape.fill(OrbitoaColor.oledSurface))
-        .overlay(shape.strokeBorder(Color.white.opacity(0.12), lineWidth: 1))
+        .overlay(shape.strokeBorder(OrbitoaColor.hairlineBorder, lineWidth: 1))
     }
 
     private func reshuffleDetailText(for action: AICompanionSuggestedAction) -> String {

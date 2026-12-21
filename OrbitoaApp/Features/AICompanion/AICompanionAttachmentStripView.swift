@@ -69,7 +69,7 @@ private extension AICompanionAttachmentStripView {
 
             Text("Recording • \(recordingDurationText)")
                 .font(OrbitoaTypography.caption.monospacedDigit())
-                .foregroundStyle(Color.white)
+                .foregroundStyle(OrbitoaColor.primaryInk)
         }
         .padding(.horizontal, OrbitoaSpacing.sm)
         .frame(minHeight: 36)
@@ -86,7 +86,7 @@ private extension AICompanionAttachmentStripView {
                 .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
                 .overlay(
                     RoundedRectangle(cornerRadius: 12, style: .continuous)
-                        .strokeBorder(Color.white.opacity(0.18), lineWidth: 1)
+                        .strokeBorder(OrbitoaColor.hairlineBorder, lineWidth: 1)
                 )
 
             if let onRemoveImage {
@@ -126,10 +126,10 @@ private extension AICompanionAttachmentStripView {
 
     var placeholderThumbnail: some View {
         ZStack {
-            OrbitoaColor.aiBubble
+            OrbitoaColor.oledElevated
             Image(systemName: "photo.fill")
                 .font(.system(size: 20, weight: .semibold))
-                .foregroundStyle(OrbitoaColor.hex("#D5C8F8"))
+                .foregroundStyle(OrbitoaColor.warmCream)
         }
         .accessibilityLabel("Attached photo")
     }
@@ -138,18 +138,18 @@ private extension AICompanionAttachmentStripView {
         HStack(spacing: 6) {
             Image(systemName: "waveform")
                 .font(.system(.caption, weight: .semibold))
-                .foregroundStyle(OrbitoaColor.hex("#D5C8F8"))
+                .foregroundStyle(OrbitoaColor.warmCream)
                 .accessibilityHidden(true)
 
             Text("Voice note • \(duration)s")
                 .font(OrbitoaTypography.caption)
-                .foregroundStyle(Color.white)
+                .foregroundStyle(OrbitoaColor.primaryInk)
 
             if let onClearAudio {
                 Button(action: onClearAudio) {
                     Image(systemName: "xmark.circle.fill")
                         .font(.system(.caption, weight: .semibold))
-                        .foregroundStyle(Color.white.opacity(0.75))
+                        .foregroundStyle(OrbitoaColor.secondaryInk)
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Remove attached audio clip")
@@ -157,7 +157,7 @@ private extension AICompanionAttachmentStripView {
         }
         .padding(.horizontal, OrbitoaSpacing.sm)
         .frame(minHeight: 36)
-        .background(OrbitoaColor.aiBubble, in: Capsule())
-        .overlay(Capsule().strokeBorder(Color.white.opacity(0.14), lineWidth: 1))
+        .background(OrbitoaColor.oledElevated, in: Capsule())
+        .overlay(Capsule().strokeBorder(OrbitoaColor.hairlineBorder, lineWidth: 1))
     }
 }

@@ -58,7 +58,6 @@ public struct AICompanionView: View {
             }
             .background(OrbitoaColor.oledSurface.ignoresSafeArea())
         }
-        .preferredColorScheme(.dark)
         .onAppear { handleAppear() }
         .onDisappear {
             activeViewModel.cancelVoiceCapture()
@@ -116,7 +115,7 @@ private extension AICompanionView {
                 let drawerShape = RoundedRectangle(cornerRadius: 28, style: .continuous)
                 stage
                     .clipShape(drawerShape)
-                    .overlay(drawerShape.strokeBorder(Color.white.opacity(0.14), lineWidth: 1))
+                    .overlay(drawerShape.strokeBorder(OrbitoaColor.hairlineBorder, lineWidth: 1))
             } else {
                 stage
             }
@@ -328,6 +327,17 @@ private extension AICompanionView {
                             onDismissPlan: { activeViewModel.dismissProposedPlan(in: message.id) }
                         )
                         .id(message.id)
+                    }
+
+                    if activeViewModel.isThinking {
+                        HStack(spacing: OrbitoaSpacing.xs) {
+                            OrbitoaAIOrbStateView(state: .thinking, size: 32)
+                            Text("Thinking…")
+                                .font(OrbitoaTypography.cardSubtitle)
+                                .foregroundStyle(OrbitoaColor.secondaryInk)
+                            Spacer(minLength: 0)
+                        }
+                        .id("orbitoa-thinking-indicator")
                     }
                 }
                 .padding(.horizontal, OrbitoaSpacing.md)

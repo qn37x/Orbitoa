@@ -371,7 +371,7 @@ struct TodoUndoDeletionBanner: View {
             Button(action: onUndo) {
                 Text("Undo")
                     .font(OrbitoaTypography.caption.weight(.bold))
-                    .foregroundStyle(OrbitoaColor.cosmicLatte)
+                    .foregroundStyle(OrbitoaColor.warmCream)
                     .padding(.horizontal, OrbitoaSpacing.sm)
                     .frame(minHeight: 44)
             }

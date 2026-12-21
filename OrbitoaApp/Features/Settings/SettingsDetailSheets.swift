@@ -210,7 +210,7 @@ public struct SettingsOptionPickerSheet<Option: Identifiable & Hashable>: View {
                                 if isSelected {
                                     Image(systemName: "checkmark.circle.fill")
                                         .font(.system(size: 20, weight: .semibold))
-                                        .foregroundStyle(OrbitoaColor.cosmicLatte)
+                                        .foregroundStyle(OrbitoaColor.warmCream)
                                 }
                             }
                             .padding(.horizontal, OrbitoaSpacing.md)
@@ -279,7 +279,7 @@ public struct SettingsNotificationsSheet: View {
                     )
                     .font(.system(size: 16, weight: .regular, design: .default))
                     .foregroundStyle(OrbitoaColor.primaryInk)
-                    .tint(OrbitoaColor.cosmicLatte)
+                    .tint(OrbitoaColor.warmCream)
                     .padding(.horizontal, OrbitoaSpacing.md)
                     .padding(.vertical, 14)
                     .frame(minHeight: 52)
@@ -487,7 +487,7 @@ public struct OrbitoaProInfoSheet: View {
         HStack(alignment: .top, spacing: OrbitoaSpacing.xs) {
             Image(systemName: "checkmark.circle.fill")
                 .font(.system(size: 15, weight: .semibold))
-                .foregroundStyle(OrbitoaColor.cosmicLatte)
+                .foregroundStyle(OrbitoaColor.warmCream)
                 .accessibilityHidden(true)
 
             Text(text)

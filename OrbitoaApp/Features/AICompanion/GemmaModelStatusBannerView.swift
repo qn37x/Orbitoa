@@ -35,7 +35,7 @@ public struct ModelSetupModalView: View {
     public var body: some View {
         VStack(spacing: OrbitoaSpacing.lg) {
             Capsule()
-                .fill(Color.white.opacity(0.22))
+                .fill(OrbitoaColor.hairlineBorder)
                 .frame(width: 40, height: 4)
                 .padding(.top, OrbitoaSpacing.sm)
 
@@ -58,7 +58,7 @@ public struct ModelSetupModalView: View {
             if let warning = ramWarningMessage {
                 Text(warning)
                     .font(OrbitoaTypography.caption)
-                    .foregroundStyle(OrbitoaColor.hex("#FFB36B"))
+                    .foregroundStyle(OrbitoaColor.priorityMediumInk)
                     .multilineTextAlignment(.center)
                     .padding(.horizontal, OrbitoaSpacing.md)
             }
@@ -78,7 +78,6 @@ public struct ModelSetupModalView: View {
         }
         .frame(maxWidth: .infinity)
         .background(OrbitoaColor.oledSurface.ignoresSafeArea())
-        .preferredColorScheme(.dark)
     }
 
     private var orbState: OrbitoaAIOrbVisualState {
@@ -125,7 +124,7 @@ public struct ModelSetupModalView: View {
             let pct = Int((clamped * 100).rounded())
             VStack(spacing: 8) {
                 ProgressView(value: clamped)
-                    .tint(OrbitoaColor.cosmicLatte)
+                    .tint(OrbitoaColor.warmCream)
                 HStack {
                     Text("\(pct)% complete")
                     Spacer()
@@ -210,7 +209,7 @@ public struct GemmaModelStatusBannerView: View {
 
 private extension GemmaModelStatusBannerView {
     var amberTint: Color {
-        OrbitoaColor.hex("#FFB36B")
+        OrbitoaColor.priorityMediumInk
     }
 
     var cardShape: RoundedRectangle {
@@ -226,7 +225,7 @@ private extension GemmaModelStatusBannerView {
 
             Text(message)
                 .font(OrbitoaTypography.caption)
-                .foregroundStyle(Color.white)
+                .foregroundStyle(OrbitoaColor.primaryInk)
                 .lineLimit(2)
 
             Spacer(minLength: 0)
@@ -252,7 +251,7 @@ private extension GemmaModelStatusBannerView {
             actionRow(
                 ActionRowContent(
                     icon: "arrow.down.circle.fill",
-                    tint: OrbitoaColor.cosmicLatte,
+                    tint: OrbitoaColor.warmCream,
                     title: "Enable private on-device AI (2.6 GB)",
                     buttonTitle: "Set up",
                     accessibilityHint: "Downloads the private assistant to your device"
@@ -298,7 +297,7 @@ private extension GemmaModelStatusBannerView {
 
             Text(content.title)
                 .font(OrbitoaTypography.caption)
-                .foregroundStyle(Color.white)
+                .foregroundStyle(OrbitoaColor.primaryInk)
                 .lineLimit(2)
 
             Spacer(minLength: OrbitoaSpacing.xs)
@@ -312,8 +311,8 @@ private extension GemmaModelStatusBannerView {
         }
         .padding(.horizontal, OrbitoaSpacing.sm)
         .padding(.vertical, 6)
-        .background(OrbitoaColor.aiBubble.opacity(0.92), in: cardShape)
-        .overlay(cardShape.strokeBorder(Color.white.opacity(0.12), lineWidth: 1))
+        .background(OrbitoaColor.elevatedSurface, in: cardShape)
+        .overlay(cardShape.strokeBorder(OrbitoaColor.hairlineBorder, lineWidth: 1))
     }
 
     func downloadingCard(progress: Double, bytesWritten: Int64, totalBytes: Int64) -> some View {
@@ -329,28 +328,28 @@ private extension GemmaModelStatusBannerView {
                 HStack(spacing: OrbitoaSpacing.xs) {
                     Text("Preparing private AI • \(pct)%")
                         .font(OrbitoaTypography.caption)
-                        .foregroundStyle(Color.white)
+                        .foregroundStyle(OrbitoaColor.primaryInk)
                     Spacer(minLength: 0)
                     Text(byteText)
                         .font(OrbitoaTypography.caption.monospacedDigit())
-                        .foregroundStyle(Color.white.opacity(0.75))
+                        .foregroundStyle(OrbitoaColor.secondaryInk)
                 }
 
                 ProgressView(value: clamped)
-                    .tint(OrbitoaColor.cosmicLatte)
+                    .tint(OrbitoaColor.warmCream)
             }
 
             capsuleButton(
                 title: "Pause",
-                tint: OrbitoaColor.cosmicLatte,
+                tint: OrbitoaColor.warmCream,
                 hint: "Pauses the private assistant download",
                 action: onPause
             )
         }
         .padding(.horizontal, OrbitoaSpacing.sm)
         .padding(.vertical, OrbitoaSpacing.xs)
-        .background(OrbitoaColor.aiBubble.opacity(0.92), in: cardShape)
-        .overlay(cardShape.strokeBorder(Color.white.opacity(0.12), lineWidth: 1))
+        .background(OrbitoaColor.elevatedSurface, in: cardShape)
+        .overlay(cardShape.strokeBorder(OrbitoaColor.hairlineBorder, lineWidth: 1))
     }
 
     var readyBadge: some View {
@@ -362,13 +361,13 @@ private extension GemmaModelStatusBannerView {
 
             Text("Private AI is ready on your device")
                 .font(OrbitoaTypography.caption)
-                .foregroundStyle(Color.white.opacity(0.9))
+                .foregroundStyle(OrbitoaColor.primaryInk)
 
             Spacer(minLength: 0)
         }
         .padding(.horizontal, OrbitoaSpacing.sm)
         .padding(.vertical, OrbitoaSpacing.xs)
-        .background(OrbitoaColor.aiBubble.opacity(0.78), in: cardShape)
+        .background(OrbitoaColor.elevatedSurface, in: cardShape)
         .overlay(cardShape.strokeBorder(OrbitoaColor.success.opacity(0.32), lineWidth: 1))
     }
 
@@ -381,7 +380,7 @@ private extension GemmaModelStatusBannerView {
         Button(action: action) {
             Text(title)
                 .font(OrbitoaTypography.caption.weight(.semibold))
-                .foregroundStyle(OrbitoaColor.cosmicLatteInk)
+                .foregroundStyle(OrbitoaColor.invertedInk)
                 .padding(.horizontal, OrbitoaSpacing.sm)
                 .frame(minHeight: 36)
                 .background(tint, in: Capsule())

@@ -175,7 +175,7 @@ private extension TodayPlannerView {
                     pendingFullComposer = payload
                 }
             )
-            .presentationDetents([.height(152)])
+            .presentationDetents([.height(168)])
             .presentationDragIndicator(.visible)
 
         case let .fullComposer(payload):
@@ -281,7 +281,7 @@ private extension TodayPlannerView {
                 systemImage: group.section.systemImage,
                 isExpanded: viewModel.isSectionExpanded(group.section),
                 tintSurface: pillSurface(for: group.section),
-                iconTint: OrbitoaColor.cosmicLatte
+                iconTint: OrbitoaColor.warmCream
             ) {
                 viewModel.toggleSection(group.section)
             }
@@ -424,13 +424,13 @@ private extension TodayPlannerView {
             Button { onStartFocus(task) } label: {
                 Label("Focus", systemImage: "timer")
             }
-            .tint(OrbitoaColor.cosmicLatte)
+            .tint(OrbitoaColor.warmCream)
         }
         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
             Button { activeModal = .scheduleTask(task) } label: {
                 Label("Schedule", systemImage: "calendar.badge.clock")
             }
-            .tint(OrbitoaColor.cosmicLatte)
+            .tint(OrbitoaColor.warmCream)
 
             Button {
                 viewModel.moveToTomorrow(task, in: modelContext)
@@ -446,7 +446,7 @@ private extension TodayPlannerView {
         HStack(spacing: OrbitoaSpacing.xs) {
             Image(systemName: "sparkles")
                 .font(.caption.weight(.bold))
-                .foregroundStyle(OrbitoaColor.cosmicLatte)
+                .foregroundStyle(OrbitoaColor.warmCream)
                 .accessibilityHidden(true)
 
             Text(message)

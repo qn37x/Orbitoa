@@ -136,7 +136,7 @@ private extension TodoListEditorSheet {
                     if isPinned {
                         Label("Pinned", systemImage: "pin.fill")
                             .font(OrbitoaTypography.caption)
-                            .foregroundStyle(OrbitoaColor.cosmicLatte)
+                            .foregroundStyle(OrbitoaColor.warmCream)
                     }
                 }
             }
@@ -239,7 +239,7 @@ private extension TodoListEditorSheet {
                 .overlay(
                     RoundedRectangle(cornerRadius: OrbitoaRadius.sm, style: .continuous)
                         .strokeBorder(
-                            isSelected ? OrbitoaColor.cosmicLatte : OrbitoaColor.divider,
+                            isSelected ? OrbitoaColor.warmCream : OrbitoaColor.divider,
                             lineWidth: isSelected ? 2 : 1
                         )
                 )
@@ -294,7 +294,7 @@ private extension TodoListEditorSheet {
             .overlay(
                 RoundedRectangle(cornerRadius: OrbitoaRadius.sm, style: .continuous)
                     .strokeBorder(
-                        isSelected ? OrbitoaColor.cosmicLatte : OrbitoaColor.divider,
+                        isSelected ? OrbitoaColor.warmCream : OrbitoaColor.divider,
                         lineWidth: isSelected ? 2 : 1
                     )
             )
@@ -365,7 +365,7 @@ private extension TodoListEditorSheet {
                     .foregroundStyle(OrbitoaColor.secondaryInk)
             }
         }
-        .tint(OrbitoaColor.cosmicLatte)
+        .tint(OrbitoaColor.warmCream)
         .padding(OrbitoaSpacing.md)
         .orbitoaCardStyle()
     }

@@ -91,7 +91,6 @@ public struct TodayPlannerHeaderView: View {
             .tint(OrbitoaColor.warmCream)
             .padding(OrbitoaSpacing.sm)
             .frame(width: 320)
-            .preferredColorScheme(.dark)
             .presentationCompactAdaptation(.popover)
         }
     }

@@ -94,7 +94,6 @@ struct TaskVisualsPickerSheet: View {
         .padding(.horizontal, OrbitoaSpacing.md)
         .padding(.top, OrbitoaSpacing.md)
         .background(OrbitoaColor.canvas.ignoresSafeArea())
-        .preferredColorScheme(.dark)
     }
 }
 
@@ -145,7 +144,7 @@ private extension TaskVisualsPickerSheet {
                 .frame(height: 176)
 
             Circle()
-                .fill(draftHasVisual ? customColor : OrbitoaColor.hex("#2A2A2A"))
+                .fill(draftHasVisual ? customColor : OrbitoaColor.oledElevated)
                 .frame(width: 132, height: 132)
                 .overlay {
                     if draftHasVisual && !draftEmoji.isEmpty {
@@ -203,7 +202,7 @@ private extension TaskVisualsPickerSheet {
                 .overlay(
                     Capsule()
                         .strokeBorder(
-                            isSelected ? Color.white : Color.white.opacity(0.14),
+                            isSelected ? OrbitoaColor.primaryInk : OrbitoaColor.hairlineBorder,
                             lineWidth: isSelected ? 1.5 : 1
                         )
                 )
@@ -257,12 +256,12 @@ private extension TaskVisualsPickerSheet {
                         .overlay(
                             Circle()
                                 .strokeBorder(
-                                    !draftHasVisual ? Color.white : Color.white.opacity(0.35),
+                                    !draftHasVisual ? OrbitoaColor.primaryInk : OrbitoaColor.hairlineBorder,
                                     lineWidth: !draftHasVisual ? 2 : 1.5
                                 )
                         )
                     Rectangle()
-                        .fill(Color.white.opacity(0.85))
+                        .fill(OrbitoaColor.primaryInk.opacity(0.85))
                         .frame(width: 52, height: 1.5)
                         .rotationEffect(.degrees(45))
                 }
@@ -283,7 +282,7 @@ private extension TaskVisualsPickerSheet {
                             Circle()
                                 .strokeBorder(
                                     draftHasVisual && customColor == swatch.color
-                                        ? Color.white : Color.clear,
+                                        ? OrbitoaColor.primaryInk : Color.clear,
                                     lineWidth: 2.5
                                 )
                         )

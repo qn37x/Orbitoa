@@ -154,8 +154,7 @@ struct TaskTagsPickerSheet: View {
         .padding(.horizontal, OrbitoaSpacing.md)
         .padding(.top, OrbitoaSpacing.lg)
         .padding(.bottom, OrbitoaSpacing.md)
-        .background(OrbitoaColor.hex("#0B0B0D").ignoresSafeArea())
-        .preferredColorScheme(.dark)
+        .background(OrbitoaColor.canvas.ignoresSafeArea())
         .onAppear {
             customTags = UserDefaults.standard.stringArray(forKey: Self.customTagsDefaultsKey) ?? []
         }
@@ -188,7 +187,7 @@ private extension TaskTagsPickerSheet {
                 .foregroundStyle(OrbitoaColor.primaryInk)
                 .padding(.horizontal, 14)
                 .frame(height: 36)
-                .background(Color.white.opacity(0.1), in: Capsule())
+                .background(OrbitoaColor.oledElevated, in: Capsule())
             }
             .buttonStyle(.plain)
 
@@ -202,7 +201,7 @@ private extension TaskTagsPickerSheet {
                     .foregroundStyle(OrbitoaColor.primaryInk)
                     .padding(.horizontal, 16)
                     .frame(height: 36)
-                    .background(Color.white.opacity(0.14), in: Capsule())
+                    .background(OrbitoaColor.oledElevated, in: Capsule())
             }
             .buttonStyle(.plain)
         }
@@ -218,7 +217,7 @@ private extension TaskTagsPickerSheet {
                     .foregroundStyle(OrbitoaColor.primaryInk)
                     .padding(.horizontal, 16)
                     .frame(height: 38)
-                    .overlay(Capsule().strokeBorder(Color.white.opacity(0.24), lineWidth: 1))
+                    .overlay(Capsule().strokeBorder(OrbitoaColor.hairlineBorder, lineWidth: 1))
             }
             .buttonStyle(.plain)
 
@@ -237,7 +236,7 @@ private extension TaskTagsPickerSheet {
                 .foregroundStyle(OrbitoaColor.primaryInk)
                 .padding(.horizontal, 16)
                 .frame(height: 38)
-                .overlay(Capsule().strokeBorder(Color.white.opacity(0.24), lineWidth: 1))
+                .overlay(Capsule().strokeBorder(OrbitoaColor.hairlineBorder, lineWidth: 1))
             }
             .buttonStyle(.plain)
         }
@@ -269,12 +268,12 @@ private extension TaskTagsPickerSheet {
             .padding(.horizontal, 14)
             .frame(height: 38)
             .background(
-                isSelected ? OrbitoaColor.warmCream : Color.white.opacity(0.06),
+                isSelected ? OrbitoaColor.warmCream : OrbitoaColor.oledElevated,
                 in: Capsule()
             )
             .overlay(
                 Capsule().strokeBorder(
-                    isSelected ? OrbitoaColor.warmCream : Color.white.opacity(0.22),
+                    isSelected ? OrbitoaColor.warmCream : OrbitoaColor.hairlineBorder,
                     lineWidth: 1
                 )
             )

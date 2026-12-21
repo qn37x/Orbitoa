@@ -85,7 +85,6 @@ public struct TodayDailyBriefSheet: View {
                 .padding(.bottom, OrbitoaSpacing.md)
         }
         .background(OrbitoaColor.canvas.ignoresSafeArea())
-        .preferredColorScheme(.dark)
     }
 
     private var headerBar: some View {
@@ -147,7 +146,7 @@ public struct TodayDailyBriefSheet: View {
                     HStack(spacing: 6) {
                         Image(systemName: "heart.circle.fill")
                             .font(.system(size: 14, weight: .semibold))
-                            .foregroundStyle(OrbitoaColor.cosmicLatte)
+                            .foregroundStyle(OrbitoaColor.warmCream)
                         Text("Log mood")
                             .font(OrbitoaTypography.chipLabel)
                             .foregroundStyle(OrbitoaColor.primaryInk)
@@ -190,7 +189,7 @@ public struct TodayDailyBriefSheet: View {
                 if weatherAuth.status == .notDetermined {
                     Image(systemName: "chevron.right")
                         .font(.system(size: 13, weight: .bold))
-                        .foregroundStyle(OrbitoaColor.cosmicLatte)
+                        .foregroundStyle(OrbitoaColor.warmCream)
                 }
             }
             .padding(OrbitoaSpacing.md)

@@ -66,7 +66,6 @@ public struct FocusCustomDurationSheet: View {
         .padding(.bottom, OrbitoaSpacing.lg)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(OrbitoaColor.oledSurface.ignoresSafeArea())
-        .preferredColorScheme(.dark)
     }
 }
 
@@ -129,6 +128,5 @@ public struct FocusAlarmSheet: View {
         .padding(.top, OrbitoaSpacing.md)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(OrbitoaColor.oledSurface.ignoresSafeArea())
-        .preferredColorScheme(.dark)
     }
 }

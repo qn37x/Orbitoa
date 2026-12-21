@@ -164,7 +164,7 @@ private extension AICompanionInputBar {
         )
         .font(.system(size: 16, weight: .regular))
         .foregroundStyle(OrbitoaColor.primaryInk)
-        .tint(OrbitoaColor.cosmicLatte)
+        .tint(OrbitoaColor.warmCream)
         .lineLimit(1...5)
         .focused($isFieldFocused)
         .submitLabel(.send)
@@ -267,7 +267,8 @@ private extension AICompanionInputBar {
             }
             .padding(.horizontal, 16)
             .frame(height: 40)
-            .background(OrbitoaColor.cosmicLatte.opacity(0.85), in: Capsule())
+            .background(OrbitoaColor.cosmicLatte.opacity(0.9), in: Capsule())
+            .overlay(Capsule().strokeBorder(OrbitoaColor.hairlineBorder, lineWidth: 1))
         } else if isVoiceActive {
             Button {
                 isFieldFocused = false
@@ -283,6 +284,7 @@ private extension AICompanionInputBar {
                 .padding(.horizontal, 16)
                 .frame(height: 40)
                 .background(OrbitoaColor.cosmicLatte, in: Capsule())
+                .overlay(Capsule().strokeBorder(OrbitoaColor.hairlineBorder, lineWidth: 1))
             }
             .buttonStyle(.plain)
             .disabled(!isSendEnabled)
@@ -302,6 +304,7 @@ private extension AICompanionInputBar {
                 .padding(.horizontal, 16)
                 .frame(height: 40)
                 .background(OrbitoaColor.cosmicLatte, in: Capsule())
+                .overlay(Capsule().strokeBorder(OrbitoaColor.hairlineBorder, lineWidth: 1))
             }
             .buttonStyle(.plain)
             .disabled(!isSendEnabled)
@@ -318,6 +321,7 @@ private extension AICompanionInputBar {
                 .padding(.horizontal, 16)
                 .frame(height: 40)
                 .background(OrbitoaColor.cosmicLatte, in: Capsule())
+                .overlay(Capsule().strokeBorder(OrbitoaColor.hairlineBorder, lineWidth: 1))
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Speak to Orbitoa AI")

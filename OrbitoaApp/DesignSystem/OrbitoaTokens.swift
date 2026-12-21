@@ -18,7 +18,7 @@ public enum OrbitoaColor {
     public static let periwinkleSoft = adaptive(lightHex: "#E5E5EA", darkHex: "#2C2C2E")
     public static let primaryInk = adaptive(lightHex: "#111111", darkHex: "#F7F6F2")
     public static let secondaryInk = adaptive(lightHex: "#57575C", darkHex: "#A3A3A8")
-    public static let tertiaryInk = adaptive(lightHex: "#8E8E93", darkHex: "#6E6E73")
+    public static let tertiaryInk = adaptive(lightHex: "#6C6C72", darkHex: "#8E8E93")
     public static let divider = adaptive(lightHex: "#1111111F", darkHex: "#FFFFFF1A")
     public static let hairlineBorder = adaptive(lightHex: "#1111111F", darkHex: "#FFFFFF1A")
     public static let destructive = adaptive(lightHex: "#D94452", darkHex: "#FF6B7B")

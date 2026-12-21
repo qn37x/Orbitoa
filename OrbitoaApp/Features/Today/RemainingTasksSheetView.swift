@@ -76,7 +76,6 @@ public struct RemainingTasksSheetView: View {
             }
         }
         .background(OrbitoaColor.canvas.ignoresSafeArea())
-        .preferredColorScheme(.dark)
         .sheet(isPresented: $isShowingMoreOptions) {
             moreOptionsSheet
                 .presentationDetents([.medium, .large])
@@ -137,14 +136,14 @@ public struct RemainingTasksSheetView: View {
 
                 Image(systemName: isSelected ? "checkmark" : "")
                     .font(.system(size: 13, weight: .bold))
-                    .foregroundStyle(OrbitoaColor.cosmicLatteInk)
+                    .foregroundStyle(OrbitoaColor.invertedInk)
                     .frame(width: 26, height: 26)
                     .background(
-                        Circle().fill(isSelected ? OrbitoaColor.cosmicLatte : Color.clear)
+                        Circle().fill(isSelected ? OrbitoaColor.warmCream : Color.clear)
                     )
                     .overlay(
                         Circle().strokeBorder(
-                            isSelected ? OrbitoaColor.cosmicLatte : OrbitoaColor.tertiaryInk,
+                            isSelected ? OrbitoaColor.warmCream : OrbitoaColor.tertiaryInk,
                             lineWidth: 1.6
                         )
                     )
@@ -158,7 +157,7 @@ public struct RemainingTasksSheetView: View {
             .overlay(
                 RoundedRectangle(cornerRadius: OrbitoaRadius.card, style: .continuous)
                     .strokeBorder(
-                        isSelected ? OrbitoaColor.cosmicLatte.opacity(0.45) : OrbitoaColor.hairlineBorder,
+                        isSelected ? OrbitoaColor.warmCream.opacity(0.45) : OrbitoaColor.hairlineBorder,
                         lineWidth: 1
                     )
             )
@@ -216,7 +215,7 @@ public struct RemainingTasksSheetView: View {
             Spacer()
             Image(systemName: "checkmark.seal.fill")
                 .font(.system(size: 42))
-                .foregroundStyle(OrbitoaColor.cosmicLatte)
+                .foregroundStyle(OrbitoaColor.warmCream)
             Text("Nothing left to reschedule")
                 .font(OrbitoaTypography.sectionHeading)
                 .foregroundStyle(OrbitoaColor.primaryInk)
@@ -261,7 +260,7 @@ public struct RemainingTasksSheetView: View {
                     DatePicker("Target date", selection: $customTargetDate, displayedComponents: [.date])
                         .datePickerStyle(.graphical)
                         .labelsHidden()
-                        .tint(OrbitoaColor.cosmicLatte)
+                        .tint(OrbitoaColor.warmCream)
                         .padding(OrbitoaSpacing.xs)
                         .background(
                             OrbitoaColor.oledSurface,
@@ -308,7 +307,6 @@ public struct RemainingTasksSheetView: View {
             }
         }
         .background(OrbitoaColor.canvas.ignoresSafeArea())
-        .preferredColorScheme(.dark)
     }
 
     private func toggleSelection(for id: UUID) {

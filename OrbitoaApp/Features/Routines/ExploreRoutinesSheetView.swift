@@ -119,7 +119,6 @@ public struct ExploreRoutinesSheetView: View {
             .scrollDismissesKeyboard(.interactively)
         }
         .background(OrbitoaColor.canvas.ignoresSafeArea())
-        .preferredColorScheme(.dark)
         .sensoryFeedback(.success, trigger: addedIDs.count)
     }
 
@@ -156,7 +155,7 @@ public struct ExploreRoutinesSheetView: View {
             )
             .font(OrbitoaTypography.bodyRegular)
             .foregroundStyle(OrbitoaColor.primaryInk)
-            .tint(OrbitoaColor.cosmicLatte)
+            .tint(OrbitoaColor.warmCream)
             .accessibilityLabel("Search routines")
 
             if !searchQuery.isEmpty {
@@ -242,7 +241,7 @@ public struct ExploreRoutinesSheetView: View {
     private func confirmationPill(text: String) -> some View {
         HStack(spacing: OrbitoaSpacing.xs) {
             Image(systemName: "checkmark.circle.fill")
-                .foregroundStyle(OrbitoaColor.cosmicLatte)
+                .foregroundStyle(OrbitoaColor.warmCream)
             Text(text)
                 .font(OrbitoaTypography.caption)
                 .foregroundStyle(OrbitoaColor.primaryInk)

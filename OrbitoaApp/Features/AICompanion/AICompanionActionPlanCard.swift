@@ -61,7 +61,7 @@ public struct AICompanionActionPlanCard: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(planTitle)
                     .font(OrbitoaTypography.cardTitle)
-                    .foregroundStyle(Color.white)
+                    .foregroundStyle(OrbitoaColor.primaryInk)
                     .lineLimit(2)
 
                 Text("\(proposals.count) tareas principales • \(totalSubtaskCount) subtareas")
@@ -90,7 +90,7 @@ public struct AICompanionActionPlanCard: View {
 
                 Text(task.title)
                     .font(OrbitoaTypography.cardSubtitle.weight(.semibold))
-                    .foregroundStyle(Color.white)
+                    .foregroundStyle(OrbitoaColor.primaryInk)
                     .lineLimit(2)
 
                 Spacer(minLength: OrbitoaSpacing.xxs)
@@ -122,7 +122,7 @@ public struct AICompanionActionPlanCard: View {
 
                             Text(step)
                                 .font(OrbitoaTypography.caption)
-                                .foregroundStyle(Color.white.opacity(0.82))
+                                .foregroundStyle(OrbitoaColor.secondaryInk)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                     }
