@@ -22,14 +22,11 @@ private final class SpyNebliiHapticDriver: NebliiHapticDriver, @unchecked Sendab
 
 final class NebliiHapticsTests: XCTestCase {
     @MainActor
-    override func tearDown() {
-        NebliiHaptics.resetDriver()
-        NebliiHaptics.setEnabled(true)
-        super.tearDown()
-    }
-
-    @MainActor
     func testHapticsHonorsEnabledStateAndSettingsToggle() throws {
+        defer {
+            NebliiHaptics.resetDriver()
+            NebliiHaptics.setEnabled(true)
+        }
         let spy = SpyNebliiHapticDriver()
         NebliiHaptics.setDriver(spy)
 
