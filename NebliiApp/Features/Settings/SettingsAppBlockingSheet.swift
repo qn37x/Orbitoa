@@ -42,7 +42,7 @@ public struct SettingsAppBlockingSheet: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: NebliiSpacing.lg) {
                     unlockProgressCard
-                    masterToggleCard
+                    blockingToggleCard
                     taskThresholdCard
                     blockedAppsSection
                 }
@@ -180,7 +180,7 @@ private extension SettingsAppBlockingSheet {
         .nebliiCardStyle()
     }
 
-    var masterToggleCard: some View {
+    var blockingToggleCard: some View {
         let enabledBinding = Binding<Bool>(
             get: { store.configuration.isEnabled },
             set: { newValue in

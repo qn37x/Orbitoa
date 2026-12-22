@@ -1,6 +1,7 @@
 import Foundation
-@testable import NebliiApp
 import Testing
+
+@testable import NebliiApp
 
 @Suite("MLX Model Registry & Decoupling")
 struct NebliiModelRegistryTests {

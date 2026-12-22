@@ -353,13 +353,8 @@ private extension CelestialMoodOrbView {
         }
     }
 
-    func drawMeteorites(
-        in context: inout GraphicsContext,
-        canvasSize: CGSize,
-        time: Double
-    ) {
-        let specs: [MeteoriteSpec] = {
-            switch step {
+    private var meteoriteSpecs: [MeteoriteSpec] {
+        switch step {
             case .veryUnpleasant:
                 return [
                     MeteoriteSpec(
@@ -401,11 +396,17 @@ private extension CelestialMoodOrbView {
                         headSize: 3.6, tailLength: 28, speed: 0.28, phaseOffset: 0.25
                     )
                 ]
-            default:
-                return []
-            }
-        }()
+        default:
+            return []
+        }
+    }
 
+    func drawMeteorites(
+        in context: inout GraphicsContext,
+        canvasSize: CGSize,
+        time: Double
+    ) {
+        let specs = meteoriteSpecs
         let emberBright = isDarkMode ? NebliiColor.hex("#FFD6A3") : NebliiColor.hex("#D46738")
         let emberTail = isDarkMode ? NebliiColor.hex("#D96B3B") : NebliiColor.hex("#B54B24")
 

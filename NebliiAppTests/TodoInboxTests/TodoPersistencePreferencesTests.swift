@@ -1,6 +1,7 @@
 import Foundation
-@testable import NebliiApp
 import Testing
+
+@testable import NebliiApp
 
 @Suite("View Preference Persistence")
 struct TodoPersistencePreferencesTests {
