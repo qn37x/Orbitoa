@@ -32,6 +32,10 @@ public struct TodayPlannerView: View {
     @Query(sort: \TaskList.sortOrder) private var taskLists: [TaskList]
     @Query private var profiles: [UserProfile]
 
+    @AppStorage("neblii.today.groupingMode") private var storedGroupingMode: TodayGroupingMode = .list
+    @AppStorage("neblii.today.sortOption") private var storedSortOption: TaskSortOption = .chronological
+    @AppStorage("neblii.today.showCompleted") private var storedShowCompleted = true
+    @State private var hasRestoredPreferences = false
     @State private var viewModel: TodayPlannerViewModel
     @State private var activeModal: TodayPlannerModal?
     @State private var inlineQuickAddSection: TimeOfDaySection?
@@ -117,7 +121,18 @@ public struct TodayPlannerView: View {
                 onOpenSettings: onOpenSettings
             )
         }
-        .onAppear { viewModel.syncWidgetSnapshots(from: allTasks) }
+        .onAppear {
+            if !hasRestoredPreferences {
+                viewModel.groupingMode = storedGroupingMode
+                viewModel.sortOption = storedSortOption
+                viewModel.showCompleted = storedShowCompleted
+                hasRestoredPreferences = true
+            }
+            viewModel.syncWidgetSnapshots(from: allTasks)
+        }
+        .onChange(of: viewModel.groupingMode) { _, newValue in storedGroupingMode = newValue }
+        .onChange(of: viewModel.sortOption) { _, newValue in storedSortOption = newValue }
+        .onChange(of: viewModel.showCompleted) { _, newValue in storedShowCompleted = newValue }
         .onChange(of: viewModel.selectedDate) { viewModel.syncWidgetSnapshots(from: allTasks) }
         .onChange(of: allTasks.map(\.id)) { viewModel.syncWidgetSnapshots(from: allTasks) }
         .safeAreaInset(edge: .bottom, spacing: 0) { inlineQuickAddBar }

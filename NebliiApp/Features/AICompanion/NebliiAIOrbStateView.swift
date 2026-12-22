@@ -38,9 +38,10 @@ private struct DebrisSeed {
     let size: CGFloat
     let speed: Double
     let alpha: Double
+    let isWarmAccent: Bool
 }
 
-/// Animated celestial orb with adaptive Light/Dark space debris, acoustic ripples, orbital swirl, and empathy halo.
+/// Animated celestial orb with solar-cream and terracotta-Mars accents adapted for Light and Dark modes.
 public struct NebliiAIOrbStateView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.colorScheme) private var colorScheme
@@ -60,12 +61,18 @@ public struct NebliiAIOrbStateView: View {
             Image("NebliiAIAsterisk")
                 .resizable()
                 .scaledToFit()
-                .frame(width: size * 0.74, height: size * 0.74)
+                .frame(width: size * 0.78, height: size * 0.78)
                 .shadow(
                     color: orbGlowColor,
-                    radius: size * 0.16,
+                    radius: size * 0.18,
                     x: 0,
                     y: 0
+                )
+                .shadow(
+                    color: marsRimGlowColor,
+                    radius: size * 0.08,
+                    x: size * 0.06,
+                    y: -size * 0.06
                 )
 
             if state == .thinking {
@@ -84,28 +91,38 @@ public struct NebliiAIOrbStateView: View {
         isDarkMode ? NebliiColor.cosmicLatte : NebliiColor.hex("#2C2820")
     }
 
+    private var marsAccentColor: Color {
+        isDarkMode ? NebliiColor.hex("#E68B5C") : NebliiColor.hex("#B8502D")
+    }
+
     private var orbGlowColor: Color {
         if isDarkMode {
-            return NebliiColor.cosmicLatte.opacity(glowOpacity)
+            return NebliiColor.hex("#F9EBCF").opacity(glowOpacity)
         }
-        return NebliiColor.hex("#B59E72").opacity(glowOpacity * 0.75)
+        return NebliiColor.hex("#C5A470").opacity(glowOpacity * 0.72)
+    }
+
+    private var marsRimGlowColor: Color {
+        let opacity = isDarkMode ? glowOpacity * 0.45 : glowOpacity * 0.28
+        return marsAccentColor.opacity(opacity)
     }
 
     private var glowOpacity: Double {
         switch state {
-        case .listeningEmpathy: return 0.48
-        case .speaking: return 0.44
-        case .listening, .completed: return 0.40
-        case .thinking: return 0.34
-        case .idle: return 0.26
-        case .downloading: return 0.22
-        case .error: return 0.16
+        case .listeningEmpathy: return 0.50
+        case .speaking: return 0.46
+        case .listening, .completed: return 0.42
+        case .thinking: return 0.36
+        case .idle: return 0.28
+        case .downloading: return 0.24
+        case .error: return 0.18
         }
     }
 
-    private func particleColor(alpha: Double) -> Color {
+    private func particleColor(alpha: Double, warmAccent: Bool = false) -> Color {
         let boost = isDarkMode ? 1.0 : 1.18
-        return particleBaseColor.opacity(min(1.0, max(0.0, alpha * boost)))
+        let base = warmAccent ? marsAccentColor : particleBaseColor
+        return base.opacity(min(1.0, max(0.0, alpha * boost)))
     }
 
     @ViewBuilder
@@ -123,7 +140,6 @@ public struct NebliiAIOrbStateView: View {
             }
         }
     }
-
 }
 
 private extension NebliiAIOrbStateView {
@@ -174,17 +190,17 @@ private extension NebliiAIOrbStateView {
         opacityScale: Double
     ) {
         let seeds: [DebrisSeed] = [
-            DebrisSeed(angle: 0.35, dist: 1.10, size: 4.4, speed: 0.14, alpha: 0.62),
-            DebrisSeed(angle: 1.05, dist: 1.28, size: 3.0, speed: -0.10, alpha: 0.48),
-            DebrisSeed(angle: 1.85, dist: 1.16, size: 3.8, speed: 0.12, alpha: 0.56),
-            DebrisSeed(angle: 2.55, dist: 1.36, size: 2.8, speed: 0.09, alpha: 0.44),
-            DebrisSeed(angle: 3.25, dist: 1.12, size: 4.8, speed: -0.12, alpha: 0.64),
-            DebrisSeed(angle: 4.05, dist: 1.30, size: 3.2, speed: 0.14, alpha: 0.50),
-            DebrisSeed(angle: 4.85, dist: 1.18, size: 3.6, speed: -0.08, alpha: 0.58),
-            DebrisSeed(angle: 5.55, dist: 1.34, size: 2.9, speed: 0.11, alpha: 0.46)
+            DebrisSeed(angle: 0.35, dist: 1.12, size: 4.4, speed: 0.14, alpha: 0.64, isWarmAccent: false),
+            DebrisSeed(angle: 1.05, dist: 1.30, size: 3.4, speed: -0.10, alpha: 0.56, isWarmAccent: true),
+            DebrisSeed(angle: 1.85, dist: 1.18, size: 3.8, speed: 0.12, alpha: 0.56, isWarmAccent: false),
+            DebrisSeed(angle: 2.55, dist: 1.38, size: 3.0, speed: 0.09, alpha: 0.48, isWarmAccent: true),
+            DebrisSeed(angle: 3.25, dist: 1.14, size: 4.8, speed: -0.12, alpha: 0.64, isWarmAccent: false),
+            DebrisSeed(angle: 4.05, dist: 1.32, size: 3.4, speed: 0.14, alpha: 0.54, isWarmAccent: true),
+            DebrisSeed(angle: 4.85, dist: 1.20, size: 3.6, speed: -0.08, alpha: 0.58, isWarmAccent: false),
+            DebrisSeed(angle: 5.55, dist: 1.36, size: 3.0, speed: 0.11, alpha: 0.50, isWarmAccent: false)
         ]
 
-        let guideRadius = radius * 1.20
+        let guideRadius = radius * 1.22
         let guideRect = CGRect(
             x: center.x - guideRadius,
             y: center.y - guideRadius,
@@ -193,7 +209,7 @@ private extension NebliiAIOrbStateView {
         )
         context.stroke(
             Path(ellipseIn: guideRect),
-            with: .color(particleColor(alpha: 0.12 * opacityScale)),
+            with: .color(particleColor(alpha: 0.14 * opacityScale, warmAccent: false)),
             style: StrokeStyle(lineWidth: 1.0, dash: [3, 6])
         )
 
@@ -207,7 +223,7 @@ private extension NebliiAIOrbStateView {
             let rect = CGRect(x: point.x - dotSize / 2, y: point.y - dotSize / 2, width: dotSize, height: dotSize)
             context.fill(
                 Path(ellipseIn: rect),
-                with: .color(particleColor(alpha: item.alpha * opacityScale * twinkle))
+                with: .color(particleColor(alpha: item.alpha * opacityScale * twinkle, warmAccent: item.isWarmAccent))
             )
         }
     }
@@ -224,7 +240,7 @@ private extension NebliiAIOrbStateView {
             let ringRadius = radius * (0.94 + phase * 0.58)
             let fadeIn = min(1.0, phase * 5.0)
             let fadeOut = max(0.0, 1.0 - phase)
-            let alpha = fadeIn * fadeOut * 0.64
+            let alpha = fadeIn * fadeOut * 0.66
             let rect = CGRect(
                 x: center.x - ringRadius,
                 y: center.y - ringRadius,
@@ -233,7 +249,7 @@ private extension NebliiAIOrbStateView {
             )
             context.stroke(
                 Path(ellipseIn: rect),
-                with: .color(particleColor(alpha: alpha)),
+                with: .color(particleColor(alpha: alpha, warmAccent: index == 1)),
                 lineWidth: 2.0
             )
         }
@@ -255,11 +271,11 @@ private extension NebliiAIOrbStateView {
         )
         context.fill(
             Path(ellipseIn: haloRect),
-            with: .color(particleColor(alpha: 0.10 + breath * 0.08))
+            with: .color(particleColor(alpha: 0.10 + breath * 0.08, warmAccent: true))
         )
         context.stroke(
             Path(ellipseIn: haloRect),
-            with: .color(particleColor(alpha: 0.42 + breath * 0.22)),
+            with: .color(particleColor(alpha: 0.44 + breath * 0.22, warmAccent: true)),
             lineWidth: 2.2
         )
     }
@@ -273,7 +289,7 @@ private extension NebliiAIOrbStateView {
         for index in 0..<2 {
             let wave = sin(time * 2.6 + Double(index) * .pi * 0.65)
             let ringRadius = radius * (1.02 + CGFloat(index) * 0.18 + wave * 0.06)
-            let alpha = 0.50 - Double(index) * 0.14 + max(0, wave) * 0.14
+            let alpha = 0.52 - Double(index) * 0.14 + max(0, wave) * 0.14
             let rect = CGRect(
                 x: center.x - ringRadius,
                 y: center.y - ringRadius,
@@ -282,7 +298,7 @@ private extension NebliiAIOrbStateView {
             )
             context.stroke(
                 Path(ellipseIn: rect),
-                with: .color(particleColor(alpha: alpha)),
+                with: .color(particleColor(alpha: alpha, warmAccent: index == 1)),
                 lineWidth: index == 0 ? 2.4 : 1.6
             )
         }
@@ -312,10 +328,14 @@ private extension NebliiAIOrbStateView {
             let rotatedY = sin(angle) * ry
             let px = center.x + rotatedX * cos(tilt) - rotatedY * sin(tilt)
             let py = center.y + rotatedX * sin(tilt) + rotatedY * cos(tilt)
-            let dotSize: CGFloat = (index.isMultiple(of: 3) ? 4.4 : 3.0) * scale
-            let depthAlpha = isFront ? 0.78 : 0.42
+            let dotSize: CGFloat = (index.isMultiple(of: 3) ? 4.6 : 3.2) * scale
+            let depthAlpha = isFront ? 0.80 : 0.44
+            let isMarsParticle = index.isMultiple(of: 3)
             let rect = CGRect(x: px - dotSize / 2, y: py - dotSize / 2, width: dotSize, height: dotSize)
-            context.fill(Path(ellipseIn: rect), with: .color(particleColor(alpha: depthAlpha)))
+            context.fill(
+                Path(ellipseIn: rect),
+                with: .color(particleColor(alpha: depthAlpha, warmAccent: isMarsParticle))
+            )
         }
     }
 
@@ -334,7 +354,7 @@ private extension NebliiAIOrbStateView {
         )
         context.stroke(
             Path(ellipseIn: rect),
-            with: .color(particleColor(alpha: 0.56)),
+            with: .color(particleColor(alpha: 0.56, warmAccent: true)),
             lineWidth: 2.0
         )
     }
@@ -368,7 +388,7 @@ private extension NebliiAIOrbStateView {
         )
         context.stroke(
             arc,
-            with: .color(particleColor(alpha: 0.88)),
+            with: .color(particleColor(alpha: 0.88, warmAccent: true)),
             style: StrokeStyle(lineWidth: 2.8, lineCap: .round)
         )
     }

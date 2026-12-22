@@ -8,6 +8,11 @@ public struct FocusTimerView: View {
     @Query(filter: #Predicate<NebliiTask> { !$0.isCompleted }, sort: \NebliiTask.sortOrder)
     private var activeTasks: [NebliiTask]
 
+    @AppStorage("neblii.focus.soundscape") private var storedSoundscape: SoundscapeKind = .lofiBeats
+    @AppStorage("neblii.focus.markComplete") private var storedMarkComplete = true
+    @AppStorage("neblii.focus.autoplayMusic") private var storedAutoplayMusic = true
+    @AppStorage("neblii.focus.alarmEnabled") private var storedAlarmEnabled = false
+    @State private var hasRestoredPreferences = false
     @State private var viewModel: FocusTimerViewModel
     @State private var appliedInitialTaskID: UUID?
     private let initialTask: NebliiTask?
@@ -118,6 +123,21 @@ public struct FocusTimerView: View {
                 }
             }
         )
+        .onAppear {
+            if !hasRestoredPreferences {
+                if viewModel.displayPhase == .idle {
+                    viewModel.selectSoundscape(storedSoundscape)
+                }
+                viewModel.markTaskCompleteOnFinish = storedMarkComplete
+                viewModel.autoplayMusic = storedAutoplayMusic
+                viewModel.alarmEnabled = storedAlarmEnabled
+                hasRestoredPreferences = true
+            }
+        }
+        .onChange(of: viewModel.displaySoundscape) { _, newValue in storedSoundscape = newValue }
+        .onChange(of: viewModel.markTaskCompleteOnFinish) { _, newValue in storedMarkComplete = newValue }
+        .onChange(of: viewModel.autoplayMusic) { _, newValue in storedAutoplayMusic = newValue }
+        .onChange(of: viewModel.alarmEnabled) { _, newValue in storedAlarmEnabled = newValue }
         .onChange(of: viewModel.displayPhase) { _, newPhase in
             if newPhase == .completed, viewModel.lastCompletedRecord == nil {
                 finishActiveSession()

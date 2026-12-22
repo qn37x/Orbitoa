@@ -20,6 +20,8 @@ public struct AICompanionView: View {
     @State private var isShowingCameraSheet = false
     @State private var isShowingHistoryDrawer = false
     @AppStorage("neblii.hasSeenModelSetupModal") private var hasSeenModelSetupModal = false
+    @AppStorage("neblii.ai.selectedLanguage") private var storedLanguage: AICompanionLanguageOption = .english
+    @State private var hasRestoredLanguage = false
     @State private var isShowingModelSetupModal = false
     @State private var isComposerFocused = false
     #if canImport(PhotosUI)
@@ -59,6 +61,7 @@ public struct AICompanionView: View {
             .background(NebliiColor.oledSurface.ignoresSafeArea())
         }
         .onAppear { handleAppear() }
+        .onChange(of: activeViewModel.selectedLanguage) { _, newValue in storedLanguage = newValue }
         .onDisappear {
             activeViewModel.cancelVoiceCapture()
             activeViewModel.cancelEmpatheticVoiceCapture()
@@ -75,6 +78,10 @@ private extension AICompanionView {
     }
 
     func handleAppear() {
+        if !hasRestoredLanguage {
+            activeViewModel.selectedLanguage = storedLanguage
+            hasRestoredLanguage = true
+        }
         activeViewModel.attachModelContextIfNeeded(modelContext)
         guard !hasSeenModelSetupModal,
               case .notDownloaded = activeViewModel.companionService.downloadManager.state else { return }

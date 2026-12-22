@@ -26,13 +26,14 @@ public struct TodoInboxView: View {
     @State private var listPendingDeletion: TaskList?
     @State private var categoryTargetTask: NebliiTask?
     @State private var customCategoryDraft = ""
-    @State private var groupOption: TodoGroupingOption = .none
-    @State private var todoSortOption: TodoSortOption = .manual
-    @State private var showSuggestedTasks = true
-    @State private var showTaskDuration = true
+    @AppStorage("neblii.todo.groupOption") private var groupOption: TodoGroupingOption = .none
+    @AppStorage("neblii.todo.sortOption") private var todoSortOption: TodoSortOption = .manual
+    @AppStorage("neblii.todo.showSuggestedTasks") private var showSuggestedTasks = true
+    @AppStorage("neblii.todo.showTaskDuration") private var showTaskDuration = true
+    @AppStorage("neblii.todo.includeCompleted") private var includeCompletedPref = false
+    @AppStorage("neblii.todo.todoBucketExpanded") private var isTodoBucketExpanded = true
+    @AppStorage("neblii.todo.doneBucketExpanded") private var isDoneBucketExpanded = false
     @State private var collapsedSectionKeys: Set<String> = []
-    @State private var isTodoBucketExpanded = true
-    @State private var isDoneBucketExpanded = false
     @State private var suggestionSeed = 0
     @State private var isShowingInlineQuickAdd = false
     @State private var quickAddTitle = ""
@@ -150,6 +151,8 @@ public struct TodoInboxView: View {
             } message: {
                 Text("Tasks inside this list will stay in your inbox without a list.")
             }
+            .onAppear { viewModel.criteria.includeCompleted = includeCompletedPref }
+            .onChange(of: viewModel.criteria.includeCompleted) { _, newValue in includeCompletedPref = newValue }
             .onDisappear { stopQuickAddVoice() }
     }
 }
