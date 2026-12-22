@@ -161,6 +161,7 @@ public enum SettingsActiveSheet: Identifiable, Hashable, Sendable {
     case appIconSettings
     case notificationsSettings
     case soundsSettings
+    case appBlocking
 
     public var id: String {
         switch self {
@@ -178,6 +179,8 @@ public enum SettingsActiveSheet: Identifiable, Hashable, Sendable {
             return "notificationsSettings"
         case .soundsSettings:
             return "soundsSettings"
+        case .appBlocking:
+            return "appBlocking"
         }
     }
 }

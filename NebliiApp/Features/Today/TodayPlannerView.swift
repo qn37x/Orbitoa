@@ -129,12 +129,20 @@ public struct TodayPlannerView: View {
                 hasRestoredPreferences = true
             }
             viewModel.syncWidgetSnapshots(from: allTasks)
+            AppBlockingStore.shared.syncUnlockStatus(
+                completedTodayCount: AppBlockingEngine.completedTasksToday(from: allTasks)
+            )
         }
         .onChange(of: viewModel.groupingMode) { _, newValue in storedGroupingMode = newValue }
         .onChange(of: viewModel.sortOption) { _, newValue in storedSortOption = newValue }
         .onChange(of: viewModel.showCompleted) { _, newValue in storedShowCompleted = newValue }
         .onChange(of: viewModel.selectedDate) { viewModel.syncWidgetSnapshots(from: allTasks) }
         .onChange(of: allTasks.map(\.id)) { viewModel.syncWidgetSnapshots(from: allTasks) }
+        .onChange(of: completedCount) {
+            AppBlockingStore.shared.syncUnlockStatus(
+                completedTodayCount: AppBlockingEngine.completedTasksToday(from: allTasks)
+            )
+        }
         .safeAreaInset(edge: .bottom, spacing: 0) { inlineQuickAddBar }
         .sheet(item: $activeModal, onDismiss: handleModalDismissal) { modal in
             modalContent(for: modal)

@@ -150,27 +150,33 @@ public struct SettingsAppSettingsSection: View {
     public let calendarLayout: SettingsCalendarLayout
     public let firstDayOfWeek: SettingsFirstDayOfWeek
     public let notificationsEnabled: Bool
+    public let appBlockingSummary: String
     public let onSelectCalendarLayout: (SettingsCalendarLayout) -> Void
     public let onSelectFirstDayOfWeek: (SettingsFirstDayOfWeek) -> Void
     public let onOpenNotifications: () -> Void
     public let onOpenSounds: () -> Void
+    public let onOpenAppBlocking: () -> Void
 
     public init(
         calendarLayout: SettingsCalendarLayout,
         firstDayOfWeek: SettingsFirstDayOfWeek,
         notificationsEnabled: Bool,
+        appBlockingSummary: String = "Off",
         onSelectCalendarLayout: @escaping (SettingsCalendarLayout) -> Void,
         onSelectFirstDayOfWeek: @escaping (SettingsFirstDayOfWeek) -> Void,
         onOpenNotifications: @escaping () -> Void,
-        onOpenSounds: @escaping () -> Void
+        onOpenSounds: @escaping () -> Void,
+        onOpenAppBlocking: @escaping () -> Void = {}
     ) {
         self.calendarLayout = calendarLayout
         self.firstDayOfWeek = firstDayOfWeek
         self.notificationsEnabled = notificationsEnabled
+        self.appBlockingSummary = appBlockingSummary
         self.onSelectCalendarLayout = onSelectCalendarLayout
         self.onSelectFirstDayOfWeek = onSelectFirstDayOfWeek
         self.onOpenNotifications = onOpenNotifications
         self.onOpenSounds = onOpenSounds
+        self.onOpenAppBlocking = onOpenAppBlocking
     }
 
     public var body: some View {
@@ -202,6 +208,12 @@ public struct SettingsAppSettingsSection: View {
             SettingsNavigationRow(
                 title: "Sounds",
                 action: onOpenSounds
+            )
+            SettingsRowDivider()
+            SettingsNavigationRow(
+                title: "App blocking",
+                trailingValue: appBlockingSummary,
+                action: onOpenAppBlocking
             )
         }
     }

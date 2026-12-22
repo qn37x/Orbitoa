@@ -49,43 +49,45 @@ public enum NebliiColor {
     public static let badgePeach = hex("#F5D6C3")
     public static let badgeCream = hex("#FFF8E7")
 
-    /// Returns the top and bottom OLED gradient stops for a 1...7 mood check-in step.
+    /// Returns the top and bottom celestial gradient stops for a 1...7 mood check-in step in Dark Mode.
     public static func moodCanvasColors(for step: Int) -> [Color] {
+        moodCanvasColors(for: step, colorScheme: .dark)
+    }
+
+    /// Returns adaptive Light or Dark celestial gradient stops for a 1...7 mood check-in step.
+    public static func moodCanvasColors(for step: Int, colorScheme: ColorScheme) -> [Color] {
+        if colorScheme == .light {
+            switch step {
+            case 1: return [hex("#EFE6DE"), hex("#E4D8CE")]
+            case 2: return [hex("#EAEBE8"), hex("#DFDFDB")]
+            case 3: return [hex("#F0EAE1"), hex("#E7DFD3")]
+            case 4: return [hex("#F7F3EA"), hex("#EFE8DA")]
+            case 5: return [hex("#F8F3E5"), hex("#EFE6D3")]
+            case 6: return [hex("#FAF4E2"), hex("#F1E6CC")]
+            default: return [hex("#FCF6E5"), hex("#F4E7C9")]
+            }
+        }
         switch step {
-        case 1:
-            return [hex("#26231D"), hex("#0D0C0A")]
-        case 2:
-            return [hex("#1C2533"), hex("#0B0E14")]
-        case 3:
-            return [hex("#22303C"), hex("#0B0F14")]
-        case 4:
-            return [hex("#1D353A"), hex("#0A1113")]
-        case 5:
-            return [hex("#29331D"), hex("#0E110A")]
-        case 6:
-            return [hex("#3A3319"), hex("#121008")]
-        default:
-            return [hex("#3D261A"), hex("#120C08")]
+        case 1: return [hex("#1D120D"), hex("#070606")]
+        case 2: return [hex("#161920"), hex("#07080A")]
+        case 3: return [hex("#1D1A16"), hex("#080706")]
+        case 4: return [hex("#1B1813"), hex("#070706")]
+        case 5: return [hex("#231D14"), hex("#090806")]
+        case 6: return [hex("#2B2114"), hex("#0B0806")]
+        default: return [hex("#322315"), hex("#0B0806")]
         }
     }
 
-    /// Returns the orb fill color for a 1...7 mood check-in step (step 1 uses Cosmic Latte `#FFF8E7`).
+    /// Returns the celestial orb fill color for a 1...7 mood check-in step.
     public static func moodOrbColor(for step: Int) -> Color {
         switch step {
-        case 1:
-            return cosmicLatte
-        case 2:
-            return hex("#8CB4F0")
-        case 3:
-            return hex("#9FD4F5")
-        case 4:
-            return hex("#C5EEF5")
-        case 5:
-            return hex("#CFE89B")
-        case 6:
-            return hex("#F7DF86")
-        default:
-            return hex("#F79D71")
+        case 1: return hex("#2A1B16")
+        case 2: return hex("#4B5461")
+        case 3: return hex("#9A8E7F")
+        case 4: return hex("#EFE3CC")
+        case 5: return hex("#F5E8CE")
+        case 6: return hex("#FAEAD0")
+        default: return cosmicLatte
         }
     }
 

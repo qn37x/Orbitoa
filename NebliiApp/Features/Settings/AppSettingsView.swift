@@ -168,6 +168,7 @@ private extension AppSettingsView {
             calendarLayout: layout,
             firstDayOfWeek: firstDay,
             notificationsEnabled: profile?.notificationsEnabled ?? false,
+            appBlockingSummary: AppBlockingStore.shared.configuration.summaryText,
             onSelectCalendarLayout: { option in
                 activeViewModel.updateCalendarLayout(option, profile: ensureActiveProfile(), in: modelContext)
             },
@@ -175,7 +176,8 @@ private extension AppSettingsView {
                 activeViewModel.updateFirstDayOfWeek(option, profile: ensureActiveProfile(), in: modelContext)
             },
             onOpenNotifications: { activeViewModel.activeSheet = .notificationsSettings },
-            onOpenSounds: { activeViewModel.activeSheet = .soundsSettings }
+            onOpenSounds: { activeViewModel.activeSheet = .soundsSettings },
+            onOpenAppBlocking: { activeViewModel.activeSheet = .appBlocking }
         )
     }
 
@@ -243,6 +245,8 @@ private extension AppSettingsView {
                     activeViewModel.updatePreferredSoundscape(soundscape, profile: ensureActiveProfile(), in: modelContext)
                 }
             )
+        case .appBlocking:
+            SettingsAppBlockingSheet(store: AppBlockingStore.shared)
         }
     }
 

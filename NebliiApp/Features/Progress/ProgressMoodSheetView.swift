@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Seven-step valence scale for the full-bleed Mood Check-In flow (Screens 08–15).
+/// Seven-step valence scale for the full-bleed Celestial Mood Check-In flow.
 public enum MoodCheckInStep: Int, CaseIterable, Identifiable, Sendable {
     case veryUnpleasant = 1
     case unpleasant = 2
@@ -28,6 +28,25 @@ public enum MoodCheckInStep: Int, CaseIterable, Identifiable, Sendable {
             return "Pleasant"
         case .veryPleasant:
             return "Very Pleasant"
+        }
+    }
+
+    public var phaseSubtitle: String {
+        switch self {
+        case .veryUnpleasant:
+            return "Deep Eclipse"
+        case .unpleasant:
+            return "Waning Shadow"
+        case .slightlyUnpleasant:
+            return "Low Orbit"
+        case .neutral:
+            return "Balanced Orbit"
+        case .slightlyPleasant:
+            return "Rising Glow"
+        case .pleasant:
+            return "Radiant Orbit"
+        case .veryPleasant:
+            return "Full Solar Flare"
         }
     }
 
@@ -81,10 +100,11 @@ public enum MoodCheckInStep: Int, CaseIterable, Identifiable, Sendable {
     }
 }
 
-/// Full-bleed 7-step Mood Check-In modal sheet with expressive orb and smooth OLED canvas transitions.
+/// Full-bleed 7-step Celestial Mood Check-In modal sheet adapting smoothly to Dark and Light Mode.
 public struct ProgressMoodSheetView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.colorScheme) private var colorScheme
 
     @State private var sliderValue: Double
 
@@ -107,10 +127,14 @@ public struct ProgressMoodSheetView: View {
         return MoodCheckInStep(rawValue: rounded) ?? .neutral
     }
 
+    private var isDarkMode: Bool {
+        colorScheme == .dark
+    }
+
     public var body: some View {
         ZStack {
             LinearGradient(
-                colors: NebliiColor.moodCanvasColors(for: currentStep.rawValue),
+                colors: NebliiColor.moodCanvasColors(for: currentStep.rawValue, colorScheme: colorScheme),
                 startPoint: .top,
                 endPoint: .bottom
             )
@@ -124,24 +148,31 @@ public struct ProgressMoodSheetView: View {
 
                 Spacer(minLength: NebliiSpacing.md)
 
-                Text("How did you feel overall Today?")
+                Text("How did you feel overall today?")
                     .font(NebliiTypography.sheetHeadline)
                     .foregroundStyle(NebliiColor.primaryInk)
                     .multilineTextAlignment(.center)
                     .padding(.horizontal, NebliiSpacing.lg)
 
-                Spacer(minLength: NebliiSpacing.lg)
-
-                MoodStepOrbView(step: currentStep)
-                    .animation(reduceMotion ? nil : .spring(duration: 0.32), value: currentStep)
-
                 Spacer(minLength: NebliiSpacing.md)
 
-                Text(currentStep.title)
-                    .font(NebliiTypography.moodValueLabel)
-                    .foregroundStyle(NebliiColor.primaryInk)
-                    .contentTransition(.numericText())
-                    .accessibilityLabel("Selected mood: \(currentStep.title)")
+                CelestialMoodOrbView(step: currentStep, size: 176)
+                    .animation(reduceMotion ? nil : .spring(duration: 0.34), value: currentStep)
+
+                Spacer(minLength: NebliiSpacing.sm)
+
+                VStack(spacing: 4) {
+                    Text(currentStep.title)
+                        .font(NebliiTypography.moodValueLabel)
+                        .foregroundStyle(NebliiColor.primaryInk)
+                        .contentTransition(.numericText())
+
+                    Text(currentStep.phaseSubtitle)
+                        .font(NebliiTypography.caption)
+                        .foregroundStyle(NebliiColor.secondaryInk)
+                }
+                .accessibilityElement(children: .combine)
+                .accessibilityLabel("Selected mood: \(currentStep.title), \(currentStep.phaseSubtitle)")
 
                 sliderSection
                     .padding(.horizontal, NebliiSpacing.xl)
@@ -154,7 +185,6 @@ public struct ProgressMoodSheetView: View {
                     .padding(.bottom, NebliiSpacing.lg)
             }
         }
-        .preferredColorScheme(.dark)
         .onChange(of: currentStep) { _, _ in
             NebliiHaptics.selection()
         }
@@ -179,27 +209,42 @@ public struct ProgressMoodSheetView: View {
     }
 
     private var sliderSection: some View {
-        VStack(spacing: NebliiSpacing.sm) {
+        let accentColor = isDarkMode ? NebliiColor.cosmicLatte : NebliiColor.primaryInk
+
+        return VStack(spacing: NebliiSpacing.sm) {
             Slider(value: $sliderValue, in: 1...7, step: 1)
-                .tint(NebliiColor.cosmicLatte)
+                .tint(accentColor)
                 .accessibilityLabel("Mood scale")
                 .accessibilityValue("\(currentStep.title), step \(currentStep.rawValue) of 7")
 
-            HStack {
-                ForEach(MoodCheckInStep.allCases) { step in
-                    Circle()
-                        .fill(
-                            step == currentStep
-                                ? NebliiColor.cosmicLatte
-                                : NebliiColor.primaryInk.opacity(0.25)
-                        )
-                        .frame(width: step == currentStep ? 8 : 5, height: step == currentStep ? 8 : 5)
-                    if step.rawValue < 7 {
-                        Spacer()
+            ZStack {
+                Rectangle()
+                    .fill(NebliiColor.primaryInk.opacity(isDarkMode ? 0.16 : 0.14))
+                    .frame(height: 1.5)
+                    .padding(.horizontal, 10)
+
+                HStack {
+                    ForEach(MoodCheckInStep.allCases) { step in
+                        let isActive = step == currentStep
+                        let isPassed = step.rawValue <= currentStep.rawValue
+                        ZStack {
+                            if isActive {
+                                Circle()
+                                    .stroke(accentColor.opacity(0.45), lineWidth: 2)
+                                    .frame(width: 15, height: 15)
+                            }
+                            Circle()
+                                .fill(isPassed ? accentColor : NebliiColor.primaryInk.opacity(0.24))
+                                .frame(width: isActive ? 9 : 6, height: isActive ? 9 : 6)
+                        }
+                        .frame(width: 16, height: 16)
+                        if step.rawValue < 7 {
+                            Spacer()
+                        }
                     }
                 }
+                .padding(.horizontal, 2)
             }
-            .padding(.horizontal, 6)
 
             HStack {
                 Text("Very Unpleasant")
@@ -214,111 +259,20 @@ public struct ProgressMoodSheetView: View {
     }
 
     private var doneButton: some View {
-        Button {
+        let fill = isDarkMode ? NebliiColor.cosmicLatte : NebliiColor.hex("#2C2824")
+        let labelInk = isDarkMode ? NebliiColor.cosmicLatteInk : NebliiColor.cosmicLatte
+
+        return Button {
             onSave(currentStep.mappedMoodKind, currentStep.mappedEnergyLevel, currentStep.title)
             dismiss()
         } label: {
             Text("Done")
                 .font(NebliiTypography.ctaLabel)
-                .foregroundStyle(NebliiColor.cosmicLatteInk)
+                .foregroundStyle(labelInk)
                 .frame(maxWidth: .infinity, minHeight: 54)
-                .background(NebliiColor.cosmicLatte, in: Capsule())
+                .background(fill, in: Capsule())
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Save mood check-in")
-    }
-}
-
-private struct MoodStepOrbView: View {
-    let step: MoodCheckInStep
-
-    private let size: CGFloat = 156
-
-    var body: some View {
-        let fill = NebliiColor.moodOrbColor(for: step.rawValue)
-        ZStack {
-            Circle()
-                .fill(fill.opacity(0.22))
-                .frame(width: size * 1.24, height: size * 1.24)
-                .blur(radius: 18)
-
-            Circle()
-                .fill(fill)
-                .frame(width: size, height: size)
-                .shadow(color: fill.opacity(0.32), radius: 22, x: 0, y: 10)
-
-            VStack(spacing: 14) {
-                HStack(spacing: 30) {
-                    eyeView
-                    eyeView
-                }
-                mouthView
-            }
-            .offset(y: 4)
-        }
-        .accessibilityHidden(true)
-    }
-
-    @ViewBuilder
-    private var eyeView: some View {
-        switch step {
-        case .veryUnpleasant:
-            Capsule()
-                .fill(NebliiColor.cosmicLatteInk)
-                .frame(width: 16, height: 6)
-                .rotationEffect(.degrees(12))
-        case .veryPleasant:
-            MoodArcShape(curvature: -1.0)
-                .stroke(NebliiColor.cosmicLatteInk, style: StrokeStyle(lineWidth: 4.5, lineCap: .round))
-                .frame(width: 18, height: 10)
-        default:
-            Circle()
-                .fill(NebliiColor.cosmicLatteInk)
-                .frame(width: 13, height: 13)
-        }
-    }
-
-    private var mouthView: some View {
-        let curvature: CGFloat
-        switch step {
-        case .veryUnpleasant:
-            curvature = -1.0
-        case .unpleasant:
-            curvature = -0.65
-        case .slightlyUnpleasant:
-            curvature = -0.3
-        case .neutral:
-            curvature = 0.0
-        case .slightlyPleasant:
-            curvature = 0.35
-        case .pleasant:
-            curvature = 0.7
-        case .veryPleasant:
-            curvature = 1.0
-        }
-
-        return MoodArcShape(curvature: curvature)
-            .stroke(NebliiColor.cosmicLatteInk, style: StrokeStyle(lineWidth: 5, lineCap: .round))
-            .frame(width: 44, height: 18)
-    }
-}
-
-private struct MoodArcShape: Shape {
-    var curvature: CGFloat
-
-    var animatableData: CGFloat {
-        get { curvature }
-        set { curvature = newValue }
-    }
-
-    func path(in rect: CGRect) -> Path {
-        var path = Path()
-        let midY = rect.midY
-        path.move(to: CGPoint(x: rect.minX, y: midY))
-        path.addQuadCurve(
-            to: CGPoint(x: rect.maxX, y: midY),
-            control: CGPoint(x: rect.midX, y: midY + curvature * rect.height)
-        )
-        return path
     }
 }

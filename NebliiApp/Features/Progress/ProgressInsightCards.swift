@@ -148,9 +148,8 @@ struct ProgressMoodRowCard: View {
 
     var body: some View {
         HStack(spacing: NebliiSpacing.sm) {
-            NebliiIconBadge(
-                icon: reflection.mood.emoji,
-                color: reflection.mood.badgeColor,
+            CelestialMoodMiniBadge(
+                mood: reflection.mood,
                 size: 40
             )
 
@@ -182,5 +181,73 @@ struct ProgressMoodRowCard: View {
         .padding(NebliiSpacing.sm)
         .nebliiCardStyle()
         .accessibilityElement(children: .combine)
+    }
+}
+
+/// Compact non-animated celestial badge used in Progress mood reflection rows.
+public struct CelestialMoodMiniBadge: View {
+    public let mood: MoodKind
+    public let size: CGFloat
+
+    public init(mood: MoodKind, size: CGFloat = 40) {
+        self.mood = mood
+        self.size = size
+    }
+
+    public var body: some View {
+        let step = MoodCheckInStep.from(moodKind: mood)
+        ZStack {
+            Circle()
+                .fill(NebliiColor.hex("#141210"))
+                .overlay(
+                    Circle()
+                        .strokeBorder(NebliiColor.divider, lineWidth: 1)
+                )
+
+            miniPlanet(for: step)
+        }
+        .frame(width: size, height: size)
+        .accessibilityHidden(true)
+    }
+
+    @ViewBuilder
+    private func miniPlanet(for step: MoodCheckInStep) -> some View {
+        let coreSize = size * 0.56
+        ZStack {
+            if step == .veryUnpleasant {
+                Circle()
+                    .fill(NebliiColor.hex("#110D0B"))
+                    .overlay(
+                        Circle()
+                            .strokeBorder(NebliiColor.hex("#E89460"), lineWidth: 1.6)
+                    )
+                    .frame(width: coreSize, height: coreSize)
+
+                Path { path in
+                    path.move(to: CGPoint(x: size * 0.14, y: size * 0.18))
+                    path.addLine(to: CGPoint(x: size * 0.30, y: size * 0.32))
+                }
+                .stroke(NebliiColor.hex("#F4A46A"), style: StrokeStyle(lineWidth: 1.6, lineCap: .round))
+            } else {
+                Circle()
+                    .fill(
+                        RadialGradient(
+                            colors: [
+                                NebliiColor.moodOrbColor(for: step.rawValue),
+                                NebliiColor.moodOrbColor(for: step.rawValue).opacity(0.65)
+                            ],
+                            center: .topLeading,
+                            startRadius: 1,
+                            endRadius: coreSize * 0.75
+                        )
+                    )
+                    .frame(width: coreSize, height: coreSize)
+            }
+
+            Circle()
+                .fill(NebliiColor.hex("#D46B42"))
+                .frame(width: size * 0.14, height: size * 0.14)
+                .offset(x: size * 0.25, y: -size * 0.22)
+        }
     }
 }
