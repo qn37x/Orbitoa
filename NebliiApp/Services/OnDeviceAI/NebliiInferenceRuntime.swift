@@ -33,6 +33,124 @@ public extension NebliiInferenceRuntime {
     }
 }
 
+/// Adaptive GPU memory, token, and vision resolution limits derived from device thermal state.
+public struct NebliiThermalBudget: Equatable, Sendable {
+    public let gpuCacheLimitBytes: Int
+    public let maxTokens: Int
+    public let maxImageLongEdge: Double
+    public let shouldClearCacheAfterTurn: Bool
+
+    public init(
+        gpuCacheLimitBytes: Int,
+        maxTokens: Int,
+        maxImageLongEdge: Double,
+        shouldClearCacheAfterTurn: Bool
+    ) {
+        self.gpuCacheLimitBytes = gpuCacheLimitBytes
+        self.maxTokens = maxTokens
+        self.maxImageLongEdge = maxImageLongEdge
+        self.shouldClearCacheAfterTurn = shouldClearCacheAfterTurn
+    }
+}
+
+/// Pure resource-management policy for thermal throttling and VLM image downscaling.
+public enum NebliiInferenceResourcePolicy: Sendable {
+    private static let minCacheBytes = 8 * 1024 * 1024
+    private static let fairMinCacheBytes = 12 * 1024 * 1024
+
+    public static func budget(
+        for thermalState: ProcessInfo.ThermalState,
+        baseCacheLimitBytes: Int,
+        baseMaxTokens: Int
+    ) -> NebliiThermalBudget {
+        let safeCache = max(minCacheBytes, baseCacheLimitBytes)
+        let safeTokens = max(256, baseMaxTokens)
+        switch thermalState {
+        case .nominal:
+            return NebliiThermalBudget(
+                gpuCacheLimitBytes: safeCache,
+                maxTokens: safeTokens,
+                maxImageLongEdge: 768,
+                shouldClearCacheAfterTurn: false
+            )
+        case .fair:
+            return NebliiThermalBudget(
+                gpuCacheLimitBytes: max(fairMinCacheBytes, (safeCache * 3) / 4),
+                maxTokens: min(safeTokens, 1536),
+                maxImageLongEdge: 640,
+                shouldClearCacheAfterTurn: false
+            )
+        case .serious:
+            return NebliiThermalBudget(
+                gpuCacheLimitBytes: max(minCacheBytes, safeCache / 2),
+                maxTokens: min(safeTokens, 768),
+                maxImageLongEdge: 512,
+                shouldClearCacheAfterTurn: true
+            )
+        case .critical:
+            return NebliiThermalBudget(
+                gpuCacheLimitBytes: minCacheBytes,
+                maxTokens: min(safeTokens, 384),
+                maxImageLongEdge: 384,
+                shouldClearCacheAfterTurn: true
+            )
+        @unknown default:
+            return NebliiThermalBudget(
+                gpuCacheLimitBytes: max(fairMinCacheBytes, (safeCache * 3) / 4),
+                maxTokens: min(safeTokens, 1024),
+                maxImageLongEdge: 512,
+                shouldClearCacheAfterTurn: true
+            )
+        }
+    }
+
+    /// Computes aspect-preserving target dimensions without upscaling smaller images.
+    public static func scaledDimensions(
+        width: Double,
+        height: Double,
+        maxLongEdge: Double
+    ) -> (width: Double, height: Double) {
+        guard width > 0, height > 0, maxLongEdge > 0 else {
+            return (max(0, width), max(0, height))
+        }
+        let longEdge = max(width, height)
+        guard longEdge > maxLongEdge else {
+            return (width, height)
+        }
+        let scale = maxLongEdge / longEdge
+        return (width * scale, height * scale)
+    }
+
+    #if canImport(CoreImage)
+    /// Decodes image data respecting EXIF orientation and downscales oversized photos before VLM encoding.
+    public static func downscaledCIImage(from data: Data, maxLongEdge: Double) -> CIImage? {
+        guard let image = CIImage(data: data, options: [.applyOrientationProperty: true]) else {
+            return nil
+        }
+        let extent = image.extent
+        let longEdge = max(Double(extent.width), Double(extent.height))
+        guard longEdge > 0, longEdge > maxLongEdge, maxLongEdge > 0 else {
+            return image
+        }
+        let scale = maxLongEdge / longEdge
+        let scaled: CIImage
+        if let filter = CIFilter(name: "CILanczosScaleTransform") {
+            filter.setValue(image, forKey: kCIInputImageKey)
+            filter.setValue(scale, forKey: kCIInputScaleKey)
+            filter.setValue(1.0, forKey: kCIInputAspectRatioKey)
+            scaled = filter.outputImage ?? image.transformed(by: CGAffineTransform(scaleX: scale, y: scale))
+        } else {
+            scaled = image.transformed(by: CGAffineTransform(scaleX: scale, y: scale))
+        }
+        let origin = scaled.extent.origin
+        if origin.x != 0 || origin.y != 0 {
+            return scaled.transformed(by: CGAffineTransform(translationX: -origin.x, y: -origin.y))
+        }
+        return scaled
+    }
+    #endif
+}
+
 #if (canImport(MLXVLM) || canImport(MLXLLM)) && canImport(MLXLMCommon)
 /// Production actor runtime backed by `mlx-swift-lm` supporting both VLM and text-only LLM models.
 public actor LiveMLXInferenceRuntime: NebliiInferenceRuntime {
@@ -45,8 +163,9 @@ public actor LiveMLXInferenceRuntime: NebliiInferenceRuntime {
     public func initialize(configuration: NebliiRuntimeConfiguration, systemPrompt: String) async throws {
         await close()
         do {
+            let budget = Self.currentBudget(for: configuration)
             #if canImport(MLX)
-            MLX.Memory.cacheLimit = configuration.modelDescriptor.gpuCacheLimitBytes
+            MLX.Memory.cacheLimit = budget.gpuCacheLimitBytes
             #endif
             let modelConfig = try await Self.makeModelConfiguration(from: configuration)
             let loaded = try await Self.loadModelContainer(
@@ -56,7 +175,8 @@ public actor LiveMLXInferenceRuntime: NebliiInferenceRuntime {
             let chatSession = Self.makeChatSession(
                 container: loaded,
                 configuration: configuration,
-                systemPrompt: systemPrompt
+                systemPrompt: systemPrompt,
+                maxTokens: budget.maxTokens
             )
             self.container = loaded
             self.session = chatSession
@@ -72,6 +192,10 @@ public actor LiveMLXInferenceRuntime: NebliiInferenceRuntime {
         guard let session, let activeConfiguration else {
             throw NebliiPlannerEngineError.runtimeUnavailable
         }
+        let budget = Self.currentBudget(for: activeConfiguration)
+        #if canImport(MLX)
+        MLX.Memory.cacheLimit = budget.gpuCacheLimitBytes
+        #endif
         let supportsVision = activeConfiguration.modelDescriptor.modality.supportsVision
         var textSegments: [String] = []
         var images: [UserInput.Image] = []
@@ -94,7 +218,10 @@ public actor LiveMLXInferenceRuntime: NebliiInferenceRuntime {
                     continue
                 }
                 #if canImport(CoreImage)
-                if let ciImage = CIImage(data: data) {
+                if let ciImage = NebliiInferenceResourcePolicy.downscaledCIImage(
+                    from: data,
+                    maxLongEdge: budget.maxImageLongEdge
+                ) {
                     images.append(.ciImage(ciImage))
                 } else {
                     NebliiEngineDiagnostics.logEngineFailure(
@@ -122,7 +249,7 @@ public actor LiveMLXInferenceRuntime: NebliiInferenceRuntime {
             try Task.checkCancellation()
             output.append(chunk)
         }
-        if hadImages {
+        if hadImages || budget.shouldClearCacheAfterTurn {
             #if canImport(MLX)
             MLX.Memory.clearCache()
             #endif
@@ -134,14 +261,17 @@ public actor LiveMLXInferenceRuntime: NebliiInferenceRuntime {
         guard let container, let activeConfiguration else {
             throw NebliiPlannerEngineError.runtimeUnavailable
         }
+        let budget = Self.currentBudget(for: activeConfiguration)
         self.session = nil
         #if canImport(MLX)
+        MLX.Memory.cacheLimit = budget.gpuCacheLimitBytes
         MLX.Memory.clearCache()
         #endif
         self.session = Self.makeChatSession(
             container: container,
             configuration: activeConfiguration,
-            systemPrompt: systemPrompt
+            systemPrompt: systemPrompt,
+            maxTokens: budget.maxTokens
         )
     }
 
@@ -160,14 +290,17 @@ public actor LiveMLXInferenceRuntime: NebliiInferenceRuntime {
             cacheDir: activeConfiguration.cacheDir,
             enableThinking: enableThinking
         )
+        let budget = Self.currentBudget(for: updated)
         self.session = nil
         #if canImport(MLX)
+        MLX.Memory.cacheLimit = budget.gpuCacheLimitBytes
         MLX.Memory.clearCache()
         #endif
         self.session = Self.makeChatSession(
             container: container,
             configuration: updated,
-            systemPrompt: systemPrompt
+            systemPrompt: systemPrompt,
+            maxTokens: budget.maxTokens
         )
         self.activeConfiguration = updated
     }
@@ -179,6 +312,14 @@ public actor LiveMLXInferenceRuntime: NebliiInferenceRuntime {
         #if canImport(MLX)
         MLX.Memory.clearCache()
         #endif
+    }
+
+    private static func currentBudget(for configuration: NebliiRuntimeConfiguration) -> NebliiThermalBudget {
+        NebliiInferenceResourcePolicy.budget(
+            for: ProcessInfo.processInfo.thermalState,
+            baseCacheLimitBytes: configuration.modelDescriptor.gpuCacheLimitBytes,
+            baseMaxTokens: configuration.maxNumTokens
+        )
     }
 
     private static func loadModelContainer(
@@ -222,7 +363,8 @@ public actor LiveMLXInferenceRuntime: NebliiInferenceRuntime {
     private static func makeChatSession(
         container: ModelContainer,
         configuration: NebliiRuntimeConfiguration,
-        systemPrompt: String
+        systemPrompt: String,
+        maxTokens: Int
     ) -> ChatSession {
         let descriptor = configuration.modelDescriptor
         let additionalContext: [String: any Sendable]? = descriptor.supportsThinkingToggle
@@ -232,7 +374,7 @@ public actor LiveMLXInferenceRuntime: NebliiInferenceRuntime {
         return ChatSession(
             container,
             instructions: systemPrompt,
-            generateParameters: GenerateParameters(maxTokens: configuration.maxNumTokens),
+            generateParameters: GenerateParameters(maxTokens: maxTokens),
             additionalContext: additionalContext,
             tools: tools,
             toolDispatch: descriptor.supportsNativeToolCalling

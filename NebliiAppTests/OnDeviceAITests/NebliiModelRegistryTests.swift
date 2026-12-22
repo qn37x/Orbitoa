@@ -53,4 +53,70 @@ struct NebliiModelRegistryTests {
         let expected = "https://huggingface.co/mlx-community/SmolLM3-3B-4bit/resolve/main/model.safetensors"
         #expect(desc.downloadURL.absoluteString == expected)
     }
+
+    @Test("Thermal resource policy progressively tightens cache, tokens, and image size")
+    func thermalBudgetScalesDownUnderPressure() {
+        let baseCache = 32 * 1024 * 1024
+        let baseTokens = 2048
+
+        let nominal = NebliiInferenceResourcePolicy.budget(
+            for: .nominal,
+            baseCacheLimitBytes: baseCache,
+            baseMaxTokens: baseTokens
+        )
+        let fair = NebliiInferenceResourcePolicy.budget(
+            for: .fair,
+            baseCacheLimitBytes: baseCache,
+            baseMaxTokens: baseTokens
+        )
+        let serious = NebliiInferenceResourcePolicy.budget(
+            for: .serious,
+            baseCacheLimitBytes: baseCache,
+            baseMaxTokens: baseTokens
+        )
+        let critical = NebliiInferenceResourcePolicy.budget(
+            for: .critical,
+            baseCacheLimitBytes: baseCache,
+            baseMaxTokens: baseTokens
+        )
+
+        #expect(nominal.gpuCacheLimitBytes == baseCache)
+        #expect(fair.gpuCacheLimitBytes < nominal.gpuCacheLimitBytes)
+        #expect(serious.gpuCacheLimitBytes < fair.gpuCacheLimitBytes)
+        #expect(critical.gpuCacheLimitBytes < serious.gpuCacheLimitBytes)
+        #expect(critical.maxTokens == 384)
+        #expect(nominal.maxImageLongEdge > fair.maxImageLongEdge)
+        #expect(fair.maxImageLongEdge > serious.maxImageLongEdge)
+        #expect(serious.maxImageLongEdge > critical.maxImageLongEdge)
+        #expect(!nominal.shouldClearCacheAfterTurn)
+        #expect(serious.shouldClearCacheAfterTurn)
+        #expect(critical.shouldClearCacheAfterTurn)
+    }
+
+    @Test("Image downscaling preserves aspect ratio and avoids upscaling small inputs")
+    func imageScalingPreservesAspectAndSkipsSmallImages() {
+        let landscape = NebliiInferenceResourcePolicy.scaledDimensions(
+            width: 4032,
+            height: 3024,
+            maxLongEdge: 768
+        )
+        #expect(abs(landscape.width - 768) < 0.01)
+        #expect(abs(landscape.height - 576) < 0.01)
+
+        let portrait = NebliiInferenceResourcePolicy.scaledDimensions(
+            width: 1200,
+            height: 2400,
+            maxLongEdge: 512
+        )
+        #expect(abs(portrait.width - 256) < 0.01)
+        #expect(abs(portrait.height - 512) < 0.01)
+
+        let small = NebliiInferenceResourcePolicy.scaledDimensions(
+            width: 400,
+            height: 300,
+            maxLongEdge: 768
+        )
+        #expect(small.width == 400)
+        #expect(small.height == 300)
+    }
 }
