@@ -40,6 +40,7 @@ public struct AICompanionMessageRow: View {
                 AICompanionActionPlanCard(
                     planTitle: planTitle,
                     proposals: message.proposals,
+                    use24Hour: use24Hour,
                     onConfirmAll: onAcceptAll,
                     onAcceptTask: onAcceptProposal,
                     onDismissPlan: onDismissPlan
