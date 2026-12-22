@@ -12,11 +12,6 @@ public enum NebliiActionPlanTextExtractor: Sendable {
         " launch ", " strategy ", " waitlist ", " campaign ", " content ", " tasks ", " plan "
     ]
 
-    private static let spanishMarkers: [String] = [
-        " el ", " la ", " los ", " las ", " para ", " con ", " quiero ",
-        " ayuda ", " estrategia ", " lanzamiento ", " tareas ", " pasos ", " campaña "
-    ]
-
     /// Extracts a structured `NebliiProposedActionPlan` when `rawReply` contains 2+ actionable steps.
     public static func extractPlanIfStructured(
         from rawReply: String,
@@ -47,7 +42,7 @@ public enum NebliiActionPlanTextExtractor: Sendable {
             )
         }
 
-        let planTitle = inferredPlanTitle(from: userRequestText, fallbackEnglish: isLikelyEnglish(userRequestText))
+        let planTitle = inferredPlanTitle(from: userRequestText)
         return NebliiProposedActionPlan(planTitle: planTitle, tasks: tasks)
     }
 
@@ -55,7 +50,7 @@ public enum NebliiActionPlanTextExtractor: Sendable {
     public static func shouldReplaceVerbosePlanReply(_ reply: String) -> Bool {
         let trimmed = reply.trimmingCharacters(in: .whitespacesAndNewlines)
         if trimmed.count > verboseReplyThreshold { return true }
-        let markers = ["### ", "## ", "**Paso ", "**Step ", "* **Acción", "* **Action"]
+        let markers = ["### ", "## ", "**Step ", "* **Action"]
         return markers.contains { trimmed.contains($0) }
     }
 
@@ -66,16 +61,11 @@ public enum NebliiActionPlanTextExtractor: Sendable {
     ) -> String {
         let taskCount = plan.tasks.count
         let subtaskCount = plan.totalSubtaskCount
-        if isLikelyEnglish(userRequestText) {
-            let taskWord = taskCount == 1 ? "task" : "tasks"
-            let subWord = subtaskCount == 1 ? "subtask" : "subtasks"
-            return "I organized your plan into \(taskCount) main \(taskWord) and \(subtaskCount) \(subWord). "
-                + "Review the cards below to add them to your day."
-        }
-        let taskWord = taskCount == 1 ? "tarea principal" : "tareas principales"
-        let subWord = subtaskCount == 1 ? "subtarea" : "subtareas"
-        return "Organicé tu plan en \(taskCount) \(taskWord) y \(subtaskCount) \(subWord). "
-            + "Revisa las tarjetas abajo para agregarlas a tu día."
+        _ = userRequestText
+        let taskWord = taskCount == 1 ? "task" : "tasks"
+        let subWord = subtaskCount == 1 ? "subtask" : "subtasks"
+        return "I organized your plan into \(taskCount) main \(taskWord) and \(subtaskCount) \(subWord). "
+            + "Review the cards below to add them to your day."
     }
 
     /// Cleans stray LaTeX arrows and raw heading hashes so chat bubbles render cleanly.
@@ -101,12 +91,10 @@ public enum NebliiActionPlanTextExtractor: Sendable {
         return text.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
-    /// Heuristic language check favoring English when the user's prompt is written in English.
+    /// Heuristic check identifying English-phrased user requests.
     public static func isLikelyEnglish(_ text: String) -> Bool {
         let padded = " \(text.lowercased()) "
-        let enHits = englishMarkers.reduce(0) { $0 + (padded.contains($1) ? 1 : 0) }
-        let esHits = spanishMarkers.reduce(0) { $0 + (padded.contains($1) ? 1 : 0) }
-        return enHits > esHits
+        return englishMarkers.contains { padded.contains($0) }
     }
 }
 
@@ -145,8 +133,8 @@ private extension NebliiActionPlanTextExtractor {
         if isIgnoredSectionHeading(line) { return nil }
 
         let patterns = [
-            #"^\*\*(?:Paso|Step)\s*\d+[:.\-–]?\s*(.+?)\*\*$"#,
-            #"^(?:Paso|Step)\s*\d+[:.\-–]\s*(.+)$"#,
+            #"^\*\*Step\s*\d+[:.\-–]?\s*(.+?)\*\*$"#,
+            #"^Step\s*\d+[:.\-–]\s*(.+)$"#,
             #"^\d+[.)]\s+\*\*(.+?)\*\*(?:[:.\-–]\s*(.*))?$"#,
             #"^\d+[.)]\s+(.+)$"#
         ]
@@ -165,7 +153,7 @@ private extension NebliiActionPlanTextExtractor {
         }
         var body = String(line.dropFirst(2)).trimmingCharacters(in: .whitespaces)
         body = stripInlineMarkdown(body)
-        let prefixes = ["Acción:", "Action:", "Tarea:", "Task:", "Paso:", "Step:"]
+        let prefixes = ["Action:", "Task:", "Step:"]
         for prefix in prefixes where body.lowercased().hasPrefix(prefix.lowercased()) {
             body = String(body.dropFirst(prefix.count)).trimmingCharacters(in: .whitespaces)
             break
@@ -176,35 +164,35 @@ private extension NebliiActionPlanTextExtractor {
 
     static func isOutcomeOnlyBullet(_ line: String) -> Bool {
         let clean = stripInlineMarkdown(String(line.dropFirst(2))).lowercased()
-        return clean.hasPrefix("resultado:") || clean.hasPrefix("result:") || clean.hasPrefix("outcome:")
+        return clean.hasPrefix("result:") || clean.hasPrefix("outcome:")
     }
 
     static func isIgnoredSectionHeading(_ line: String) -> Bool {
         let lower = stripInlineMarkdown(line).lowercased()
-        let ignored = ["fase ", "phase ", "resumen de prioridades", "priority summary", "summary:"]
+        let ignored = ["phase ", "priority summary", "summary:"]
         return ignored.contains { lower.hasPrefix($0) }
     }
 
-    static func inferredPlanTitle(from userText: String, fallbackEnglish: Bool) -> String {
+    static func inferredPlanTitle(from userText: String) -> String {
         let trimmed = userText.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return fallbackEnglish ? "Action Plan" : "Plan de acción" }
+        guard !trimmed.isEmpty else { return "Action Plan" }
         let lower = trimmed.lowercased()
-        if lower.contains("launch") || lower.contains("lanzamiento") {
-            return fallbackEnglish ? "Launch Strategy" : "Estrategia de lanzamiento"
+        if lower.contains("launch") {
+            return "Launch Strategy"
         }
         if lower.contains("kickstarter") || lower.contains("waitlist") {
-            return fallbackEnglish ? "Waitlist & Launch Plan" : "Plan de waitlist y lanzamiento"
+            return "Waitlist & Launch Plan"
         }
-        return fallbackEnglish ? "Action Plan" : "Plan de acción"
+        return "Action Plan"
     }
 
     static func inferredEmoji(for title: String) -> String {
         let lower = title.lowercased()
-        if lower.contains("content") || lower.contains("contenido") || lower.contains("video") { return "🎬" }
-        if lower.contains("waitlist") || lower.contains("landing") || lower.contains("pago") { return "💳" }
-        if lower.contains("kickstarter") || lower.contains("launch") || lower.contains("lanzamiento") { return "🚀" }
-        if lower.contains("community") || lower.contains("comunidad") || lower.contains("social") { return "💬" }
-        if lower.contains("value") || lower.contains("valor") || lower.contains("propuesta") { return "✨" }
+        if lower.contains("content") || lower.contains("video") { return "🎬" }
+        if lower.contains("waitlist") || lower.contains("landing") || lower.contains("payment") { return "💳" }
+        if lower.contains("kickstarter") || lower.contains("launch") { return "🚀" }
+        if lower.contains("community") || lower.contains("social") { return "💬" }
+        if lower.contains("value") || lower.contains("proposal") { return "✨" }
         return "🎯"
     }
 

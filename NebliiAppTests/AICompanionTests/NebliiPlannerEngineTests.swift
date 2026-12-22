@@ -31,13 +31,13 @@ private actor MockNebliiInferenceRuntime: NebliiInferenceRuntime {
     var sendError: Error?
     var resetError: Error?
     var replyQueue: [String] = []
-    var replyToReturn = "Listo, organicé tus tareas."
+    var replyToReturn = "Done, I organized your tasks."
     var onSendHook: (@Sendable () async throws -> Void)?
 
     func configure(
         failWhenVisionGPU: Bool = false, failWhenGPUBackend: Bool = false,
         failAllInitializations: Bool = false, sendError: Error? = nil, resetError: Error? = nil,
-        replyToReturn: String = "Listo, organicé tus tareas.", replyQueue: [String] = [],
+        replyToReturn: String = "Done, I organized your tasks.", replyQueue: [String] = [],
         onSendHook: (@Sendable () async throws -> Void)? = nil
     ) {
         self.failWhenVisionGPU = failWhenVisionGPU

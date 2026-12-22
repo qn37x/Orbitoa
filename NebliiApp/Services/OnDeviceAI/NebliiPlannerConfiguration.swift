@@ -191,7 +191,7 @@ public struct NebliiDeviceCapabilities: Equatable, Sendable {
     public var physicalMemoryGB: Double { Double(physicalMemoryBytes) / Double(1024 * 1024 * 1024) }
     public var isBelowRecommendedRAM: Bool { physicalMemoryBytes < Self.minimumRecommendedRAMBytes }
 
-    /// User-facing mode label (`"Modo estándar"` or `"Modo avanzado"`), never exposing internal model names.
+    /// User-facing mode label (`"Standard mode"` or `"Advanced mode"`), never exposing internal model names.
     public var userFacingModeLabel: String { selectedTier.userFacingModeLabel }
 
     public var ramWarningMessage: String? {
@@ -232,7 +232,7 @@ public struct NebliiMultimodalRequest: Equatable, Sendable {
         text: String = "",
         images: [Data] = [],
         defaultMediaPrompt: String =
-            "Analiza este contenido y organiza las tareas usando las herramientas disponibles."
+            "Analyze this content and organize the tasks using the available tools."
     ) {
         self.text = text
         self.images = Array(images.prefix(Self.maxImages))
@@ -298,8 +298,10 @@ public struct NebliiInferenceResponse: Equatable, Sendable {
         guard let first = plans.first else { return "Neblii prepared a structured plan for your review." }
         let taskCount = plans.reduce(0) { $0 + $1.tasks.count }
         let subCount = plans.reduce(0) { $0 + $1.totalSubtaskCount }
-        return "Organicé \"\(first.planTitle)\" en \(taskCount) tareas principales y \(subCount) subtareas. "
-            + "Revísalo abajo y confirma cuando quieras agregarlo."
+        let taskWord = taskCount == 1 ? "main task" : "main tasks"
+        let subWord = subCount == 1 ? "subtask" : "subtasks"
+        return "I organized \"\(first.planTitle)\" into \(taskCount) \(taskWord) and \(subCount) \(subWord). "
+            + "Review it below and confirm whenever you're ready to add it."
     }
 
     /// Builds a concise, positive confirmation message listing tasks persisted during the turn.

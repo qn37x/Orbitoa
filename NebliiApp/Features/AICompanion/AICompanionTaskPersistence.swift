@@ -86,7 +86,7 @@ enum AICompanionTaskPersistence {
                     badgeColor: NebliiBadgeColorMapper.nearestBadgeColor(forHex: item.colorHex),
                     section: .anytime,
                     priority: item.resolvedPriority,
-                    categoryName: plan.planTitle,
+                    categoryName: compactCategoryLabel(from: plan.planTitle),
                     durationMinutes: item.durationMinutes,
                     suggestedStartTime: nil,
                     subtasks: item.subtasks
@@ -94,5 +94,14 @@ enum AICompanionTaskPersistence {
             }
         }
         return (firstPlan.planTitle, proposals)
+    }
+
+    static func compactCategoryLabel(from planTitle: String, maxLength: Int = 28) -> String? {
+        let trimmed = planTitle.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return nil }
+        let base = trimmed.split(separator: ":", maxSplits: 1).first.map(String.init) ?? trimmed
+        let clean = base.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard clean.count > maxLength else { return clean }
+        return String(clean.prefix(maxLength - 1)).trimmingCharacters(in: .whitespacesAndNewlines) + "…"
     }
 }

@@ -78,7 +78,7 @@ public struct TodoTaskRowCard: View {
 
                         metadataRow
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
                 }
                 .frame(minHeight: 44)
                 .contentShape(Rectangle())
@@ -262,12 +262,13 @@ private extension TodoTaskRowCard {
         HStack(spacing: 4) {
             Image(systemName: icon)
                 .font(.caption2.weight(.semibold))
+                .fixedSize()
             Text(text)
                 .font(NebliiTypography.caption.weight(.semibold))
                 .lineLimit(1)
+                .truncationMode(.tail)
         }
         .foregroundStyle(NebliiColor.secondaryInk)
-        .fixedSize(horizontal: true, vertical: false)
         .padding(.horizontal, 7)
         .padding(.vertical, 3)
         .background(NebliiColor.oledElevated, in: Capsule())

@@ -371,7 +371,7 @@ private extension NebliiModelStatusBannerView {
                 .foregroundStyle(NebliiColor.success)
                 .accessibilityHidden(true)
 
-            Text("Neblii está lista en tu dispositivo • \(modeLabel)")
+            Text("Neblii is ready on your device • \(modeLabel)")
                 .font(NebliiTypography.caption)
                 .foregroundStyle(NebliiColor.primaryInk)
 

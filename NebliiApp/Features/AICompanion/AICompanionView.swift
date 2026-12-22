@@ -135,7 +135,7 @@ private extension AICompanionView {
             warmNoirBackground
                 .allowsHitTesting(false)
 
-            VStack(spacing: 0) {
+            Group {
                 if activeViewModel.hasUserConversation {
                     transcriptScrollView
                 } else {
@@ -159,9 +159,14 @@ private extension AICompanionView {
                     )
                     .padding(.top, 56)
                 }
-
-                statusBannerSection
-                inputBarSection
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                VStack(spacing: 0) {
+                    statusBannerSection
+                    inputBarSection
+                }
+                .background(Color.clear)
             }
             .zIndex(0)
 

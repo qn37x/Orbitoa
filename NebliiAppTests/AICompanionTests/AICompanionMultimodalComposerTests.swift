@@ -190,8 +190,8 @@ final class AICompanionMultimodalComposerTests: XCTestCase {
         let service = try makeReadyService(runtime: runtime)
         let voiceClient = MockTaskVoiceCaptureClient(
             isAuthorized: true,
-            sampleTranscript: "Organizar mis tareas de hoy",
-            partialTranscripts: ["Organizar", "Organizar mis tareas"]
+            sampleTranscript: "Organize my tasks for today",
+            partialTranscripts: ["Organize", "Organize my tasks"]
         )
         let viewModel = AICompanionViewModel(
             voiceClient: voiceClient,
@@ -200,14 +200,14 @@ final class AICompanionMultimodalComposerTests: XCTestCase {
         )
 
         await viewModel.startVoiceCapture()
-        XCTAssertEqual(viewModel.draftText, "Organizar mis tareas de hoy")
+        XCTAssertEqual(viewModel.draftText, "Organize my tasks for today")
         XCTAssertTrue(viewModel.canSendCurrentInput)
 
         await viewModel.submitMultimodalTurn(existingTasks: [], in: container.mainContext)
         XCTAssertEqual(viewModel.messages.last?.text, "Done!")
 
         let lastParts = try XCTUnwrap(await runtime.receivedParts.last)
-        XCTAssertEqual(lastParts, [.text("Organizar mis tareas de hoy")])
+        XCTAssertEqual(lastParts, [.text("Organize my tasks for today")])
     }
 
     @MainActor

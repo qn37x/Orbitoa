@@ -32,6 +32,12 @@ public struct AICompanionActionPlanCard: View {
         proposals.reduce(0) { $0 + $1.subtasks.count }
     }
 
+    private var planSummaryLabel: String {
+        let taskWord = proposals.count == 1 ? "main task" : "main tasks"
+        let subWord = totalSubtaskCount == 1 ? "subtask" : "subtasks"
+        return "\(proposals.count) \(taskWord) • \(totalSubtaskCount) \(subWord)"
+    }
+
     private var cardShape: RoundedRectangle {
         RoundedRectangle(cornerRadius: NebliiRadius.card, style: .continuous)
     }
@@ -64,7 +70,7 @@ public struct AICompanionActionPlanCard: View {
                     .foregroundStyle(NebliiColor.primaryInk)
                     .lineLimit(2)
 
-                Text("\(proposals.count) tareas principales • \(totalSubtaskCount) subtareas")
+                Text(planSummaryLabel)
                     .font(NebliiTypography.caption)
                     .foregroundStyle(NebliiColor.secondaryInk)
             }
@@ -115,7 +121,7 @@ public struct AICompanionActionPlanCard: View {
                 }
                 .buttonStyle(.plain)
                 .disabled(task.isAccepted)
-                .accessibilityLabel(task.isAccepted ? "\(task.title) agregada" : "Agregar \(task.title)")
+                .accessibilityLabel(task.isAccepted ? "\(task.title) added" : "Add \(task.title)")
             }
 
             if !task.subtasks.isEmpty {
@@ -164,7 +170,7 @@ public struct AICompanionActionPlanCard: View {
         HStack(spacing: NebliiSpacing.xs) {
             if unacceptedCount > 0 {
                 Button(action: onDismissPlan) {
-                    Text("Descartar")
+                    Text("Dismiss")
                         .font(NebliiTypography.caption.weight(.semibold))
                         .foregroundStyle(NebliiColor.secondaryInk)
                         .frame(minHeight: 44)
@@ -172,7 +178,7 @@ public struct AICompanionActionPlanCard: View {
                         .background(NebliiColor.oledElevated, in: Capsule())
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("Descartar plan propuesto")
+                .accessibilityLabel("Dismiss proposed plan")
             }
 
             Button(action: onConfirmAll) {
@@ -181,7 +187,7 @@ public struct AICompanionActionPlanCard: View {
                         .font(.system(.subheadline, weight: .semibold))
                         .accessibilityHidden(true)
 
-                    Text(unacceptedCount == 0 ? "Plan agregado" : "Confirmar plan (\(unacceptedCount))")
+                    Text(unacceptedCount == 0 ? "Plan added" : "Confirm plan (\(unacceptedCount))")
                         .font(NebliiTypography.ctaLabel)
                 }
                 .foregroundStyle(unacceptedCount == 0 ? NebliiColor.success : NebliiColor.invertedInk)
@@ -196,7 +202,7 @@ public struct AICompanionActionPlanCard: View {
             }
             .buttonStyle(.plain)
             .disabled(unacceptedCount == 0)
-            .accessibilityLabel(unacceptedCount == 0 ? "Plan agregado a To-Do" : "Confirmar y agregar plan")
+            .accessibilityLabel(unacceptedCount == 0 ? "Plan added to To-Do" : "Confirm and add plan")
         }
     }
 

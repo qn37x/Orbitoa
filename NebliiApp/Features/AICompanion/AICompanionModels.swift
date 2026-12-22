@@ -187,14 +187,14 @@ public enum AICompanionLanguageOption: String, CaseIterable, Identifiable, Senda
     public var pillLabel: String {
         switch self {
         case .english: return "ENGLISH"
-        case .spanish: return "ESPAÑOL"
+        case .spanish: return "SPANISH"
         }
     }
 
     public var displayName: String {
         switch self {
         case .english: return "English"
-        case .spanish: return "Español"
+        case .spanish: return "Spanish"
         }
     }
 

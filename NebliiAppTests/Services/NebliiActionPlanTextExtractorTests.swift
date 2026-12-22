@@ -8,23 +8,23 @@ final class NebliiActionPlanTextExtractorTests: XCTestCase {
             "I want you to help me make a launch strategy for my to-do and calendar. "
             + "Local and privacy-first app I want to make organic content to fill a paid $5 dollar waitlist."
         let verboseReply = """
-        ¡Hola! Aquí tienes un plan de acción dividido en fases:
+        Hello! Here is an action plan divided into phases:
 
-        ### Fase 1: Preparación y Pre-Lanzamiento (4-6 semanas)
+        ### Phase 1: Preparation and Pre-Launch (4-6 weeks)
 
-        **Paso 1: Definir tu Propuesta Única de Valor (PUV)**
-        * **Acción:** Define claramente qué hace a tu app local y privacy-first superior.
-        * **Resultado:** Un mensaje central conciso.
+        **Step 1: Define Your Unique Value Proposition (UVP)**
+        * **Action:** Clearly define what makes your local-first privacy app stand out.
+        * **Result:** A concise core message.
 
-        **Paso 2: Crear Activos de Contenido Fundamentales**
-        * **Acción:** Desarrolla 5-7 piezas de contenido de valor inicial.
-        * **Resultado:** Material listo para compartir.
+        **Step 2: Create Foundational Content Assets**
+        * **Action:** Develop 5-7 initial high-value content pieces.
+        * **Result:** Ready-to-share material.
 
-        **Paso 3: Establecer la Infraestructura del Waitlist**
-        * **Acción:** Configura una landing page simple que capture correos y pago de $5.
+        **Step 3: Set Up Waitlist Infrastructure**
+        * **Action:** Build a simple landing page capturing emails and $5 deposits.
 
-        **Resumen de prioridades:**
-        **Educar $\\rightarrow$ Capturar $\\rightarrow$ Convencer $\\rightarrow$ Escalar.**
+        **Priority Summary:**
+        **Educate $\\rightarrow$ Capture $\\rightarrow$ Convert $\\rightarrow$ Scale.**
         """
 
         let plan = NebliiActionPlanTextExtractor.extractPlanIfStructured(
@@ -35,7 +35,7 @@ final class NebliiActionPlanTextExtractorTests: XCTestCase {
         XCTAssertNotNil(plan)
         XCTAssertEqual(plan?.planTitle, "Launch Strategy")
         XCTAssertEqual(plan?.tasks.count, 3)
-        XCTAssertEqual(plan?.tasks[0].title, "Definir tu Propuesta Única de Valor (PUV)")
+        XCTAssertEqual(plan?.tasks[0].title, "Define Your Unique Value Proposition (UVP)")
         XCTAssertEqual(plan?.tasks[0].subtasks.count, 1)
         XCTAssertEqual(plan?.tasks[0].resolvedPriority, .high)
         XCTAssertEqual(plan?.tasks[2].resolvedPriority, .medium)
@@ -48,9 +48,9 @@ final class NebliiActionPlanTextExtractorTests: XCTestCase {
     }
 
     func testSanitizeDisplayMarkdownReplacesLatexArrowsAndHeadings() {
-        let raw = "### Fase 1\nEducar $\\rightarrow$ Capturar $\\to$ Escalar"
+        let raw = "### Phase 1\nEducate $\\rightarrow$ Capture $\\to$ Scale"
         let cleaned = NebliiActionPlanTextExtractor.sanitizeDisplayMarkdown(raw)
-        XCTAssertEqual(cleaned, "**Fase 1**\nEducar → Capturar → Escalar")
+        XCTAssertEqual(cleaned, "**Phase 1**\nEducate → Capture → Scale")
     }
 
     func testDoesNotExtractPlanFromShortConversationalReply() {

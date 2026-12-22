@@ -244,7 +244,7 @@ final class NebliiOnDeviceAIRecoveryTests: XCTestCase {
         let prompt = NebliiPlannerPromptBuilder.systemPrompt
         let lowered = prompt.lowercased()
         XCTAssertTrue(lowered.contains("neblii"))
-        XCTAssertTrue(lowered.contains("1 a 3 frases"))
+        XCTAssertTrue(lowered.contains("1 to 3"))
         XCTAssertTrue(lowered.contains("create_task"))
         XCTAssertTrue(lowered.contains("list_today_tasks"))
         XCTAssertTrue(lowered.contains("add_subtasks_to_task"))

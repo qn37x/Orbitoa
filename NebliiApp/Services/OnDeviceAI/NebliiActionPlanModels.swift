@@ -230,17 +230,13 @@ public enum NebliiThinkingModeDetector: Sendable {
     public static let wordCountThreshold: Int = 14
 
     private static let strategicKeywords: [String] = [
-        "estrategia", "lanzamiento", "plan", "proyecto", "roadmap",
-        "subtarea", "pasos", "organiza", "divide", "desglosa",
-        "estructura", "objetivo", "meta", "campaña", "prioriza", "agenda",
-        "strategy", "launch", "project", "breakdown", "break down",
+        "plan", "roadmap", "strategy", "launch", "project", "breakdown", "break down",
         "milestone", "milestones", "subtask", "organize", "structure",
         "steps", "goal", "campaign", "prioritize", "schedule", "brain dump"
     ]
 
     private static let chainingConnectors: [String] = [
-        " and ", " then ", " also ", " after that ", " plus ",
-        " y ", " luego ", " después ", " despues ", " también ", " tambien ", " además ", " ademas "
+        " and ", " then ", " also ", " after that ", " plus ", " next "
     ]
 
     public static func shouldEnableThinking(

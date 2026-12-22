@@ -32,7 +32,7 @@ private actor HybridVoiceMockRuntime: NebliiInferenceRuntime {
 
     func send(parts: [NebliiMessagePart]) async throws -> String {
         sentPartsHistory.append(parts)
-        return replies.isEmpty ? "Te escucho cansado. Respira hondo y elige solo un paso pequeño." : replies.removeFirst()
+        return replies.isEmpty ? "I hear you feeling tired. Take a breath and pick just one small step." : replies.removeFirst()
     }
 
     func resetConversation(systemPrompt: String) async throws {}
@@ -91,13 +91,13 @@ final class HybridEmpatheticVoiceRoutingTests: XCTestCase {
         let prompt = NebliiPlannerPromptBuilder.empatheticVoicePrompt
         let lowered = prompt.lowercased()
         XCTAssertTrue(lowered.contains("neblii"))
-        XCTAssertTrue(lowered.contains("1 a 3 frases"))
+        XCTAssertTrue(lowered.contains("1 to 3"))
         XCTAssertTrue(lowered.contains("es-mx"))
         XCTAssertTrue(lowered.contains("list_today_tasks"))
         XCTAssertTrue(lowered.contains("create_task"))
         XCTAssertTrue(lowered.contains("add_subtasks_to_task"))
         XCTAssertTrue(lowered.contains("create_action_plan"))
-        for forbidden in ["qwen", "mlx", "2b", "4b", "runtime", "análisis de voz"] {
+        for forbidden in ["qwen", "mlx", "2b", "4b", "runtime", "voice analysis"] {
             XCTAssertFalse(lowered.contains(forbidden), "Found forbidden term '\(forbidden)' in empatheticVoicePrompt")
         }
     }
@@ -107,8 +107,8 @@ final class HybridEmpatheticVoiceRoutingTests: XCTestCase {
         let modelURL = try makeTempModelFile()
         let runtime = HybridVoiceMockRuntime()
         await runtime.enqueueReplies([
-            "Suenas con mucha prisa hoy. Hagamos una pausa breve antes del siguiente bloque.",
-            "Listo, organicé tu plan estratégico."
+            "You sound rushed today. Let us take a quick breath before the next block.",
+            "Done, I organized your strategic plan."
         ])
 
         let container = try NebliiModelContainerFactory.makeContainer(inMemory: true)
@@ -126,7 +126,7 @@ final class HybridEmpatheticVoiceRoutingTests: XCTestCase {
         )
 
         let empatheticResponse = try await engine.send(
-            NebliiMultimodalRequest(text: "Me siento saturado con tantos pendientes hoy"),
+            NebliiMultimodalRequest(text: "I feel overwhelmed with so many tasks today"),
             modelURL: modelURL,
             taskStore: store,
             mode: .empatheticVoice
@@ -139,7 +139,7 @@ final class HybridEmpatheticVoiceRoutingTests: XCTestCase {
         XCTAssertEqual(reconfiguresAfterFirst.first?.prompt, NebliiPlannerPromptBuilder.empatheticVoicePrompt)
 
         let firstSentParts = try XCTUnwrap(await runtime.sentPartsHistory.first)
-        XCTAssertEqual(firstSentParts, [.text("Me siento saturado con tantos pendientes hoy")])
+        XCTAssertEqual(firstSentParts, [.text("I feel overwhelmed with so many tasks today")])
 
         _ = try await engine.send(
             NebliiMultimodalRequest(text: "Ahora arma el plan semanal"),
@@ -151,9 +151,9 @@ final class HybridEmpatheticVoiceRoutingTests: XCTestCase {
         XCTAssertEqual(reconfiguresAfterSecond.count, 2)
         XCTAssertEqual(reconfiguresAfterSecond.last?.thinking, true)
         XCTAssertTrue(
-            reconfiguresAfterSecond.last?.prompt.contains("Me siento saturado con tantos pendientes hoy") == true
+            reconfiguresAfterSecond.last?.prompt.contains("I feel overwhelmed with so many tasks today") == true
         )
-        XCTAssertTrue(reconfiguresAfterSecond.last?.prompt.contains("Suenas con mucha prisa hoy.") == true)
+        XCTAssertTrue(reconfiguresAfterSecond.last?.prompt.contains("You sound rushed today.") == true)
     }
 
     @MainActor
@@ -235,7 +235,7 @@ final class HybridEmpatheticVoiceRoutingTests: XCTestCase {
         addTeardownBlock { UserDefaults(suiteName: suiteName)?.removePersistentDomain(forName: suiteName) }
 
         let voiceClient = EmpatheticStreamingVoiceClient(
-            transcripts: ["Traigo mil cosas encima", "Traigo mil cosas encima hoy"]
+            transcripts: ["I have a thousand things on my plate", "I have a thousand things on my plate today"]
         )
         let viewModel = AICompanionViewModel(
             voiceClient: voiceClient,
@@ -247,7 +247,7 @@ final class HybridEmpatheticVoiceRoutingTests: XCTestCase {
         viewModel.attachModelContextIfNeeded(container.mainContext)
 
         await viewModel.startVoiceCapture()
-        XCTAssertEqual(viewModel.draftText, "Traigo mil cosas encima hoy")
+        XCTAssertEqual(viewModel.draftText, "I have a thousand things on my plate today")
         XCTAssertTrue(voiceResponder.spokenUtterances.isEmpty)
 
         let started = await viewModel.startEmpatheticVoiceCapture()
@@ -266,7 +266,7 @@ final class HybridEmpatheticVoiceRoutingTests: XCTestCase {
         XCTAssertTrue(viewModel.isSpeakingReply)
 
         let sentParts = try XCTUnwrap(await runtime.sentPartsHistory.last)
-        XCTAssertEqual(sentParts, [.text("Traigo mil cosas encima hoy")])
+        XCTAssertEqual(sentParts, [.text("I have a thousand things on my plate today")])
 
         let reconfigures = await runtime.reconfiguredCalls
         XCTAssertEqual(reconfigures.first?.thinking, false)

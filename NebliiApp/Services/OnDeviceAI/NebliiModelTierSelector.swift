@@ -62,9 +62,9 @@ public enum NebliiModelTier: String, Equatable, CaseIterable, Sendable {
     public var userFacingModeLabel: String {
         switch self {
         case .compact2B:
-            return "Modo estándar"
+            return "Standard mode"
         case .pro4B:
-            return "Modo avanzado"
+            return "Advanced mode"
         }
     }
 

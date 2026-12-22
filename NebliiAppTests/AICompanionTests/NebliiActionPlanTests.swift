@@ -14,7 +14,7 @@ final class NebliiActionPlanTests: XCTestCase {
         )
         XCTAssertTrue(
             NebliiThinkingModeDetector.shouldEnableThinking(
-                text: "Ayúdame con la estrategia de lanzamiento de mi app"
+                text: "Help me build the launch strategy for my app"
             )
         )
         XCTAssertTrue(
@@ -70,15 +70,15 @@ final class NebliiActionPlanTests: XCTestCase {
     }
 
     func testThoughtSanitizerRemovesClosedAndStreamingQwenThinkBlocks() {
-        let closedThink = "<think>Step 1: analyze launch plan.</think>\nOrganicé tu plan en 3 tareas principales."
+        let closedThink = "<think>Step 1: analyze launch plan.</think>\nI organized your plan into 3 main tasks."
         XCTAssertEqual(
             NebliiThoughtSanitizer.stripThoughtBlocks(from: closedThink),
-            "Organicé tu plan en 3 tareas principales."
+            "I organized your plan into 3 main tasks."
         )
 
         let extracted = NebliiThoughtSanitizer.extractThoughtAndReply(from: closedThink)
         XCTAssertEqual(extracted.thought, "Step 1: analyze launch plan.")
-        XCTAssertEqual(extracted.visibleReply, "Organicé tu plan en 3 tareas principales.")
+        XCTAssertEqual(extracted.visibleReply, "I organized your plan into 3 main tasks.")
 
         let partialStream = "Listo.\n<think>Evaluando bloqueos restantes sin cerrar"
         XCTAssertEqual(
@@ -86,18 +86,18 @@ final class NebliiActionPlanTests: XCTestCase {
             "Listo."
         )
 
-        let onlyUnclosedThink = "<think>Pensando internamente en prioridades..."
+        let onlyUnclosedThink = "<think>Thinking internally about priorities..."
         XCTAssertEqual(NebliiThoughtSanitizer.stripThoughtBlocks(from: onlyUnclosedThink), "")
 
-        let legacyThought = "<thought>Internal check.</thought>  Bloque agregado."
-        XCTAssertEqual(NebliiThoughtSanitizer.stripThoughtBlocks(from: legacyThought), "Bloque agregado.")
+        let legacyThought = "<thought>Internal check.</thought>  Block added."
+        XCTAssertEqual(NebliiThoughtSanitizer.stripThoughtBlocks(from: legacyThought), "Block added.")
     }
 
     func testActionPlanPayloadDecodesJSONArrayString() throws {
         let tasksJSON = "["
             + "{\"title\":\"Preparar App Store\",\"emoji\":\"🚀\",\"priority\":\"high\","
-            + "\"durationMinutes\":45,\"subtasks\":[\"Crear capturas\",\"Escribir descripción\"]},"
-            + "{\"title\":\"Campaña inicial\",\"emoji\":\"📣\",\"priority\":\"medium\","
+            + "\"durationMinutes\":45,\"subtasks\":[\"Create screenshots\",\"Write description\"]},"
+            + "{\"title\":\"Initial campaign\",\"emoji\":\"📣\",\"priority\":\"medium\","
             + "\"durationMinutes\":30,\"subtasks\":[\"Grabar demo\",\"Publicar en redes\"]}"
             + "]"
         let payloadDict: [String: String] = [

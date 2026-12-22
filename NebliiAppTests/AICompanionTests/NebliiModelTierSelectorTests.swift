@@ -86,8 +86,8 @@ final class NebliiModelTierSelectorTests: XCTestCase {
     func testTierMetadataAndDeviceCapabilitiesHideInternalModelNames() {
         XCTAssertEqual(NebliiModelTier.compact2B.huggingFaceRepo, "mlx-community/Qwen3.5-2B-4bit")
         XCTAssertEqual(NebliiModelTier.pro4B.huggingFaceRepo, "mlx-community/Qwen3.5-4B-4bit")
-        XCTAssertEqual(NebliiModelTier.compact2B.userFacingModeLabel, "Modo estándar")
-        XCTAssertEqual(NebliiModelTier.pro4B.userFacingModeLabel, "Modo avanzado")
+        XCTAssertEqual(NebliiModelTier.compact2B.userFacingModeLabel, "Standard mode")
+        XCTAssertEqual(NebliiModelTier.pro4B.userFacingModeLabel, "Advanced mode")
 
         let standardCaps = NebliiDeviceCapabilities(
             physicalMemoryBytes: 8 * oneGiB,
@@ -95,7 +95,7 @@ final class NebliiModelTierSelectorTests: XCTestCase {
             isSimulator: false
         )
         XCTAssertEqual(standardCaps.selectedTier, .compact2B)
-        XCTAssertEqual(standardCaps.userFacingModeLabel, "Modo estándar")
+        XCTAssertEqual(standardCaps.userFacingModeLabel, "Standard mode")
 
         let advancedCaps = NebliiDeviceCapabilities(
             physicalMemoryBytes: 12 * oneGiB,
@@ -103,7 +103,7 @@ final class NebliiModelTierSelectorTests: XCTestCase {
             isSimulator: false
         )
         XCTAssertEqual(advancedCaps.selectedTier, .pro4B)
-        XCTAssertEqual(advancedCaps.userFacingModeLabel, "Modo avanzado")
+        XCTAssertEqual(advancedCaps.userFacingModeLabel, "Advanced mode")
 
         let sideloadFallbackCaps = NebliiDeviceCapabilities(
             physicalMemoryBytes: 12 * oneGiB,
@@ -111,7 +111,7 @@ final class NebliiModelTierSelectorTests: XCTestCase {
             isSimulator: false
         )
         XCTAssertEqual(sideloadFallbackCaps.selectedTier, .compact2B)
-        XCTAssertEqual(sideloadFallbackCaps.userFacingModeLabel, "Modo estándar")
+        XCTAssertEqual(sideloadFallbackCaps.userFacingModeLabel, "Standard mode")
 
         for tier in NebliiModelTier.allCases {
             let uiLabel = tier.userFacingModeLabel.lowercased()
