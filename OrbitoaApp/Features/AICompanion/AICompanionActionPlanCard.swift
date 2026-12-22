@@ -95,6 +95,14 @@ public struct AICompanionActionPlanCard: View {
 
                 Spacer(minLength: OrbitoaSpacing.xxs)
 
+                Text("\(task.durationMinutes)m")
+                    .font(.system(size: 11, weight: .semibold, design: .rounded))
+                    .foregroundStyle(OrbitoaColor.secondaryInk)
+                    .padding(.horizontal, 6)
+                    .padding(.vertical, 3)
+                    .background(OrbitoaColor.oledSurface, in: Capsule())
+                    .fixedSize(horizontal: true, vertical: false)
+
                 priorityChip(for: task.priority)
 
                 Button {
