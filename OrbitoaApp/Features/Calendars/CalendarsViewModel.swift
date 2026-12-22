@@ -108,7 +108,7 @@ public final class CalendarsViewModel {
         statusMessage = nil
 
         let normalizedEmail: String
-        switch AuthEmailValidator.validate(email) {
+        switch CalendarEmailValidator.validate(email) {
         case .success(let validEmail):
             normalizedEmail = validEmail
         case .failure(let validationError):

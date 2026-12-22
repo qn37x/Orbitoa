@@ -348,10 +348,10 @@ struct OnboardingLocalNameStepView: View {
                     .padding(OrbitoaSpacing.md)
                     .background(
                         OrbitoaColor.elevatedSurface,
-                        in: RoundedRectangle(cornerRadius: OrbitoaRadius.control, style: .continuous)
+                        in: RoundedRectangle(cornerRadius: OrbitoaRadius.md, style: .continuous)
                     )
                     .overlay(
-                        RoundedRectangle(cornerRadius: OrbitoaRadius.control, style: .continuous)
+                        RoundedRectangle(cornerRadius: OrbitoaRadius.md, style: .continuous)
                             .strokeBorder(OrbitoaColor.divider, lineWidth: 1)
                     )
                     .accessibilityLabel("Your name")
