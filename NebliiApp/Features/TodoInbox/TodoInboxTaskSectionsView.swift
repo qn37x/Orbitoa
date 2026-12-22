@@ -4,6 +4,7 @@ import SwiftUI
 struct TodoInboxTaskSectionsView: View {
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @State private var targetedDropKey: String?
+    @State private var targetedTaskID: UUID?
 
     let groupOption: TodoGroupingOption
     let visibleTasks: [NebliiTask]
@@ -29,6 +30,7 @@ struct TodoInboxTaskSectionsView: View {
     let onDropToPriority: (UUID, TaskPriority) -> Bool
     let onDropToTaskSize: (UUID, TodoTaskSizeBucket) -> Bool
     let onDropToEisenhower: (UUID, TodoEisenhowerQuadrant) -> Bool
+    let onReorderTask: (UUID, UUID, [NebliiTask]) -> Bool
 
     var body: some View {
         let activeTasks = visibleTasks.filter { !$0.isCompleted }
@@ -70,7 +72,7 @@ struct TodoInboxTaskSectionsView: View {
                         onQuickAdd(.medium)
                     }
                 } else {
-                    taskStack(activeTasks, draggable: false)
+                    taskStack(activeTasks, draggable: true)
                 }
             }
         }
@@ -252,15 +254,18 @@ struct TodoInboxTaskSectionsView: View {
 
     private func taskStack(_ items: [NebliiTask], draggable: Bool) -> some View {
         LazyVStack(spacing: NebliiSpacing.xs) {
-            ForEach(items) { task in
+            ForEach(Array(items.enumerated()), id: \.element.id) { index, task in
+                let canReorder = draggable && !task.isCompleted
+                let isRowTargeted = targetedTaskID == task.id
+
                 TodoTaskRowCard(
                     task: task,
                     listName: task.listID.flatMap { listNamesByID[$0] },
                     lists: sortedLists,
                     categories: categories,
                     showDuration: showTaskDuration,
-                    isDraggable: draggable && !task.isCompleted,
-                    accessibilityMoveActions: draggable ? moveActions(for: task) : [],
+                    isDraggable: canReorder,
+                    accessibilityMoveActions: canReorder ? moveActions(for: task, at: index, in: items) : [],
                     onToggleComplete: { onToggleComplete(task) },
                     onEdit: { onEdit(task) },
                     onMoveToList: { onMoveToList(task, $0) },
@@ -269,11 +274,65 @@ struct TodoInboxTaskSectionsView: View {
                     onStartFocus: { onStartFocus(task) },
                     onDelete: { onDelete(task) }
                 )
+                .overlay(alignment: .top) {
+                    if isRowTargeted {
+                        Capsule()
+                            .fill(NebliiColor.warmCream)
+                            .frame(height: 2.5)
+                            .padding(.horizontal, NebliiSpacing.sm)
+                            .offset(y: -3)
+                    }
+                }
+                .dropDestination(for: String.self) { droppedItems, _ in
+                    guard canReorder,
+                          let rawID = droppedItems.first,
+                          let draggedID = UUID(uuidString: rawID) else {
+                        return false
+                    }
+                    targetedTaskID = nil
+                    return onReorderTask(draggedID, task.id, items)
+                } isTargeted: { targeted in
+                    guard canReorder else { return }
+                    if targeted {
+                        if targetedTaskID != task.id {
+                            targetedTaskID = task.id
+                            NebliiHaptics.selection()
+                        }
+                    } else if targetedTaskID == task.id {
+                        targetedTaskID = nil
+                    }
+                }
             }
         }
     }
 
-    private func moveActions(for task: NebliiTask) -> [TodoTaskMoveAction] {
+    private func moveActions(
+        for task: NebliiTask,
+        at index: Int,
+        in items: [NebliiTask]
+    ) -> [TodoTaskMoveAction] {
+        var actions: [TodoTaskMoveAction] = []
+        if index > 0 {
+            let previousID = items[index - 1].id
+            actions.append(
+                TodoTaskMoveAction(id: "reorder-up-\(task.id.uuidString)", label: "Move up") {
+                    _ = onReorderTask(task.id, previousID, items)
+                }
+            )
+        }
+        if index + 1 < items.count {
+            let nextID = items[index + 1].id
+            actions.append(
+                TodoTaskMoveAction(id: "reorder-down-\(task.id.uuidString)", label: "Move down") {
+                    _ = onReorderTask(task.id, nextID, items)
+                }
+            )
+        }
+        actions.append(contentsOf: groupMoveActions(for: task))
+        return actions
+    }
+
+    private func groupMoveActions(for task: NebliiTask) -> [TodoTaskMoveAction] {
         switch groupOption {
         case .none:
             return []

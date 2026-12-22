@@ -107,6 +107,11 @@ public enum TodayReshuffleEngine {
     public static func sortTasks(_ tasks: [NebliiTask], by option: TaskSortOption) -> [NebliiTask] {
         tasks.sorted { lhs, rhs in
             switch option {
+            case .manual:
+                if lhs.sortOrder != rhs.sortOrder {
+                    return lhs.sortOrder < rhs.sortOrder
+                }
+                return compareChronological(lhs, rhs)
             case .chronological:
                 return compareChronological(lhs, rhs)
             case .priority:

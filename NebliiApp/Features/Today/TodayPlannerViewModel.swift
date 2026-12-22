@@ -176,6 +176,40 @@ public final class TodayPlannerViewModel {
         _ = saveContext(context, operation: "toggleCompletion")
     }
 
+    /// Reorders tasks vertically within `group` via drag-and-drop and persists updated `sortOrder`.
+    @discardableResult
+    public func reorderTasks(
+        in group: TodaySectionGroup,
+        fromOffsets source: IndexSet,
+        toOffset destination: Int,
+        allTasks: [NebliiTask],
+        in context: ModelContext
+    ) -> Bool {
+        var reordered = group.tasks
+        guard !reordered.isEmpty else { return false }
+        let originalIDs = reordered.map(\.id)
+        reordered.move(fromOffsets: source, toOffset: destination)
+        guard reordered.map(\.id) != originalIDs else { return false }
+
+        let groupIDSet = Set(originalIDs)
+        var orderedAll = allTasks.sorted {
+            if $0.sortOrder != $1.sortOrder { return $0.sortOrder < $1.sortOrder }
+            return $0.createdAt < $1.createdAt
+        }
+        var replacementIndex = 0
+        for index in orderedAll.indices where groupIDSet.contains(orderedAll[index].id) {
+            if replacementIndex < reordered.count {
+                orderedAll[index] = reordered[replacementIndex]
+                replacementIndex += 1
+            }
+        }
+        for (index, task) in orderedAll.enumerated() {
+            task.sortOrder = index
+        }
+        sortOption = .manual
+        return saveContext(context, operation: "reorderTasks")
+    }
+
     /// Moves a task to another `TimeOfDaySection`, assigning or clearing schedule timestamps as needed.
     public func moveTask(
         _ task: NebliiTask,

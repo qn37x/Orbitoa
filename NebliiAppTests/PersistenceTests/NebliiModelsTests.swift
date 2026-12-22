@@ -55,7 +55,7 @@ final class NebliiModelsTests: XCTestCase {
             XCTAssertEqual(decoded, priority)
         }
 
-        XCTAssertEqual(TaskSortOption.allCases.count, 4)
+        XCTAssertEqual(TaskSortOption.allCases.count, 5)
         for option in TaskSortOption.allCases {
             XCTAssertEqual(option.id, option.rawValue)
             XCTAssertFalse(option.displayName.isEmpty)

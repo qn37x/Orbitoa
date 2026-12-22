@@ -178,7 +178,6 @@ private extension TodoInboxView {
             )
         }
     }
-
     func mainScrollContent(
         sortedLists: [TaskList],
         categories: [String],
@@ -248,6 +247,15 @@ private extension TodoInboxView {
                     },
                     onDropToEisenhower: { id, quadrant in
                         performDrop { viewModel.dropTask(id: id, in: tasks, toEisenhowerQuadrant: quadrant, in: modelContext) }
+                    },
+                    onReorderTask: { draggedID, targetID, sectionTasks in
+                        let moved = performDrop {
+                            viewModel.reorderTask(
+                                draggedID: draggedID, onto: targetID, within: sectionTasks, allTasks: tasks, in: modelContext
+                            )
+                        }
+                        if moved { todoSortOption = .manual }
+                        return moved
                     }
                 )
 
@@ -275,19 +283,16 @@ private extension TodoInboxView {
         let rotated = Array(pool[offset...]) + Array(pool[..<offset])
         return Array(rotated.prefix(4))
     }
-
     func openInlineQuickAdd(priority: TaskPriority) {
         quickAddPriority = priority
         quickAddListID = viewModel.criteria.selectedListID
         quickAddDuration = 15
         animateChange { isShowingInlineQuickAdd = true }
     }
-
     func dismissInlineQuickAdd() {
         stopQuickAddVoice()
         animateChange { isShowingInlineQuickAdd = false }
     }
-
     func commitInlineQuickAdd() {
         stopQuickAddVoice()
         let trimmed = quickAddTitle.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -313,7 +318,6 @@ private extension TodoInboxView {
         quickAddTitle = ""
         animateChange { isShowingInlineQuickAdd = false }
     }
-
     func performDrop(_ action: () -> Bool) -> Bool {
         var moved = false
         animateChange { moved = action() }
@@ -322,7 +326,6 @@ private extension TodoInboxView {
         }
         return moved
     }
-
     func toggleQuickAddVoice() {
         if isQuickAddListening {
             stopQuickAddVoice()
@@ -345,13 +348,11 @@ private extension TodoInboxView {
             isQuickAddListening = false
         }
     }
-
     func stopQuickAddVoice() {
         quickAddVoiceTask?.cancel()
         quickAddVoiceTask = nil
         isQuickAddListening = false
     }
-
     func addSuggestedTask(_ suggestion: TodoSuggestedTask) {
         let task = NebliiTask(
             title: suggestion.title,
@@ -366,7 +367,6 @@ private extension TodoInboxView {
         modelContext.insert(task)
         modelContext.nebliiSave(operation: "TodoInboxView")
     }
-
     func toggleSectionKey(_ key: String) {
         animateChange {
             if collapsedSectionKeys.contains(key) {
@@ -390,7 +390,6 @@ private extension TodoInboxView {
             }
         }
     }
-
     func quickActionSheet(for task: NebliiTask, sortedLists: [TaskList]) -> some View {
         TaskQuickActionSheet(
             task: task,
@@ -404,7 +403,6 @@ private extension TodoInboxView {
             onSchedule: { pendingQuickAction = .schedule(task) }
         )
     }
-
     func handlePendingQuickAction() {
         guard let action = pendingQuickAction else { return }
         pendingQuickAction = nil

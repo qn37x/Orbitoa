@@ -210,7 +210,6 @@ private extension TodayPlannerView {
             }
         }
     }
-
     func scheduleTaskModal(for task: NebliiTask) -> some View {
         TodayScheduleSheet(
             task: task,
@@ -226,7 +225,6 @@ private extension TodayPlannerView {
         )
         .presentationDetents([.medium, .large])
     }
-
     func taskQuickActionModal(for task: NebliiTask) -> some View {
         TaskQuickActionSheet(
             task: task,
@@ -341,6 +339,14 @@ private extension TodayPlannerView {
                         .listRowSeparator(.hidden)
                         .listRowBackground(Color.clear)
                         .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
+                }
+                .onMove { source, destination in
+                    if viewModel.reorderTasks(
+                        in: group, fromOffsets: source, toOffset: destination, allTasks: allTasks, in: modelContext
+                    ) {
+                        NebliiHaptics.selection()
+                        viewModel.syncWidgetSnapshots(from: allTasks)
+                    }
                 }
             }
         }

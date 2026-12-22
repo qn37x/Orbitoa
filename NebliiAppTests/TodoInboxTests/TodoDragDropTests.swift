@@ -78,4 +78,74 @@ final class TodoDragDropTests: XCTestCase {
             )
         }
     }
+
+    @MainActor
+    func testVerticalReorderInTodoInboxPersistsSortOrderUpAndDown() throws {
+        let container = try NebliiModelContainerFactory.makeContainer(inMemory: true)
+        let context = container.mainContext
+        let first = NebliiTask(title: "First", sortOrder: 0)
+        let second = NebliiTask(title: "Second", sortOrder: 1)
+        let third = NebliiTask(title: "Third", sortOrder: 2)
+        let otherListTask = NebliiTask(title: "Other list", sortOrder: 3)
+        for task in [first, second, third, otherListTask] {
+            context.insert(task)
+        }
+        try context.save()
+
+        let viewModel = TodoInboxViewModel()
+        let section = [first, second, third]
+        let all = [first, second, third, otherListTask]
+
+        // Same-item drop and cross-section drop return false.
+        XCTAssertFalse(
+            viewModel.reorderTask(draggedID: first.id, onto: first.id, within: section, allTasks: all, in: context)
+        )
+        XCTAssertFalse(
+            viewModel.reorderTask(draggedID: otherListTask.id, onto: first.id, within: section, allTasks: all, in: context)
+        )
+
+        // Drag bottom item up to top.
+        XCTAssertTrue(
+            viewModel.reorderTask(draggedID: third.id, onto: first.id, within: section, allTasks: all, in: context)
+        )
+        let afterUp = viewModel.filteredTasks(from: section, todoSortOption: .manual)
+        XCTAssertEqual(afterUp.map(\.title), ["Third", "First", "Second"])
+        XCTAssertEqual(otherListTask.sortOrder, 3)
+
+        // Drag top item down to bottom.
+        XCTAssertTrue(
+            viewModel.reorderTask(draggedID: third.id, onto: second.id, within: afterUp, allTasks: all, in: context)
+        )
+        let afterDown = viewModel.filteredTasks(from: section, todoSortOption: .manual)
+        XCTAssertEqual(afterDown.map(\.title), ["First", "Second", "Third"])
+    }
+
+    @MainActor
+    func testVerticalReorderInTodayPlannerUpdatesSortOrderAndManualMode() throws {
+        let container = try NebliiModelContainerFactory.makeContainer(inMemory: true)
+        let context = container.mainContext
+        let alpha = NebliiTask(title: "Alpha", section: .anytime, sortOrder: 0)
+        let beta = NebliiTask(title: "Beta", section: .anytime, sortOrder: 1)
+        let gamma = NebliiTask(title: "Gamma", section: .anytime, sortOrder: 2)
+        for task in [alpha, beta, gamma] {
+            context.insert(task)
+        }
+        try context.save()
+
+        let viewModel = TodayPlannerViewModel(sortOption: .chronological)
+        let group = TodaySectionGroup(section: .anytime, tasks: [alpha, beta, gamma])
+
+        let moved = viewModel.reorderTasks(
+            in: group,
+            fromOffsets: IndexSet(integer: 2),
+            toOffset: 0,
+            allTasks: [alpha, beta, gamma],
+            in: context
+        )
+        XCTAssertTrue(moved)
+        XCTAssertEqual(viewModel.sortOption, .manual)
+
+        let sorted = TodayReshuffleEngine.sortTasks([alpha, beta, gamma], by: viewModel.sortOption)
+        XCTAssertEqual(sorted.map(\.title), ["Gamma", "Alpha", "Beta"])
+    }
 }

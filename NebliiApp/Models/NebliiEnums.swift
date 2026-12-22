@@ -207,6 +207,7 @@ public enum TaskPriority: String, CaseIterable, Codable, Sendable, Identifiable 
 
 /// Supported sorting strategies for task collections.
 public enum TaskSortOption: String, CaseIterable, Codable, Sendable, Identifiable {
+    case manual
     case chronological
     case priority
     case duration
@@ -216,6 +217,8 @@ public enum TaskSortOption: String, CaseIterable, Codable, Sendable, Identifiabl
 
     public var displayName: String {
         switch self {
+        case .manual:
+            return "Manual"
         case .chronological:
             return "Chronological"
         case .priority:

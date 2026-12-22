@@ -400,6 +400,11 @@ private extension TodoOrganizationEngine {
         using sortOption: TaskSortOption
     ) -> Bool {
         switch sortOption {
+        case .manual:
+            if lhs.sortOrder != rhs.sortOrder {
+                return lhs.sortOrder < rhs.sortOrder
+            }
+            return compareTieBreaker(lhs, rhs)
         case .chronological:
             return compareChronological(lhs, rhs)
         case .priority:
