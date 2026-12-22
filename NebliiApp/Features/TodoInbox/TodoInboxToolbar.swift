@@ -47,6 +47,7 @@ struct TodoInboxToolbarContent: ToolbarContent {
             ForEach(TodoGroupingOption.allCases) { option in
                 Button {
                     groupOption = option
+                    NebliiHaptics.selection()
                 } label: {
                     if groupOption == option {
                         Label(option.displayName, systemImage: "checkmark")
@@ -65,6 +66,7 @@ struct TodoInboxToolbarContent: ToolbarContent {
             ForEach(TodoSortOption.allCases) { option in
                 Button {
                     sortOption = option
+                    NebliiHaptics.selection()
                 } label: {
                     if sortOption == option {
                         Label(option.displayName, systemImage: "checkmark")

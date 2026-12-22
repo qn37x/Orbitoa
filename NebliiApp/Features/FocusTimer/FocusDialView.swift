@@ -53,7 +53,9 @@ public struct FocusDialView: View {
                     updateMinutes(for: value.location)
                 }
         )
-        .sensoryFeedback(.selection, trigger: clampedDialMinutes)
+        .onChange(of: clampedDialMinutes) { _, _ in
+            NebliiHaptics.selection()
+        }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Focus duration dial")
         .accessibilityValue("\(minutes) minutes")

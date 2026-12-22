@@ -145,13 +145,8 @@ public struct OnboardingFlowView: View {
                 hasUnlocked: viewModel.hasUnlockedFirstStreak,
                 onUnlock: { viewModel.unlockFirstStreak() }
             )
-        case .account:
-            AuthAccountView(
-                profile: profile,
-                showGuestOption: true,
-                onAuthenticated: finishOnboarding,
-                onContinueAsGuest: finishOnboarding
-            )
+        case .localName:
+            OnboardingLocalNameStepView(preferredName: $viewModel.preferredDisplayName)
         }
     }
 
@@ -176,13 +171,9 @@ public struct OnboardingFlowView: View {
                 }
                 .frame(maxWidth: .infinity)
             }
-        case .account:
-            if profile.isAuthenticated {
-                NebliiPrimaryButton(title: viewModel.currentStep.primaryActionTitle) {
-                    finishOnboarding()
-                }
-            } else {
-                EmptyView()
+        case .localName:
+            NebliiPrimaryButton(title: viewModel.currentStep.primaryActionTitle) {
+                finishOnboarding()
             }
         case .welcome, .planningStyle, .routinePicker, .streakUnlock:
             NebliiPrimaryButton(

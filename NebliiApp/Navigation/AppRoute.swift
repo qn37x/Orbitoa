@@ -10,7 +10,6 @@ public enum AppRoute: Hashable, Sendable {
     case legalPrivacy
     case legalDocument(LegalDocumentKind)
     case routinesLibrary
-    case accountManagement
 }
 
 /// Modal sheets presented over the active tab shell.

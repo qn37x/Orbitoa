@@ -37,8 +37,6 @@ public struct NebliiRouteDestinationView: View {
             RoutinesLibraryView { routineID in
                 coordinator.router.push(.routineDetail(routineID))
             }
-        case .accountManagement:
-            accountManagementDestination
         }
     }
 }
@@ -92,7 +90,6 @@ private extension NebliiRouteDestinationView {
 
     var appSettingsDestination: some View {
         AppSettingsView(
-            onOpenAccount: { coordinator.router.push(.accountManagement) },
             onOpenCalendars: { coordinator.router.push(.calendarSettings) },
             onOpenWidgets: { coordinator.openWidgetGuide() },
             onOpenDesktop: { coordinator.router.push(.desktopCompanion) },
@@ -100,22 +97,7 @@ private extension NebliiRouteDestinationView {
             onOpenLegalDocument: { kind in
                 coordinator.router.push(.legalDocument(kind))
             },
-            onReplayOnboarding: { coordinator.replayOnboarding() },
-            onDeleteAccount: {
-                coordinator.handleAccountDeleted(in: modelContext)
-            }
+            onReplayOnboarding: { coordinator.replayOnboarding() }
         )
-    }
-
-    var accountManagementDestination: some View {
-        AuthAccountView(
-            profile: profiles.first ?? UserProfile(),
-            showGuestOption: false,
-            onAccountDeleted: {
-                coordinator.handleAccountDeleted(in: modelContext)
-            }
-        )
-        .navigationTitle("Account")
-        .navigationBarTitleDisplayMode(.inline)
     }
 }

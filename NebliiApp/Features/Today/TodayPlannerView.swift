@@ -404,6 +404,11 @@ private extension TodayPlannerView {
             onToggleComplete: {
                 viewModel.toggleCompletion(for: task, in: modelContext)
                 viewModel.syncWidgetSnapshots(from: allTasks)
+                if task.isCompleted {
+                    NebliiHaptics.success()
+                } else {
+                    NebliiHaptics.lightImpact()
+                }
             },
             onSelect: { activeModal = .taskQuickAction(task) },
             onStartFocus: { onStartFocus(task) },
@@ -417,37 +422,6 @@ private extension TodayPlannerView {
             },
             onReschedule: { activeModal = .scheduleTask(task) }
         )
-        .swipeActions(edge: .leading, allowsFullSwipe: true) {
-            Button {
-                viewModel.toggleCompletion(for: task, in: modelContext)
-                viewModel.syncWidgetSnapshots(from: allTasks)
-            } label: {
-                Label(
-                    task.isCompleted ? "Undo" : "Complete",
-                    systemImage: task.isCompleted ? "arrow.uturn.backward" : "checkmark"
-                )
-            }
-            .tint(NebliiColor.success)
-
-            Button { onStartFocus(task) } label: {
-                Label("Focus", systemImage: "timer")
-            }
-            .tint(NebliiColor.warmCream)
-        }
-        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-            Button { activeModal = .scheduleTask(task) } label: {
-                Label("Schedule", systemImage: "calendar.badge.clock")
-            }
-            .tint(NebliiColor.warmCream)
-
-            Button {
-                viewModel.moveToTomorrow(task, in: modelContext)
-                viewModel.syncWidgetSnapshots(from: allTasks)
-            } label: {
-                Label("Tomorrow", systemImage: "arrow.right.to.line")
-            }
-            .tint(NebliiColor.secondaryInk)
-        }
     }
 
     func statusBanner(message: String) -> some View {

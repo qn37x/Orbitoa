@@ -10,6 +10,7 @@ struct AICompanionHeroStageView: View {
     let isListeningVoice: Bool
     let hasDraftText: Bool
     let isComposerFocused: Bool
+    let userDisplayName: String?
     let onSelectPrompt: (AICompanionQuickPrompt) -> Void
     let onStartEmpatheticVoice: (() -> Void)?
     let onStopEmpatheticVoice: (() -> Void)?
@@ -20,6 +21,7 @@ struct AICompanionHeroStageView: View {
         isListeningVoice: Bool,
         hasDraftText: Bool,
         isComposerFocused: Bool,
+        userDisplayName: String? = nil,
         onSelectPrompt: @escaping (AICompanionQuickPrompt) -> Void,
         onStartEmpatheticVoice: (() -> Void)? = nil,
         onStopEmpatheticVoice: (() -> Void)? = nil
@@ -29,6 +31,7 @@ struct AICompanionHeroStageView: View {
         self.isListeningVoice = isListeningVoice
         self.hasDraftText = hasDraftText
         self.isComposerFocused = isComposerFocused
+        self.userDisplayName = userDisplayName
         self.onSelectPrompt = onSelectPrompt
         self.onStartEmpatheticVoice = onStartEmpatheticVoice
         self.onStopEmpatheticVoice = onStopEmpatheticVoice
@@ -59,8 +62,21 @@ struct AICompanionHeroStageView: View {
             if hasDraftText {
                 return "Empty your head here.\nI’ll organize the rest."
             }
+            if let greetingName = resolvedGreetingName {
+                return "Hi \(greetingName).\nWhat’s on your mind?"
+            }
             return "Brain dump the chaos.\nI’ll turn it into a calm plan."
         }
+    }
+
+    private var resolvedGreetingName: String? {
+        let trimmed = (userDisplayName ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty,
+              trimmed.caseInsensitiveCompare("Neblii Friend") != .orderedSame,
+              trimmed.caseInsensitiveCompare("Neblii") != .orderedSame else {
+            return nil
+        }
+        return trimmed
     }
 
     private var orbAccessibilityLabel: String {

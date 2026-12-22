@@ -37,7 +37,6 @@ final class NebliiRootWiringEdgeCaseTests: XCTestCase {
             ("Neblii://Onboarding", .onboarding),
             ("NEBLII://DESKTOP", .core(.route(.desktopCompanion))),
             ("Neblii://Legal", .core(.route(.legalPrivacy))),
-            ("NEBLII://ACCOUNT", .core(.route(.accountManagement))),
             ("NEBLII://TASK/\(sampleID.uuidString)/", .core(.task(sampleID))),
             ("Neblii://Routine/\(sampleID.uuidString)/", .core(.route(.routineDetail(sampleID))))
         ]

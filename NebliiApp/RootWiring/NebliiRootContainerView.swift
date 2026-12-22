@@ -76,8 +76,12 @@ public struct NebliiRootContainerView: View {
                     coordinator.reconcileWidgetMutations(in: modelContext)
                 }
             }
+            .onChange(of: activeProfile?.hapticsEnabled) { _, _ in
+                NebliiHaptics.sync(with: activeProfile)
+            }
             .task {
                 coordinator.bootstrapIfNeeded(in: modelContext)
+                NebliiHaptics.sync(with: activeProfile)
             }
     }
 }

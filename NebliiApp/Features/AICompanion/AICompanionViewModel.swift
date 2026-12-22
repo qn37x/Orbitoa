@@ -142,6 +142,7 @@ public final class AICompanionViewModel {
             successText: "Added \"\(proposal.title)\" to your day"
         )
         orbMood = .happy
+        NebliiHaptics.success()
         return createdTask
     }
 
@@ -181,6 +182,7 @@ public final class AICompanionViewModel {
             successText: targetText
         )
         orbMood = .happy
+        NebliiHaptics.success()
         return insertedCount
     }
 
@@ -234,6 +236,7 @@ public final class AICompanionViewModel {
             successText: "Reshuffled \(updatedCount) \(noun) gently"
         )
         orbMood = .happy
+        NebliiHaptics.success()
         return updatedCount
     }
 
@@ -345,6 +348,7 @@ public extension AICompanionViewModel {
         persistAppendedMessage(userMessage)
         isThinking = true
         orbMood = .thinking
+        NebliiHaptics.lightImpact()
         return sessionGeneration
     }
 
@@ -383,6 +387,7 @@ public extension AICompanionViewModel {
         } else {
             voiceErrorMessage = "Neblii hit an unexpected hiccup. Try sending that again."
         }
+        NebliiHaptics.error()
     }
 }
 
@@ -417,6 +422,7 @@ private extension AICompanionViewModel {
 
         isThinking = true
         orbMood = .thinking
+        NebliiHaptics.lightImpact()
 
         let plan = AICompanionPlannerEngine.buildSchedulePlan(
             from: promptText,

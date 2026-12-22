@@ -54,6 +54,7 @@ public struct TodayWeekStripView: View {
 
     private func dayCell(for day: TodayWeekDay) -> some View {
         Button {
+            NebliiHaptics.selection()
             if reduceMotion {
                 onSelectDay(day.date)
             } else {

@@ -210,10 +210,12 @@ public final class FocusTimerViewModel {
             }
             startTimerLoop()
             persistSnapshot()
+            NebliiHaptics.mediumImpact()
         case .running:
             state = FocusTimerEngine.pause(state)
             stopLoopAndAudio()
             persistSnapshot()
+            NebliiHaptics.lightImpact()
         case .completed:
             break
         }
@@ -247,6 +249,7 @@ public final class FocusTimerViewModel {
             stopLoopAndAudio()
             presentCompletionSummary()
             persistSnapshot()
+            NebliiHaptics.success()
         } else if state.elapsedSeconds % Self.snapshotPersistIntervalSeconds == 0 {
             persistSnapshot()
         }
@@ -257,6 +260,7 @@ public final class FocusTimerViewModel {
         state = FocusTimerEngine.completeEarly(state)
         presentCompletionSummary()
         persistSnapshot()
+        NebliiHaptics.success()
     }
 
     @discardableResult

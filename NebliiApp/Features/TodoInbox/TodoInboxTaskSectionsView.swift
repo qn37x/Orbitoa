@@ -2,6 +2,9 @@ import SwiftUI
 
 /// Renders flat, priority, task-size, or Eisenhower-matrix grouped task lists inside `TodoInboxView`.
 struct TodoInboxTaskSectionsView: View {
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @State private var targetedDropKey: String?
+
     let groupOption: TodoGroupingOption
     let visibleTasks: [NebliiTask]
     let sortedLists: [TaskList]
@@ -23,6 +26,9 @@ struct TodoInboxTaskSectionsView: View {
     let onRequestCustomCategory: (NebliiTask) -> Void
     let onStartFocus: (NebliiTask) -> Void
     let onDelete: (NebliiTask) -> Void
+    let onDropToPriority: (UUID, TaskPriority) -> Bool
+    let onDropToTaskSize: (UUID, TodoTaskSizeBucket) -> Bool
+    let onDropToEisenhower: (UUID, TodoEisenhowerQuadrant) -> Bool
 
     var body: some View {
         let activeTasks = visibleTasks.filter { !$0.isCompleted }
@@ -64,7 +70,7 @@ struct TodoInboxTaskSectionsView: View {
                         onQuickAdd(.medium)
                     }
                 } else {
-                    taskStack(activeTasks)
+                    taskStack(activeTasks, draggable: false)
                 }
             }
         }
@@ -76,7 +82,12 @@ struct TodoInboxTaskSectionsView: View {
                 let sectionKey = "priority-\(bucket.id.rawValue)"
                 let sectionTasks = activeTasks.filter { $0.priority == bucket.priority }
                 let isExpanded = !collapsedSectionKeys.contains(sectionKey)
-                VStack(alignment: .leading, spacing: NebliiSpacing.xs) {
+
+                dropTargetSection(
+                    key: sectionKey,
+                    accentColor: bucket.ink,
+                    onDrop: { taskID in onDropToPriority(taskID, bucket.priority) }
+                ) {
                     TodoPrioritySectionHeader(
                         title: bucket.title,
                         count: sectionTasks.count,
@@ -93,7 +104,7 @@ struct TodoInboxTaskSectionsView: View {
                                 onQuickAdd(bucket.priority)
                             }
                         } else {
-                            taskStack(sectionTasks)
+                            taskStack(sectionTasks, draggable: true)
                         }
                     }
                 }
@@ -109,7 +120,12 @@ struct TodoInboxTaskSectionsView: View {
                     TodoTaskSizeBucket.bucket(for: $0.durationMinutes) == bucket
                 }
                 let isExpanded = !collapsedSectionKeys.contains(sectionKey)
-                VStack(alignment: .leading, spacing: NebliiSpacing.xs) {
+
+                dropTargetSection(
+                    key: sectionKey,
+                    accentColor: NebliiColor.warmCream,
+                    onDrop: { taskID in onDropToTaskSize(taskID, bucket) }
+                ) {
                     TodoPrioritySectionHeader(
                         title: bucket.title,
                         count: sectionTasks.count,
@@ -120,8 +136,14 @@ struct TodoInboxTaskSectionsView: View {
                         onToggle: { onToggleSection(sectionKey) },
                         onAdd: { onQuickAdd(.medium) }
                     )
-                    if isExpanded, !sectionTasks.isEmpty {
-                        taskStack(sectionTasks)
+                    if isExpanded {
+                        if sectionTasks.isEmpty {
+                            TodoDashedPlaceholderRow(placeholder: bucket.emptyPlaceholder) {
+                                onQuickAdd(.medium)
+                            }
+                        } else {
+                            taskStack(sectionTasks, draggable: true)
+                        }
                     }
                 }
             }
@@ -136,7 +158,12 @@ struct TodoInboxTaskSectionsView: View {
                     TodoEisenhowerQuadrant.quadrant(for: $0) == quadrant
                 }
                 let isExpanded = !collapsedSectionKeys.contains(sectionKey)
-                VStack(alignment: .leading, spacing: NebliiSpacing.xs) {
+
+                dropTargetSection(
+                    key: sectionKey,
+                    accentColor: NebliiColor.warmCream,
+                    onDrop: { taskID in onDropToEisenhower(taskID, quadrant) }
+                ) {
                     TodoPrioritySectionHeader(
                         title: quadrant.title,
                         count: sectionTasks.count,
@@ -147,8 +174,14 @@ struct TodoInboxTaskSectionsView: View {
                         onToggle: { onToggleSection(sectionKey) },
                         onAdd: { onQuickAdd(quadrant == .doFirst ? .high : .medium) }
                     )
-                    if isExpanded, !sectionTasks.isEmpty {
-                        taskStack(sectionTasks)
+                    if isExpanded {
+                        if sectionTasks.isEmpty {
+                            TodoDashedPlaceholderRow(placeholder: quadrant.emptyPlaceholder) {
+                                onQuickAdd(quadrant == .doFirst ? .high : .medium)
+                            }
+                        } else {
+                            taskStack(sectionTasks, draggable: true)
+                        }
                     }
                 }
             }
@@ -168,12 +201,53 @@ struct TodoInboxTaskSectionsView: View {
                 onAdd: nil
             )
             if isDoneBucketExpanded {
-                taskStack(completedTasks)
+                taskStack(completedTasks, draggable: false)
             }
         }
     }
 
-    private func taskStack(_ items: [NebliiTask]) -> some View {
+    private func dropTargetSection<Content: View>(
+        key: String,
+        accentColor: Color,
+        onDrop: @escaping (UUID) -> Bool,
+        @ViewBuilder content: () -> Content
+    ) -> some View {
+        let isTargeted = targetedDropKey == key
+        let fill: Color = isTargeted
+            ? (reduceTransparency ? NebliiColor.elevatedSurface : accentColor.opacity(0.12))
+            : Color.clear
+        let border: Color = isTargeted ? accentColor.opacity(0.75) : Color.clear
+
+        return VStack(alignment: .leading, spacing: NebliiSpacing.xs) {
+            content()
+        }
+        .padding(isTargeted ? NebliiSpacing.xs : 0)
+        .background(
+            fill,
+            in: RoundedRectangle(cornerRadius: NebliiRadius.card, style: .continuous)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: NebliiRadius.card, style: .continuous)
+                .strokeBorder(border, lineWidth: isTargeted ? 1.5 : 0)
+        )
+        .dropDestination(for: String.self) { items, _ in
+            guard let rawID = items.first, let taskID = UUID(uuidString: rawID) else {
+                return false
+            }
+            return onDrop(taskID)
+        } isTargeted: { targeted in
+            if targeted {
+                if targetedDropKey != key {
+                    targetedDropKey = key
+                    NebliiHaptics.selection()
+                }
+            } else if targetedDropKey == key {
+                targetedDropKey = nil
+            }
+        }
+    }
+
+    private func taskStack(_ items: [NebliiTask], draggable: Bool) -> some View {
         LazyVStack(spacing: NebliiSpacing.xs) {
             ForEach(items) { task in
                 TodoTaskRowCard(
@@ -182,6 +256,8 @@ struct TodoInboxTaskSectionsView: View {
                     lists: sortedLists,
                     categories: categories,
                     showDuration: showTaskDuration,
+                    isDraggable: draggable && !task.isCompleted,
+                    accessibilityMoveActions: draggable ? moveActions(for: task) : [],
                     onToggleComplete: { onToggleComplete(task) },
                     onEdit: { onEdit(task) },
                     onMoveToList: { onMoveToList(task, $0) },
@@ -191,6 +267,48 @@ struct TodoInboxTaskSectionsView: View {
                     onDelete: { onDelete(task) }
                 )
             }
+        }
+    }
+
+    private func moveActions(for task: NebliiTask) -> [TodoTaskMoveAction] {
+        switch groupOption {
+        case .none:
+            return []
+        case .priority:
+            return TaskPriority.allCases
+                .filter { $0 != task.priority }
+                .map { target in
+                    TodoTaskMoveAction(
+                        id: "move-priority-\(target.rawValue)",
+                        label: "Move to \(target.displayName) priority"
+                    ) {
+                        _ = onDropToPriority(task.id, target)
+                    }
+                }
+        case .taskSize:
+            let current = TodoTaskSizeBucket.bucket(for: task)
+            return TodoTaskSizeBucket.allCases
+                .filter { $0 != current }
+                .map { bucket in
+                    TodoTaskMoveAction(
+                        id: "move-size-\(bucket.id)",
+                        label: "Move to \(bucket.title)"
+                    ) {
+                        _ = onDropToTaskSize(task.id, bucket)
+                    }
+                }
+        case .eisenhowerMatrix:
+            let current = TodoEisenhowerQuadrant.quadrant(for: task)
+            return TodoEisenhowerQuadrant.allCases
+                .filter { $0 != current }
+                .map { quadrant in
+                    TodoTaskMoveAction(
+                        id: "move-eisenhower-\(quadrant.id)",
+                        label: "Move to \(quadrant.title)"
+                    ) {
+                        _ = onDropToEisenhower(task.id, quadrant)
+                    }
+                }
         }
     }
 }

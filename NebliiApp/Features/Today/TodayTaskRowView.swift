@@ -175,6 +175,13 @@ public struct TodayTaskRowView: View {
 
     @ViewBuilder
     private var contextMenuItems: some View {
+        Button(action: onToggleComplete) {
+            Label(
+                task.isCompleted ? "Undo" : "Complete",
+                systemImage: task.isCompleted ? "arrow.uturn.backward" : "checkmark.circle"
+            )
+        }
+
         Button(action: onStartFocus) {
             Label("Start Focus", systemImage: "timer")
         }

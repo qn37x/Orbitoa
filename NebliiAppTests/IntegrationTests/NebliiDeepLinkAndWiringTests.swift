@@ -39,7 +39,6 @@ final class NebliiDeepLinkAndWiringTests: XCTestCase {
             ("Neblii://Widgets", .widgetGuide),
             ("neblii://desktop", .core(.route(.desktopCompanion))),
             ("neblii://legal", .core(.route(.legalPrivacy))),
-            ("neblii://account", .core(.route(.accountManagement))),
             ("neblii://onboarding", .onboarding),
             ("neblii://routine/\(sampleID.uuidString)", .core(.route(.routineDetail(sampleID))))
         ]
@@ -107,9 +106,6 @@ final class NebliiDeepLinkAndWiringTests: XCTestCase {
         XCTAssertTrue(coordinator.handleIncomingURL(try XCTUnwrap(URL(string: "neblii://legal"))))
         XCTAssertEqual(coordinator.router.navigationPath.last, .legalPrivacy)
 
-        XCTAssertTrue(coordinator.handleIncomingURL(try XCTUnwrap(URL(string: "neblii://account"))))
-        XCTAssertEqual(coordinator.router.navigationPath.last, .accountManagement)
-
         XCTAssertTrue(coordinator.handleIncomingURL(try XCTUnwrap(URL(string: "neblii://ai"))))
         XCTAssertEqual(coordinator.router.activeSheet, .aiCompanion)
 
@@ -171,8 +167,7 @@ final class NebliiDeepLinkAndWiringTests: XCTestCase {
             .appSettings,
             .desktopCompanion,
             .legalPrivacy,
-            .routinesLibrary,
-            .accountManagement
+            .routinesLibrary
         ]
 
         #if canImport(UIKit)
@@ -183,16 +178,9 @@ final class NebliiDeepLinkAndWiringTests: XCTestCase {
             .modelContainer(container)
             hostAndLayout(hosted)
         }
-
-        let emptyContainer = try NebliiModelContainerFactory.makeContainer(inMemory: true)
-        let emptyAccount = NavigationStack {
-            NebliiRouteDestinationView(route: .accountManagement, coordinator: coordinator)
-        }
-        .modelContainer(emptyContainer)
-        hostAndLayout(emptyAccount)
         #endif
 
-        XCTAssertEqual(allRoutes.count, 9)
+        XCTAssertEqual(allRoutes.count, 8)
     }
 
     @MainActor

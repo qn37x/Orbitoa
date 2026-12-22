@@ -32,8 +32,6 @@ public enum NebliiRootDeepLinkResolver: Sendable {
             return .core(.route(.desktopCompanion))
         case "legal":
             return .core(.route(.legalPrivacy))
-        case "account":
-            return .core(.route(.accountManagement))
         case "onboarding":
             return .onboarding
         case "routine":
@@ -237,31 +235,6 @@ public final class NebliiRootCoordinator {
         } catch {
             bootstrapErrorMessage = error.localizedDescription
         }
-    }
-
-    /// Resets navigation state, recreates a fresh local profile, and launches onboarding after account deletion.
-    public func handleAccountDeleted(in context: ModelContext) {
-        router.popToRoot()
-        router.dismissSheet()
-        isShowingWidgetGuide = false
-        focusedTask = nil
-
-        let existingProfiles = (try? context.fetch(FetchDescriptor<UserProfile>())) ?? []
-        for existing in existingProfiles {
-            context.delete(existing)
-        }
-
-        let freshProfile = UserProfile(hasCompletedOnboarding: false)
-        context.insert(freshProfile)
-        do {
-            try context.save()
-        } catch {
-            bootstrapErrorMessage = error.localizedDescription
-        }
-
-        sharedDefaults.clearAll()
-        liveActivityManager.reloadWidgets()
-        router.isShowingOnboarding = true
     }
 
     /// Fetches tasks on demand from `context` and syncs widget snapshots without requiring a root `@Query`.

@@ -20,33 +20,25 @@ public enum SettingsToggleOption: String, CaseIterable, Identifiable, Hashable, 
     }
 }
 
-/// Section 1: `Profile` (`Edit profile name`, `Create new profile`).
+/// Section 1: `Profile` (local display name used by Neblii).
 public struct SettingsProfileSection: View {
     public let displayName: String
     public let onEditName: () -> Void
-    public let onCreateProfile: () -> Void
 
     public init(
         displayName: String,
-        onEditName: @escaping () -> Void,
-        onCreateProfile: @escaping () -> Void
+        onEditName: @escaping () -> Void
     ) {
         self.displayName = displayName
         self.onEditName = onEditName
-        self.onCreateProfile = onCreateProfile
     }
 
     public var body: some View {
         SettingsSectionContainer(title: "Profile") {
             SettingsValueRow(
-                title: "Edit profile name",
+                title: "Your name",
                 value: displayName,
                 action: onEditName
-            )
-            SettingsRowDivider()
-            SettingsLockedRow(
-                title: "Create new profile",
-                action: onCreateProfile
             )
         }
     }
@@ -72,7 +64,7 @@ public struct SettingsExternalConnectionsSection: View {
                 action: onOpenCalendars
             )
             SettingsRowDivider()
-            SettingsLockedRow(
+            SettingsNavigationRow(
                 title: "Apple Reminder",
                 action: onOpenAppleReminder
             )
@@ -210,66 +202,6 @@ public struct SettingsAppSettingsSection: View {
             SettingsNavigationRow(
                 title: "Sounds",
                 action: onOpenSounds
-            )
-        }
-    }
-}
-
-/// Section 5: `Account & subscription` (`Restore purchase`, `Redeem offer code`, `Change email`, `Sign out`, `Delete account`).
-public struct SettingsAccountSubscriptionSection: View {
-    public let email: String
-    public let isRestoringPurchases: Bool
-    public let onRestorePurchase: () -> Void
-    public let onRedeemOfferCode: () -> Void
-    public let onChangeEmail: () -> Void
-    public let onSignOut: () -> Void
-    public let onDeleteAccount: () -> Void
-
-    public init(
-        email: String,
-        isRestoringPurchases: Bool,
-        onRestorePurchase: @escaping () -> Void,
-        onRedeemOfferCode: @escaping () -> Void,
-        onChangeEmail: @escaping () -> Void,
-        onSignOut: @escaping () -> Void,
-        onDeleteAccount: @escaping () -> Void
-    ) {
-        self.email = email
-        self.isRestoringPurchases = isRestoringPurchases
-        self.onRestorePurchase = onRestorePurchase
-        self.onRedeemOfferCode = onRedeemOfferCode
-        self.onChangeEmail = onChangeEmail
-        self.onSignOut = onSignOut
-        self.onDeleteAccount = onDeleteAccount
-    }
-
-    public var body: some View {
-        SettingsSectionContainer(title: "Account & subscription") {
-            SettingsNavigationRow(
-                title: "Restore purchase",
-                isLoading: isRestoringPurchases,
-                action: onRestorePurchase
-            )
-            SettingsRowDivider()
-            SettingsNavigationRow(
-                title: "Redeem offer code",
-                action: onRedeemOfferCode
-            )
-            SettingsRowDivider()
-            SettingsValueRow(
-                title: "Change email",
-                value: email.isEmpty ? "Add email" : email,
-                action: onChangeEmail
-            )
-            SettingsRowDivider()
-            SettingsNavigationRow(
-                title: "Sign out",
-                action: onSignOut
-            )
-            SettingsRowDivider()
-            SettingsDestructiveRow(
-                title: "Delete account",
-                action: onDeleteAccount
             )
         }
     }

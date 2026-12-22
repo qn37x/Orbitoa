@@ -35,11 +35,11 @@ final class OnboardingBoundaryTests: XCTestCase {
         vm.unlockFirstStreak()
         XCTAssertTrue(vm.canAdvanceFromCurrentStep)
         vm.advance()
-        XCTAssertEqual(vm.currentStep, .account)
+        XCTAssertEqual(vm.currentStep, .localName)
         XCTAssertTrue(vm.canAdvanceFromCurrentStep)
 
         vm.advance()
-        XCTAssertEqual(vm.currentStep, .account)
+        XCTAssertEqual(vm.currentStep, .localName)
     }
 
     @MainActor

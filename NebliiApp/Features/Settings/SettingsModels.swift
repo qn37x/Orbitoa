@@ -250,7 +250,7 @@ private extension LegalDocumentKind {
                 id: "pp-control",
                 heading: "Export & Full Reset",
                 body: "You can export a non-sensitive workspace summary JSON or permanently erase all "
-                    + "local records directly inside App Settings or Account Management."
+                    + "local records directly inside App Settings."
             )
         ]
     }
@@ -298,7 +298,7 @@ private extension LegalDocumentKind {
                 id: "lic-apple",
                 heading: "Apple System Frameworks",
                 body: "Built natively with Swift 6, SwiftUI, SwiftData, EventKit, "
-                    + "WidgetKit, ActivityKit, AppIntents, Speech, and AuthenticationServices."
+                    + "WidgetKit, ActivityKit, AppIntents, and Speech."
             ),
             LegalDocumentSection(
                 id: "lic-fonts",

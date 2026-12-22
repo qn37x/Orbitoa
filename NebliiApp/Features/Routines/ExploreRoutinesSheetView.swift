@@ -119,7 +119,11 @@ public struct ExploreRoutinesSheetView: View {
             .scrollDismissesKeyboard(.interactively)
         }
         .background(NebliiColor.canvas.ignoresSafeArea())
-        .sensoryFeedback(.success, trigger: addedIDs.count)
+        .onChange(of: addedIDs.count) { oldCount, newCount in
+            if newCount > oldCount {
+                NebliiHaptics.success()
+            }
+        }
     }
 
     private var headerBar: some View {

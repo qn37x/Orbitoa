@@ -10,38 +10,29 @@ public struct AppSettingsView: View {
     @State private var fallbackViewModel: SettingsViewModel?
     private let injectedViewModel: SettingsViewModel?
 
-    public let onOpenAccount: (() -> Void)?
     public let onOpenCalendars: (() -> Void)?
     public let onOpenWidgets: (() -> Void)?
     public let onOpenDesktop: (() -> Void)?
     public let onOpenLegal: (() -> Void)?
     public let onOpenLegalDocument: ((LegalDocumentKind) -> Void)?
     public let onReplayOnboarding: (() -> Void)?
-    public let onDeleteAccount: (() -> Void)?
-    public let onOpenPro: (() -> Void)?
 
     public init(
         viewModel: SettingsViewModel? = nil,
-        onOpenAccount: (() -> Void)? = nil,
         onOpenCalendars: (() -> Void)? = nil,
         onOpenWidgets: (() -> Void)? = nil,
         onOpenDesktop: (() -> Void)? = nil,
         onOpenLegal: (() -> Void)? = nil,
         onOpenLegalDocument: ((LegalDocumentKind) -> Void)? = nil,
-        onReplayOnboarding: (() -> Void)? = nil,
-        onDeleteAccount: (() -> Void)? = nil,
-        onOpenPro: (() -> Void)? = nil
+        onReplayOnboarding: (() -> Void)? = nil
     ) {
         self.injectedViewModel = viewModel
-        self.onOpenAccount = onOpenAccount
         self.onOpenCalendars = onOpenCalendars
         self.onOpenWidgets = onOpenWidgets
         self.onOpenDesktop = onOpenDesktop
         self.onOpenLegal = onOpenLegal
         self.onOpenLegalDocument = onOpenLegalDocument
         self.onReplayOnboarding = onReplayOnboarding
-        self.onDeleteAccount = onDeleteAccount
-        self.onOpenPro = onOpenPro
         _fallbackViewModel = State(initialValue: viewModel == nil ? SettingsViewModel() : nil)
     }
 
@@ -66,20 +57,11 @@ public struct AppSettingsView: View {
                     externalConnectionsSection
                     appearanceSection
                     appSettingsSection
-                    accountSubscriptionSection
                     otherSection
                 }
                 .padding(.horizontal, NebliiSpacing.md)
                 .padding(.top, NebliiSpacing.sm)
                 .padding(.bottom, NebliiSpacing.xl)
-            }
-            .safeAreaInset(edge: .bottom) {
-                SettingsProBannerView {
-                    handleOpenPro(featureTitle: "Neblii Pro")
-                }
-                .padding(.horizontal, NebliiSpacing.md)
-                .padding(.top, NebliiSpacing.xs)
-                .padding(.bottom, NebliiSpacing.sm)
             }
         }
         .background(NebliiColor.canvas.ignoresSafeArea())
@@ -89,23 +71,6 @@ public struct AppSettingsView: View {
         .toolbar(.hidden, for: .navigationBar)
         .sheet(item: activeSheetBinding) { sheet in
             sheetDestination(for: sheet)
-        }
-        .alert("Sign out?", isPresented: signOutAlertBinding) {
-            Button("Sign out", role: .destructive) {
-                let profile = ensureActiveProfile()
-                _ = activeViewModel.signOut(profile: profile, in: modelContext)
-            }
-            Button("Cancel", role: .cancel) {}
-        } message: {
-            Text("You'll stay in local guest mode and your tasks will remain on this device.")
-        }
-        .alert("Delete account?", isPresented: deleteAccountAlertBinding) {
-            Button("Delete account", role: .destructive) {
-                handleDeleteAccount()
-            }
-            Button("Cancel", role: .cancel) {}
-        } message: {
-            Text("This permanently erases your local profile and workspace data on this device.")
         }
     }
 }
@@ -146,20 +111,6 @@ private extension AppSettingsView {
         )
     }
 
-    var signOutAlertBinding: Binding<Bool> {
-        Binding(
-            get: { activeViewModel.isShowingSignOutConfirmation },
-            set: { activeViewModel.isShowingSignOutConfirmation = $0 }
-        )
-    }
-
-    var deleteAccountAlertBinding: Binding<Bool> {
-        Binding(
-            get: { activeViewModel.isShowingDeleteAccountConfirmation },
-            set: { activeViewModel.isShowingDeleteAccountConfirmation = $0 }
-        )
-    }
-
     @ViewBuilder
     var feedbackBanner: some View {
         if let error = activeViewModel.errorMessage, !error.isEmpty {
@@ -178,15 +129,14 @@ private extension AppSettingsView {
     var profileSection: some View {
         SettingsProfileSection(
             displayName: profiles.first?.displayName ?? "Neblii Friend",
-            onEditName: { activeViewModel.activeSheet = .editProfileName },
-            onCreateProfile: { handleOpenPro(featureTitle: "Multiple profiles") }
+            onEditName: { activeViewModel.activeSheet = .editProfileName }
         )
     }
 
     var externalConnectionsSection: some View {
         SettingsExternalConnectionsSection(
             onOpenCalendars: { onOpenCalendars?() },
-            onOpenAppleReminder: { handleOpenPro(featureTitle: "Apple Reminder sync") }
+            onOpenAppleReminder: { activeViewModel.activeSheet = .appleReminders }
         )
     }
 
@@ -229,22 +179,6 @@ private extension AppSettingsView {
         )
     }
 
-    var accountSubscriptionSection: some View {
-        SettingsAccountSubscriptionSection(
-            email: profiles.first?.email ?? "",
-            isRestoringPurchases: activeViewModel.isRestoringPurchases,
-            onRestorePurchase: {
-                Task {
-                    await activeViewModel.restorePurchases()
-                }
-            },
-            onRedeemOfferCode: { activeViewModel.activeSheet = .redeemOfferCode },
-            onChangeEmail: { activeViewModel.activeSheet = .changeEmail },
-            onSignOut: { activeViewModel.isShowingSignOutConfirmation = true },
-            onDeleteAccount: { activeViewModel.isShowingDeleteAccountConfirmation = true }
-        )
-    }
-
     var otherSection: some View {
         SettingsOtherSection(
             onOpenPrivacyPolicy: { openLegalDocument(.privacyPolicy) },
@@ -259,10 +193,8 @@ private extension AppSettingsView {
             EditProfileNameSheet(initialName: profiles.first?.displayName ?? "") { newName in
                 activeViewModel.updateDisplayName(newName, profile: ensureActiveProfile(), in: modelContext)
             }
-        case .changeEmail:
-            ChangeEmailSheet(initialEmail: profiles.first?.email ?? "") { newEmail in
-                activeViewModel.updateEmail(newEmail, profile: ensureActiveProfile(), in: modelContext)
-            }
+        case .appleReminders:
+            AppleRemindersInfoSheet()
         case .fontSettings:
             SettingsOptionPickerSheet(
                 title: "Font settings",
@@ -311,12 +243,6 @@ private extension AppSettingsView {
                     activeViewModel.updatePreferredSoundscape(soundscape, profile: ensureActiveProfile(), in: modelContext)
                 }
             )
-        case .redeemOfferCode:
-            RedeemOfferCodeSheet { code in
-                activeViewModel.redeemOfferCode(code)
-            }
-        case .proInfo(let featureTitle):
-            NebliiProInfoSheet(featureTitle: featureTitle)
         }
     }
 
@@ -338,19 +264,5 @@ private extension AppSettingsView {
         }
     }
 
-    func handleOpenPro(featureTitle: String) {
-        if let onOpenPro {
-            onOpenPro()
-        } else {
-            activeViewModel.activeSheet = .proInfo(featureTitle: featureTitle)
-        }
-    }
 
-    func handleDeleteAccount() {
-        if let onDeleteAccount {
-            onDeleteAccount()
-        } else {
-            _ = activeViewModel.resetDemoWorkspace(in: modelContext)
-        }
-    }
 }

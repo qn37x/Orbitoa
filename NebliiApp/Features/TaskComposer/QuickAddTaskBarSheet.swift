@@ -252,11 +252,17 @@ private extension QuickAddTaskBarSheet {
     }
 
     func commitQuickTask() {
-        guard viewModel.canSave else { return }
+        guard viewModel.canSave else {
+            NebliiHaptics.error()
+            return
+        }
         viewModel.applyInferredVisualStyle()
         if let saved = try? viewModel.saveTask(in: modelContext) {
+            NebliiHaptics.success()
             onTaskCreated(saved)
             closeBar()
+        } else {
+            NebliiHaptics.error()
         }
     }
 

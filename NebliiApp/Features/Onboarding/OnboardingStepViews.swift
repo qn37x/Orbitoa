@@ -313,3 +313,49 @@ struct OnboardingStreakUnlockStepView: View {
         }
     }
 }
+
+/// Step 6: Optional local display name step (zero accounts, zero cloud sync).
+struct OnboardingLocalNameStepView: View {
+    @Binding var preferredName: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: NebliiSpacing.lg) {
+            HStack(spacing: NebliiSpacing.md) {
+                NebliiOrbMascotView(mood: .happy, size: 72)
+
+                VStack(alignment: .leading, spacing: NebliiSpacing.xxs) {
+                    Text("100% on-device")
+                        .font(NebliiTypography.cardTitle)
+                        .foregroundStyle(NebliiColor.primaryInk)
+                    Text("No account, no email, and no cloud sync—just your private space.")
+                        .font(NebliiTypography.cardSubtitle)
+                        .foregroundStyle(NebliiColor.secondaryInk)
+                }
+            }
+            .padding(NebliiSpacing.md)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .nebliiCardStyle()
+
+            VStack(alignment: .leading, spacing: NebliiSpacing.xs) {
+                Text("Your name (optional)")
+                    .font(NebliiTypography.sectionPill)
+                    .foregroundStyle(NebliiColor.secondaryInk)
+
+                TextField("e.g. Alex", text: $preferredName)
+                    .textInputAutocapitalization(.words)
+                    .autocorrectionDisabled()
+                    .foregroundStyle(NebliiColor.primaryInk)
+                    .padding(NebliiSpacing.md)
+                    .background(
+                        NebliiColor.elevatedSurface,
+                        in: RoundedRectangle(cornerRadius: NebliiRadius.control, style: .continuous)
+                    )
+                    .overlay(
+                        RoundedRectangle(cornerRadius: NebliiRadius.control, style: .continuous)
+                            .strokeBorder(NebliiColor.divider, lineWidth: 1)
+                    )
+                    .accessibilityLabel("Your name")
+            }
+        }
+    }
+}

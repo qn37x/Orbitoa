@@ -431,9 +431,11 @@ private extension TaskComposerView {
         }
         do {
             let savedTask = try viewModel.saveTask(editing: editingTask, in: modelContext)
+            NebliiHaptics.success()
             onSaved(savedTask)
             dismiss()
         } catch {
+            NebliiHaptics.error()
             saveErrorMessage = error.localizedDescription
         }
     }

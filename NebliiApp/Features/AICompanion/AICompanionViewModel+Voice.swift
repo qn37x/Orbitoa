@@ -26,6 +26,7 @@ public extension AICompanionViewModel {
             isListeningVoice = false
             let hasText = !draftText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
             orbMood = hasText ? .happy : .idle
+            NebliiHaptics.mediumImpact()
         }
     }
 
@@ -56,6 +57,7 @@ public extension AICompanionViewModel {
         isListeningVoice = true
         voiceErrorMessage = nil
         orbMood = .thinking
+        NebliiHaptics.mediumImpact()
 
         let speechTask = makeVoiceSpeechTask(
             localeIdentifier: selectedLanguage.localeIdentifier,
@@ -116,11 +118,13 @@ public extension AICompanionViewModel {
             isListeningEmpathy = false
             orbMood = .idle
             voiceErrorMessage = TaskVoiceCaptureError.notAuthorized.localizedDescription
+            NebliiHaptics.error()
             return false
         }
 
         isListeningEmpathy = true
         orbMood = .thinking
+        NebliiHaptics.mediumImpact()
         let localeID = selectedLanguage.localeIdentifier
         let onPartial: @Sendable (String) -> Void = { [weak self] partial in
             let target = self
