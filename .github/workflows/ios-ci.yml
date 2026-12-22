@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+      - Neblii
       - "factory/**"
   pull_request:
     branches:
@@ -74,9 +75,11 @@ jobs:
       - name: Build and run tests
         run: |
           xcodebuild test \
-            -project Orbitoa.xcodeproj \
-            -scheme OrbitoaApp \
+            -project Neblii.xcodeproj \
+            -scheme NebliiApp \
             -destination "$SIM_DEST" \
+            -skipPackagePluginValidation \
+            -skipMacroValidation \
             CODE_SIGN_STYLE=Manual \
             CODE_SIGN_IDENTITY="-" \
             CODE_SIGNING_REQUIRED=NO

@@ -2,23 +2,23 @@
 import PackageDescription
 
 let package = Package(
-    name: "Orbitoa",
+    name: "Neblii",
     platforms: [
         .iOS(.v18)
     ],
     products: [
         .library(
-            name: "OrbitoaDesignSystem",
-            targets: ["OrbitoaDesignSystem"]
+            name: "NebliiDesignSystem",
+            targets: ["NebliiDesignSystem"]
         )
     ],
     dependencies: [
-        .package(url: "https://github.com/google-ai-edge/LiteRT-LM", from: "0.20.1")
+        .package(url: "https://github.com/ml-explore/mlx-swift-lm", from: "2.31.3")
     ],
     targets: [
         .target(
-            name: "OrbitoaDesignSystem",
-            path: "OrbitoaApp/DesignSystem"
+            name: "NebliiDesignSystem",
+            path: "NebliiApp/DesignSystem"
         )
     ]
 )

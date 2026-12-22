@@ -1,7 +1,7 @@
-name: Orbitoa
+name: Neblii
 
 options:
-  bundleIdPrefix: com.orbitoa
+  bundleIdPrefix: com.neblii
   deploymentTarget:
     iOS: "18.0"
   xcodeVersion: "26.0"
@@ -13,74 +13,76 @@ settings:
     IPHONEOS_DEPLOYMENT_TARGET: "18.0"
 
 packages:
-  LiteRTLM:
-    url: https://github.com/google-ai-edge/LiteRT-LM
-    from: 0.20.1
+  mlx-swift-lm:
+    url: https://github.com/ml-explore/mlx-swift-lm
+    from: 2.31.3
 
 targets:
-  OrbitoaApp:
+  NebliiApp:
     type: application
     platform: iOS
     sources:
-      - path: OrbitoaApp
+      - path: NebliiApp
         excludes:
           - "**/*.md"
           - "**/*.plist"
           - "**/*.entitlements"
     dependencies:
-      - target: OrbitoaWidgets
+      - target: NebliiWidgets
         embed: true
-      - package: LiteRTLM
-        product: LiteRTLM
+      - package: mlx-swift-lm
+        product: MLXVLM
+      - package: mlx-swift-lm
+        product: MLXLMCommon
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.orbitoa.app
+        PRODUCT_BUNDLE_IDENTIFIER: com.neblii.app
         TARGETED_DEVICE_FAMILY: "1,2"
-        INFOPLIST_FILE: OrbitoaApp/App/Info.plist
-        CODE_SIGN_ENTITLEMENTS: OrbitoaApp/App/OrbitoaApp.entitlements
+        INFOPLIST_FILE: NebliiApp/App/Info.plist
+        CODE_SIGN_ENTITLEMENTS: NebliiApp/App/NebliiApp.entitlements
 
-  OrbitoaWidgets:
+  NebliiWidgets:
     type: app-extension
     platform: iOS
     sources:
-      - path: OrbitoaWidgets
+      - path: NebliiWidgets
         excludes:
           - "**/*.md"
           - "**/*.plist"
           - "**/*.entitlements"
-      - path: OrbitoaApp/SystemIntegrations/OrbitoaFocusActivityAttributes.swift
+      - path: NebliiApp/SystemIntegrations/NebliiFocusActivityAttributes.swift
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.orbitoa.app.widgets
+        PRODUCT_BUNDLE_IDENTIFIER: com.neblii.app.widgets
         TARGETED_DEVICE_FAMILY: "1,2"
-        INFOPLIST_FILE: OrbitoaWidgets/Info.plist
-        CODE_SIGN_ENTITLEMENTS: OrbitoaWidgets/OrbitoaWidgets.entitlements
+        INFOPLIST_FILE: NebliiWidgets/Info.plist
+        CODE_SIGN_ENTITLEMENTS: NebliiWidgets/NebliiWidgets.entitlements
         SKIP_INSTALL: YES
         APPLICATION_EXTENSION_API_ONLY: YES
         LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks"
 
-  OrbitoaAppTests:
+  NebliiAppTests:
     type: bundle.unit-test
     platform: iOS
     sources:
-      - path: OrbitoaAppTests
+      - path: NebliiAppTests
     dependencies:
-      - target: OrbitoaApp
+      - target: NebliiApp
     settings:
       base:
         GENERATE_INFOPLIST_FILE: YES
-        PRODUCT_BUNDLE_IDENTIFIER: com.orbitoa.app.tests
-        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/OrbitoaApp.app/OrbitoaApp"
+        PRODUCT_BUNDLE_IDENTIFIER: com.neblii.app.tests
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/NebliiApp.app/NebliiApp"
         BUNDLE_LOADER: "$(TEST_HOST)"
 
 schemes:
-  OrbitoaApp:
+  NebliiApp:
     build:
       targets:
-        OrbitoaApp: all
-        OrbitoaWidgets: all
-        OrbitoaAppTests:
+        NebliiApp: all
+        NebliiWidgets: all
+        NebliiAppTests:
           - test
     test:
       targets:
-        - OrbitoaAppTests
+        - NebliiAppTests
