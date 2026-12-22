@@ -97,6 +97,29 @@ public enum TodoTaskSizeBucket: String, CaseIterable, Sendable, Identifiable {
         }
     }
 
+    /// Canonical duration assigned when a task is dropped into this size bucket.
+    public var defaultDurationMinutes: Int {
+        switch self {
+        case .quick:
+            return 10
+        case .medium:
+            return 30
+        case .long:
+            return 60
+        }
+    }
+
+    public var emptyPlaceholder: String {
+        switch self {
+        case .quick:
+            return "Quick win under 15m"
+        case .medium:
+            return "Focused 15–45m block"
+        case .long:
+            return "Deep work over 45m"
+        }
+    }
+
     public static func bucket(for durationMinutes: Int) -> TodoTaskSizeBucket {
         if durationMinutes < 15 {
             return .quick
@@ -105,6 +128,10 @@ public enum TodoTaskSizeBucket: String, CaseIterable, Sendable, Identifiable {
             return .medium
         }
         return .long
+    }
+
+    public static func bucket(for task: OrbitoaTask) -> TodoTaskSizeBucket {
+        bucket(for: task.durationMinutes)
     }
 }
 
@@ -140,6 +167,19 @@ public enum TodoEisenhowerQuadrant: String, CaseIterable, Sendable, Identifiable
             return "person.2"
         case .eliminate:
             return "archivebox"
+        }
+    }
+
+    public var emptyPlaceholder: String {
+        switch self {
+        case .doFirst:
+            return "Urgent & important"
+        case .schedule:
+            return "Important, plan ahead"
+        case .delegate:
+            return "Hand off or batch"
+        case .eliminate:
+            return "Low priority or drop"
         }
     }
 

@@ -27,7 +27,6 @@ final class SettingsViewsTests: XCTestCase {
         var callbackCount = 0
         let rawWithCallbacks = AppSettingsView(
             viewModel: settingsViewModel,
-            onOpenAccount: { callbackCount += 1 },
             onOpenCalendars: { callbackCount += 1 },
             onOpenWidgets: { callbackCount += 1 },
             onOpenDesktop: { callbackCount += 1 },
@@ -42,7 +41,6 @@ final class SettingsViewsTests: XCTestCase {
         let profiles = try container.mainContext.fetch(FetchDescriptor<UserProfile>())
         let seededProfile = try XCTUnwrap(profiles.first)
 
-        let accountCard = SettingsAccountProCard(profile: seededProfile)
         let prefsCard = SettingsPreferencesCard(
             displayNameDraft: .constant("Alex"),
             profile: seededProfile,
@@ -61,19 +59,17 @@ final class SettingsViewsTests: XCTestCase {
         hostAndLayout(NavigationStack { withCallbacks })
         hostAndLayout(NavigationStack { standalone })
         hostAndLayout(NavigationStack { unseeded })
-        hostAndLayout(NavigationStack { accountCard })
         hostAndLayout(prefsCard)
         hostAndLayout(rowCard)
         hostAndLayout(feedbackBanner)
         #endif
 
-        rawWithCallbacks.onOpenAccount?()
         rawWithCallbacks.onOpenCalendars?()
         rawWithCallbacks.onOpenWidgets?()
         rawWithCallbacks.onOpenDesktop?()
         rawWithCallbacks.onOpenLegal?()
         rawWithCallbacks.onReplayOnboarding?()
-        XCTAssertEqual(callbackCount, 6)
+        XCTAssertEqual(callbackCount, 5)
     }
 
     @MainActor
@@ -97,13 +93,6 @@ final class SettingsViewsTests: XCTestCase {
     @MainActor
     func testSettingsAlternateVisualStateBranches() throws {
         let container = try OrbitoaModelContainerFactory.makeContainer(inMemory: true)
-        let guestProfile = UserProfile(displayName: "Guest", isAuthenticated: false)
-        let localAuthProfile = UserProfile(displayName: "Local", isAuthenticated: true)
-        let emailAuthProfile = UserProfile(
-            displayName: "Email",
-            email: "alex@orbitoa.app",
-            isAuthenticated: true
-        )
         let expiredSession = DesktopPairingEngine.makeSession(
             seed: 88,
             now: Date(timeIntervalSince1970: 1_000_000)
@@ -112,10 +101,7 @@ final class SettingsViewsTests: XCTestCase {
         expiredSettingsVM.errorMessage = "Code expired"
 
         #if canImport(UIKit)
-        hostAndLayout(NavigationStack { SettingsAccountProCard(profile: nil) })
-        hostAndLayout(NavigationStack { SettingsAccountProCard(profile: guestProfile) })
-        hostAndLayout(NavigationStack { SettingsAccountProCard(profile: localAuthProfile) })
-        hostAndLayout(NavigationStack { SettingsAccountProCard(profile: emailAuthProfile) })
+        hostAndLayout(SettingsProfileSection(displayName: "Alex", onEditName: {}))
         hostAndLayout(
             SettingsNavRowCard(
                 title: "Reset Demo Data",

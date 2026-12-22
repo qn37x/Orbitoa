@@ -431,9 +431,11 @@ private extension TaskComposerView {
         }
         do {
             let savedTask = try viewModel.saveTask(editing: editingTask, in: modelContext)
+            OrbitoaHaptics.success()
             onSaved(savedTask)
             dismiss()
         } catch {
+            OrbitoaHaptics.error()
             saveErrorMessage = error.localizedDescription
         }
     }

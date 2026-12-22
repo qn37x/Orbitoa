@@ -233,7 +233,19 @@ private extension TodoInboxView {
                         categoryTargetTask = task
                     },
                     onStartFocus: onStartFocus,
-                    onDelete: { task in animateChange { viewModel.deleteTask(task, in: modelContext) } }
+                    onDelete: { task in
+                        animateChange { viewModel.deleteTask(task, in: modelContext) }
+                        viewModel.syncWidgetSnapshots(from: tasks)
+                    },
+                    onDropToPriority: { id, priority in
+                        performDrop { viewModel.dropTask(id: id, in: tasks, toPriority: priority, in: modelContext) }
+                    },
+                    onDropToTaskSize: { id, bucket in
+                        performDrop { viewModel.dropTask(id: id, in: tasks, toSizeBucket: bucket, in: modelContext) }
+                    },
+                    onDropToEisenhower: { id, quadrant in
+                        performDrop { viewModel.dropTask(id: id, in: tasks, toEisenhowerQuadrant: quadrant, in: modelContext) }
+                    }
                 )
 
                 if showSuggestedTasks {
@@ -293,8 +305,19 @@ private extension TodoInboxView {
         )
         modelContext.insert(task)
         modelContext.orbitoaSave(operation: "TodoInboxView")
+        OrbitoaHaptics.success()
+        viewModel.syncWidgetSnapshots(from: tasks)
         quickAddTitle = ""
         animateChange { isShowingInlineQuickAdd = false }
+    }
+
+    func performDrop(_ action: () -> Bool) -> Bool {
+        var moved = false
+        animateChange { moved = action() }
+        if moved {
+            viewModel.syncWidgetSnapshots(from: tasks)
+        }
+        return moved
     }
 
     func toggleQuickAddVoice() {

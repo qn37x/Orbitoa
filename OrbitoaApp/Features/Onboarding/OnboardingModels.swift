@@ -8,7 +8,7 @@ public enum OnboardingStep: Int, CaseIterable, Codable, Sendable, Identifiable {
     case routinePicker = 2
     case notifications = 3
     case streakUnlock = 4
-    case account = 5
+    case localName = 5
 
     public var id: Int { rawValue }
 
@@ -34,8 +34,8 @@ public enum OnboardingStep: Int, CaseIterable, Codable, Sendable, Identifiable {
             return "Never miss a task! Turn on notifications"
         case .streakUnlock:
             return "Routines sorted! Let's have some fun for a bit."
-        case .account:
-            return "Save your space"
+        case .localName:
+            return "What should Orbitoa call you?"
         }
     }
 
@@ -52,8 +52,8 @@ public enum OnboardingStep: Int, CaseIterable, Codable, Sendable, Identifiable {
             return "Gentle nudges before transitions help you shift gears calmly."
         case .streakUnlock:
             return "Slide below to light your first spark and begin your gentle streak."
-        case .account:
-            return "Back up your routines and sync across devices, or keep everything local as a guest."
+        case .localName:
+            return "Optional and stored only on this device—used solely so Orbitoa knows how to address you."
         }
     }
 
@@ -66,7 +66,7 @@ public enum OnboardingStep: Int, CaseIterable, Codable, Sendable, Identifiable {
             return "Continue"
         case .notifications:
             return "Turn on notifications"
-        case .account:
+        case .localName:
             return "Start planning"
         }
     }
@@ -83,7 +83,7 @@ public enum OnboardingStep: Int, CaseIterable, Codable, Sendable, Identifiable {
 
     /// Whether the top-right SKIP action is shown on this step.
     public var allowsSkip: Bool {
-        self != .account
+        self != .localName
     }
 }
 

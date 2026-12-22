@@ -119,7 +119,11 @@ public struct ExploreRoutinesSheetView: View {
             .scrollDismissesKeyboard(.interactively)
         }
         .background(OrbitoaColor.canvas.ignoresSafeArea())
-        .sensoryFeedback(.success, trigger: addedIDs.count)
+        .onChange(of: addedIDs.count) { oldCount, newCount in
+            if newCount > oldCount {
+                OrbitoaHaptics.success()
+            }
+        }
     }
 
     private var headerBar: some View {

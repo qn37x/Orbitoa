@@ -169,35 +169,6 @@ final class OrbitoaRootCoordinatorTests: XCTestCase {
     }
 
     @MainActor
-    func testHandleAccountDeletedResetsStateAndTriggersOnboarding() throws {
-        let container = try OrbitoaModelContainerFactory.makeContainer(inMemory: true)
-        let harness = makeCoordinator()
-        let coordinator = harness.coordinator
-        coordinator.bootstrapIfNeeded(in: container.mainContext)
-
-        let task = OrbitoaTask(title: "Focus block")
-        container.mainContext.insert(task)
-        coordinator.focusedTask = task
-        coordinator.router.push(.appSettings)
-        coordinator.router.present(.moodCheckIn)
-        coordinator.isShowingWidgetGuide = true
-
-        coordinator.handleAccountDeleted(in: container.mainContext)
-
-        XCTAssertTrue(coordinator.router.navigationPath.isEmpty)
-        XCTAssertNil(coordinator.router.activeSheet)
-        XCTAssertNil(coordinator.focusedTask)
-        XCTAssertFalse(coordinator.isShowingWidgetGuide)
-        XCTAssertTrue(coordinator.router.isShowingOnboarding)
-        XCTAssertTrue(harness.defaults.loadWidgetTasks().isEmpty)
-        XCTAssertGreaterThanOrEqual(harness.reloader.reloadAllCount, 2)
-
-        let profiles = try container.mainContext.fetch(FetchDescriptor<UserProfile>())
-        XCTAssertEqual(profiles.count, 1)
-        XCTAssertFalse(try XCTUnwrap(profiles.first).hasCompletedOnboarding)
-    }
-
-    @MainActor
     func testSyncWidgetTasksFiltersTodayAndAnytimeTasks() {
         let harness = makeCoordinator()
         let calendar = Calendar(identifier: .gregorian)

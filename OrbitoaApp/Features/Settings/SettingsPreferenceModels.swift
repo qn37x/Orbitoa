@@ -155,21 +155,19 @@ public enum SettingsFirstDayOfWeek: String, CaseIterable, Codable, Sendable, Ide
 /// Active modal sheet presented from `AppSettingsView`.
 public enum SettingsActiveSheet: Identifiable, Hashable, Sendable {
     case editProfileName
-    case changeEmail
+    case appleReminders
     case fontSettings
     case themeSettings
     case appIconSettings
     case notificationsSettings
     case soundsSettings
-    case redeemOfferCode
-    case proInfo(featureTitle: String)
 
     public var id: String {
         switch self {
         case .editProfileName:
             return "editProfileName"
-        case .changeEmail:
-            return "changeEmail"
+        case .appleReminders:
+            return "appleReminders"
         case .fontSettings:
             return "fontSettings"
         case .themeSettings:
@@ -180,10 +178,6 @@ public enum SettingsActiveSheet: Identifiable, Hashable, Sendable {
             return "notificationsSettings"
         case .soundsSettings:
             return "soundsSettings"
-        case .redeemOfferCode:
-            return "redeemOfferCode"
-        case .proInfo(let featureTitle):
-            return "proInfo-\(featureTitle)"
         }
     }
 }

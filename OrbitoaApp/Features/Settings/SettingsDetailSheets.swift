@@ -19,11 +19,11 @@ public struct EditProfileNameSheet: View {
     public var body: some View {
         NavigationStack {
             VStack(alignment: .leading, spacing: OrbitoaSpacing.md) {
-                Text("Choose how your name appears in Progress and Settings.")
+                Text("Stored only on this device and used solely so Orbitoa knows how to address you.")
                     .font(OrbitoaTypography.bodyRegular)
                     .foregroundStyle(OrbitoaColor.secondaryInk)
 
-                TextField("Profile name", text: $nameDraft)
+                TextField("Your name", text: $nameDraft)
                     .textContentType(.name)
                     .submitLabel(.done)
                     .onSubmit(save)
@@ -51,7 +51,7 @@ public struct EditProfileNameSheet: View {
             }
             .padding(OrbitoaSpacing.md)
             .background(OrbitoaColor.canvas.ignoresSafeArea())
-            .navigationTitle("Edit profile name")
+            .navigationTitle("Your name")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -77,83 +77,6 @@ public struct EditProfileNameSheet: View {
             dismiss()
         } else {
             validationError = "Couldn't save profile name right now."
-        }
-    }
-}
-
-/// Sheet for updating `UserProfile.email` with format validation.
-public struct ChangeEmailSheet: View {
-    @Environment(\.dismiss) private var dismiss
-    @State private var emailDraft: String
-    @State private var validationError: String?
-
-    public let onSave: (String) -> Bool
-
-    public init(initialEmail: String, onSave: @escaping (String) -> Bool) {
-        _emailDraft = State(initialValue: initialEmail)
-        self.onSave = onSave
-    }
-
-    public var body: some View {
-        NavigationStack {
-            VStack(alignment: .leading, spacing: OrbitoaSpacing.md) {
-                Text("Update the email associated with your local Orbitoa profile.")
-                    .font(OrbitoaTypography.bodyRegular)
-                    .foregroundStyle(OrbitoaColor.secondaryInk)
-
-                TextField("name@example.com", text: $emailDraft)
-                    .textContentType(.emailAddress)
-                    .keyboardType(.emailAddress)
-                    .textInputAutocapitalization(.never)
-                    .autocorrectionDisabled()
-                    .submitLabel(.done)
-                    .onSubmit(save)
-                    .padding(.horizontal, OrbitoaSpacing.md)
-                    .frame(minHeight: 50)
-                    .background(
-                        OrbitoaColor.elevatedSurface,
-                        in: RoundedRectangle(cornerRadius: OrbitoaRadius.md, style: .continuous)
-                    )
-                    .overlay(
-                        RoundedRectangle(cornerRadius: OrbitoaRadius.md, style: .continuous)
-                            .strokeBorder(OrbitoaColor.divider, lineWidth: 1)
-                    )
-                    .accessibilityLabel("Email address")
-
-                if let validationError {
-                    Text(validationError)
-                        .font(OrbitoaTypography.caption)
-                        .foregroundStyle(OrbitoaColor.destructive)
-                }
-
-                Spacer()
-
-                OrbitoaPrimaryButton(title: "Save Email", action: save)
-            }
-            .padding(OrbitoaSpacing.md)
-            .background(OrbitoaColor.canvas.ignoresSafeArea())
-            .navigationTitle("Change email")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { dismiss() }
-                        .foregroundStyle(OrbitoaColor.primaryInk)
-                }
-            }
-        }
-        .presentationDetents([.medium])
-    }
-
-    private func save() {
-        let trimmed = emailDraft.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-        guard SettingsViewModel.isValidEmail(trimmed) else {
-            validationError = "Enter a valid email address."
-            return
-        }
-        if onSave(trimmed) {
-            dismiss()
-        } else {
-            validationError = "Couldn't save email right now."
         }
     }
 }
@@ -355,144 +278,55 @@ public struct SettingsNotificationsSheet: View {
     }
 }
 
-/// Offer code redemption entry sheet.
-public struct RedeemOfferCodeSheet: View {
-    @Environment(\.dismiss) private var dismiss
-    @State private var codeDraft: String = ""
-    @State private var validationError: String?
 
-    public let onRedeem: (String) -> Bool
-
-    public init(onRedeem: @escaping (String) -> Bool) {
-        self.onRedeem = onRedeem
-    }
-
-    public var body: some View {
-        NavigationStack {
-            VStack(alignment: .leading, spacing: OrbitoaSpacing.md) {
-                Text("Enter an Orbitoa offer code to unlock perks on this device.")
-                    .font(OrbitoaTypography.bodyRegular)
-                    .foregroundStyle(OrbitoaColor.secondaryInk)
-
-                TextField("ORBITOA-2026", text: $codeDraft)
-                    .textInputAutocapitalization(.characters)
-                    .autocorrectionDisabled()
-                    .submitLabel(.done)
-                    .onSubmit(redeem)
-                    .padding(.horizontal, OrbitoaSpacing.md)
-                    .frame(minHeight: 50)
-                    .background(
-                        OrbitoaColor.elevatedSurface,
-                        in: RoundedRectangle(cornerRadius: OrbitoaRadius.md, style: .continuous)
-                    )
-                    .overlay(
-                        RoundedRectangle(cornerRadius: OrbitoaRadius.md, style: .continuous)
-                            .strokeBorder(OrbitoaColor.divider, lineWidth: 1)
-                    )
-                    .accessibilityLabel("Offer code")
-
-                if let validationError {
-                    Text(validationError)
-                        .font(OrbitoaTypography.caption)
-                        .foregroundStyle(OrbitoaColor.destructive)
-                }
-
-                Spacer()
-
-                OrbitoaPrimaryButton(title: "Redeem Code", action: redeem)
-            }
-            .padding(OrbitoaSpacing.md)
-            .background(OrbitoaColor.canvas.ignoresSafeArea())
-            .navigationTitle("Redeem offer code")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { dismiss() }
-                        .foregroundStyle(OrbitoaColor.primaryInk)
-                }
-            }
-        }
-        .presentationDetents([.medium])
-    }
-
-    private func redeem() {
-        if onRedeem(codeDraft) {
-            dismiss()
-        } else {
-            validationError = "Enter a valid offer code (at least 4 characters)."
-        }
-    }
-}
-
-/// Lightweight dismissible Orbitoa Pro overview sheet for locked rows and the floating Pro banner.
-public struct OrbitoaProInfoSheet: View {
+/// Unlocked local Apple Reminders integration overview sheet.
+public struct AppleRemindersInfoSheet: View {
     @Environment(\.dismiss) private var dismiss
 
-    public let featureTitle: String
-
-    public init(featureTitle: String = "Orbitoa Pro") {
-        self.featureTitle = featureTitle
-    }
+    public init() {}
 
     public var body: some View {
         NavigationStack {
             VStack(alignment: .leading, spacing: OrbitoaSpacing.lg) {
-                HStack(spacing: OrbitoaSpacing.sm) {
-                    Image(systemName: "sparkles")
-                        .font(.system(size: 20, weight: .bold))
-                        .foregroundStyle(OrbitoaColor.cosmicLatteInk)
-                        .frame(width: 44, height: 44)
-                        .background(OrbitoaColor.cosmicLatte, in: Circle())
-
+                HStack(spacing: OrbitoaSpacing.md) {
+                    OrbitoaIconBadge(
+                        icon: "checklist",
+                        isSystemImage: true,
+                        color: .mint,
+                        size: 48
+                    )
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(featureTitle)
-                            .font(OrbitoaTypography.modalNavTitle)
+                        Text("Apple Reminders")
+                            .font(OrbitoaTypography.editorialHeadline)
                             .foregroundStyle(OrbitoaColor.primaryInk)
-                        Text("Make more room for your plans")
-                            .font(OrbitoaTypography.cardSubtitle)
+                        Text("Included with Orbitoa — stays 100% on your device")
+                            .font(OrbitoaTypography.caption)
                             .foregroundStyle(OrbitoaColor.secondaryInk)
                     }
                 }
 
-                VStack(alignment: .leading, spacing: OrbitoaSpacing.sm) {
-                    featureBullet("Multiple local profiles for work, study, and home")
-                    featureBullet("Two-way Apple Reminders sync alongside your calendars")
-                    featureBullet("Custom themes, app icons, and expanded focus soundscapes")
-                }
-                .padding(OrbitoaSpacing.md)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .orbitoaCardStyle()
+                Text(
+                    "Connect Apple Reminders via EventKit to keep your on-device lists in sync "
+                        + "without cloud accounts or recurring fees."
+                )
+                .font(OrbitoaTypography.cardSubtitle)
+                .foregroundStyle(OrbitoaColor.secondaryInk)
 
                 Spacer()
 
-                OrbitoaPrimaryButton(title: "Got it") {
+                OrbitoaPrimaryButton(title: "Done") {
                     dismiss()
                 }
             }
             .padding(OrbitoaSpacing.md)
             .background(OrbitoaColor.canvas.ignoresSafeArea())
-            .navigationTitle("Orbitoa Pro")
+            .navigationTitle("Apple Reminders")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Close") { dismiss() }
-                        .foregroundStyle(OrbitoaColor.primaryInk)
                 }
             }
-        }
-        .presentationDetents([.medium])
-    }
-
-    private func featureBullet(_ text: String) -> some View {
-        HStack(alignment: .top, spacing: OrbitoaSpacing.xs) {
-            Image(systemName: "checkmark.circle.fill")
-                .font(.system(size: 15, weight: .semibold))
-                .foregroundStyle(OrbitoaColor.warmCream)
-                .accessibilityHidden(true)
-
-            Text(text)
-                .font(OrbitoaTypography.bodyRegular)
-                .foregroundStyle(OrbitoaColor.primaryInk)
         }
     }
 }

@@ -12,7 +12,7 @@ final class OnboardingAndAuthTests: XCTestCase {
             .routinePicker,
             .notifications,
             .streakUnlock,
-            .account
+            .localName
         ]
         XCTAssertEqual(OnboardingStep.allCases, expected)
         XCTAssertEqual(OnboardingStep.allCases.count, 6)
@@ -24,7 +24,7 @@ final class OnboardingAndAuthTests: XCTestCase {
             XCTAssertFalse(step.headline.isEmpty)
             XCTAssertFalse(step.subtitle.isEmpty)
             XCTAssertFalse(step.primaryActionTitle.isEmpty)
-            XCTAssertEqual(step.allowsSkip, step != .account)
+            XCTAssertEqual(step.allowsSkip, step != .localName)
         }
 
         XCTAssertEqual(Set(OnboardingStep.allCases.map(\.headline)).count, 6)
@@ -34,7 +34,7 @@ final class OnboardingAndAuthTests: XCTestCase {
         XCTAssertEqual(OnboardingStep.routinePicker.primaryActionTitle, "Continue")
         XCTAssertEqual(OnboardingStep.notifications.primaryActionTitle, "Turn on notifications")
         XCTAssertEqual(OnboardingStep.streakUnlock.primaryActionTitle, "Continue")
-        XCTAssertEqual(OnboardingStep.account.primaryActionTitle, "Start planning")
+        XCTAssertEqual(OnboardingStep.localName.primaryActionTitle, "Start planning")
 
         XCTAssertNil(OnboardingStep.welcome.previous)
         XCTAssertEqual(OnboardingStep.welcome.next, .planningStyle)
@@ -45,9 +45,9 @@ final class OnboardingAndAuthTests: XCTestCase {
         XCTAssertEqual(OnboardingStep.notifications.previous, .routinePicker)
         XCTAssertEqual(OnboardingStep.notifications.next, .streakUnlock)
         XCTAssertEqual(OnboardingStep.streakUnlock.previous, .notifications)
-        XCTAssertEqual(OnboardingStep.streakUnlock.next, .account)
-        XCTAssertEqual(OnboardingStep.account.previous, .streakUnlock)
-        XCTAssertNil(OnboardingStep.account.next)
+        XCTAssertEqual(OnboardingStep.streakUnlock.next, .localName)
+        XCTAssertEqual(OnboardingStep.localName.previous, .streakUnlock)
+        XCTAssertNil(OnboardingStep.localName.next)
     }
 
     func testOnboardingRoutineChipCatalogAndClamping() {
@@ -190,7 +190,7 @@ final class OnboardingAndAuthTests: XCTestCase {
         XCTAssertTrue(viewModel.canAdvanceFromCurrentStep)
 
         viewModel.advance()
-        XCTAssertEqual(viewModel.currentStep, .account)
+        XCTAssertEqual(viewModel.currentStep, .localName)
 
         try viewModel.completeOnboarding(in: context, profile: profile)
         XCTAssertTrue(profile.hasCompletedOnboarding)
@@ -220,7 +220,7 @@ final class OnboardingAndAuthTests: XCTestCase {
             notificationClient: MockOnboardingNotificationClient(shouldGrant: false)
         )
         viewModel.skip()
-        XCTAssertEqual(viewModel.currentStep, .account)
+        XCTAssertEqual(viewModel.currentStep, .localName)
         XCTAssertFalse(viewModel.hasUnlockedFirstStreak)
 
         try viewModel.completeOnboarding(in: context, profile: profile)

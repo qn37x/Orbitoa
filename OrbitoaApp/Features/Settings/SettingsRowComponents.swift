@@ -1,20 +1,6 @@
 import SwiftUI
 
 /// Circular Cosmic Latte (`#FFF8E7`) lock badge paired with `#111111` ink for gated rows.
-public struct SettingsLockedBadge: View {
-    public init() {}
-
-    public var body: some View {
-        Image(systemName: "lock.fill")
-            .font(.system(size: 12, weight: .semibold))
-            .foregroundStyle(OrbitoaColor.cosmicLatteInk)
-            .frame(width: 28, height: 28)
-            .background(OrbitoaColor.cosmicLatte, in: Circle())
-            .accessibilityHidden(true)
-    }
-}
-
-/// Hairline horizontal divider inset 16pt inside grouped Settings cards.
 public struct SettingsRowDivider: View {
     public init() {}
 
@@ -162,38 +148,6 @@ public struct SettingsNavigationRow: View {
 }
 
 /// Tappable row displaying a title and a trailing Cosmic Latte lock badge.
-public struct SettingsLockedRow: View {
-    public let title: String
-    public let action: () -> Void
-
-    public init(title: String, action: @escaping () -> Void) {
-        self.title = title
-        self.action = action
-    }
-
-    public var body: some View {
-        Button(action: action) {
-            HStack(spacing: OrbitoaSpacing.sm) {
-                Text(title)
-                    .font(.system(size: 16, weight: .regular, design: .default))
-                    .foregroundStyle(OrbitoaColor.primaryInk)
-
-                Spacer(minLength: OrbitoaSpacing.xs)
-
-                SettingsLockedBadge()
-            }
-            .padding(.horizontal, OrbitoaSpacing.md)
-            .padding(.vertical, 14)
-            .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(title), Orbitoa Pro feature")
-    }
-}
-
-/// Inline picker menu row showing the active value and `chevron.up.chevron.down` indicator.
 public struct SettingsMenuRow<Option: Identifiable & Hashable>: View {
     public let title: String
     public let selectedLabel: String
@@ -260,7 +214,7 @@ public struct SettingsMenuRow<Option: Identifiable & Hashable>: View {
     }
 }
 
-/// Centered destructive action row (such as `Delete account`) inside a grouped Settings card.
+/// Centered destructive action row inside a grouped Settings card.
 public struct SettingsDestructiveRow: View {
     public let title: String
     public let action: () -> Void

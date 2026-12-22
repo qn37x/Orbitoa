@@ -143,6 +143,7 @@ public final class AICompanionViewModel {
             successText: "Added \"\(proposal.title)\" to your day"
         )
         orbMood = .happy
+        OrbitoaHaptics.success()
         return createdTask
     }
 
@@ -182,6 +183,7 @@ public final class AICompanionViewModel {
             successText: targetText
         )
         orbMood = .happy
+        OrbitoaHaptics.success()
         return insertedCount
     }
 
@@ -235,6 +237,7 @@ public final class AICompanionViewModel {
             successText: "Reshuffled \(updatedCount) \(noun) gently"
         )
         orbMood = .happy
+        OrbitoaHaptics.success()
         return updatedCount
     }
 
@@ -354,6 +357,7 @@ public extension AICompanionViewModel {
         persistAppendedMessage(userMessage)
         isThinking = true
         orbMood = .thinking
+        OrbitoaHaptics.lightImpact()
         return sessionGeneration
     }
 
@@ -392,6 +396,7 @@ public extension AICompanionViewModel {
         } else {
             voiceErrorMessage = "Orbitoa hit an uncharted anomaly. Try sending that again."
         }
+        OrbitoaHaptics.error()
     }
 }
 
@@ -426,6 +431,7 @@ private extension AICompanionViewModel {
 
         isThinking = true
         orbMood = .thinking
+        OrbitoaHaptics.lightImpact()
 
         let plan = AICompanionPlannerEngine.buildSchedulePlan(
             from: promptText,

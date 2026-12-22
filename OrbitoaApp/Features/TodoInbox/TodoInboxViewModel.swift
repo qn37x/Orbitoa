@@ -240,10 +240,83 @@ public extension TodoInboxViewModel {
         _ = saveContext(context)
     }
 
+    /// Moves `task` to a new priority group and persists if changed.
+    @discardableResult
+    public func moveTask(
+        _ task: OrbitoaTask,
+        toPriority priority: TaskPriority,
+        in context: ModelContext
+    ) -> Bool {
+        guard TodoOrganizationEngine.applyPriorityDrop(task, to: priority) else {
+            return false
+        }
+        let saved = saveContext(context)
+        if saved {
+            OrbitoaHaptics.success()
+        } else {
+            OrbitoaHaptics.error()
+        }
+        return saved
+    }
+
+    /// Moves `task` to a new task-size bucket and persists if changed.
+    @discardableResult
+    public func moveTask(
+        _ task: OrbitoaTask,
+        toSizeBucket bucket: TodoTaskSizeBucket,
+        in context: ModelContext
+    ) -> Bool {
+        guard TodoOrganizationEngine.applyTaskSizeDrop(task, to: bucket) else {
+            return false
+        }
+        let saved = saveContext(context)
+        if saved {
+            OrbitoaHaptics.success()
+        } else {
+            OrbitoaHaptics.error()
+        }
+        return saved
+    }
+
+    /// Moves `task` to a new Eisenhower quadrant and persists if changed.
+    @discardableResult
+    public func moveTask(
+        _ task: OrbitoaTask,
+        toEisenhowerQuadrant quadrant: TodoEisenhowerQuadrant,
+        referenceDate: Date = Date(),
+        calendar: Calendar = .current,
+        in context: ModelContext
+    ) -> Bool {
+        guard TodoOrganizationEngine.applyEisenhowerDrop(
+            task,
+            to: quadrant,
+            referenceDate: referenceDate,
+            calendar: calendar
+        ) else {
+            return false
+        }
+        let saved = saveContext(context)
+        if saved {
+            OrbitoaHaptics.success()
+        } else {
+            OrbitoaHaptics.error()
+        }
+        return saved
+    }
+
     /// Toggles completion on a `OrbitoaTask` and persists the change.
     public func toggleTaskCompletion(_ task: OrbitoaTask, in context: ModelContext) {
         task.toggleCompleted()
-        _ = saveContext(context)
+        let saved = saveContext(context)
+        if saved {
+            if task.isCompleted {
+                OrbitoaHaptics.success()
+            } else {
+                OrbitoaHaptics.lightImpact()
+            }
+        } else {
+            OrbitoaHaptics.error()
+        }
     }
 
     // MARK: - Task Deletion & Undo
@@ -252,7 +325,11 @@ public extension TodoInboxViewModel {
     public func deleteTask(_ task: OrbitoaTask, in context: ModelContext) {
         recentlyDeletedTask = TodoDeletedTaskSnapshot(task: task)
         context.delete(task)
-        _ = saveContext(context)
+        if saveContext(context) {
+            OrbitoaHaptics.warning()
+        } else {
+            OrbitoaHaptics.error()
+        }
     }
 
     /// Restores the most recently deleted task and its subtasks back into SwiftData.

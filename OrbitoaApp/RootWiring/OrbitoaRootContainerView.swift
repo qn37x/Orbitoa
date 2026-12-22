@@ -76,8 +76,12 @@ public struct OrbitoaRootContainerView: View {
                     coordinator.reconcileWidgetMutations(in: modelContext)
                 }
             }
+            .onChange(of: activeProfile?.hapticsEnabled) { _, _ in
+                OrbitoaHaptics.sync(with: activeProfile)
+            }
             .task {
                 coordinator.bootstrapIfNeeded(in: modelContext)
+                OrbitoaHaptics.sync(with: activeProfile)
             }
     }
 }

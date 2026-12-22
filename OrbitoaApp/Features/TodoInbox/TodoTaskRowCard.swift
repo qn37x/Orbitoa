@@ -1,5 +1,18 @@
 import SwiftUI
 
+/// Accessible group-reassignment action exposed as a VoiceOver custom action on `TodoTaskRowCard`.
+public struct TodoTaskMoveAction: Identifiable {
+    public let id: String
+    public let label: String
+    public let action: () -> Void
+
+    public init(id: String, label: String, action: @escaping () -> Void) {
+        self.id = id
+        self.label = label
+        self.action = action
+    }
+}
+
 /// Visual OLED card representing an `OrbitoaTask` in the To-Do inbox with optional duration visibility.
 public struct TodoTaskRowCard: View {
     private let task: OrbitoaTask
@@ -7,6 +20,8 @@ public struct TodoTaskRowCard: View {
     private let lists: [TaskList]
     private let categories: [String]
     private let showDuration: Bool
+    private let isDraggable: Bool
+    private let accessibilityMoveActions: [TodoTaskMoveAction]
     private let onToggleComplete: () -> Void
     private let onEdit: () -> Void
     private let onMoveToList: (UUID?) -> Void
@@ -21,6 +36,8 @@ public struct TodoTaskRowCard: View {
         lists: [TaskList],
         categories: [String],
         showDuration: Bool = true,
+        isDraggable: Bool = false,
+        accessibilityMoveActions: [TodoTaskMoveAction] = [],
         onToggleComplete: @escaping () -> Void,
         onEdit: @escaping () -> Void,
         onMoveToList: @escaping (UUID?) -> Void,
@@ -34,6 +51,8 @@ public struct TodoTaskRowCard: View {
         self.lists = lists
         self.categories = categories
         self.showDuration = showDuration
+        self.isDraggable = isDraggable
+        self.accessibilityMoveActions = accessibilityMoveActions
         self.onToggleComplete = onToggleComplete
         self.onEdit = onEdit
         self.onMoveToList = onMoveToList
@@ -76,6 +95,55 @@ public struct TodoTaskRowCard: View {
         .opacity(task.isCompleted ? 0.62 : 1.0)
         .contextMenu {
             quickActionButtons
+        }
+        .modifier(
+            TodoDraggableRowModifier(
+                payload: isDraggable ? task.id.uuidString : nil,
+                title: task.title,
+                emoji: task.emoji
+            )
+        )
+        .modifier(TodoAccessibilityMoveActionsModifier(actions: accessibilityMoveActions))
+    }
+}
+
+private struct TodoDraggableRowModifier: ViewModifier {
+    let payload: String?
+    let title: String
+    let emoji: String
+
+    func body(content: Content) -> some View {
+        if let payload {
+            content.draggable(payload) {
+                HStack(spacing: OrbitoaSpacing.xs) {
+                    Text(emoji)
+                        .font(.system(size: 16))
+                    Text(title)
+                        .font(OrbitoaTypography.cardTitle)
+                        .foregroundStyle(OrbitoaColor.primaryInk)
+                        .lineLimit(1)
+                }
+                .padding(.horizontal, OrbitoaSpacing.md)
+                .padding(.vertical, OrbitoaSpacing.sm)
+                .orbitoaCardStyle(cornerRadius: OrbitoaRadius.card)
+                .onAppear {
+                    OrbitoaHaptics.lightImpact()
+                }
+            }
+        } else {
+            content
+        }
+    }
+}
+
+private struct TodoAccessibilityMoveActionsModifier: ViewModifier {
+    let actions: [TodoTaskMoveAction]
+
+    func body(content: Content) -> some View {
+        actions.reduce(AnyView(content)) { view, moveAction in
+            AnyView(
+                view.accessibilityAction(named: Text(moveAction.label), moveAction.action)
+            )
         }
     }
 }

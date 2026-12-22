@@ -49,9 +49,6 @@ public final class SettingsViewModel {
     public var statusMessage: String?
     public var errorMessage: String?
     public var isShowingResetConfirmation: Bool = false
-    public var isShowingSignOutConfirmation: Bool = false
-    public var isShowingDeleteAccountConfirmation: Bool = false
-    public var isRestoringPurchases: Bool = false
     public var activeSheet: SettingsActiveSheet?
     public private(set) var lastExportJSON: String?
 
@@ -69,6 +66,7 @@ public final class SettingsViewModel {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else {
             errorMessage = "Display name cannot be empty."
+            OrbitoaHaptics.error()
             return false
         }
         let limited = String(trimmed.prefix(60))
@@ -116,13 +114,17 @@ public final class SettingsViewModel {
         persistChanges(in: context, status: enabled ? "Reminders enabled." : "Reminders paused.")
     }
 
-    /// Updates haptic feedback preference.
+    /// Updates haptic feedback preference and emits an immediate confirmation haptic when enabled.
     public func updateHapticsEnabled(
         _ enabled: Bool,
         profile: UserProfile,
         in context: ModelContext
     ) {
         profile.hapticsEnabled = enabled
+        OrbitoaHaptics.setEnabled(enabled)
+        if enabled {
+            OrbitoaHaptics.success()
+        }
         persistChanges(in: context, status: enabled ? "Haptics enabled." : "Haptics turned off.")
     }
 
@@ -206,6 +208,7 @@ public final class SettingsViewModel {
             try OrbitoaSeedStore.seedIfNeeded(in: context, referenceDate: referenceDate)
             errorMessage = nil
             statusMessage = "Demo workspace reset to defaults."
+            OrbitoaHaptics.warning()
             return true
         } catch {
             errorMessage = "Couldn't reset demo data: \(error.localizedDescription)"

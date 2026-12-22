@@ -15,6 +15,7 @@ public final class OnboardingViewModel {
     public private(set) var isRequestingNotifications: Bool = false
     public private(set) var notificationErrorMessage: String?
     public private(set) var hasUnlockedFirstStreak: Bool = false
+    public var preferredDisplayName: String = ""
 
     private let notificationClient: any OnboardingNotificationClient
     private var didApplyStreakReward: Bool = false
@@ -25,7 +26,7 @@ public final class OnboardingViewModel {
 
     public var canAdvanceFromCurrentStep: Bool {
         switch currentStep {
-        case .welcome, .planningStyle, .notifications, .account:
+        case .welcome, .planningStyle, .notifications, .localName:
             return true
         case .routinePicker:
             return !selectedChipIDs.isEmpty
@@ -92,9 +93,9 @@ public final class OnboardingViewModel {
         currentStep = previous
     }
 
-    /// Jumps directly to the final account step when the user taps SKIP.
+    /// Jumps directly to the final local name step when the user taps SKIP.
     public func skip() {
-        currentStep = .account
+        currentStep = .localName
     }
 
     /// Moves to a specific step cleanly.
@@ -131,6 +132,10 @@ public final class OnboardingViewModel {
         profile: UserProfile,
         referenceDate: Date = Date()
     ) throws {
+        let trimmedName = preferredDisplayName.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !trimmedName.isEmpty {
+            profile.displayName = String(trimmedName.prefix(60))
+        }
         profile.planningStyle = selectedPlanningStyle
         profile.notificationsEnabled = (notificationStatus == .authorized)
         profile.hasCompletedOnboarding = true

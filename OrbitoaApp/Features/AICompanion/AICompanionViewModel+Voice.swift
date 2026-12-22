@@ -26,6 +26,7 @@ public extension AICompanionViewModel {
             isListeningVoice = false
             let hasText = !draftText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
             orbMood = hasText ? .happy : .idle
+            OrbitoaHaptics.mediumImpact()
         }
     }
 
@@ -56,6 +57,7 @@ public extension AICompanionViewModel {
         isListeningVoice = true
         voiceErrorMessage = nil
         orbMood = .thinking
+        OrbitoaHaptics.mediumImpact()
 
         let speechTask = makeVoiceSpeechTask(
             localeIdentifier: selectedLanguage.localeIdentifier,
@@ -126,11 +128,13 @@ public extension AICompanionViewModel {
             case .idle, .recording, .finished:
                 break
             }
+            OrbitoaHaptics.error()
             return false
         }
 
         isListeningEmpathy = true
         orbMood = .thinking
+        OrbitoaHaptics.mediumImpact()
         scheduleEmpatheticAutoStop()
         return true
     }

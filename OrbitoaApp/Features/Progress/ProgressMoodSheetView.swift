@@ -155,7 +155,9 @@ public struct ProgressMoodSheetView: View {
             }
         }
         .preferredColorScheme(.dark)
-        .sensoryFeedback(.selection, trigger: currentStep)
+        .onChange(of: currentStep) { _, _ in
+            OrbitoaHaptics.selection()
+        }
     }
 
     private var topBar: some View {

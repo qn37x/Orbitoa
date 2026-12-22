@@ -147,6 +147,7 @@ private extension AICompanionView {
                         visualState: currentHeroVisualState, isThinking: activeViewModel.isThinking,
                         isListeningVoice: activeViewModel.isListeningVoice, hasDraftText: hasDraft,
                         isComposerFocused: isComposerFocused,
+                        userDisplayName: profiles.first?.displayName,
                         onSelectPrompt: { prompt in activeViewModel.sendQuickPrompt(prompt, existingTasks: existingTasks) },
                         onStartEmpatheticVoice: { activeViewModel.beginEmpatheticVoiceCapture() },
                         onStopEmpatheticVoice: {

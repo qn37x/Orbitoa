@@ -13,7 +13,7 @@ final class SettingsRedesignTests: XCTestCase {
     func testNewSettingsPreferencesPersistAndValidate() throws {
         let container = try OrbitoaModelContainerFactory.makeContainer(inMemory: true)
         let context = container.mainContext
-        let profile = UserProfile(displayName: "Iram", email: "iram@orbitoa.app", isAuthenticated: true)
+        let profile = UserProfile(displayName: "Iram")
         context.insert(profile)
         try context.save()
 
@@ -36,32 +36,6 @@ final class SettingsRedesignTests: XCTestCase {
         XCTAssertEqual(profile.preferredAppIconRaw, "dark")
         XCTAssertEqual(profile.calendarLayoutRaw, "compact")
         XCTAssertEqual(profile.firstDayOfWeekRaw, "monday")
-
-        XCTAssertFalse(viewModel.updateEmail("invalid-email", profile: profile, in: context))
-        XCTAssertEqual(viewModel.errorMessage, "Enter a valid email address.")
-        XCTAssertEqual(profile.email, "iram@orbitoa.app")
-
-        XCTAssertTrue(viewModel.updateEmail("  NEW@Orbitoa.App ", profile: profile, in: context))
-        XCTAssertEqual(profile.email, "new@orbitoa.app")
-        XCTAssertNil(viewModel.errorMessage)
-
-        XCTAssertFalse(viewModel.redeemOfferCode("ab"))
-        XCTAssertTrue(viewModel.redeemOfferCode("ORBITOA2026"))
-
-        XCTAssertTrue(viewModel.signOut(profile: profile, in: context))
-        XCTAssertFalse(profile.isAuthenticated)
-    }
-
-    @MainActor
-    func testRestorePurchasesUpdatesTransientState() async {
-        let viewModel = SettingsViewModel()
-        XCTAssertFalse(viewModel.isRestoringPurchases)
-
-        await viewModel.restorePurchases()
-
-        XCTAssertFalse(viewModel.isRestoringPurchases)
-        XCTAssertNotNil(viewModel.statusMessage)
-        XCTAssertNil(viewModel.errorMessage)
     }
 
     @MainActor
@@ -75,12 +49,10 @@ final class SettingsRedesignTests: XCTestCase {
                 onOpenSettings: {}
             )
         )
-        hostAndLayout(SettingsProBannerView(action: {}))
+        hostAndLayout(SettingsProfileSection(displayName: "Iram", onEditName: {}))
         hostAndLayout(EditProfileNameSheet(initialName: "Iram", onSave: { _ in true }))
-        hostAndLayout(ChangeEmailSheet(initialEmail: "iram@orbitoa.app", onSave: { _ in true }))
+        hostAndLayout(AppleRemindersInfoSheet())
         hostAndLayout(SettingsNotificationsSheet(isEnabled: false, onToggle: { _ in }))
-        hostAndLayout(RedeemOfferCodeSheet(onRedeem: { _ in true }))
-        hostAndLayout(OrbitoaProInfoSheet(featureTitle: "Orbitoa Pro"))
         #endif
 
         XCTAssertEqual(AppRoute.legalDocument(.termsOfService), .legalDocument(.termsOfService))

@@ -37,7 +37,6 @@ final class OrbitoaRootWiringEdgeCaseTests: XCTestCase {
             ("Orbitoa://Onboarding", .onboarding),
             ("ORBITOA://DESKTOP", .core(.route(.desktopCompanion))),
             ("Orbitoa://Legal", .core(.route(.legalPrivacy))),
-            ("ORBITOA://ACCOUNT", .core(.route(.accountManagement))),
             ("ORBITOA://TASK/\(sampleID.uuidString)/", .core(.task(sampleID))),
             ("Orbitoa://Routine/\(sampleID.uuidString)/", .core(.route(.routineDetail(sampleID))))
         ]

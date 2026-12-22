@@ -39,7 +39,6 @@ final class OrbitoaDeepLinkAndWiringTests: XCTestCase {
             ("Orbitoa://Widgets", .widgetGuide),
             ("orbitoa://desktop", .core(.route(.desktopCompanion))),
             ("orbitoa://legal", .core(.route(.legalPrivacy))),
-            ("orbitoa://account", .core(.route(.accountManagement))),
             ("orbitoa://onboarding", .onboarding),
             ("orbitoa://routine/\(sampleID.uuidString)", .core(.route(.routineDetail(sampleID))))
         ]
@@ -107,9 +106,6 @@ final class OrbitoaDeepLinkAndWiringTests: XCTestCase {
         XCTAssertTrue(coordinator.handleIncomingURL(try XCTUnwrap(URL(string: "orbitoa://legal"))))
         XCTAssertEqual(coordinator.router.navigationPath.last, .legalPrivacy)
 
-        XCTAssertTrue(coordinator.handleIncomingURL(try XCTUnwrap(URL(string: "orbitoa://account"))))
-        XCTAssertEqual(coordinator.router.navigationPath.last, .accountManagement)
-
         XCTAssertTrue(coordinator.handleIncomingURL(try XCTUnwrap(URL(string: "orbitoa://ai"))))
         XCTAssertEqual(coordinator.router.activeSheet, .aiCompanion)
 
@@ -171,8 +167,7 @@ final class OrbitoaDeepLinkAndWiringTests: XCTestCase {
             .appSettings,
             .desktopCompanion,
             .legalPrivacy,
-            .routinesLibrary,
-            .accountManagement
+            .routinesLibrary
         ]
 
         #if canImport(UIKit)
@@ -183,16 +178,9 @@ final class OrbitoaDeepLinkAndWiringTests: XCTestCase {
             .modelContainer(container)
             hostAndLayout(hosted)
         }
-
-        let emptyContainer = try OrbitoaModelContainerFactory.makeContainer(inMemory: true)
-        let emptyAccount = NavigationStack {
-            OrbitoaRouteDestinationView(route: .accountManagement, coordinator: coordinator)
-        }
-        .modelContainer(emptyContainer)
-        hostAndLayout(emptyAccount)
         #endif
 
-        XCTAssertEqual(allRoutes.count, 9)
+        XCTAssertEqual(allRoutes.count, 8)
     }
 
     @MainActor
