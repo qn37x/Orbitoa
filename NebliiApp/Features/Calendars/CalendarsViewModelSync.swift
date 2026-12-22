@@ -41,7 +41,7 @@ extension CalendarsViewModel {
         if trimmed.isEmpty {
             return provider == .appleEventKit ? "iCloud" : "personal@gmail.com"
         }
-        switch AuthEmailValidator.validate(trimmed) {
+        switch CalendarEmailValidator.validate(trimmed) {
         case .success(let normalized):
             return normalized
         case .failure(let validationError):

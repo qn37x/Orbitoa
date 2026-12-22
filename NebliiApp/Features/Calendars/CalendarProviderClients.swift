@@ -343,7 +343,7 @@ public struct LocalGoogleCalendarClient: GoogleCalendarClientProtocol, Sendable 
     }
 
     private func validateEmail(_ email: String) throws -> String {
-        switch AuthEmailValidator.validate(email) {
+        switch CalendarEmailValidator.validate(email) {
         case .success(let validEmail):
             return validEmail
         case .failure:

@@ -348,10 +348,10 @@ struct OnboardingLocalNameStepView: View {
                     .padding(NebliiSpacing.md)
                     .background(
                         NebliiColor.elevatedSurface,
-                        in: RoundedRectangle(cornerRadius: NebliiRadius.control, style: .continuous)
+                        in: RoundedRectangle(cornerRadius: NebliiRadius.md, style: .continuous)
                     )
                     .overlay(
-                        RoundedRectangle(cornerRadius: NebliiRadius.control, style: .continuous)
+                        RoundedRectangle(cornerRadius: NebliiRadius.md, style: .continuous)
                             .strokeBorder(NebliiColor.divider, lineWidth: 1)
                     )
                     .accessibilityLabel("Your name")
