@@ -58,6 +58,7 @@ public struct NebliiRuntimeConfiguration: Equatable, Sendable {
     public let modelPath: String
     public let modelIdentifier: String
     public let tier: NebliiModelTier
+    public let modelDescriptor: NebliiModelDescriptor
     public let backend: NebliiBackendKind
     public let visionBackend: NebliiBackendKind
     public let maxNumTokens: Int
@@ -68,15 +69,18 @@ public struct NebliiRuntimeConfiguration: Equatable, Sendable {
         modelPath: String,
         modelIdentifier: String? = nil,
         tier: NebliiModelTier = .compact2B,
+        modelDescriptor: NebliiModelDescriptor? = nil,
         backend: NebliiBackendKind,
         visionBackend: NebliiBackendKind,
         maxNumTokens: Int = NebliiRuntimeConfiguration.defaultMaxNumTokens,
         cacheDir: String? = nil,
         enableThinking: Bool = false
     ) {
+        let resolvedDescriptor = modelDescriptor ?? tier.descriptor
         self.modelPath = modelPath
-        self.modelIdentifier = modelIdentifier ?? tier.huggingFaceRepo
+        self.modelIdentifier = modelIdentifier ?? resolvedDescriptor.huggingFaceRepo
         self.tier = tier
+        self.modelDescriptor = resolvedDescriptor
         self.backend = backend
         self.visionBackend = visionBackend
         self.maxNumTokens = min(max(256, maxNumTokens), Self.maximumSafeNumTokens)

@@ -3,59 +3,44 @@ import Darwin
 #endif
 import Foundation
 
-/// On-device multimodal model tier selected automatically from device RAM and safe memory headroom.
+/// On-device model tier selected automatically from device RAM and safe memory headroom.
 public enum NebliiModelTier: String, Equatable, CaseIterable, Sendable {
     case compact2B
     case pro4B
 
-    /// Canonical Hugging Face repository identifier for the 4-bit MLX multimodal weights.
+    /// Active MLX model descriptor resolved from `NebliiModelRegistry.activeProfile`.
+    public var descriptor: NebliiModelDescriptor {
+        NebliiModelRegistry.descriptor(for: self)
+    }
+
+    /// Canonical Hugging Face repository identifier for the active model tier.
     public var huggingFaceRepo: String {
-        switch self {
-        case .compact2B:
-            return "mlx-community/Qwen3.5-2B-4bit"
-        case .pro4B:
-            return "mlx-community/Qwen3.5-4B-4bit"
-        }
+        descriptor.huggingFaceRepo
     }
 
-    /// Local subdirectory name inside `NebliiModels` for this tier's model bundle.
+    /// Isolated local subdirectory name inside `NebliiModels` for this model descriptor.
     public var localDirectoryName: String {
-        switch self {
-        case .compact2B:
-            return "neblii-standard-vlm"
-        case .pro4B:
-            return "neblii-advanced-vlm"
-        }
+        descriptor.localDirectoryName
     }
 
-    /// Primary weights artifact filename used for resumable transfer fallback and validation.
+    /// Primary weights artifact filename used for resumable transfer and validation.
     public var weightsFileName: String {
-        "model.safetensors"
+        descriptor.weightsFileName
     }
 
-    /// Resume data filename paired with this tier.
+    /// Resume data filename paired with this tier and active model.
     public var resumeFileName: String {
         "\(localDirectoryName).resume"
     }
 
     /// Approximate download footprint in bytes for progress and storage UI.
     public var expectedApproximateBytes: Int64 {
-        switch self {
-        case .compact2B:
-            return 1_600_000_000
-        case .pro4B:
-            return 2_900_000_000
-        }
+        descriptor.expectedApproximateBytes
     }
 
     /// Human-readable download size shown in setup UI without exposing model internals.
     public var approximateSizeLabel: String {
-        switch self {
-        case .compact2B:
-            return "1.6 GB"
-        case .pro4B:
-            return "2.9 GB"
-        }
+        descriptor.approximateSizeLabel
     }
 
     /// User-facing mode label displayed in Neblii UI (never exposes internal model names).
@@ -70,11 +55,7 @@ public enum NebliiModelTier: String, Equatable, CaseIterable, Sendable {
 
     /// Direct Hugging Face download URL for the tier's primary weights file.
     public var downloadURL: URL {
-        var components = URLComponents()
-        components.scheme = "https"
-        components.host = "huggingface.co"
-        components.path = "/\(huggingFaceRepo)/resolve/main/\(weightsFileName)"
-        return components.url ?? URL(fileURLWithPath: "/")
+        descriptor.downloadURL
     }
 }
 

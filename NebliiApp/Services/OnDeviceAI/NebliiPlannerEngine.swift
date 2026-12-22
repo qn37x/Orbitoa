@@ -31,7 +31,7 @@ public actor NebliiPlannerEngine {
         if let runtime {
             self.runtime = runtime
         } else {
-            #if canImport(MLXVLM) && canImport(MLXLMCommon)
+            #if (canImport(MLXVLM) || canImport(MLXLLM)) && canImport(MLXLMCommon)
             self.runtime = LiveMLXInferenceRuntime()
             #else
             self.runtime = nil

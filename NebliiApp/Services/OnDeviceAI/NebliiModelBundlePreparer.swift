@@ -36,40 +36,52 @@ public enum NebliiModelBundlePreparer: Sendable {
             return modelURL
         }
         let stem = modelURL.deletingPathExtension().lastPathComponent
-        let dirName = stem.isEmpty ? "neblii-vlm-bundle" : stem
+        let dirName = stem.isEmpty ? "neblii-mlx-bundle" : stem
         return modelURL.deletingLastPathComponent().appendingPathComponent(dirName, isDirectory: true)
     }
 
-    /// Ensures a local MLX bundle directory contains `model.safetensors`, tokenizer/config JSONs,
-    /// and a valid `processor_class` entry compatible with `MLXVLM.VLMModelFactory`.
+    /// Ensures a local MLX bundle directory contains weights, tokenizer/config JSONs,
+    /// and any optional processor patch declared by `descriptor`.
     public static func prepareLocalBundleDirectory(
         modelURL: URL,
         modelIdentifier: String,
+        descriptor: NebliiModelDescriptor? = nil,
         fileManager: FileManager = .default,
         urlSession: URLSession = .shared
     ) async throws -> URL {
         let bundleDir = bundleDirectoryURL(for: modelURL)
-        try ensureBundleWeights(from: modelURL, into: bundleDir, fileManager: fileManager)
+        let weightsName = descriptor?.weightsFileName ?? "model.safetensors"
+        try ensureBundleWeights(
+            from: modelURL,
+            into: bundleDir,
+            weightsFileName: weightsName,
+            fileManager: fileManager
+        )
         try await fetchMissingMetadataFiles(
             into: bundleDir,
             modelIdentifier: modelIdentifier,
+            modality: descriptor?.modality ?? .vlm,
             fileManager: fileManager,
             urlSession: urlSession
         )
-        try ensureValidProcessorConfig(in: bundleDir, fileManager: fileManager)
+        if let patch = descriptor?.processorPatch {
+            try ensureValidProcessorConfig(in: bundleDir, patch: patch, fileManager: fileManager)
+        }
         return bundleDir
     }
 
-    /// Links or validates `model.safetensors` inside `bundleDir` without duplicating the multi-GB weights file.
+    /// Links or validates weights inside `bundleDir` without duplicating the multi-GB weights file.
     public static func ensureBundleWeights(
         from modelURL: URL,
         into bundleDir: URL,
+        weightsFileName: String = "model.safetensors",
         fileManager: FileManager = .default
     ) throws {
         var isDir: ObjCBool = false
         if fileManager.fileExists(atPath: modelURL.path, isDirectory: &isDir), isDir.boolValue {
-            let weights = modelURL.appendingPathComponent("model.safetensors", isDirectory: false)
-            guard fileManager.fileExists(atPath: weights.path) else {
+            let weights = modelURL.appendingPathComponent(weightsFileName, isDirectory: false)
+            let indexFile = modelURL.appendingPathComponent("model.safetensors.index.json", isDirectory: false)
+            guard fileManager.fileExists(atPath: weights.path) || fileManager.fileExists(atPath: indexFile.path) else {
                 throw NebliiPlannerEngineError.modelFileCorrupted(modelURL.path)
             }
             return
@@ -81,16 +93,21 @@ public enum NebliiModelBundlePreparer: Sendable {
         if !fileManager.fileExists(atPath: bundleDir.path) {
             try fileManager.createDirectory(at: bundleDir, withIntermediateDirectories: true)
         }
-        try? ModelStorageLocator.markExcludedFromBackup(bundleDir)
+        excludeFromBackupLogged(bundleDir)
 
-        let targetWeightsURL = bundleDir.appendingPathComponent("model.safetensors", isDirectory: false)
+        let targetWeightsURL = bundleDir.appendingPathComponent(weightsFileName, isDirectory: false)
         let sourceSize = ModelStorageLocator.fileSizeBytes(at: modelURL, fileManager: fileManager)
         let existingSize = ModelStorageLocator.fileSizeBytes(at: targetWeightsURL, fileManager: fileManager)
         if existingSize > 0 && existingSize == sourceSize {
             return
         }
         if fileManager.fileExists(atPath: targetWeightsURL.path) {
-            try? fileManager.removeItem(at: targetWeightsURL)
+            do {
+                try fileManager.removeItem(at: targetWeightsURL)
+            } catch {
+                let name = targetWeightsURL.lastPathComponent
+                logWarning("Failed removing stale weights link at \(name): \(error.localizedDescription)")
+            }
         }
         do {
             try fileManager.linkItem(at: modelURL, to: targetWeightsURL)
@@ -99,26 +116,27 @@ public enum NebliiModelBundlePreparer: Sendable {
         }
     }
 
-    /// Ensures `preprocessor_config.json` or `processor_config.json` declares a supported `processor_class`.
+    /// Applies an architecture-specific `processor_class` patch only when explicitly requested by the model descriptor.
     public static func ensureValidProcessorConfig(
         in bundleDir: URL,
+        patch: NebliiProcessorPatch = .qwen3VL,
         fileManager: FileManager = .default
     ) throws {
         let preprocessorURL = bundleDir.appendingPathComponent("preprocessor_config.json", isDirectory: false)
         let processorURL = bundleDir.appendingPathComponent("processor_config.json", isDirectory: false)
 
         if fileManager.fileExists(atPath: preprocessorURL.path) {
-            try patchProcessorClassIfNeeded(at: preprocessorURL)
+            try patchProcessorClassIfNeeded(at: preprocessorURL, processorClass: patch.processorClass)
             return
         }
         if fileManager.fileExists(atPath: processorURL.path) {
-            try patchProcessorClassIfNeeded(at: processorURL)
+            try patchProcessorClassIfNeeded(at: processorURL, processorClass: patch.processorClass)
             return
         }
 
         let fallbackConfig: [String: Any] = [
-            "processor_class": "Qwen3VLProcessor",
-            "image_processor_type": "Qwen2VLImageProcessor",
+            "processor_class": patch.processorClass,
+            "image_processor_type": patch.imageProcessorType,
             "do_convert_rgb": true,
             "do_normalize": true,
             "do_rescale": true,
@@ -134,7 +152,7 @@ public enum NebliiModelBundlePreparer: Sendable {
         ]
         let data = try JSONSerialization.data(withJSONObject: fallbackConfig, options: [.prettyPrinted, .sortedKeys])
         try data.write(to: preprocessorURL, options: .atomic)
-        try? ModelStorageLocator.markExcludedFromBackup(preprocessorURL)
+        excludeFromBackupLogged(preprocessorURL)
     }
 
     /// Removes the sibling bundle directory when the user deletes or invalidates a downloaded model.
@@ -142,36 +160,73 @@ public enum NebliiModelBundlePreparer: Sendable {
         let bundleDir = bundleDirectoryURL(for: modelURL)
         guard bundleDir.standardizedFileURL != modelURL.standardizedFileURL,
               fileManager.fileExists(atPath: bundleDir.path) else { return }
-        try? fileManager.removeItem(at: bundleDir)
+        do {
+            try fileManager.removeItem(at: bundleDir)
+        } catch {
+            logWarning("Failed removing bundle directory \(bundleDir.lastPathComponent): \(error.localizedDescription)")
+        }
     }
 }
 
 private extension NebliiModelBundlePreparer {
+    /// Downloads missing required & optional metadata concurrently via structured TaskGroups.
     static func fetchMissingMetadataFiles(
         into bundleDir: URL,
         modelIdentifier: String,
+        modality: NebliiModelModality,
         fileManager: FileManager,
         urlSession: URLSession
     ) async throws {
-        for fileName in requiredMetadataFiles {
-            let destination = bundleDir.appendingPathComponent(fileName, isDirectory: false)
-            if isValidLocalMetadataFile(at: destination, fileManager: fileManager) { continue }
-            guard let url = huggingFaceFileURL(repo: modelIdentifier, fileName: fileName) else {
-                throw NebliiPlannerEngineError.initializationFailed("Invalid metadata URL for \(fileName)")
-            }
-            let data = try await downloadFile(from: url, using: urlSession)
-            try writeMetadataFile(data, to: destination)
+        let missingRequired = requiredMetadataFiles.filter { fileName in
+            !isValidLocalMetadataFile(
+                at: bundleDir.appendingPathComponent(fileName, isDirectory: false),
+                fileManager: fileManager
+            )
         }
 
-        for fileName in optionalMetadataFiles {
-            let destination = bundleDir.appendingPathComponent(fileName, isDirectory: false)
-            if isValidLocalMetadataFile(at: destination, fileManager: fileManager) { continue }
-            guard let url = huggingFaceFileURL(repo: modelIdentifier, fileName: fileName) else { continue }
-            do {
-                let data = try await downloadFile(from: url, using: urlSession)
-                try writeMetadataFile(data, to: destination)
-            } catch {
-                logDebug("Skipped optional metadata file \(fileName): \(error.localizedDescription)")
+        if !missingRequired.isEmpty {
+            try await withThrowingTaskGroup(of: (String, Data).self) { group in
+                for fileName in missingRequired {
+                    guard let url = huggingFaceFileURL(repo: modelIdentifier, fileName: fileName) else {
+                        throw NebliiPlannerEngineError.initializationFailed("Invalid metadata URL for \(fileName)")
+                    }
+                    group.addTask {
+                        let data = try await downloadFile(from: url, using: urlSession)
+                        return (fileName, data)
+                    }
+                }
+                for try await (fileName, data) in group {
+                    let destination = bundleDir.appendingPathComponent(fileName, isDirectory: false)
+                    try writeMetadataFile(data, to: destination)
+                }
+            }
+        }
+
+        let candidateOptional = modality == .vlm
+            ? optionalMetadataFiles
+            : ["generation_config.json", "chat_template.jinja", "model.safetensors.index.json"]
+
+        let missingOptional = candidateOptional.filter { fileName in
+            !isValidLocalMetadataFile(
+                at: bundleDir.appendingPathComponent(fileName, isDirectory: false),
+                fileManager: fileManager
+            )
+        }
+
+        if !missingOptional.isEmpty {
+            await withTaskGroup(of: Void.self) { group in
+                for fileName in missingOptional {
+                    guard let url = huggingFaceFileURL(repo: modelIdentifier, fileName: fileName) else { continue }
+                    let destination = bundleDir.appendingPathComponent(fileName, isDirectory: false)
+                    group.addTask {
+                        do {
+                            let data = try await downloadFile(from: url, using: urlSession)
+                            try writeMetadataFile(data, to: destination)
+                        } catch {
+                            logDebug("Skipped optional metadata file \(fileName): \(error.localizedDescription)")
+                        }
+                    }
+                }
             }
         }
     }
@@ -200,16 +255,16 @@ private extension NebliiModelBundlePreparer {
 
     static func writeMetadataFile(_ data: Data, to destination: URL) throws {
         try data.write(to: destination, options: .atomic)
-        try? ModelStorageLocator.markExcludedFromBackup(destination)
+        excludeFromBackupLogged(destination)
     }
 
     static func isValidLocalMetadataFile(at url: URL, fileManager: FileManager) -> Bool {
         guard ModelStorageLocator.fileSizeBytes(at: url, fileManager: fileManager) > 0,
-              let handle = try? FileHandle(forReadingFrom: url),
-              let prefix = try? handle.read(upToCount: 64) else {
+              let handle = try? FileHandle(forReadingFrom: url) else {
             return false
         }
-        try? handle.close()
+        defer { try? handle.close() }
+        guard let prefix = try? handle.read(upToCount: 64) else { return false }
         return !prefix.isEmpty && !hasInvalidMetadataHeader(prefix)
     }
 
@@ -222,7 +277,7 @@ private extension NebliiModelBundlePreparer {
         return invalidHeaderPrefixes.contains { text.hasPrefix($0) }
     }
 
-    static func patchProcessorClassIfNeeded(at url: URL) throws {
+    static func patchProcessorClassIfNeeded(at url: URL, processorClass: String) throws {
         let rawData = try Data(contentsOf: url)
         guard var jsonObject = try JSONSerialization.jsonObject(with: rawData) as? [String: Any] else {
             return
@@ -231,15 +286,31 @@ private extension NebliiModelBundlePreparer {
            !existing.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             return
         }
-        jsonObject["processor_class"] = "Qwen3VLProcessor"
+        jsonObject["processor_class"] = processorClass
         let updated = try JSONSerialization.data(withJSONObject: jsonObject, options: [.prettyPrinted, .sortedKeys])
         try updated.write(to: url, options: .atomic)
-        try? ModelStorageLocator.markExcludedFromBackup(url)
+        excludeFromBackupLogged(url)
+    }
+
+    static func excludeFromBackupLogged(_ url: URL) {
+        do {
+            try ModelStorageLocator.markExcludedFromBackup(url)
+        } catch {
+            logWarning("Backup exclusion failed for \(url.lastPathComponent): \(error.localizedDescription)")
+        }
     }
 
     static func logDebug(_ message: String) {
         #if canImport(os)
         logger.debug("\(message, privacy: .public)")
+        #else
+        _ = message
+        #endif
+    }
+
+    static func logWarning(_ message: String) {
+        #if canImport(os)
+        logger.warning("\(message, privacy: .public)")
         #else
         _ = message
         #endif

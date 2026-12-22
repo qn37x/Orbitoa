@@ -5,6 +5,9 @@ import Foundation
 #if canImport(MLX)
 import MLX
 #endif
+#if canImport(MLXLLM)
+import MLXLLM
+#endif
 #if canImport(MLXLMCommon)
 import MLXLMCommon
 #endif
@@ -30,11 +33,9 @@ public extension NebliiInferenceRuntime {
     }
 }
 
-#if canImport(MLXVLM) && canImport(MLXLMCommon)
-/// Production actor runtime backed by `mlx-swift-lm` (`VLMModelFactory` and `ChatSession`).
+#if (canImport(MLXVLM) || canImport(MLXLLM)) && canImport(MLXLMCommon)
+/// Production actor runtime backed by `mlx-swift-lm` supporting both VLM and text-only LLM models.
 public actor LiveMLXInferenceRuntime: NebliiInferenceRuntime {
-    private static let gpuCacheLimitBytes = 32 * 1024 * 1024
-
     private var container: ModelContainer?
     private var session: ChatSession?
     private var activeConfiguration: NebliiRuntimeConfiguration?
@@ -45,10 +46,13 @@ public actor LiveMLXInferenceRuntime: NebliiInferenceRuntime {
         await close()
         do {
             #if canImport(MLX)
-            MLX.Memory.cacheLimit = Self.gpuCacheLimitBytes
+            MLX.Memory.cacheLimit = configuration.modelDescriptor.gpuCacheLimitBytes
             #endif
             let modelConfig = try await Self.makeModelConfiguration(from: configuration)
-            let loaded = try await VLMModelFactory.shared.loadContainer(configuration: modelConfig)
+            let loaded = try await Self.loadModelContainer(
+                configuration: modelConfig,
+                modality: configuration.modelDescriptor.modality
+            )
             let chatSession = Self.makeChatSession(
                 container: loaded,
                 configuration: configuration,
@@ -65,30 +69,63 @@ public actor LiveMLXInferenceRuntime: NebliiInferenceRuntime {
     }
 
     public func send(parts: [NebliiMessagePart]) async throws -> String {
-        guard let session else { throw NebliiPlannerEngineError.runtimeUnavailable }
+        guard let session, let activeConfiguration else {
+            throw NebliiPlannerEngineError.runtimeUnavailable
+        }
+        let supportsVision = activeConfiguration.modelDescriptor.modality.supportsVision
         var textSegments: [String] = []
         var images: [UserInput.Image] = []
+        textSegments.reserveCapacity(parts.count)
+        images.reserveCapacity(supportsVision ? parts.count : 0)
+
         for part in parts {
             switch part {
             case .text(let value):
                 textSegments.append(value)
             case .image(let data):
+                guard supportsVision else {
+                    NebliiEngineDiagnostics.logEngineFailure(
+                        stage: "send.visionSkipped",
+                        configuration: activeConfiguration,
+                        error: NebliiPlannerEngineError.initializationFailed(
+                            "Active text-only model skipped attached image input."
+                        )
+                    )
+                    continue
+                }
                 #if canImport(CoreImage)
                 if let ciImage = CIImage(data: data) {
                     images.append(.ciImage(ciImage))
+                } else {
+                    NebliiEngineDiagnostics.logEngineFailure(
+                        stage: "send.imageDecodeFailed",
+                        configuration: activeConfiguration,
+                        error: NebliiPlannerEngineError.initializationFailed(
+                            "Failed to decode attached image data (\(data.count) bytes)."
+                        )
+                    )
                 }
                 #endif
             }
         }
+
         let prompt = textSegments.joined(separator: "\n").trimmingCharacters(in: .whitespacesAndNewlines)
         guard !prompt.isEmpty || !images.isEmpty else {
             throw NebliiPlannerEngineError.emptyRequest
         }
+
+        let hadImages = !images.isEmpty
         var output = ""
+        output.reserveCapacity(512)
         let stream = session.streamResponse(to: prompt, images: images, videos: [])
         for try await chunk in stream {
             try Task.checkCancellation()
             output.append(chunk)
+        }
+        if hadImages {
+            #if canImport(MLX)
+            MLX.Memory.clearCache()
+            #endif
         }
         return output
     }
@@ -97,6 +134,10 @@ public actor LiveMLXInferenceRuntime: NebliiInferenceRuntime {
         guard let container, let activeConfiguration else {
             throw NebliiPlannerEngineError.runtimeUnavailable
         }
+        self.session = nil
+        #if canImport(MLX)
+        MLX.Memory.clearCache()
+        #endif
         self.session = Self.makeChatSession(
             container: container,
             configuration: activeConfiguration,
@@ -112,12 +153,17 @@ public actor LiveMLXInferenceRuntime: NebliiInferenceRuntime {
             modelPath: activeConfiguration.modelPath,
             modelIdentifier: activeConfiguration.modelIdentifier,
             tier: activeConfiguration.tier,
+            modelDescriptor: activeConfiguration.modelDescriptor,
             backend: activeConfiguration.backend,
             visionBackend: activeConfiguration.visionBackend,
             maxNumTokens: activeConfiguration.maxNumTokens,
             cacheDir: activeConfiguration.cacheDir,
             enableThinking: enableThinking
         )
+        self.session = nil
+        #if canImport(MLX)
+        MLX.Memory.clearCache()
+        #endif
         self.session = Self.makeChatSession(
             container: container,
             configuration: updated,
@@ -135,17 +181,41 @@ public actor LiveMLXInferenceRuntime: NebliiInferenceRuntime {
         #endif
     }
 
+    private static func loadModelContainer(
+        configuration: MLXLMCommon.ModelConfiguration,
+        modality: NebliiModelModality
+    ) async throws -> ModelContainer {
+        switch modality {
+        case .vlm:
+            #if canImport(MLXVLM)
+            return try await VLMModelFactory.shared.loadContainer(configuration: configuration)
+            #else
+            throw NebliiPlannerEngineError.runtimeUnavailable
+            #endif
+        case .llm:
+            #if canImport(MLXLLM)
+            return try await LLMModelFactory.shared.loadContainer(configuration: configuration)
+            #elseif canImport(MLXVLM)
+            return try await VLMModelFactory.shared.loadContainer(configuration: configuration)
+            #else
+            throw NebliiPlannerEngineError.runtimeUnavailable
+            #endif
+        }
+    }
+
     private static func makeModelConfiguration(
         from configuration: NebliiRuntimeConfiguration
     ) async throws -> MLXLMCommon.ModelConfiguration {
         let localURL = URL(fileURLWithPath: configuration.modelPath)
+        let descriptor = configuration.modelDescriptor
         let bundleDirectory = try await NebliiModelBundlePreparer.prepareLocalBundleDirectory(
             modelURL: localURL,
-            modelIdentifier: configuration.modelIdentifier
+            modelIdentifier: configuration.modelIdentifier,
+            descriptor: descriptor
         )
         return MLXLMCommon.ModelConfiguration(
             directory: bundleDirectory,
-            extraEOSTokens: ["<|im_end|>"]
+            extraEOSTokens: descriptor.extraEOSTokens
         )
     }
 
@@ -154,15 +224,20 @@ public actor LiveMLXInferenceRuntime: NebliiInferenceRuntime {
         configuration: NebliiRuntimeConfiguration,
         systemPrompt: String
     ) -> ChatSession {
-        ChatSession(
+        let descriptor = configuration.modelDescriptor
+        let additionalContext: [String: any Sendable]? = descriptor.supportsThinkingToggle
+            ? ["enable_thinking": configuration.enableThinking]
+            : nil
+        let tools = descriptor.supportsNativeToolCalling ? NebliiToolCatalog.makeMLXToolSpecs() : nil
+        return ChatSession(
             container,
             instructions: systemPrompt,
             generateParameters: GenerateParameters(maxTokens: configuration.maxNumTokens),
-            additionalContext: ["enable_thinking": configuration.enableThinking],
-            tools: NebliiToolCatalog.makeMLXToolSpecs(),
-            toolDispatch: { toolCall in
-                try await NebliiToolCatalog.dispatchMLXToolCall(toolCall)
-            }
+            additionalContext: additionalContext,
+            tools: tools,
+            toolDispatch: descriptor.supportsNativeToolCalling
+                ? { toolCall in try await NebliiToolCatalog.dispatchMLXToolCall(toolCall) }
+                : nil
         )
     }
 }
