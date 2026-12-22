@@ -55,11 +55,11 @@ private actor NoOpFallbackTaskStore: GemmaTaskStoreServing {
         )
     }
 
-    func addSubtasks(taskID: String, steps: [String]) async throws -> GemmaAddSubtasksResult {
-        GemmaAddSubtasksResult(taskID: taskID, addedCount: steps.count)
+    func addSubtasks(taskID: String, steps: [String]) async throws -> GemmaAddedSubtasksResult {
+        GemmaAddedSubtasksResult(taskID: taskID, addedCount: steps.count, totalSubtaskCount: steps.count)
     }
 
-    func listTodayTasks() async throws -> [GemmaTodayTaskSnapshot] { [] }
+    func listTodayTasks() async throws -> [GemmaTodayTaskSummary] { [] }
 
     func proposeActionPlan(_ plan: GemmaProposedActionPlan) async throws -> GemmaProposedActionPlan { plan }
 
