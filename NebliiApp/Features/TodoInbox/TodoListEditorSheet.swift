@@ -1,11 +1,10 @@
 import SwiftData
 import SwiftUI
 
-/// Modal sheet for creating, editing, pinning, or deleting a `TaskList`.
+/// Simplified, card-based modal sheet for creating, editing, pinning, or deleting a `TaskList`.
 public struct TodoListEditorSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private let viewModel: TodoInboxViewModel
     private let editingList: TaskList?
@@ -17,19 +16,13 @@ public struct TodoListEditorSheet: View {
     @State private var details: String
     @State private var emoji: String
     @State private var badgeColor: NebliiBadgeColor
-    @State private var category: String
+    @State private var selectedCategory: String?
     @State private var isPinned: Bool
+    @State private var hasCustomVisual: Bool
+    @State private var isShowingVisualsSheet = false
+    @State private var isShowingTagsSheet = false
     @State private var showDeleteConfirmation = false
     @State private var validationError: String?
-
-    private static let emojiPresets = [
-        "📋", "🏡", "💻", "🧺", "🛒", "🧠",
-        "🌿", "🎨", "📚", "✈️", "💪", "🎵"
-    ]
-
-    private static let defaultCategorySuggestions = [
-        "General", "Life", "Work", "Home", "Focus", "Wellness"
-    ]
 
     public init(
         viewModel: TodoInboxViewModel,
@@ -47,50 +40,68 @@ public struct TodoListEditorSheet: View {
         _details = State(initialValue: editingList?.details ?? "")
         _emoji = State(initialValue: editingList?.emoji ?? "📋")
         _badgeColor = State(initialValue: editingList?.badgeColor ?? .cream)
-        _category = State(initialValue: editingList?.category ?? "General")
+        let initialCategory = TodoOrganizationEngine.normalizedNonEmpty(editingList?.category) ?? "General"
+        _selectedCategory = State(initialValue: initialCategory)
         _isPinned = State(initialValue: editingList?.isPinned ?? false)
+        _hasCustomVisual = State(initialValue: true)
     }
 
     public var body: some View {
-        NavigationStack {
+        VStack(spacing: 0) {
+            topNavigationBar
+                .padding(.horizontal, NebliiSpacing.md)
+                .padding(.top, NebliiSpacing.md)
+                .padding(.bottom, NebliiSpacing.sm)
+
             ScrollView {
-                VStack(alignment: .leading, spacing: NebliiSpacing.lg) {
-                    previewCard
-                    nameSection
-                    detailsSection
-                    emojiSection
-                    colorSwatchesSection
-                    categorySection
-                    pinSection
-                    saveButton
+                VStack(alignment: .leading, spacing: NebliiSpacing.md) {
+                    titleAndVisualCard
+                    optionsCard
+                    descriptionCard
+                    tagsActionRow
+
+                    if let validationError {
+                        Label(validationError, systemImage: "exclamationmark.triangle.fill")
+                            .font(NebliiTypography.caption)
+                            .foregroundStyle(NebliiColor.destructive)
+                            .padding(.horizontal, NebliiSpacing.xs)
+                    }
+
                     if editingList != nil {
                         deleteListButton
+                            .padding(.top, NebliiSpacing.sm)
                     }
                 }
-                .padding(NebliiSpacing.md)
+                .padding(.horizontal, NebliiSpacing.md)
+                .padding(.top, NebliiSpacing.xs)
+                .padding(.bottom, NebliiSpacing.xl)
             }
-            .background(NebliiColor.canvas.ignoresSafeArea())
-            .navigationTitle(editingList == nil ? "New List" : "Edit List")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") {
-                        dismiss()
-                    }
-                }
+            .scrollDismissesKeyboard(.interactively)
+        }
+        .background(NebliiColor.canvas.ignoresSafeArea())
+        .sheet(isPresented: $isShowingVisualsSheet) {
+            TaskVisualsPickerSheet(
+                selectedEmoji: $emoji,
+                selectedBadgeColor: $badgeColor,
+                hasCustomVisual: $hasCustomVisual
+            )
+        }
+        .sheet(isPresented: $isShowingTagsSheet) {
+            TaskTagsPickerSheet(selectedCategory: $selectedCategory, taskTitle: name)
+                .presentationDetents([.medium, .large])
+                .presentationDragIndicator(.visible)
+        }
+        .confirmationDialog(
+            "Delete \"\(TodoOrganizationEngine.validateListName(name) ?? "List")\"?",
+            isPresented: $showDeleteConfirmation,
+            titleVisibility: .visible
+        ) {
+            Button("Delete List", role: .destructive) {
+                confirmDeleteList()
             }
-            .confirmationDialog(
-                "Delete \"\(TodoOrganizationEngine.validateListName(name) ?? "List")\"?",
-                isPresented: $showDeleteConfirmation,
-                titleVisibility: .visible
-            ) {
-                Button("Delete List", role: .destructive) {
-                    confirmDeleteList()
-                }
-                Button("Cancel", role: .cancel) {}
-            } message: {
-                Text("Tasks in this list will stay in your To-Do inbox without a list.")
-            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Tasks in this list will stay in your To-Do inbox without a list.")
         }
     }
 }
@@ -100,298 +111,175 @@ private extension TodoListEditorSheet {
         TodoOrganizationEngine.validateListName(name) != nil
     }
 
-    var mergedCategorySuggestions: [String] {
-        var seen: Set<String> = []
-        var result: [String] = []
-        for item in availableCategories + Self.defaultCategorySuggestions {
-            guard let trimmed = TodoOrganizationEngine.normalizedNonEmpty(item) else {
-                continue
-            }
-            if seen.insert(trimmed.lowercased()).inserted {
-                result.append(trimmed)
-            }
-        }
-        return result
+    var resolvedCategory: String {
+        TodoOrganizationEngine.normalizedNonEmpty(selectedCategory) ?? "General"
     }
 
-    var previewCard: some View {
-        HStack(spacing: NebliiSpacing.md) {
-            NebliiIconBadge(
-                icon: TodoOrganizationEngine.normalizedNonEmpty(emoji) ?? "📋",
-                color: badgeColor,
-                size: 52
-            )
+    var resolvedEmoji: String {
+        TodoOrganizationEngine.normalizedNonEmpty(emoji) ?? "📋"
+    }
 
-            VStack(alignment: .leading, spacing: NebliiSpacing.xxs) {
-                Text(TodoOrganizationEngine.validateListName(name) ?? "Untitled list")
-                    .font(NebliiTypography.editorialHeadline)
+    var topNavigationBar: some View {
+        HStack {
+            Button {
+                dismiss()
+            } label: {
+                Image(systemName: "xmark")
+                    .font(.system(size: 16, weight: .bold))
                     .foregroundStyle(NebliiColor.primaryInk)
-                    .lineLimit(1)
-
-                HStack(spacing: NebliiSpacing.xs) {
-                    Text(TodoOrganizationEngine.normalizedNonEmpty(category) ?? "General")
-                        .font(NebliiTypography.caption)
-                        .foregroundStyle(NebliiColor.secondaryInk)
-
-                    if isPinned {
-                        Label("Pinned", systemImage: "pin.fill")
-                            .font(NebliiTypography.caption)
-                            .foregroundStyle(NebliiColor.warmCream)
-                    }
-                }
+                    .frame(width: 44, height: 44)
+                    .contentShape(Circle())
+                    .nebliiGlassCircle(isInteractive: true)
             }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Cancel and close list editor")
 
             Spacer()
-        }
-        .padding(NebliiSpacing.md)
-        .nebliiCardStyle()
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel("List preview")
-    }
 
-    var nameSection: some View {
-        VStack(alignment: .leading, spacing: NebliiSpacing.xs) {
-            Text("List Name")
-                .font(NebliiTypography.cardTitle)
+            Text(editingList == nil ? "New list" : "Edit list")
+                .font(NebliiTypography.modalNavTitle)
                 .foregroundStyle(NebliiColor.primaryInk)
 
-            TextField("e.g. Cleaning, Creative Projects", text: $name)
-                .font(NebliiTypography.cardSubtitle)
-                .padding(.horizontal, NebliiSpacing.md)
-                .frame(minHeight: 48)
-                .nebliiCardStyle(cornerRadius: NebliiRadius.md)
-                .accessibilityLabel("List name")
-                .onChange(of: name) { _, _ in
-                    if validationError != nil {
-                        validationError = nil
-                    }
-                }
+            Spacer()
 
-            if let validationError {
-                Text(validationError)
-                    .font(NebliiTypography.caption)
-                    .foregroundStyle(NebliiColor.destructive)
+            Button(action: saveList) {
+                Image(systemName: "checkmark")
+                    .font(.system(size: 17, weight: .bold))
+                    .foregroundStyle(canSave ? NebliiColor.cosmicLatteInk : NebliiColor.tertiaryInk)
+                    .frame(width: 44, height: 44)
+                    .background(
+                        Circle().fill(canSave ? NebliiColor.cosmicLatte : NebliiColor.oledElevated)
+                    )
+                    .contentShape(Circle())
             }
+            .buttonStyle(.plain)
+            .disabled(!canSave)
+            .accessibilityLabel(editingList == nil ? "Create list" : "Save changes")
         }
     }
 
-    var detailsSection: some View {
-        VStack(alignment: .leading, spacing: NebliiSpacing.xs) {
-            Text("Description")
-                .font(NebliiTypography.cardTitle)
-                .foregroundStyle(NebliiColor.primaryInk)
-
+    var titleAndVisualCard: some View {
+        HStack(spacing: NebliiSpacing.sm) {
             TextField(
-                "Describe what belongs in this list (optional)",
-                text: $details,
-                axis: .vertical
+                "",
+                text: $name,
+                prompt: Text("List name").foregroundStyle(NebliiColor.tertiaryInk)
             )
-            .font(NebliiTypography.cardSubtitle)
-            .lineLimit(2...5)
-            .padding(.horizontal, NebliiSpacing.md)
-            .padding(.vertical, NebliiSpacing.sm)
-            .nebliiCardStyle(cornerRadius: NebliiRadius.md)
-            .accessibilityLabel("List description")
-        }
-    }
-
-    var emojiSection: some View {
-        VStack(alignment: .leading, spacing: NebliiSpacing.xs) {
-            HStack {
-                Text("Emoji")
-                    .font(NebliiTypography.cardTitle)
-                    .foregroundStyle(NebliiColor.primaryInk)
-                Spacer()
-                TextField("Custom", text: $emoji)
-                    .multilineTextAlignment(.center)
-                    .fixedSize(horizontal: true, vertical: false)
-                    .padding(.horizontal, NebliiSpacing.xs)
-                    .frame(minWidth: 56, minHeight: 44)
-                    .nebliiCardStyle(cornerRadius: NebliiRadius.sm)
-                    .accessibilityLabel("Custom emoji")
-            }
-
-            LazyVGrid(
-                columns: Array(repeating: GridItem(.flexible(), spacing: NebliiSpacing.xs), count: 6),
-                spacing: NebliiSpacing.xs
-            ) {
-                ForEach(Self.emojiPresets, id: \.self) { item in
-                    emojiButton(for: item)
+            .font(.system(size: 18, weight: .medium))
+            .foregroundStyle(NebliiColor.primaryInk)
+            .tint(NebliiColor.warmCream)
+            .submitLabel(.done)
+            .accessibilityLabel("List name")
+            .onChange(of: name) { _, _ in
+                if validationError != nil {
+                    validationError = nil
                 }
             }
-        }
-    }
 
-    func emojiButton(for item: String) -> some View {
-        let isSelected = emoji == item
-        return Button {
-            selectWithOptionalMotion {
-                emoji = item
-            }
-        } label: {
-            Text(item)
-                .font(.title3)
-                .frame(maxWidth: .infinity, minHeight: 44)
-                .background(
-                    isSelected ? NebliiColor.oledElevated : NebliiColor.elevatedSurface,
-                    in: RoundedRectangle(cornerRadius: NebliiRadius.sm, style: .continuous)
-                )
-                .overlay(
-                    RoundedRectangle(cornerRadius: NebliiRadius.sm, style: .continuous)
-                        .strokeBorder(
-                            isSelected ? NebliiColor.warmCream : NebliiColor.divider,
-                            lineWidth: isSelected ? 2 : 1
-                        )
-                )
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("Emoji \(item)")
-        .accessibilityAddTraits(isSelected ? [.isSelected] : [])
-    }
-
-    var colorSwatchesSection: some View {
-        VStack(alignment: .leading, spacing: NebliiSpacing.xs) {
-            Text("Badge Color")
-                .font(NebliiTypography.cardTitle)
-                .foregroundStyle(NebliiColor.primaryInk)
-
-            LazyVGrid(
-                columns: Array(repeating: GridItem(.flexible(), spacing: NebliiSpacing.xs), count: 4),
-                spacing: NebliiSpacing.xs
-            ) {
-                ForEach(NebliiBadgeColor.allCases) { swatch in
-                    colorSwatchButton(for: swatch)
-                }
-            }
-        }
-    }
-
-    func colorSwatchButton(for swatch: NebliiBadgeColor) -> some View {
-        let isSelected = badgeColor == swatch
-        return Button {
-            selectWithOptionalMotion {
-                badgeColor = swatch
-            }
-        } label: {
-            HStack(spacing: NebliiSpacing.xxs) {
+            Button {
+                NebliiHaptics.selection()
+                isShowingVisualsSheet = true
+            } label: {
                 Circle()
-                    .fill(swatch.fillColor)
-                    .frame(width: 20, height: 20)
-                    .overlay(
-                        Circle().strokeBorder(NebliiColor.divider, lineWidth: 1)
-                    )
-                Text(swatch.displayName)
-                    .font(NebliiTypography.caption)
-                    .foregroundStyle(NebliiColor.primaryInk)
-                    .lineLimit(1)
+                    .fill(badgeColor.fillColor)
+                    .frame(width: 40, height: 40)
+                    .overlay {
+                        Text(resolvedEmoji)
+                            .font(.system(size: 19))
+                    }
             }
-            .padding(.horizontal, NebliiSpacing.xs)
-            .frame(maxWidth: .infinity, minHeight: 44)
-            .background(
-                isSelected ? NebliiColor.oledElevated : NebliiColor.elevatedSurface,
-                in: RoundedRectangle(cornerRadius: NebliiRadius.sm, style: .continuous)
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: NebliiRadius.sm, style: .continuous)
-                    .strokeBorder(
-                        isSelected ? NebliiColor.warmCream : NebliiColor.divider,
-                        lineWidth: isSelected ? 2 : 1
-                    )
-            )
+            .buttonStyle(.plain)
+            .accessibilityLabel("Choose list icon and color")
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel("\(swatch.displayName) color")
-        .accessibilityAddTraits(isSelected ? [.isSelected] : [])
+        .padding(.horizontal, NebliiSpacing.md)
+        .padding(.vertical, 14)
+        .background(NebliiColor.oledSurface, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
     }
-}
 
-private extension TodoListEditorSheet {
-    var categorySection: some View {
-        VStack(alignment: .leading, spacing: NebliiSpacing.xs) {
-            Text("Category Tag")
-                .font(NebliiTypography.cardTitle)
+    var optionsCard: some View {
+        HStack {
+            Text("Pin to top")
+                .font(.system(size: 16, weight: .semibold))
                 .foregroundStyle(NebliiColor.primaryInk)
 
-            TextField("Category (e.g. Life, Work)", text: $category)
-                .font(NebliiTypography.cardSubtitle)
-                .padding(.horizontal, NebliiSpacing.md)
-                .frame(minHeight: 48)
-                .nebliiCardStyle(cornerRadius: NebliiRadius.md)
-                .accessibilityLabel("Category tag")
+            Spacer()
 
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: NebliiSpacing.xs) {
-                    ForEach(mergedCategorySuggestions, id: \.self) { suggestion in
-                        let isSelected = category.trimmingCharacters(in: .whitespacesAndNewlines)
-                            .localizedCaseInsensitiveCompare(suggestion) == .orderedSame
-                        Button {
-                            selectWithOptionalMotion {
-                                category = suggestion
-                            }
-                        } label: {
-                            Text(suggestion)
-                                .font(
-                                    isSelected
-                                        ? NebliiTypography.caption.weight(.bold)
-                                        : NebliiTypography.caption
-                                )
-                                .foregroundStyle(
-                                    isSelected ? NebliiColor.cosmicLatteInk : NebliiColor.primaryInk
-                                )
-                                .padding(.horizontal, NebliiSpacing.sm)
-                                .frame(minHeight: 44)
-                                .background(
-                                    isSelected ? NebliiColor.cosmicLatte : NebliiColor.oledElevated,
-                                    in: Capsule()
-                                )
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel("Category \(suggestion)")
-                        .accessibilityAddTraits(isSelected ? [.isSelected] : [])
-                    }
+            Toggle("Pin to top", isOn: $isPinned)
+                .labelsHidden()
+                .tint(NebliiColor.warmCream)
+                .onChange(of: isPinned) { _, _ in
+                    NebliiHaptics.selection()
                 }
-            }
         }
+        .padding(.horizontal, NebliiSpacing.md)
+        .padding(.vertical, 12)
+        .background(NebliiColor.oledSurface, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
     }
 
-    var pinSection: some View {
-        Toggle(isOn: $isPinned) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text("Pin list")
-                    .font(NebliiTypography.cardTitle)
-                    .foregroundStyle(NebliiColor.primaryInk)
-                Text("Pinned lists appear first in your To-Do shelf.")
-                    .font(NebliiTypography.caption)
-                    .foregroundStyle(NebliiColor.secondaryInk)
-            }
-        }
+    var descriptionCard: some View {
+        TextField(
+            "",
+            text: $details,
+            prompt: Text("Write a short description...").foregroundStyle(NebliiColor.tertiaryInk),
+            axis: .vertical
+        )
+        .font(.system(size: 16))
+        .foregroundStyle(NebliiColor.primaryInk)
         .tint(NebliiColor.warmCream)
+        .lineLimit(4...8)
         .padding(NebliiSpacing.md)
-        .nebliiCardStyle()
+        .frame(minHeight: 110, alignment: .topLeading)
+        .background(NebliiColor.oledSurface, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .accessibilityLabel("List description")
     }
 
-    var saveButton: some View {
-        NebliiPrimaryButton(
-            title: editingList == nil ? "Create List" : "Save Changes",
-            trailingSystemImage: "checkmark",
-            isEnabled: canSave
-        ) {
-            saveList()
+    var tagsActionRow: some View {
+        HStack(spacing: NebliiSpacing.sm) {
+            Button {
+                NebliiHaptics.selection()
+                isShowingTagsSheet = true
+            } label: {
+                Image(systemName: "plus")
+                    .font(.system(size: 18, weight: .semibold))
+                    .foregroundStyle(NebliiColor.invertedInk)
+                    .frame(width: 44, height: 44)
+                    .background(NebliiColor.warmCream, in: Circle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Choose category tag")
+
+            Button {
+                NebliiHaptics.selection()
+                isShowingTagsSheet = true
+            } label: {
+                HStack(spacing: 6) {
+                    Text(tagEmoji(for: resolvedCategory))
+                    Text(resolvedCategory)
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundStyle(NebliiColor.primaryInk)
+                        .lineLimit(1)
+                        .truncationMode(.tail)
+                }
+                .padding(.horizontal, 14)
+                .frame(height: 38)
+                .background(NebliiColor.oledSurface, in: Capsule())
+                .overlay(Capsule().strokeBorder(NebliiColor.hairlineBorder, lineWidth: 1))
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Category \(resolvedCategory)")
         }
+        .padding(.top, NebliiSpacing.xs)
     }
 
     var deleteListButton: some View {
         Button(role: .destructive) {
             showDeleteConfirmation = true
         } label: {
-            Label("Delete List", systemImage: "trash")
+            Label("Delete list", systemImage: "trash")
                 .font(NebliiTypography.ctaLabel)
                 .foregroundStyle(NebliiColor.destructive)
                 .frame(maxWidth: .infinity, minHeight: 48)
-                .background(
-                    NebliiColor.elevatedSurface,
-                    in: Capsule()
-                )
+                .background(NebliiColor.oledSurface, in: Capsule())
                 .overlay(
                     Capsule()
                         .strokeBorder(NebliiColor.destructive.opacity(0.35), lineWidth: 1)
@@ -401,39 +289,37 @@ private extension TodoListEditorSheet {
         .accessibilityLabel("Delete list")
         .accessibilityHint("Deletes this list and keeps its tasks in your inbox")
     }
-}
 
-private extension TodoListEditorSheet {
-    func selectWithOptionalMotion(_ action: () -> Void) {
-        if reduceMotion {
-            action()
-        } else {
-            withAnimation(.snappy(duration: 0.2)) {
-                action()
-            }
-        }
+    func tagEmoji(for category: String) -> String {
+        NebliiTagPreset.defaults.first {
+            $0.name.localizedCaseInsensitiveCompare(category) == .orderedSame
+        }?.emoji ?? "🏷️"
     }
 
     func saveList() {
         if let editingList {
             let draft = TodoListDraft(
-                name: name, details: details, emoji: emoji,
-                color: badgeColor, category: category, isPinned: isPinned
+                name: name, details: details, emoji: resolvedEmoji,
+                color: badgeColor, category: resolvedCategory, isPinned: isPinned
             )
             guard viewModel.updateList(editingList, with: draft, in: modelContext) else {
+                NebliiHaptics.error()
                 validationError = "Please enter a non-empty list name."
                 return
             }
+            NebliiHaptics.success()
             onSaved(editingList)
             dismiss()
         } else {
             guard let created = viewModel.createList(
-                name: name, details: details, emoji: emoji, color: badgeColor,
-                category: category, isPinned: isPinned, in: modelContext
+                name: name, details: details, emoji: resolvedEmoji, color: badgeColor,
+                category: resolvedCategory, isPinned: isPinned, in: modelContext
             ) else {
+                NebliiHaptics.error()
                 validationError = "Please enter a non-empty list name."
                 return
             }
+            NebliiHaptics.success()
             onSaved(created)
             dismiss()
         }
@@ -441,6 +327,7 @@ private extension TodoListEditorSheet {
 
     func confirmDeleteList() {
         guard let editingList else { return }
+        NebliiHaptics.warning()
         viewModel.deleteList(editingList, in: modelContext)
         onDeleted()
         dismiss()
