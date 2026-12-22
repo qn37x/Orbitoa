@@ -83,7 +83,7 @@ private extension SettingsAppBlockingSheet {
                 Spacer()
 
                 Text("App blocking")
-                    .font(NebliiTypography.sectionTitle)
+                    .font(NebliiTypography.modalNavTitle)
                     .foregroundStyle(NebliiColor.primaryInk)
 
                 Spacer()
@@ -233,7 +233,7 @@ private extension SettingsAppBlockingSheet {
                         }
 
                         Text("\(current)")
-                            .font(NebliiTypography.sectionTitle)
+                            .font(NebliiTypography.sectionHeading)
                             .foregroundStyle(NebliiColor.primaryInk)
                             .frame(minWidth: 28)
 

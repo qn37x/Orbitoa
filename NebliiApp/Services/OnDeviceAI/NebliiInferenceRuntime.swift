@@ -370,16 +370,23 @@ public actor LiveMLXInferenceRuntime: NebliiInferenceRuntime {
         let additionalContext: [String: any Sendable]? = descriptor.supportsThinkingToggle
             ? ["enable_thinking": configuration.enableThinking]
             : nil
-        let tools = descriptor.supportsNativeToolCalling ? NebliiToolCatalog.makeMLXToolSpecs() : nil
+        if descriptor.supportsNativeToolCalling {
+            return ChatSession(
+                container,
+                instructions: systemPrompt,
+                generateParameters: GenerateParameters(maxTokens: maxTokens),
+                additionalContext: additionalContext,
+                tools: NebliiToolCatalog.makeMLXToolSpecs(),
+                toolDispatch: { toolCall in
+                    try await NebliiToolCatalog.dispatchMLXToolCall(toolCall)
+                }
+            )
+        }
         return ChatSession(
             container,
             instructions: systemPrompt,
             generateParameters: GenerateParameters(maxTokens: maxTokens),
-            additionalContext: additionalContext,
-            tools: tools,
-            toolDispatch: descriptor.supportsNativeToolCalling
-                ? { toolCall in try await NebliiToolCatalog.dispatchMLXToolCall(toolCall) }
-                : nil
+            additionalContext: additionalContext
         )
     }
 }
