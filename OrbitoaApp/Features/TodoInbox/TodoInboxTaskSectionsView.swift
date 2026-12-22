@@ -86,28 +86,29 @@ struct TodoInboxTaskSectionsView: View {
                 dropTargetSection(
                     key: sectionKey,
                     accentColor: bucket.ink,
-                    onDrop: { taskID in onDropToPriority(taskID, bucket.priority) }
-                ) {
-                    TodoPrioritySectionHeader(
-                        title: bucket.title,
-                        count: sectionTasks.count,
-                        systemImage: bucket.icon,
-                        surfaceColor: bucket.surface,
-                        inkColor: bucket.ink,
-                        isExpanded: isExpanded,
-                        onToggle: { onToggleSection(sectionKey) },
-                        onAdd: { onQuickAdd(bucket.priority) }
-                    )
-                    if isExpanded {
-                        if sectionTasks.isEmpty {
-                            TodoDashedPlaceholderRow(placeholder: bucket.placeholder) {
-                                onQuickAdd(bucket.priority)
+                    onDrop: { taskID in onDropToPriority(taskID, bucket.priority) },
+                    content: {
+                        TodoPrioritySectionHeader(
+                            title: bucket.title,
+                            count: sectionTasks.count,
+                            systemImage: bucket.icon,
+                            surfaceColor: bucket.surface,
+                            inkColor: bucket.ink,
+                            isExpanded: isExpanded,
+                            onToggle: { onToggleSection(sectionKey) },
+                            onAdd: { onQuickAdd(bucket.priority) }
+                        )
+                        if isExpanded {
+                            if sectionTasks.isEmpty {
+                                TodoDashedPlaceholderRow(placeholder: bucket.placeholder) {
+                                    onQuickAdd(bucket.priority)
+                                }
+                            } else {
+                                taskStack(sectionTasks, draggable: true)
                             }
-                        } else {
-                            taskStack(sectionTasks, draggable: true)
                         }
                     }
-                }
+                )
             }
         }
     }
@@ -124,28 +125,29 @@ struct TodoInboxTaskSectionsView: View {
                 dropTargetSection(
                     key: sectionKey,
                     accentColor: OrbitoaColor.warmCream,
-                    onDrop: { taskID in onDropToTaskSize(taskID, bucket) }
-                ) {
-                    TodoPrioritySectionHeader(
-                        title: bucket.title,
-                        count: sectionTasks.count,
-                        systemImage: bucket.systemImage,
-                        surfaceColor: OrbitoaColor.oledElevated,
-                        inkColor: OrbitoaColor.primaryInk,
-                        isExpanded: isExpanded,
-                        onToggle: { onToggleSection(sectionKey) },
-                        onAdd: { onQuickAdd(.medium) }
-                    )
-                    if isExpanded {
-                        if sectionTasks.isEmpty {
-                            TodoDashedPlaceholderRow(placeholder: bucket.emptyPlaceholder) {
-                                onQuickAdd(.medium)
+                    onDrop: { taskID in onDropToTaskSize(taskID, bucket) },
+                    content: {
+                        TodoPrioritySectionHeader(
+                            title: bucket.title,
+                            count: sectionTasks.count,
+                            systemImage: bucket.systemImage,
+                            surfaceColor: OrbitoaColor.oledElevated,
+                            inkColor: OrbitoaColor.primaryInk,
+                            isExpanded: isExpanded,
+                            onToggle: { onToggleSection(sectionKey) },
+                            onAdd: { onQuickAdd(.medium) }
+                        )
+                        if isExpanded {
+                            if sectionTasks.isEmpty {
+                                TodoDashedPlaceholderRow(placeholder: bucket.emptyPlaceholder) {
+                                    onQuickAdd(.medium)
+                                }
+                            } else {
+                                taskStack(sectionTasks, draggable: true)
                             }
-                        } else {
-                            taskStack(sectionTasks, draggable: true)
                         }
                     }
-                }
+                )
             }
         }
     }
@@ -162,28 +164,29 @@ struct TodoInboxTaskSectionsView: View {
                 dropTargetSection(
                     key: sectionKey,
                     accentColor: OrbitoaColor.warmCream,
-                    onDrop: { taskID in onDropToEisenhower(taskID, quadrant) }
-                ) {
-                    TodoPrioritySectionHeader(
-                        title: quadrant.title,
-                        count: sectionTasks.count,
-                        systemImage: quadrant.systemImage,
-                        surfaceColor: OrbitoaColor.oledElevated,
-                        inkColor: OrbitoaColor.primaryInk,
-                        isExpanded: isExpanded,
-                        onToggle: { onToggleSection(sectionKey) },
-                        onAdd: { onQuickAdd(quadrant == .doFirst ? .high : .medium) }
-                    )
-                    if isExpanded {
-                        if sectionTasks.isEmpty {
-                            TodoDashedPlaceholderRow(placeholder: quadrant.emptyPlaceholder) {
-                                onQuickAdd(quadrant == .doFirst ? .high : .medium)
+                    onDrop: { taskID in onDropToEisenhower(taskID, quadrant) },
+                    content: {
+                        TodoPrioritySectionHeader(
+                            title: quadrant.title,
+                            count: sectionTasks.count,
+                            systemImage: quadrant.systemImage,
+                            surfaceColor: OrbitoaColor.oledElevated,
+                            inkColor: OrbitoaColor.primaryInk,
+                            isExpanded: isExpanded,
+                            onToggle: { onToggleSection(sectionKey) },
+                            onAdd: { onQuickAdd(quadrant == .doFirst ? .high : .medium) }
+                        )
+                        if isExpanded {
+                            if sectionTasks.isEmpty {
+                                TodoDashedPlaceholderRow(placeholder: quadrant.emptyPlaceholder) {
+                                    onQuickAdd(quadrant == .doFirst ? .high : .medium)
+                                }
+                            } else {
+                                taskStack(sectionTasks, draggable: true)
                             }
-                        } else {
-                            taskStack(sectionTasks, draggable: true)
                         }
                     }
-                }
+                )
             }
         }
     }

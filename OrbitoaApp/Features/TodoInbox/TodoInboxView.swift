@@ -490,25 +490,8 @@ private extension TodoInboxView {
     if let container = try? ModelContainer(
         for: OrbitoaTask.self, SubTask.self, TaskList.self, UserProfile.self, configurations: config
     ) {
-        let context = container.mainContext
-        context.insert(
-            TaskList(
-                name: "Cleaning",
-                details: "Specific cleaning and reset tasks, such as laundry, dishes, vacuuming, wiping surfaces.",
-                emoji: "🧽",
-                badgeColor: .sky,
-                category: "Home",
-                sortOrder: 0
-            )
-        )
-        context.insert(OrbitoaTask(title: "Send work emails", emoji: "✉️", badgeColor: .sky, durationMinutes: 15))
-        context.insert(OrbitoaTask(title: "Organize workspace", emoji: "🗂️", badgeColor: .cream, durationMinutes: 30))
-        context.insert(OrbitoaTask(title: "Prepare breakfast", emoji: "🍳", badgeColor: .sage, durationMinutes: 15))
-        return NavigationStack {
-            TodoInboxView()
-        }
-        .modelContainer(container)
-        .preferredColorScheme(.dark)
+        NavigationStack { TodoInboxView() }
+            .modelContainer(container)
+            .preferredColorScheme(.dark)
     }
-    return EmptyView()
 }

@@ -263,6 +263,4 @@ private extension AppSettingsView {
             onOpenLegal?()
         }
     }
-
-
 }

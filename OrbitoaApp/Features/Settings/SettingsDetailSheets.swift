@@ -278,7 +278,6 @@ public struct SettingsNotificationsSheet: View {
     }
 }
 
-
 /// Unlocked local Apple Reminders integration overview sheet.
 public struct AppleRemindersInfoSheet: View {
     @Environment(\.dismiss) private var dismiss
