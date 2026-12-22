@@ -22,14 +22,11 @@ private final class SpyOrbitoaHapticDriver: OrbitoaHapticDriver, @unchecked Send
 
 final class OrbitoaHapticsTests: XCTestCase {
     @MainActor
-    override func tearDown() {
-        OrbitoaHaptics.resetDriver()
-        OrbitoaHaptics.setEnabled(true)
-        super.tearDown()
-    }
-
-    @MainActor
     func testHapticsHonorsEnabledStateAndSettingsToggle() throws {
+        defer {
+            OrbitoaHaptics.resetDriver()
+            OrbitoaHaptics.setEnabled(true)
+        }
         let spy = SpyOrbitoaHapticDriver()
         OrbitoaHaptics.setDriver(spy)
 
