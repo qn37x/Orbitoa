@@ -108,6 +108,7 @@ public enum TimeOfDaySection: String, CaseIterable, Codable, Sendable, Identifia
 public enum TodayGroupingMode: String, CaseIterable, Codable, Sendable, Identifiable {
     case list
     case timeline
+    case dayRing
 
     public var id: String { rawValue }
 
@@ -117,6 +118,8 @@ public enum TodayGroupingMode: String, CaseIterable, Codable, Sendable, Identifi
             return "List"
         case .timeline:
             return "Timeline"
+        case .dayRing:
+            return "Day Ring"
         }
     }
 
@@ -126,6 +129,8 @@ public enum TodayGroupingMode: String, CaseIterable, Codable, Sendable, Identifi
             return "checklist"
         case .timeline:
             return "rectangle.split.1x2"
+        case .dayRing:
+            return "clock"
         }
     }
 }

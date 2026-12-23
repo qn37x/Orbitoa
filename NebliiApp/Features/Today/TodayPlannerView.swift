@@ -265,18 +265,30 @@ private extension TodayPlannerView {
         }
     }
 
+    @ViewBuilder
     var plannerList: some View {
-        List {
-            ForEach(calendarSections) { group in
-                sectionBlock(for: group)
-                if viewModel.groupingMode == .timeline {
-                    timelineGap(after: group.section)
+        if viewModel.groupingMode == .dayRing {
+            TodayDayRingView(
+                selectedDate: viewModel.selectedDate,
+                tasks: dayTasksForBrief,
+                use24Hour: use24Hour,
+                onToggleComplete: {
+                    viewModel.toggleTaskCompletion($0, in: modelContext)
+                    viewModel.syncWidgetSnapshots(from: allTasks)
+                },
+                onSelectTask: { activeModal = .taskQuickAction($0) },
+                onStartFocus: onStartFocus,
+                onQuickAdd: { presentQuickAdd(for: $0) }
+            )
+        } else {
+            List {
+                ForEach(calendarSections) { group in
+                    sectionBlock(for: group)
+                    if viewModel.groupingMode == .timeline { timelineGap(after: group.section) }
                 }
             }
+            .listStyle(.plain).scrollContentBackground(.hidden).scrollDismissesKeyboard(.interactively)
         }
-        .listStyle(.plain)
-        .scrollContentBackground(.hidden)
-        .scrollDismissesKeyboard(.interactively)
     }
 
     @ViewBuilder
@@ -455,44 +467,29 @@ private extension TodayPlannerView {
 
     func statusBanner(message: String) -> some View {
         HStack(spacing: NebliiSpacing.xs) {
-            Image(systemName: "sparkles")
-                .font(.caption.weight(.bold))
-                .foregroundStyle(NebliiColor.warmCream)
-                .accessibilityHidden(true)
-
-            Text(message)
-                .font(NebliiTypography.caption)
-                .foregroundStyle(NebliiColor.primaryInk)
-
+            Image(systemName: "sparkles").font(.caption.weight(.bold))
+                .foregroundStyle(NebliiColor.warmCream).accessibilityHidden(true)
+            Text(message).font(NebliiTypography.caption).foregroundStyle(NebliiColor.primaryInk)
             Spacer()
-
             Button { viewModel.statusMessage = nil } label: {
-                Image(systemName: "xmark")
-                    .font(.caption2.weight(.bold))
-                    .foregroundStyle(NebliiColor.secondaryInk)
-                    .frame(width: 44, height: 44)
+                Image(systemName: "xmark").font(.caption2.weight(.bold))
+                    .foregroundStyle(NebliiColor.secondaryInk).frame(width: 44, height: 44)
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Dismiss message")
+            .buttonStyle(.plain).accessibilityLabel("Dismiss message")
         }
-        .padding(.leading, NebliiSpacing.md)
-        .padding(.trailing, NebliiSpacing.xxs)
+        .padding(.leading, NebliiSpacing.md).padding(.trailing, NebliiSpacing.xxs)
         .background(NebliiColor.oledElevated, in: Capsule())
         .overlay(Capsule().strokeBorder(NebliiColor.divider, lineWidth: 1))
     }
 
     func presentQuickAdd(for section: TimeOfDaySection) {
-        if reduceMotion {
-            inlineQuickAddSection = section
-        } else {
+        if reduceMotion { inlineQuickAddSection = section } else {
             withAnimation(.snappy(duration: 0.2)) { inlineQuickAddSection = section }
         }
     }
 
     func jumpToToday() {
-        if reduceMotion {
-            viewModel.goToToday()
-        } else {
+        if reduceMotion { viewModel.goToToday() } else {
             withAnimation(.snappy(duration: 0.22)) { viewModel.goToToday() }
         }
     }
