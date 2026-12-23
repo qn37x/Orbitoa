@@ -273,7 +273,7 @@ private extension TodayPlannerView {
                 tasks: dayTasksForBrief,
                 use24Hour: use24Hour,
                 onToggleComplete: {
-                    viewModel.toggleTaskCompletion($0, in: modelContext)
+                    viewModel.toggleCompletion(for: $0, in: modelContext)
                     viewModel.syncWidgetSnapshots(from: allTasks)
                 },
                 onSelectTask: { activeModal = .taskQuickAction($0) },
