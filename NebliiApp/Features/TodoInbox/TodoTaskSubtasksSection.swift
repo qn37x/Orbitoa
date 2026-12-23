@@ -3,6 +3,10 @@ import SwiftUI
 struct TodoTaskSubtasksSection: View {
     let task: NebliiTask
     @Binding var newSubtaskTitle: String
+    var canSuggestSubtasks: Bool = true
+    var isSuggestingSubtasks: Bool = false
+    var suggestionFeedback: String?
+    var onSuggestSubtasks: (() -> Void)?
     let onAddSubtask: () -> Void
     let onToggleSubtask: (SubTask) -> Void
     let onDeleteSubtask: (SubTask) -> Void
@@ -26,6 +30,35 @@ struct TodoTaskSubtasksSection: View {
                         .font(NebliiTypography.caption)
                         .foregroundStyle(NebliiColor.secondaryInk)
                 }
+                if let onSuggestSubtasks, canSuggestSubtasks {
+                    Button(action: onSuggestSubtasks) {
+                        HStack(spacing: 4) {
+                            if isSuggestingSubtasks {
+                                ProgressView()
+                                    .controlSize(.mini)
+                                    .tint(NebliiColor.warmCream)
+                            } else {
+                                Image(systemName: "sparkles")
+                                    .font(.caption.weight(.semibold))
+                                Text("Suggest")
+                                    .font(NebliiTypography.caption.weight(.semibold))
+                            }
+                        }
+                        .foregroundStyle(NebliiColor.warmCream)
+                        .padding(.horizontal, NebliiSpacing.sm)
+                        .frame(minHeight: 32)
+                        .background(NebliiColor.elevatedSurface, in: Capsule())
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(isSuggestingSubtasks)
+                    .accessibilityLabel("Suggest relevant subtasks")
+                }
+            }
+
+            if let suggestionFeedback {
+                Text(suggestionFeedback)
+                    .font(NebliiTypography.caption)
+                    .foregroundStyle(NebliiColor.tertiaryInk)
             }
 
             VStack(spacing: NebliiSpacing.xs) {

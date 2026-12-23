@@ -162,36 +162,52 @@ public enum TaskBreakdownEngine {
         return ("✅", .lavender)
     }
 
-    /// Generates 3 to 5 neurodiversity-friendly micro-steps tailored to the task title and notes.
+    /// Generates concrete, relevant micro-steps when the task has an actionable breakdown,
+    /// returning `[]` rather than generic filler when no genuinely useful steps apply.
     public static func suggestSubtasks(forTitle title: String, notes: String = "") -> [String] {
         let cleanTitle = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        let cleanNotes = notes.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !cleanTitle.isEmpty || !cleanNotes.isEmpty else { return [] }
+        guard !NebliiTaskSuggestionEngine.isAtomicTask(title: cleanTitle, notes: cleanNotes) else { return [] }
+
         let lowerTitle = cleanTitle.lowercased()
         if !lowerTitle.isEmpty,
            let match = breakdownRules.first(where: { containsAnyKeyword($0.keywords, in: lowerTitle) }) {
             return match.steps
         }
 
-        let combined = "\(cleanTitle) \(notes)".trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        let explicitNoteSteps = extractExplicitSteps(from: cleanNotes)
+        if explicitNoteSteps.count >= 2 {
+            return Array(explicitNoteSteps.prefix(5))
+        }
+
+        let combined = "\(cleanTitle) \(cleanNotes)".trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         if !combined.isEmpty,
            let match = breakdownRules.first(where: { containsAnyKeyword($0.keywords, in: combined) }) {
             return match.steps
         }
 
-        if cleanTitle.isEmpty {
-            return [
-                "Gather anything you need to get started",
-                "Choose one tiny 5-minute starting step",
-                "Work through the main part at a calm pace",
-                "Wrap up and check off your progress"
-            ]
-        }
+        return []
+    }
 
-        return [
-            "Set up your space and gather what you need",
-            "Take the easiest 5-minute first step on \"\(cleanTitle)\"",
-            "Keep a steady pace without aiming for perfection",
-            "Wrap up and celebrate checking it off"
-        ]
+    private static func extractExplicitSteps(from notes: String) -> [String] {
+        guard !notes.isEmpty else { return [] }
+        let rawLines = notes.components(separatedBy: CharacterSet.newlines)
+        let candidates: [String]
+        if rawLines.count >= 2 {
+            candidates = rawLines
+        } else if notes.contains(";") {
+            candidates = notes.components(separatedBy: ";")
+        } else {
+            return []
+        }
+        return candidates.compactMap { raw -> String? in
+            let stripped = raw
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+                .replacingOccurrences(of: #"^(\d+[\.\)\:]|[-•*])\s+"#, with: "", options: .regularExpression)
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+            return stripped.count >= 4 ? stripped : nil
+        }
     }
 
     /// Extracts title, duration, clock time, time-of-day section, and visual badge from spoken text.

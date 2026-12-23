@@ -58,6 +58,7 @@ public final class TaskComposerViewModel {
     public var draftSubtasks: [TaskDraftSubtask]
     public var voiceState: TaskVoiceCaptureState
     public var isSuggestingBreakdown: Bool
+    public var breakdownFeedbackMessage: String?
 
     private let voiceClient: any TaskVoiceCaptureClient
     private let calendar: Calendar
@@ -92,6 +93,7 @@ public final class TaskComposerViewModel {
         self.calendar = calendar
         self.voiceState = .idle
         self.isSuggestingBreakdown = false
+        self.breakdownFeedbackMessage = nil
 
         if let editingTask {
             self.title = editingTask.title
@@ -145,17 +147,53 @@ public final class TaskComposerViewModel {
 
     public func generateBreakdownSuggestions() {
         isSuggestingBreakdown = true
+        breakdownFeedbackMessage = nil
         defer { isSuggestingBreakdown = false }
         let suggestions = TaskBreakdownEngine.suggestSubtasks(forTitle: title, notes: notes)
-        let existingNormalized = Set(
+        let addedCount = appendUniqueSubtasks(suggestions)
+        if addedCount == 0 {
+            breakdownFeedbackMessage = "No additional steps needed for this task."
+        }
+    }
+
+    /// Generates relevant-only subtasks using the on-device AI engine, adding nothing if none apply.
+    public func generateAISubtaskSuggestions(
+        listName: String? = nil,
+        engine: NebliiTaskSuggestionEngine = .shared
+    ) async {
+        guard !isSuggestingBreakdown else { return }
+        isSuggestingBreakdown = true
+        breakdownFeedbackMessage = nil
+        defer { isSuggestingBreakdown = false }
+
+        let context = NebliiSubtaskSuggestionContext(
+            title: title,
+            notes: notes,
+            listName: listName,
+            existingSubtasks: draftSubtasks.map(\.title)
+        )
+        let suggestions = await engine.suggestSubtasks(for: context)
+        guard !Task.isCancelled else { return }
+        let addedCount = appendUniqueSubtasks(suggestions)
+        if addedCount == 0 {
+            breakdownFeedbackMessage = "No additional steps needed for this task."
+        }
+    }
+
+    private func appendUniqueSubtasks(_ suggestions: [String]) -> Int {
+        var existingNormalized = Set(
             draftSubtasks.map { $0.title.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() }
         )
+        var added = 0
         for step in suggestions {
-            let normalized = step.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-            if !normalized.isEmpty, !existingNormalized.contains(normalized) {
-                draftSubtasks.append(TaskDraftSubtask(title: step, isIncluded: true))
+            let trimmed = step.trimmingCharacters(in: .whitespacesAndNewlines)
+            let normalized = trimmed.lowercased()
+            if !normalized.isEmpty, existingNormalized.insert(normalized).inserted {
+                draftSubtasks.append(TaskDraftSubtask(title: trimmed, isIncluded: true))
+                added += 1
             }
         }
+        return added
     }
 
     public func addCustomSubtask(_ rawTitle: String) {

@@ -324,14 +324,22 @@ private extension TaskComposerView {
                     .foregroundStyle(NebliiColor.primaryInk)
                 Spacer()
                 if !viewModel.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                    Button { viewModel.generateBreakdownSuggestions() } label: {
-                        Image(systemName: "sparkles")
-                            .font(.system(size: 13, weight: .semibold))
-                            .foregroundStyle(NebliiColor.warmCream)
+                    Button {
+                        let listName = taskLists.first(where: { $0.id == viewModel.selectedListID })?.name
+                        Task { await viewModel.generateAISubtaskSuggestions(listName: listName) }
+                    } label: {
+                        if viewModel.isSuggestingBreakdown {
+                            ProgressView().controlSize(.mini).tint(NebliiColor.warmCream)
+                        } else {
+                            Image(systemName: "sparkles")
+                                .font(.system(size: 13, weight: .semibold)).foregroundStyle(NebliiColor.warmCream)
+                        }
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("Suggest sub-tasks")
+                    .buttonStyle(.plain).disabled(viewModel.isSuggestingBreakdown).accessibilityLabel("Suggest sub-tasks")
                 }
+            }
+            if let feedback = viewModel.breakdownFeedbackMessage {
+                Text(feedback).font(NebliiTypography.caption).foregroundStyle(NebliiColor.tertiaryInk)
             }
 
             ForEach(viewModel.draftSubtasks) { subtask in
@@ -480,17 +488,8 @@ private extension TaskComposerView {
 #Preview("Edit To-do Task") {
     let config = ModelConfiguration(isStoredInMemoryOnly: true, groupContainer: .none, cloudKitDatabase: .none)
     if let container = try? ModelContainer(for: NebliiTask.self, SubTask.self, TaskList.self, configurations: config) {
-        let task = NebliiTask(
-            title: "Organize the desk surface",
-            notes: "Clear cables and wipe monitor stand",
-            emoji: "🖥️",
-            badgeColor: .sky,
-            durationMinutes: 15,
-            categoryName: "Home"
-        )
-        return TaskComposerView(editingTask: task, mode: .todo)
-            .modelContainer(container)
-            .preferredColorScheme(.dark)
+        let task = NebliiTask(title: "Organize desk", emoji: "🖥️", badgeColor: .sky, durationMinutes: 15, categoryName: "Home")
+        return TaskComposerView(editingTask: task, mode: .todo).modelContainer(container).preferredColorScheme(.dark)
     }
     return EmptyView()
 }

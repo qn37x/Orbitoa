@@ -1,13 +1,29 @@
 import SwiftUI
 
 /// Lightweight suggested task template rendered in the To-Do inbox suggestions block.
-struct TodoSuggestedTask: Identifiable, Equatable, Sendable {
-    let id: String
-    let title: String
-    let emoji: String
-    let durationMinutes: Int
-    let badgeColor: NebliiBadgeColor
-    let priority: TaskPriority
+public struct TodoSuggestedTask: Identifiable, Equatable, Sendable {
+    public let id: String
+    public let title: String
+    public let emoji: String
+    public let durationMinutes: Int
+    public let badgeColor: NebliiBadgeColor
+    public let priority: TaskPriority
+
+    public init(
+        id: String,
+        title: String,
+        emoji: String,
+        durationMinutes: Int,
+        badgeColor: NebliiBadgeColor,
+        priority: TaskPriority
+    ) {
+        self.id = id
+        self.title = title
+        self.emoji = emoji
+        self.durationMinutes = durationMinutes
+        self.badgeColor = badgeColor
+        self.priority = priority
+    }
 
     static let catalog: [TodoSuggestedTask] = [
         TodoSuggestedTask(
@@ -220,20 +236,33 @@ struct TodoActiveFiltersBar: View {
 /// Suggested tasks section with Outfit heading and Cosmic Latte `#FFF8E7` / `#111111` trailing `+` buttons.
 struct TodoSuggestedTasksSection: View {
     let suggestions: [TodoSuggestedTask]
+    let selectedListName: String?
     let showDuration: Bool
+    let isLoading: Bool
     let onRefresh: () -> Void
     let onAddSuggestion: (TodoSuggestedTask) -> Void
 
     init(
         suggestions: [TodoSuggestedTask],
+        selectedListName: String? = nil,
         showDuration: Bool = true,
+        isLoading: Bool = false,
         onRefresh: @escaping () -> Void,
         onAddSuggestion: @escaping (TodoSuggestedTask) -> Void
     ) {
         self.suggestions = suggestions
+        self.selectedListName = selectedListName
         self.showDuration = showDuration
+        self.isLoading = isLoading
         self.onRefresh = onRefresh
         self.onAddSuggestion = onAddSuggestion
+    }
+
+    private var subtitleText: String {
+        if let name = selectedListName?.trimmingCharacters(in: .whitespacesAndNewlines), !name.isEmpty {
+            return "Based on \(name)"
+        }
+        return "Based on your list"
     }
 
     var body: some View {
@@ -244,7 +273,7 @@ struct TodoSuggestedTasksSection: View {
                         .font(NebliiTypography.editorialHeadline)
                         .foregroundStyle(NebliiColor.primaryInk)
 
-                    Text("Based on your list")
+                    Text(subtitleText)
                         .font(NebliiTypography.cardSubtitle)
                         .foregroundStyle(NebliiColor.secondaryInk)
                 }
@@ -252,18 +281,29 @@ struct TodoSuggestedTasksSection: View {
                 Spacer()
 
                 Button(action: onRefresh) {
-                    Image(systemName: "arrow.clockwise")
-                        .font(.system(size: 18, weight: .semibold))
-                        .foregroundStyle(NebliiColor.primaryInk)
-                        .frame(width: 44, height: 44)
+                    Group {
+                        if isLoading {
+                            ProgressView()
+                                .controlSize(.small)
+                                .tint(NebliiColor.primaryInk)
+                        } else {
+                            Image(systemName: "arrow.clockwise")
+                                .font(.system(size: 18, weight: .semibold))
+                                .foregroundStyle(NebliiColor.primaryInk)
+                        }
+                    }
+                    .frame(width: 44, height: 44)
                 }
                 .buttonStyle(.plain)
+                .disabled(isLoading)
                 .accessibilityLabel("Refresh suggested tasks")
             }
 
-            VStack(spacing: NebliiSpacing.xs) {
-                ForEach(suggestions) { item in
-                    suggestionRow(item)
+            if !suggestions.isEmpty {
+                VStack(spacing: NebliiSpacing.xs) {
+                    ForEach(suggestions) { item in
+                        suggestionRow(item)
+                    }
                 }
             }
         }

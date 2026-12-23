@@ -22,9 +22,15 @@ struct TaskComposerBreakdownCard: View {
 
                 Button(action: onSuggestBreakdown) {
                     HStack(spacing: NebliiSpacing.xxs) {
-                        Text("✨ Suggest breakdown")
-                            .font(NebliiTypography.caption)
-                            .fontWeight(.semibold)
+                        if isSuggesting {
+                            ProgressView()
+                                .controlSize(.mini)
+                                .tint(NebliiColor.invertedInk)
+                        } else {
+                            Text("✨ Suggest breakdown")
+                                .font(NebliiTypography.caption)
+                                .fontWeight(.semibold)
+                        }
                     }
                     .foregroundStyle(NebliiColor.invertedInk)
                     .padding(.horizontal, NebliiSpacing.sm)

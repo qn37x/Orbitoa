@@ -69,17 +69,19 @@ final class TaskBreakdownEngineTests: XCTestCase {
         )
         XCTAssertEqual(notesMatched, laundrySteps)
 
-        let customSteps = TaskBreakdownEngine.suggestSubtasks(forTitle: "Reorganize photo archive")
-        XCTAssertGreaterThanOrEqual(customSteps.count, 3)
-        XCTAssertLessThanOrEqual(customSteps.count, 5)
-        XCTAssertTrue(customSteps.contains { $0.contains("\"Reorganize photo archive\"") })
+        // Unmatched generic title without AI returns empty instead of boilerplate filler.
+        let unmatchedSteps = TaskBreakdownEngine.suggestSubtasks(forTitle: "Reorganize photo archive")
+        XCTAssertTrue(unmatchedSteps.isEmpty)
+
+        // Explicit multi-line notes are extracted as concrete steps.
+        let noteSteps = TaskBreakdownEngine.suggestSubtasks(
+            forTitle: "Reorganize photo archive",
+            notes: "- Export camera roll\n- Remove blurry duplicates\n- Back up to SSD"
+        )
+        XCTAssertEqual(noteSteps, ["Export camera roll", "Remove blurry duplicates", "Back up to SSD"])
 
         let blankSteps = TaskBreakdownEngine.suggestSubtasks(forTitle: "   \n  ", notes: "  ")
-        XCTAssertGreaterThanOrEqual(blankSteps.count, 3)
-        XCTAssertLessThanOrEqual(blankSteps.count, 5)
-        XCTAssertTrue(blankSteps.allSatisfy { !$0.isEmpty })
-        XCTAssertNotEqual(blankSteps, customSteps)
-        XCTAssertFalse(blankSteps.contains { $0.contains("\"\"") })
+        XCTAssertTrue(blankSteps.isEmpty)
     }
 
     func testParseVoiceTranscriptDurationFormats() {

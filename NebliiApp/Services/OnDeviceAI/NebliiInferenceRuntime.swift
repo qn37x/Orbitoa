@@ -24,12 +24,18 @@ public protocol NebliiInferenceRuntime: Sendable {
     func send(parts: [NebliiMessagePart]) async throws -> String
     func resetConversation(systemPrompt: String) async throws
     func reconfigureConversation(systemPrompt: String, enableThinking: Bool) async throws
+    func completeOneShot(systemPrompt: String, userPrompt: String, maxTokens: Int) async throws -> String
     func close() async
 }
 
 public extension NebliiInferenceRuntime {
     func reconfigureConversation(systemPrompt: String, enableThinking: Bool) async throws {
         try await resetConversation(systemPrompt: systemPrompt)
+    }
+
+    func completeOneShot(systemPrompt: String, userPrompt: String, maxTokens: Int) async throws -> String {
+        _ = (systemPrompt, maxTokens)
+        return try await send(parts: [.text(userPrompt)])
     }
 }
 
@@ -303,6 +309,47 @@ public actor LiveMLXInferenceRuntime: NebliiInferenceRuntime {
             maxTokens: budget.maxTokens
         )
         self.activeConfiguration = updated
+    }
+
+    public func completeOneShot(
+        systemPrompt: String,
+        userPrompt: String,
+        maxTokens: Int
+    ) async throws -> String {
+        guard let container, let activeConfiguration else {
+            throw NebliiPlannerEngineError.runtimeUnavailable
+        }
+        let trimmedPrompt = userPrompt.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmedPrompt.isEmpty else { throw NebliiPlannerEngineError.emptyRequest }
+
+        let budget = Self.currentBudget(for: activeConfiguration)
+        #if canImport(MLX)
+        MLX.Memory.cacheLimit = budget.gpuCacheLimitBytes
+        #endif
+        let tokenCap = max(64, min(maxTokens, budget.maxTokens))
+        let descriptor = activeConfiguration.modelDescriptor
+        let additionalContext: [String: any Sendable]? = descriptor.supportsThinkingToggle
+            ? ["enable_thinking": false]
+            : nil
+        let ephemeralSession = ChatSession(
+            container,
+            instructions: systemPrompt,
+            generateParameters: GenerateParameters(maxTokens: tokenCap),
+            additionalContext: additionalContext
+        )
+        var output = ""
+        output.reserveCapacity(256)
+        let stream = ephemeralSession.streamResponse(to: trimmedPrompt, images: [], videos: [])
+        for try await chunk in stream {
+            try Task.checkCancellation()
+            output.append(chunk)
+        }
+        if budget.shouldClearCacheAfterTurn {
+            #if canImport(MLX)
+            MLX.Memory.clearCache()
+            #endif
+        }
+        return output
     }
 
     public func close() async {

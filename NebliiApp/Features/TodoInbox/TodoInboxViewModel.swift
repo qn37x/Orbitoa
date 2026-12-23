@@ -23,6 +23,8 @@ public final class TodoInboxViewModel {
     public var criteria: TodoFilterCriteria
     public var recentlyDeletedTask: TodoDeletedTaskSnapshot?
     public var lastErrorMessage: String?
+    public var suggestedTasks: [TodoSuggestedTask] = []
+    public var isLoadingSuggestions = false
 
     public init(criteria: TodoFilterCriteria = TodoFilterCriteria()) {
         self.criteria = criteria

@@ -24,6 +24,8 @@ public struct TodoTaskDetailView: View {
     @State private var selectedListID: UUID?
     @State private var categoryText: String
     @State private var newSubtaskTitle = ""
+    @State private var isSuggestingSubtasks = false
+    @State private var subtaskSuggestionFeedback: String?
     @State private var showDeleteConfirmation = false
     @State private var validationError: String?
 
@@ -119,6 +121,10 @@ public struct TodoTaskDetailView: View {
             TodoTaskSubtasksSection(
                 task: task,
                 newSubtaskTitle: $newSubtaskTitle,
+                canSuggestSubtasks: TodoOrganizationEngine.normalizedNonEmpty(title) != nil,
+                isSuggestingSubtasks: isSuggestingSubtasks,
+                suggestionFeedback: subtaskSuggestionFeedback,
+                onSuggestSubtasks: { Task { await suggestSubtasksWithAI() } },
                 onAddSubtask: addSubtask,
                 onToggleSubtask: { subtask in
                     viewModel.toggleSubtask(subtask, in: modelContext)
@@ -174,8 +180,35 @@ public struct TodoTaskDetailView: View {
     }
 
     private func addSubtask() {
+        subtaskSuggestionFeedback = nil
         if viewModel.addSubtask(title: newSubtaskTitle, to: task, in: modelContext) != nil {
             newSubtaskTitle = ""
+        }
+    }
+
+    private func suggestSubtasksWithAI() async {
+        guard !isSuggestingSubtasks else { return }
+        isSuggestingSubtasks = true
+        subtaskSuggestionFeedback = nil
+        defer { isSuggestingSubtasks = false }
+
+        let allLists = providedLists ?? queriedLists
+        let listName = selectedListID.flatMap { id in allLists.first { $0.id == id }?.name }
+        let existingTitles = task.subtasks.map(\.title)
+        let context = NebliiSubtaskSuggestionContext(
+            title: title,
+            notes: notes,
+            listName: listName,
+            existingSubtasks: existingTitles
+        )
+        let steps = await NebliiTaskSuggestionEngine.shared.suggestSubtasks(for: context)
+        guard !Task.isCancelled else { return }
+        var added = 0
+        for step in steps where viewModel.addSubtask(title: step, to: task, in: modelContext) != nil {
+            added += 1
+        }
+        if added == 0 {
+            subtaskSuggestionFeedback = "No additional steps needed for this task."
         }
     }
 

@@ -113,7 +113,13 @@ public final class NebliiCompanionService {
     ) {
         self.downloadManager = downloadManager ?? .shared
         self.deviceCapabilities = deviceCapabilities
-        self.engine = engine ?? NebliiPlannerEngine(capabilities: deviceCapabilities)
+        if let engine {
+            self.engine = engine
+        } else if deviceCapabilities == .current {
+            self.engine = NebliiPlannerEngine.shared
+        } else {
+            self.engine = NebliiPlannerEngine(capabilities: deviceCapabilities)
+        }
     }
 
     /// Downscales and JPEG-encodes one raw image off the main actor, appending it up to `maxAttachedImages`.

@@ -68,6 +68,13 @@ public struct TodoInboxView: View {
         mainScrollContent(sortedLists: sortedLists, categories: categories, visibleTasks: visibleTasks)
             .background(NebliiColor.canvas.ignoresSafeArea())
             .navigationBarTitleDisplayMode(.inline)
+            .task(id: viewModel.suggestionRequestKey(
+                lists: sortedLists, tasks: tasks, showSuggestedTasks: showSuggestedTasks, seed: suggestionSeed
+            )) {
+                await viewModel.refreshSuggestedTasks(
+                    lists: sortedLists, tasks: tasks, showSuggestedTasks: showSuggestedTasks, seed: suggestionSeed
+                )
+            }
             .toolbar {
                 TodoInboxToolbarContent(
                     streakDays: profiles.first?.currentStreakDays ?? 0,
@@ -259,10 +266,12 @@ private extension TodoInboxView {
                     }
                 )
 
-                if showSuggestedTasks {
+                if showSuggestedTasks && (viewModel.isLoadingSuggestions || !viewModel.suggestedTasks.isEmpty) {
                     TodoSuggestedTasksSection(
-                        suggestions: displayedSuggestions,
+                        suggestions: viewModel.suggestedTasks,
+                        selectedListName: viewModel.selectedListName(in: sortedLists),
                         showDuration: showTaskDuration,
+                        isLoading: viewModel.isLoadingSuggestions,
                         onRefresh: { animateChange { suggestionSeed += 1 } },
                         onAddSuggestion: { addSuggestedTask($0) }
                     )
@@ -274,15 +283,6 @@ private extension TodoInboxView {
         .scrollDismissesKeyboard(.interactively)
     }
 
-    var displayedSuggestions: [TodoSuggestedTask] {
-        let existingTitles = Set(tasks.map { $0.title.lowercased() })
-        let available = TodoSuggestedTask.catalog.filter { !existingTitles.contains($0.title.lowercased()) }
-        let pool = available.isEmpty ? TodoSuggestedTask.catalog : available
-        guard !pool.isEmpty else { return [] }
-        let offset = suggestionSeed % pool.count
-        let rotated = Array(pool[offset...]) + Array(pool[..<offset])
-        return Array(rotated.prefix(4))
-    }
     func openInlineQuickAdd(priority: TaskPriority) {
         quickAddPriority = priority
         quickAddListID = viewModel.criteria.selectedListID
@@ -366,6 +366,7 @@ private extension TodoInboxView {
         )
         modelContext.insert(task)
         modelContext.nebliiSave(operation: "TodoInboxView")
+        animateChange { viewModel.removeSuggestedTask(id: suggestion.id) }
     }
     func toggleSectionKey(_ key: String) {
         animateChange {

@@ -2,6 +2,8 @@ import Foundation
 
 /// Off-main-actor inference orchestrator managing model validation, fallback, tool binding, and RAM guards.
 public actor NebliiPlannerEngine {
+    public static let shared = NebliiPlannerEngine()
+
     public let deviceCapabilities: NebliiDeviceCapabilities
     public private(set) var isSessionLoaded = false
     public private(set) var didFallbackToCPUVision = false
@@ -173,6 +175,29 @@ public actor NebliiPlannerEngine {
         )
         memoryWindow.recordTurn(userText: request.text, assistantReply: response.replyText)
         return response
+    }
+
+    /// Runs an isolated, tool-free one-shot completion without altering the main conversation session.
+    public func completeOneShot(
+        systemPrompt: String,
+        userPrompt: String,
+        modelURL: URL,
+        maxTokens: Int = 256
+    ) async throws -> String {
+        try Task.checkCancellation()
+        let canonicalPath = try NebliiModelFileValidator.validatedCanonicalPath(
+            for: modelURL,
+            minimumBytes: minimumModelBytes
+        )
+        if !isSessionLoaded || loadedModelPath != canonicalPath {
+            try await prepare(modelURL: modelURL)
+        }
+        guard let runtime else { throw NebliiPlannerEngineError.runtimeUnavailable }
+        return try await runtime.completeOneShot(
+            systemPrompt: systemPrompt,
+            userPrompt: userPrompt,
+            maxTokens: maxTokens
+        )
     }
 
     /// Resets conversation history while keeping the underlying loaded model ready.

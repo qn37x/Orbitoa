@@ -64,9 +64,10 @@ final class TaskBreakdownEngineBoundaryTests: XCTestCase {
         )
         let pureEmpty = TaskBreakdownEngine.suggestSubtasks(forTitle: "")
         XCTAssertEqual(emptyTitleUnmatchedNotes, pureEmpty)
+        XCTAssertTrue(pureEmpty.isEmpty)
 
-        let trimmedCustom = TaskBreakdownEngine.suggestSubtasks(forTitle: "  Water ferns  ")
-        XCTAssertTrue(trimmedCustom.contains { $0.contains("\"Water ferns\"") })
+        let atomicTask = TaskBreakdownEngine.suggestSubtasks(forTitle: "  Drink water  ")
+        XCTAssertTrue(atomicTask.isEmpty)
     }
 
     func testParseVoiceTranscriptDurationBoundaries() {
