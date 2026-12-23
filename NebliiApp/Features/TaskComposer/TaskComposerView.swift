@@ -7,6 +7,7 @@ public struct TaskComposerView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
     @Query(sort: \TaskList.sortOrder) private var taskLists: [TaskList]
+    @Query(filter: #Predicate<NebliiTask> { $0.actualDurationMinutes != nil }) private var timedTasks: [NebliiTask]
 
     @State private var viewModel: TaskComposerViewModel
     @State private var mode: TaskComposerMode
@@ -175,7 +176,6 @@ private extension TaskComposerView {
         }
         .opacity(reduceTransparency ? 1.0 : 1.0)
     }
-
     var titleAndVisualCard: some View {
         HStack(spacing: NebliiSpacing.sm) {
             TextField(
@@ -208,7 +208,6 @@ private extension TaskComposerView {
         .padding(.vertical, 14)
         .background(NebliiColor.oledSurface, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
     }
-
     var listAndDurationCard: some View {
         VStack(spacing: 0) {
             HStack {
@@ -275,10 +274,48 @@ private extension TaskComposerView {
             }
             .padding(.horizontal, NebliiSpacing.md)
             .padding(.vertical, 14)
+
+            if let suggestion = durationSuggestion, suggestion.suggestedMinutes != viewModel.durationMinutes {
+                durationSuggestionBanner(suggestion)
+            }
         }
         .background(NebliiColor.oledSurface, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
     }
+    var durationSuggestion: TaskDurationEstimate? {
+        TaskDurationEstimator.estimate(
+            forTitle: viewModel.title,
+            listID: viewModel.selectedListID,
+            categoryName: viewModel.categoryName,
+            baseEstimateMinutes: viewModel.durationMinutes,
+            from: timedTasks
+        )
+    }
 
+    func durationSuggestionBanner(_ suggestion: TaskDurationEstimate) -> some View {
+        let formatted = TaskComposerViewModel.presetLabel(for: suggestion.suggestedMinutes)
+        return HStack(spacing: NebliiSpacing.xs) {
+            Image(systemName: "sparkles")
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(NebliiColor.warmCream)
+            Text("~\(formatted) · \(suggestion.summaryLabel)")
+                .font(NebliiTypography.caption)
+                .foregroundStyle(NebliiColor.secondaryInk)
+                .lineLimit(1)
+            Spacer(minLength: NebliiSpacing.xs)
+            Button("Apply") {
+                viewModel.durationMinutes = suggestion.suggestedMinutes
+                NebliiHaptics.selection()
+            }
+            .font(.system(size: 12, weight: .bold))
+            .foregroundStyle(NebliiColor.cosmicLatteInk)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 5)
+            .background(NebliiColor.cosmicLatte, in: Capsule())
+            .buttonStyle(.plain)
+        }
+        .padding(.horizontal, NebliiSpacing.md)
+        .padding(.bottom, 12)
+    }
     var subtasksCard: some View {
         VStack(alignment: .leading, spacing: NebliiSpacing.sm) {
             HStack {
@@ -350,7 +387,6 @@ private extension TaskComposerView {
         .padding(NebliiSpacing.md)
         .background(NebliiColor.oledSurface, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
     }
-
     var notesCard: some View {
         TextField(
             "",

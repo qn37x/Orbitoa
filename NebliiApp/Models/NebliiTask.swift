@@ -14,6 +14,7 @@ public final class NebliiTask {
     public var scheduledDate: Date?
     public var startTime: Date?
     public var durationMinutes: Int
+    public var actualDurationMinutes: Int?
     public var isCompleted: Bool
     public var completedAt: Date?
     public var sortOrder: Int
@@ -87,6 +88,7 @@ public final class NebliiTask {
         scheduledDate: Date? = nil,
         startTime: Date? = nil,
         durationMinutes: Int = 30,
+        actualDurationMinutes: Int? = nil,
         isCompleted: Bool = false,
         completedAt: Date? = nil,
         sortOrder: Int = 0,
@@ -109,6 +111,7 @@ public final class NebliiTask {
         self.scheduledDate = scheduledDate
         self.startTime = startTime
         self.durationMinutes = max(1, durationMinutes)
+        self.actualDurationMinutes = actualDurationMinutes.map { max(1, $0) }
         self.isCompleted = isCompleted
         self.completedAt = completedAt
         self.sortOrder = sortOrder
@@ -120,6 +123,13 @@ public final class NebliiTask {
         self.travelTimeMinutes = max(0, travelTimeMinutes)
         self.createdAt = createdAt
         self.subtasks = subtasks
+    }
+
+    /// Accumulates real focused duration in whole minutes from a completed focus session.
+    public func recordActualDuration(elapsedSeconds: Int) {
+        guard elapsedSeconds >= 60 else { return }
+        let recordedMinutes = max(1, Int((Double(elapsedSeconds) / 60.0).rounded()))
+        actualDurationMinutes = (actualDurationMinutes ?? 0) + recordedMinutes
     }
 
     /// Toggles completion status and records or clears the completion timestamp.

@@ -308,9 +308,14 @@ public extension AICompanionViewModel {
         let turnGeneration = beginMultimodalTurn(userLabel: userLabel, referenceDate: referenceDate)
         let shouldThink = NebliiThinkingModeDetector.shouldEnableThinking(text: trimmed)
 
+        let durationAnchor = TaskDurationEstimator.promptContextBlock(
+            for: trimmed, tasks: existingTasks, referenceDate: referenceDate
+        )
+        let modelPrompt = durationAnchor.map { "\(trimmed)\n\n\($0)" } ?? trimmed
+
         do {
             let response = try await companionService.sendTurn(
-                text: trimmed,
+                text: modelPrompt,
                 modelContext: context,
                 sharedDefaults: sharedDefaults,
                 calendar: calendar,

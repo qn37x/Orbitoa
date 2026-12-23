@@ -287,8 +287,11 @@ public final class FocusTimerViewModel {
         )
         context.insert(record)
 
-        if markTaskComplete, let task = resolveTask(in: context), !task.isCompleted {
-            task.toggleCompleted(at: completionDate)
+        if let task = resolveTask(in: context) {
+            task.recordActualDuration(elapsedSeconds: state.elapsedSeconds)
+            if markTaskComplete, !task.isCompleted {
+                task.toggleCompleted(at: completionDate)
+            }
         }
 
         do {
