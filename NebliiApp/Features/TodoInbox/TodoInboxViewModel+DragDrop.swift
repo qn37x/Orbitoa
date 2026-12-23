@@ -1,6 +1,14 @@
 import Foundation
 import SwiftData
 
+/// Target grouping bucket when dropping a dragged task onto another task row in To-Do.
+public enum TodoDropGroupTarget: Equatable, Sendable {
+    case none
+    case priority(TaskPriority)
+    case taskSize(TodoTaskSizeBucket)
+    case eisenhower(TodoEisenhowerQuadrant)
+}
+
 public extension TodoInboxViewModel {
     /// Resolves `id` inside `tasks`, updates priority if needed, and persists.
     @discardableResult
@@ -53,7 +61,7 @@ public extension TodoInboxViewModel {
     }
 
     /// Reorders `draggedID` vertically onto `targetID` inside `sectionTasks` and persists `sortOrder`.
-    /// Returns `false` when `draggedID` belongs to a different section so cross-group drops still propagate.
+    /// Returns `false` when `draggedID` belongs to a different section.
     @discardableResult
     func reorderTask(
         draggedID: UUID,
@@ -72,10 +80,7 @@ public extension TodoInboxViewModel {
         reordered.insert(moved, at: toIndex)
 
         let sectionIDSet = Set(sectionTasks.map(\.id))
-        var orderedAll = allTasks.sorted {
-            if $0.sortOrder != $1.sortOrder { return $0.sortOrder < $1.sortOrder }
-            return $0.createdAt < $1.createdAt
-        }
+        var orderedAll = sortedByManualOrder(allTasks)
         var replacementIndex = 0
         for index in orderedAll.indices where sectionIDSet.contains(orderedAll[index].id) {
             if replacementIndex < reordered.count {
@@ -83,15 +88,60 @@ public extension TodoInboxViewModel {
                 replacementIndex += 1
             }
         }
-        for (index, task) in orderedAll.enumerated() {
-            task.sortOrder = index
+        return persistSortOrder(orderedAll, in: context)
+    }
+
+    /// Handles dropping `draggedID` onto `targetID` both within the same group AND across different groups.
+    /// When moving from another group (e.g., Medium -> High), updates the task's group attribute and places
+    /// it directly at `targetID`'s vertical position in one atomic save.
+    @discardableResult
+    func moveAndReorderTask(
+        draggedID: UUID,
+        onto targetID: UUID,
+        within sectionTasks: [NebliiTask],
+        targetGroup: TodoDropGroupTarget,
+        allTasks: [NebliiTask],
+        referenceDate: Date = Date(),
+        calendar: Calendar = .current,
+        in context: ModelContext
+    ) -> Bool {
+        guard draggedID != targetID else { return false }
+
+        // Same-group vertical reorder.
+        if sectionTasks.contains(where: { $0.id == draggedID }) {
+            return reorderTask(
+                draggedID: draggedID,
+                onto: targetID,
+                within: sectionTasks,
+                allTasks: allTasks,
+                in: context
+            )
         }
-        do {
-            try context.save()
-            return true
-        } catch {
+
+        // Cross-group drop onto a target row: reclassify group AND position at `targetID`.
+        guard let draggedTask = allTasks.first(where: { $0.id == draggedID }),
+              sectionTasks.contains(where: { $0.id == targetID }) else {
             return false
         }
+
+        let didChangeGroup = applyGroupTarget(
+            targetGroup,
+            to: draggedTask,
+            referenceDate: referenceDate,
+            calendar: calendar
+        )
+        guard didChangeGroup else { return false }
+
+        var orderedAll = sortedByManualOrder(allTasks)
+        if let fromAllIndex = orderedAll.firstIndex(where: { $0.id == draggedID }) {
+            let moved = orderedAll.remove(at: fromAllIndex)
+            if let toAllIndex = orderedAll.firstIndex(where: { $0.id == targetID }) {
+                orderedAll.insert(moved, at: toAllIndex)
+            } else {
+                orderedAll.append(moved)
+            }
+        }
+        return persistSortOrder(orderedAll, in: context)
     }
 
     /// Writes today's task snapshots to App Group defaults and requests a WidgetKit reload.
@@ -105,5 +155,47 @@ public extension TodoInboxViewModel {
         let sorted = TodayReshuffleEngine.sortTasks(filtered, by: .chronological)
         NebliiSharedDefaults().saveWidgetTasks(sorted.map { WidgetTaskSnapshot(task: $0) })
         NebliiLiveActivityManager().reloadWidgets(at: referenceDate)
+    }
+
+    private func applyGroupTarget(
+        _ targetGroup: TodoDropGroupTarget,
+        to task: NebliiTask,
+        referenceDate: Date,
+        calendar: Calendar
+    ) -> Bool {
+        switch targetGroup {
+        case .none:
+            return false
+        case .priority(let priority):
+            return TodoOrganizationEngine.applyPriorityDrop(task, to: priority)
+        case .taskSize(let bucket):
+            return TodoOrganizationEngine.applyTaskSizeDrop(task, to: bucket)
+        case .eisenhower(let quadrant):
+            return TodoOrganizationEngine.applyEisenhowerDrop(
+                task,
+                to: quadrant,
+                referenceDate: referenceDate,
+                calendar: calendar
+            )
+        }
+    }
+
+    private func sortedByManualOrder(_ tasks: [NebliiTask]) -> [NebliiTask] {
+        tasks.sorted {
+            if $0.sortOrder != $1.sortOrder { return $0.sortOrder < $1.sortOrder }
+            return $0.createdAt < $1.createdAt
+        }
+    }
+
+    private func persistSortOrder(_ orderedAll: [NebliiTask], in context: ModelContext) -> Bool {
+        for (index, task) in orderedAll.enumerated() {
+            task.sortOrder = index
+        }
+        do {
+            try context.save()
+            return true
+        } catch {
+            return false
+        }
     }
 }

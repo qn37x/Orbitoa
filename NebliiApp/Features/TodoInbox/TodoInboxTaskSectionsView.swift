@@ -30,7 +30,7 @@ struct TodoInboxTaskSectionsView: View {
     let onDropToPriority: (UUID, TaskPriority) -> Bool
     let onDropToTaskSize: (UUID, TodoTaskSizeBucket) -> Bool
     let onDropToEisenhower: (UUID, TodoEisenhowerQuadrant) -> Bool
-    let onReorderTask: (UUID, UUID, [NebliiTask]) -> Bool
+    let onReorderTask: (UUID, UUID, [NebliiTask], TodoDropGroupTarget) -> Bool
 
     var body: some View {
         let activeTasks = visibleTasks.filter { !$0.isCompleted }
@@ -72,7 +72,7 @@ struct TodoInboxTaskSectionsView: View {
                         onQuickAdd(.medium)
                     }
                 } else {
-                    taskStack(activeTasks, draggable: true)
+                    taskStack(activeTasks, draggable: true, targetGroup: .none)
                 }
             }
         }
@@ -106,7 +106,7 @@ struct TodoInboxTaskSectionsView: View {
                                     onQuickAdd(bucket.priority)
                                 }
                             } else {
-                                taskStack(sectionTasks, draggable: true)
+                                taskStack(sectionTasks, draggable: true, targetGroup: .priority(bucket.priority))
                             }
                         }
                     }
@@ -145,7 +145,7 @@ struct TodoInboxTaskSectionsView: View {
                                     onQuickAdd(.medium)
                                 }
                             } else {
-                                taskStack(sectionTasks, draggable: true)
+                                taskStack(sectionTasks, draggable: true, targetGroup: .taskSize(bucket))
                             }
                         }
                     }
@@ -184,7 +184,7 @@ struct TodoInboxTaskSectionsView: View {
                                     onQuickAdd(quadrant == .doFirst ? .high : .medium)
                                 }
                             } else {
-                                taskStack(sectionTasks, draggable: true)
+                                taskStack(sectionTasks, draggable: true, targetGroup: .eisenhower(quadrant))
                             }
                         }
                     }
@@ -206,7 +206,7 @@ struct TodoInboxTaskSectionsView: View {
                 onAdd: nil
             )
             if isDoneBucketExpanded {
-                taskStack(completedTasks, draggable: false)
+                taskStack(completedTasks, draggable: false, targetGroup: .none)
             }
         }
     }
@@ -252,7 +252,7 @@ struct TodoInboxTaskSectionsView: View {
         }
     }
 
-    private func taskStack(_ items: [NebliiTask], draggable: Bool) -> some View {
+    private func taskStack(_ items: [NebliiTask], draggable: Bool, targetGroup: TodoDropGroupTarget) -> some View {
         LazyVStack(spacing: NebliiSpacing.xs) {
             ForEach(Array(items.enumerated()), id: \.element.id) { index, task in
                 let canReorder = draggable && !task.isCompleted
@@ -265,7 +265,9 @@ struct TodoInboxTaskSectionsView: View {
                     categories: categories,
                     showDuration: showTaskDuration,
                     isDraggable: canReorder,
-                    accessibilityMoveActions: canReorder ? moveActions(for: task, at: index, in: items) : [],
+                    accessibilityMoveActions: canReorder
+                        ? moveActions(for: task, at: index, in: items, targetGroup: targetGroup)
+                        : [],
                     onToggleComplete: { onToggleComplete(task) },
                     onEdit: { onEdit(task) },
                     onMoveToList: { onMoveToList(task, $0) },
@@ -290,7 +292,7 @@ struct TodoInboxTaskSectionsView: View {
                         return false
                     }
                     targetedTaskID = nil
-                    return onReorderTask(draggedID, task.id, items)
+                    return onReorderTask(draggedID, task.id, items, targetGroup)
                 } isTargeted: { targeted in
                     guard canReorder else { return }
                     if targeted {
@@ -309,14 +311,15 @@ struct TodoInboxTaskSectionsView: View {
     private func moveActions(
         for task: NebliiTask,
         at index: Int,
-        in items: [NebliiTask]
+        in items: [NebliiTask],
+        targetGroup: TodoDropGroupTarget
     ) -> [TodoTaskMoveAction] {
         var actions: [TodoTaskMoveAction] = []
         if index > 0 {
             let previousID = items[index - 1].id
             actions.append(
                 TodoTaskMoveAction(id: "reorder-up-\(task.id.uuidString)", label: "Move up") {
-                    _ = onReorderTask(task.id, previousID, items)
+                    _ = onReorderTask(task.id, previousID, items, targetGroup)
                 }
             )
         }
@@ -324,7 +327,7 @@ struct TodoInboxTaskSectionsView: View {
             let nextID = items[index + 1].id
             actions.append(
                 TodoTaskMoveAction(id: "reorder-down-\(task.id.uuidString)", label: "Move down") {
-                    _ = onReorderTask(task.id, nextID, items)
+                    _ = onReorderTask(task.id, nextID, items, targetGroup)
                 }
             )
         }

@@ -255,10 +255,11 @@ private extension TodoInboxView {
                     onDropToEisenhower: { id, quadrant in
                         performDrop { viewModel.dropTask(id: id, in: tasks, toEisenhowerQuadrant: quadrant, in: modelContext) }
                     },
-                    onReorderTask: { draggedID, targetID, sectionTasks in
+                    onReorderTask: { draggedID, targetID, sectionTasks, targetGroup in
                         let moved = performDrop {
-                            viewModel.reorderTask(
-                                draggedID: draggedID, onto: targetID, within: sectionTasks, allTasks: tasks, in: modelContext
+                            viewModel.moveAndReorderTask(
+                                draggedID: draggedID, onto: targetID, within: sectionTasks,
+                                targetGroup: targetGroup, allTasks: tasks, in: modelContext
                             )
                         }
                         if moved { todoSortOption = .manual }

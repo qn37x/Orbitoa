@@ -148,4 +148,58 @@ final class TodoDragDropTests: XCTestCase {
         let sorted = TodayReshuffleEngine.sortTasks([alpha, beta, gamma], by: viewModel.sortOption)
         XCTAssertEqual(sorted.map(\.title), ["Gamma", "Alpha", "Beta"])
     }
+
+    @MainActor
+    func testCrossGroupRowDropChangesGroupAndPositionsTask() throws {
+        let container = try NebliiModelContainerFactory.makeContainer(inMemory: true)
+        let context = container.mainContext
+        let highA = NebliiTask(title: "High A", priority: .high, durationMinutes: 45, sortOrder: 0)
+        let highB = NebliiTask(title: "High B", priority: .high, durationMinutes: 45, sortOrder: 1)
+        let medA = NebliiTask(title: "Medium A", priority: .medium, durationMinutes: 10, sortOrder: 2)
+        let lowA = NebliiTask(title: "Low A", priority: .low, durationMinutes: 15, sortOrder: 3)
+        let all = [highA, highB, medA, lowA]
+        for task in all { context.insert(task) }
+        try context.save()
+
+        let viewModel = TodoInboxViewModel()
+
+        // Drag Medium A directly onto High A -> becomes High AND moves above High A.
+        let movedToHigh = viewModel.moveAndReorderTask(
+            draggedID: medA.id,
+            onto: highA.id,
+            within: [highA, highB],
+            targetGroup: .priority(.high),
+            allTasks: all,
+            in: context
+        )
+        XCTAssertTrue(movedToHigh)
+        XCTAssertEqual(medA.priority, .high)
+        let highOrdered = viewModel.filteredTasks(from: all, todoSortOption: .manual).filter { $0.priority == .high }
+        XCTAssertEqual(highOrdered.map(\.title), ["Medium A", "High A", "High B"])
+
+        // Drag within the same High group (High B up onto Medium A).
+        let movedWithinHigh = viewModel.moveAndReorderTask(
+            draggedID: highB.id,
+            onto: medA.id,
+            within: highOrdered,
+            targetGroup: .priority(.high),
+            allTasks: all,
+            in: context
+        )
+        XCTAssertTrue(movedWithinHigh)
+        let highAfterReorder = viewModel.filteredTasks(from: all, todoSortOption: .manual).filter { $0.priority == .high }
+        XCTAssertEqual(highAfterReorder.map(\.title), ["High B", "Medium A", "High A"])
+
+        // Drag Low A onto High A in Task Size grouping (Quick -> Deep).
+        let movedSize = viewModel.moveAndReorderTask(
+            draggedID: lowA.id,
+            onto: highA.id,
+            within: [highB, highA],
+            targetGroup: .taskSize(.deep),
+            allTasks: all,
+            in: context
+        )
+        XCTAssertTrue(movedSize)
+        XCTAssertEqual(TodoTaskSizeBucket.bucket(for: lowA), .deep)
+    }
 }
