@@ -1,4 +1,7 @@
 import Foundation
+#if canImport(NaturalLanguage)
+import NaturalLanguage
+#endif
 
 /// Converts structured Markdown plans into interactive `NebliiProposedActionPlan` cards when an
 /// on-device model responds in prose instead of invoking `create_action_plan`, and cleans raw markup.
@@ -61,11 +64,41 @@ public enum NebliiActionPlanTextExtractor: Sendable {
     ) -> String {
         let taskCount = plan.tasks.count
         let subtaskCount = plan.totalSubtaskCount
-        _ = userRequestText
+        let languageSignal = userRequestText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            ? ([plan.planTitle] + plan.tasks.map(\.title)).joined(separator: " ")
+            : userRequestText
+        if isLikelySpanish(languageSignal) {
+            let taskWord = taskCount == 1 ? "tarea principal" : "tareas principales"
+            let subWord = subtaskCount == 1 ? "subtarea" : "subtareas"
+            return "Organicé tu plan en \(taskCount) \(taskWord) y \(subtaskCount) \(subWord). "
+                + "Revisa las tarjetas abajo para agregarlas a tu día."
+        }
         let taskWord = taskCount == 1 ? "task" : "tasks"
         let subWord = subtaskCount == 1 ? "subtask" : "subtasks"
         return "I organized your plan into \(taskCount) main \(taskWord) and \(subtaskCount) \(subWord). "
             + "Review the cards below to add them to your day."
+    }
+
+    /// Detects whether `text` is phrased in Spanish using Apple NaturalLanguage with lexical fallback.
+    public static func isLikelySpanish(_ text: String) -> Bool {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return false }
+        #if canImport(NaturalLanguage)
+        let recognizer = NLLanguageRecognizer()
+        recognizer.processString(trimmed)
+        if let dominant = recognizer.dominantLanguage {
+            if dominant == .spanish { return true }
+            if dominant == .english { return false }
+        }
+        #endif
+        let padded = " \(trimmed.lowercased()) "
+        if padded.contains("ñ") || padded.contains("¿") || padded.contains("¡") { return true }
+        let spanishMarkers = [
+            " para ", " con ", " que ", " una ", " los ", " las ", " del ", " por ",
+            " hoy ", " mañana ", " tareas ", " quiero ", " necesito ", " hacer ", " tengo ", " organizar "
+        ]
+        let hits = spanishMarkers.reduce(0) { $0 + (padded.contains($1) ? 1 : 0) }
+        return hits >= 2
     }
 
     /// Cleans stray LaTeX arrows and raw heading hashes so chat bubbles render cleanly.

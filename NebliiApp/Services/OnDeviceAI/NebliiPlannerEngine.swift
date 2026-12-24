@@ -399,7 +399,7 @@ private extension NebliiPlannerEngine {
                 ? NebliiActionPlanTextExtractor.compactSummary(for: firstPlan, userRequestText: userRequestText)
                 : NebliiActionPlanTextExtractor.sanitizeDisplayMarkdown(sanitized)
         } else if !newlyCreated.isEmpty && NebliiInferenceResponse.isDegradedReply(sanitized) {
-            finalReply = NebliiInferenceResponse.positiveConfirmationText(for: newlyCreated)
+            finalReply = NebliiInferenceResponse.positiveConfirmationText(for: newlyCreated, userRequestText: userRequestText)
         } else {
             let base = sanitized.isEmpty ? rawReply : sanitized
             finalReply = NebliiActionPlanTextExtractor.sanitizeDisplayMarkdown(base)

@@ -189,6 +189,77 @@ public struct LiveTaskVoiceCaptureClient: TaskVoiceCaptureClient, Sendable {
     #endif
 }
 
+
+/// Accumulates live speech segments across on-device iOS `SFSpeechRecognizer` pause resets
+/// so pausing mid-dictation never erases previously spoken text.
+public struct LiveTranscriptAccumulator: Sendable, Equatable {
+    public private(set) var committedText = ""
+    public private(set) var currentSegmentText = ""
+
+    public init() {}
+
+    public var combinedText: String {
+        let parts = [committedText, currentSegmentText]
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }
+        return parts.joined(separator: " ")
+    }
+
+    /// Ingests the latest `formattedString` from `SFSpeechRecognizer`, preserving prior segments across pauses.
+    @discardableResult
+    public mutating func ingest(_ rawTranscript: String) -> String {
+        let incoming = rawTranscript.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !incoming.isEmpty else {
+            commitCurrentSegmentIfNeeded()
+            return combinedText
+        }
+
+        if !currentSegmentText.isEmpty, Self.didSegmentReset(previous: currentSegmentText, incoming: incoming) {
+            commitCurrentSegmentIfNeeded()
+        }
+        currentSegmentText = incoming
+        return combinedText
+    }
+
+    public mutating func commitCurrentSegmentIfNeeded() {
+        let trimmed = currentSegmentText.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return }
+        if committedText.isEmpty {
+            committedText = trimmed
+        } else {
+            committedText = "\(committedText) \(trimmed)"
+        }
+        currentSegmentText = ""
+    }
+
+    private static func didSegmentReset(previous: String, incoming: String) -> Bool {
+        let prevLower = previous.lowercased()
+        let nextLower = incoming.lowercased()
+        if nextLower.hasPrefix(prevLower) || prevLower.hasPrefix(nextLower) {
+            // If incoming shrank drastically (e.g. >50% shorter) and isn't a brief typo correction, treat as reset.
+            return incoming.count * 2 < previous.count && previous.count >= 16
+        }
+
+        let prevWords = normalizedWords(prevLower)
+        let nextWords = normalizedWords(nextLower)
+        guard prevWords.count >= 2, let firstPrev = prevWords.first, let firstNext = nextWords.first else {
+            return false
+        }
+        let sharesStart = firstPrev == firstNext
+            || firstPrev.prefix(3) == firstNext.prefix(3)
+        if sharesStart { return false }
+
+        let overlap = Set(prevWords).intersection(Set(nextWords)).count
+        let overlapRatio = Double(overlap) / Double(max(1, min(prevWords.count, nextWords.count)))
+        return overlapRatio < 0.35
+    }
+
+    private static func normalizedWords(_ text: String) -> [String] {
+        text.components(separatedBy: CharacterSet.alphanumerics.inverted)
+            .filter { !$0.isEmpty }
+    }
+}
+
 #if canImport(Speech) && canImport(AVFoundation)
 private final class LiveSpeechCaptureSession: @unchecked Sendable {
     private let recognizer: SFSpeechRecognizer
@@ -199,7 +270,7 @@ private final class LiveSpeechCaptureSession: @unchecked Sendable {
     private var recognitionRequest: SFSpeechAudioBufferRecognitionRequest?
     private var recognitionTask: SFSpeechRecognitionTask?
     private var timeoutWorkItem: DispatchWorkItem?
-    private var latestTranscript = ""
+    private var transcriptAccumulator = LiveTranscriptAccumulator()
     private var hasCompleted = false
     private var continuation: CheckedContinuation<String, Error>?
 
@@ -308,12 +379,12 @@ private final class LiveSpeechCaptureSession: @unchecked Sendable {
             if let result {
                 let text = result.bestTranscription.formattedString
                 self.lock.lock()
-                self.latestTranscript = text
+                let combined = self.transcriptAccumulator.ingest(text)
                 let partialHandler = self.onPartialTranscript
                 let completed = self.hasCompleted
                 self.lock.unlock()
-                if !completed {
-                    partialHandler?(text)
+                if !completed, !combined.isEmpty {
+                    partialHandler?(combined)
                 }
                 if result.isFinal {
                     self.completeWithLatestTranscript()
@@ -347,7 +418,8 @@ private final class LiveSpeechCaptureSession: @unchecked Sendable {
 
     private func completeWithLatestTranscript() {
         lock.lock()
-        let text = latestTranscript.trimmingCharacters(in: .whitespacesAndNewlines)
+        transcriptAccumulator.commitCurrentSegmentIfNeeded()
+        let text = transcriptAccumulator.combinedText.trimmingCharacters(in: .whitespacesAndNewlines)
         lock.unlock()
         if text.isEmpty {
             finish(with: .failure(TaskVoiceCaptureError.emptyTranscript))

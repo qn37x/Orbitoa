@@ -151,4 +151,62 @@ private actor PlanFallbackMockStore: NebliiTaskStoreServing {
 
     func recordedCreatedTasks() async -> [NebliiCreatedTaskResult] { [] }
     func recordedProposedPlans() async -> [NebliiProposedActionPlan] { [] }
+
+    func testCompactSummaryAndConfirmationsMatchSpanishInputLanguage() {
+        let plan = NebliiProposedActionPlan(
+            planTitle: "Plan de lanzamiento",
+            tasks: [
+                NebliiProposedPlanTask(
+                    title: "Definir audiencia",
+                    emoji: "🎯",
+                    priorityRaw: "high",
+                    durationMinutes: 30,
+                    subtasks: ["Entrevistar usuarios", "Redactar propuesta"]
+                )
+            ]
+        )
+        let summary = NebliiActionPlanTextExtractor.compactSummary(
+            for: plan,
+            userRequestText: "Ayúdame a organizar mi plan para el lanzamiento de mañana"
+        )
+        XCTAssertTrue(summary.contains("Organicé tu plan"))
+        XCTAssertTrue(summary.contains("1 tarea principal"))
+        XCTAssertTrue(summary.contains("2 subtareas"))
+
+        let preview = NebliiInferenceResponse.planPreviewConfirmationText(
+            for: [plan],
+            userRequestText: "Quiero organizar las tareas para hoy"
+        )
+        XCTAssertTrue(preview.contains("Organicé"))
+
+        let created = [NebliiCreatedTaskResult(title: "Comprar leche", emoji: "🛒")]
+        let confirm = NebliiInferenceResponse.positiveConfirmationText(
+            for: created,
+            userRequestText: "Agrega comprar leche para mañana"
+        )
+        XCTAssertTrue(confirm.contains("Neblii agregó"))
+    }
+
+    func testLiveTranscriptAccumulatorPreservesPriorSpeechAcrossPauseResets() {
+        var accumulator = LiveTranscriptAccumulator()
+        XCTAssertEqual(accumulator.ingest("Quiero organizar"), "Quiero organizar")
+        XCTAssertEqual(
+            accumulator.ingest("Quiero organizar mi día de mañana"),
+            "Quiero organizar mi día de mañana"
+        )
+        // Simulate on-device STT resetting after a pause with a brand-new segment.
+        XCTAssertEqual(
+            accumulator.ingest("y comprar leche"),
+            "Quiero organizar mi día de mañana y comprar leche"
+        )
+        XCTAssertEqual(
+            accumulator.ingest("y comprar leche en el súper"),
+            "Quiero organizar mi día de mañana y comprar leche en el súper"
+        )
+        // Simulate an empty intermediate callback during silence — must never wipe prior text.
+        XCTAssertEqual(
+            accumulator.ingest("   "),
+            "Quiero organizar mi día de mañana y comprar leche en el súper"
+        )
+    }
 }

@@ -298,10 +298,26 @@ public struct NebliiInferenceResponse: Equatable, Sendable {
     }
 
     /// Builds a concise preview confirmation message for structured plans awaiting user approval.
-    public static func planPreviewConfirmationText(for plans: [NebliiProposedActionPlan]) -> String {
-        guard let first = plans.first else { return "Neblii prepared a structured plan for your review." }
+    public static func planPreviewConfirmationText(
+        for plans: [NebliiProposedActionPlan],
+        userRequestText: String = ""
+    ) -> String {
+        let signal = userRequestText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            ? (plans.first?.planTitle ?? "") : userRequestText
+        let spanish = NebliiActionPlanTextExtractor.isLikelySpanish(signal)
+        guard let first = plans.first else {
+            return spanish
+                ? "Neblii preparó un plan estructurado para que lo revises."
+                : "Neblii prepared a structured plan for your review."
+        }
         let taskCount = plans.reduce(0) { $0 + $1.tasks.count }
         let subCount = plans.reduce(0) { $0 + $1.totalSubtaskCount }
+        if spanish {
+            let taskWord = taskCount == 1 ? "tarea principal" : "tareas principales"
+            let subWord = subCount == 1 ? "subtarea" : "subtareas"
+            return "Organicé \"\(first.planTitle)\" en \(taskCount) \(taskWord) y \(subCount) \(subWord). "
+                + "Revísalo abajo y confirma cuando quieras agregarlo."
+        }
         let taskWord = taskCount == 1 ? "main task" : "main tasks"
         let subWord = subCount == 1 ? "subtask" : "subtasks"
         return "I organized \"\(first.planTitle)\" into \(taskCount) \(taskWord) and \(subCount) \(subWord). "
@@ -309,8 +325,24 @@ public struct NebliiInferenceResponse: Equatable, Sendable {
     }
 
     /// Builds a concise, positive confirmation message listing tasks persisted during the turn.
-    public static func positiveConfirmationText(for tasks: [NebliiCreatedTaskResult]) -> String {
-        guard let first = tasks.first else { return "Neblii updated your tasks." }
+    public static func positiveConfirmationText(
+        for tasks: [NebliiCreatedTaskResult],
+        userRequestText: String = ""
+    ) -> String {
+        let signal = userRequestText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            ? tasks.map(\.title).joined(separator: " ") : userRequestText
+        let spanish = NebliiActionPlanTextExtractor.isLikelySpanish(signal)
+        guard let first = tasks.first else {
+            return spanish ? "Neblii actualizó tus tareas." : "Neblii updated your tasks."
+        }
+        if spanish {
+            if tasks.count == 1 {
+                return "Neblii agregó \(first.emoji) \"\(first.title)\" a tu plan."
+            }
+            let titles = tasks.prefix(3).map { "\"\($0.title)\"" }.joined(separator: ", ")
+            let extra = tasks.count > 3 ? " y \(tasks.count - 3) más" : ""
+            return "Neblii agregó \(tasks.count) tareas a tu plan: \(titles)\(extra)."
+        }
         if tasks.count == 1 {
             return "Neblii added \(first.emoji) \"\(first.title)\" to your plan."
         }

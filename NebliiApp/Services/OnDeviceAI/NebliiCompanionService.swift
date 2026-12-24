@@ -264,8 +264,8 @@ public final class NebliiCompanionService {
             if !store.createdTasks.isEmpty || !store.proposedPlans.isEmpty {
                 clearPendingMedia()
                 let reply = !store.proposedPlans.isEmpty
-                    ? NebliiInferenceResponse.planPreviewConfirmationText(for: store.proposedPlans)
-                    : NebliiInferenceResponse.positiveConfirmationText(for: store.createdTasks)
+                    ? NebliiInferenceResponse.planPreviewConfirmationText(for: store.proposedPlans, userRequestText: text)
+                    : NebliiInferenceResponse.positiveConfirmationText(for: store.createdTasks, userRequestText: text)
                 return NebliiInferenceResponse(
                     replyText: reply,
                     createdTasks: store.createdTasks,
