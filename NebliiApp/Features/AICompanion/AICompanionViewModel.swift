@@ -290,6 +290,7 @@ public extension AICompanionViewModel {
 
         let trimmed = draftText.trimmingCharacters(in: .whitespacesAndNewlines)
         let snapshottedImages = companionService.attachedImages.map(\.data)
+        let snapshottedThumbnails = companionService.attachedImages.map(\.thumbnailData)
         let hasMedia = !snapshottedImages.isEmpty
         guard !trimmed.isEmpty || hasMedia else { return }
 
@@ -305,13 +306,25 @@ public extension AICompanionViewModel {
         let userLabel = AICompanionTaskPersistence.makeMultimodalUserLabel(
             trimmedText: trimmed, imageCount: snapshottedImages.count
         )
-        let turnGeneration = beginMultimodalTurn(userLabel: userLabel, referenceDate: referenceDate)
+        let turnGeneration = beginMultimodalTurn(
+            userLabel: userLabel,
+            attachedImageThumbnails: snapshottedThumbnails,
+            referenceDate: referenceDate
+        )
         let shouldThink = NebliiThinkingModeDetector.shouldEnableThinking(text: trimmed)
 
+        let basePrompt: String
+        if !trimmed.isEmpty {
+            basePrompt = trimmed
+        } else if selectedLanguage == .spanish {
+            basePrompt = "Analiza estas fotos y sugiere tareas claras y accionables basadas en lo que ves."
+        } else {
+            basePrompt = "Analyze these photos and suggest clear, actionable tasks based on what you see."
+        }
         let durationAnchor = TaskDurationEstimator.promptContextBlock(
-            for: trimmed, tasks: existingTasks, referenceDate: referenceDate
+            for: basePrompt, tasks: existingTasks, referenceDate: referenceDate
         )
-        let modelPrompt = durationAnchor.map { "\(trimmed)\n\n\($0)" } ?? trimmed
+        let modelPrompt = durationAnchor.map { "\(basePrompt)\n\n\($0)" } ?? basePrompt
 
         do {
             let response = try await companionService.sendTurn(
@@ -343,12 +356,21 @@ public extension AICompanionViewModel {
         }
     }
 
-    internal func beginMultimodalTurn(userLabel: String, referenceDate: Date) -> Int {
+    internal func beginMultimodalTurn(
+        userLabel: String,
+        attachedImageThumbnails: [Data] = [],
+        referenceDate: Date
+    ) -> Int {
         draftText = ""
         companionService.clearPendingMedia()
         voiceErrorMessage = nil
         statusMessage = nil
-        let userMessage = AICompanionMessage(role: .user, text: userLabel, timestamp: referenceDate)
+        let userMessage = AICompanionMessage(
+            role: .user,
+            text: userLabel,
+            timestamp: referenceDate,
+            attachedImageThumbnails: attachedImageThumbnails
+        )
         messages.append(userMessage)
         persistAppendedMessage(userMessage)
         isThinking = true

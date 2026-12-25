@@ -1,4 +1,7 @@
 import SwiftUI
+#if canImport(UIKit)
+import UIKit
+#endif
 
 /// Renders a single assistant or user chat bubble, attached plan confirmation card, or reshuffle CTA.
 public struct AICompanionMessageRow: View {
@@ -34,6 +37,10 @@ public struct AICompanionMessageRow: View {
             alignment: message.role == .user ? .trailing : .leading,
             spacing: NebliiSpacing.sm
         ) {
+            if !message.attachedImageThumbnails.isEmpty {
+                sentImagesStrip
+            }
+
             bubbleRow
 
             if let planTitle = message.planTitle, !message.proposals.isEmpty {
@@ -54,6 +61,50 @@ public struct AICompanionMessageRow: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: message.role == .user ? .trailing : .leading)
+    }
+
+    private var sentImagesStrip: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: NebliiSpacing.xs) {
+                ForEach(Array(message.attachedImageThumbnails.enumerated()), id: \.offset) { index, data in
+                    sentThumbnailTile(data: data, index: index + 1)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: message.role == .user ? .trailing : .leading)
+        }
+    }
+
+    @ViewBuilder
+    private func sentThumbnailTile(data: Data, index: Int) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
+        #if canImport(UIKit)
+        if let uiImage = UIImage(data: data) {
+            Image(uiImage: uiImage)
+                .resizable()
+                .scaledToFill()
+                .frame(width: 72, height: 72)
+                .clipShape(shape)
+                .overlay(shape.strokeBorder(NebliiColor.hairlineBorder, lineWidth: 1))
+                .accessibilityLabel("Sent photo \(index)")
+        } else {
+            sentPhotoPlaceholder(shape: shape, index: index)
+        }
+        #else
+        sentPhotoPlaceholder(shape: shape, index: index)
+        #endif
+    }
+
+    private func sentPhotoPlaceholder(shape: RoundedRectangle, index: Int) -> some View {
+        ZStack {
+            NebliiColor.oledElevated
+            Image(systemName: "photo.fill")
+                .font(.system(size: 20, weight: .semibold))
+                .foregroundStyle(NebliiColor.warmCream)
+        }
+        .frame(width: 72, height: 72)
+        .clipShape(shape)
+        .overlay(shape.strokeBorder(NebliiColor.hairlineBorder, lineWidth: 1))
+        .accessibilityLabel("Sent photo \(index)")
     }
 
     private var bubbleRow: some View {

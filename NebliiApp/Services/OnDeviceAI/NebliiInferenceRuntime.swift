@@ -63,6 +63,18 @@ public struct NebliiThermalBudget: Equatable, Sendable {
 public enum NebliiInferenceResourcePolicy: Sendable {
     private static let minCacheBytes = 8 * 1024 * 1024
     private static let fairMinCacheBytes = 12 * 1024 * 1024
+    public static let multimodalCacheLimitCapBytes = 16 * 1024 * 1024
+
+    /// Caps per-image long edge progressively as more photos are sent in one turn to prevent iOS Jetsam OOM.
+    public static func effectiveImageLongEdge(baseLongEdge: Double, imageCount: Int) -> Double {
+        let safeBase = max(256, baseLongEdge)
+        switch imageCount {
+        case ...1: return safeBase
+        case 2: return min(safeBase, 512)
+        case 3...4: return min(safeBase, 384)
+        default: return min(safeBase, 336)
+        }
+    }
 
     public static func budget(
         for thermalState: ProcessInfo.ThermalState,
@@ -163,6 +175,7 @@ public actor LiveMLXInferenceRuntime: NebliiInferenceRuntime {
     private var container: ModelContainer?
     private var session: ChatSession?
     private var activeConfiguration: NebliiRuntimeConfiguration?
+    private let memoryWarningObserver = MemoryWarningObserverBox()
 
     public init() {}
 
@@ -172,6 +185,7 @@ public actor LiveMLXInferenceRuntime: NebliiInferenceRuntime {
             let budget = Self.currentBudget(for: configuration)
             #if canImport(MLX)
             MLX.Memory.cacheLimit = budget.gpuCacheLimitBytes
+            memoryWarningObserver.startObserving { MLX.Memory.clearCache() }
             #endif
             let modelConfig = try await Self.makeModelConfiguration(from: configuration)
             let loaded = try await Self.loadModelContainer(
@@ -199,35 +213,37 @@ public actor LiveMLXInferenceRuntime: NebliiInferenceRuntime {
             throw NebliiPlannerEngineError.runtimeUnavailable
         }
         let budget = Self.currentBudget(for: activeConfiguration)
-        #if canImport(MLX)
-        MLX.Memory.cacheLimit = budget.gpuCacheLimitBytes
-        #endif
         let supportsVision = activeConfiguration.modelDescriptor.modality.supportsVision
+        let incomingImageCount = supportsVision ? parts.reduce(0) { count, part in
+            if case .image = part { return count + 1 }
+            return count
+        } : 0
+        let effectiveLongEdge = NebliiInferenceResourcePolicy.effectiveImageLongEdge(
+            baseLongEdge: budget.maxImageLongEdge,
+            imageCount: incomingImageCount
+        )
+        #if canImport(MLX)
+        MLX.Memory.cacheLimit = incomingImageCount > 0
+            ? min(budget.gpuCacheLimitBytes, NebliiInferenceResourcePolicy.multimodalCacheLimitCapBytes)
+            : budget.gpuCacheLimitBytes
+        if incomingImageCount > 0 { MLX.Memory.clearCache() }
+        #endif
         var textSegments: [String] = []
         var images: [UserInput.Image] = []
         textSegments.reserveCapacity(parts.count)
-        images.reserveCapacity(supportsVision ? parts.count : 0)
+        images.reserveCapacity(incomingImageCount)
 
         for part in parts {
             switch part {
             case .text(let value):
                 textSegments.append(value)
             case .image(let data):
-                guard supportsVision else {
-                    NebliiEngineDiagnostics.logEngineFailure(
-                        stage: "send.visionSkipped",
-                        configuration: activeConfiguration,
-                        error: NebliiPlannerEngineError.initializationFailed(
-                            "Active text-only model skipped attached image input."
-                        )
-                    )
-                    continue
-                }
+                guard supportsVision else { continue }
                 #if canImport(CoreImage)
-                if let ciImage = NebliiInferenceResourcePolicy.downscaledCIImage(
-                    from: data,
-                    maxLongEdge: budget.maxImageLongEdge
-                ) {
+                let decoded: CIImage? = autoreleasepool {
+                    NebliiInferenceResourcePolicy.downscaledCIImage(from: data, maxLongEdge: effectiveLongEdge)
+                }
+                if let ciImage = decoded {
                     images.append(.ciImage(ciImage))
                 } else {
                     NebliiEngineDiagnostics.logEngineFailure(
@@ -248,17 +264,19 @@ public actor LiveMLXInferenceRuntime: NebliiInferenceRuntime {
         }
 
         let hadImages = !images.isEmpty
+        defer {
+            if hadImages || budget.shouldClearCacheAfterTurn {
+                #if canImport(MLX)
+                MLX.Memory.clearCache()
+                #endif
+            }
+        }
         var output = ""
         output.reserveCapacity(512)
         let stream = session.streamResponse(to: prompt, images: images, videos: [])
         for try await chunk in stream {
             try Task.checkCancellation()
             output.append(chunk)
-        }
-        if hadImages || budget.shouldClearCacheAfterTurn {
-            #if canImport(MLX)
-            MLX.Memory.clearCache()
-            #endif
         }
         return output
     }
@@ -353,6 +371,7 @@ public actor LiveMLXInferenceRuntime: NebliiInferenceRuntime {
     }
 
     public func close() async {
+        memoryWarningObserver.invalidate()
         session = nil
         container = nil
         activeConfiguration = nil

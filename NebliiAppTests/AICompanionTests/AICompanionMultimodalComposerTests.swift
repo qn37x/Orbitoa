@@ -241,4 +241,29 @@ final class AICompanionMultimodalComposerTests: XCTestCase {
         _ = listeningBar.body
         XCTAssertTrue(listeningBar.isSendEnabled)
     }
+
+    func testMultiImageResourcePolicyScalesDownBudgetForBatchPhotos() {
+        XCTAssertEqual(NebliiInferenceResourcePolicy.effectiveImageLongEdge(baseLongEdge: 768, imageCount: 1), 768)
+        XCTAssertEqual(NebliiInferenceResourcePolicy.effectiveImageLongEdge(baseLongEdge: 768, imageCount: 2), 512)
+        XCTAssertEqual(NebliiInferenceResourcePolicy.effectiveImageLongEdge(baseLongEdge: 768, imageCount: 3), 384)
+        XCTAssertEqual(NebliiInferenceResourcePolicy.effectiveImageLongEdge(baseLongEdge: 768, imageCount: 5), 336)
+        XCTAssertEqual(NebliiInferenceResourcePolicy.effectiveImageLongEdge(baseLongEdge: 384, imageCount: 5), 336)
+    }
+
+    @MainActor
+    func testSentUserMessagePersistsAndRendersAttachedImageThumbnails() {
+        let thumbs = (0..<5).map { Data([UInt8($0 + 1), 0xAB, 0xCD]) }
+        let message = AICompanionMessage(
+            role: .user,
+            text: "Attached 5 photos",
+            attachedImageThumbnails: thumbs
+        )
+        let persisted = message.makePersistedMessage(sortOrder: 0)
+        let restored = persisted.toCompanionMessage()
+        XCTAssertEqual(restored.attachedImageThumbnails.count, 5)
+        XCTAssertEqual(restored.attachedImageThumbnails, thumbs)
+
+        let row = AICompanionMessageRow(message: restored)
+        _ = row.body
+    }
 }

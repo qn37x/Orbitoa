@@ -77,6 +77,7 @@ public struct AICompanionInputBar: View {
 
             composerContainer
         }
+        .fixedSize(horizontal: false, vertical: true)
         .onChange(of: isFieldFocused) { _, focused in
             onFocusChange?(focused)
         }
@@ -105,9 +106,9 @@ private extension AICompanionInputBar {
         }
         .padding(.horizontal, isExpanded ? 14 : 10)
         .padding(.vertical, isExpanded ? 14 : 9)
-        .frame(minHeight: 58)
-        .nebliiGlassSurface(cornerRadius: isExpanded ? 24 : 29)
-        .animation(reduceMotion ? nil : .snappy(duration: 0.22), value: isExpanded)
+        .frame(maxWidth: .infinity, minHeight: 58, alignment: .leading)
+        .fixedSize(horizontal: false, vertical: true)
+        .nebliiGlassSurface(cornerRadius: 24)
         .animation(reduceMotion ? nil : .snappy(duration: 0.18), value: hasDraftText)
     }
 
@@ -142,6 +143,8 @@ private extension AICompanionInputBar {
         .foregroundStyle(NebliiColor.primaryInk)
         .tint(NebliiColor.warmCream)
         .lineLimit(1...5)
+        .frame(maxWidth: .infinity, minHeight: 24, alignment: .leading)
+        .fixedSize(horizontal: false, vertical: true)
         .focused($isFieldFocused)
         .submitLabel(.send)
         .onSubmit {
