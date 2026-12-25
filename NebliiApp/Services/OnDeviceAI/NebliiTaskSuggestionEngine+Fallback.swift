@@ -3,10 +3,22 @@ import Foundation
 // MARK: - Offline Relevance-Gated Fallback
 
 extension NebliiTaskSuggestionEngine {
+    private struct TemplateItem {
+        let title: String
+        let duration: Int
+        let priority: TaskPriority
+
+        init(_ title: String, _ duration: Int, _ priority: TaskPriority) {
+            self.title = title
+            self.duration = duration
+            self.priority = priority
+        }
+    }
+
     private struct DomainListTemplate {
         let keywords: [String]
-        let englishItems: [(title: String, duration: Int, priority: TaskPriority)]
-        let spanishItems: [(title: String, duration: Int, priority: TaskPriority)]
+        let englishItems: [TemplateItem]
+        let spanishItems: [TemplateItem]
     }
 
     private static let spanishSignalMarkers: Set<String> = [
@@ -27,16 +39,16 @@ extension NebliiTaskSuggestionEngine {
                 "súper", "supermercado", "mercado", "despensa", "compras", "mandado", "comida", "alimentos", "abarrotes"
             ],
             englishItems: [
-                ("Check pantry and fridge staples before shopping", 10, .medium),
-                ("Pick up fresh produce and weekly proteins", 25, .medium),
-                ("Restock household basics (soap, paper goods)", 15, .low),
-                ("Prep washed fruit and grab-and-go snacks", 15, .low)
+                TemplateItem("Check pantry and fridge staples before shopping", 10, .medium),
+                TemplateItem("Pick up fresh produce and weekly proteins", 25, .medium),
+                TemplateItem("Restock household basics (soap, paper goods)", 15, .low),
+                TemplateItem("Prep washed fruit and grab-and-go snacks", 15, .low)
             ],
             spanishItems: [
-                ("Revisar despensa y refrigerador antes de comprar", 10, .medium),
-                ("Comprar frutas, verduras y proteínas de la semana", 25, .medium),
-                ("Reponer básicos del hogar (jabón y papel)", 15, .low),
-                ("Preparar fruta lavada y snacks rápidos para llevar", 15, .low)
+                TemplateItem("Revisar despensa y refrigerador antes de comprar", 10, .medium),
+                TemplateItem("Comprar frutas, verduras y proteínas de la semana", 25, .medium),
+                TemplateItem("Reponer básicos del hogar (jabón y papel)", 15, .low),
+                TemplateItem("Preparar fruta lavada y snacks rápidos para llevar", 15, .low)
             ]
         ),
         DomainListTemplate(
@@ -45,16 +57,16 @@ extension NebliiTaskSuggestionEngine {
                 "trabajo", "proyecto", "oficina", "carrera", "diseño", "lanzamiento", "equipo", "entrega", "cliente", "negocio"
             ],
             englishItems: [
-                ("Unblock highest-impact deliverable for this sprint", 45, .high),
-                ("Follow up on open reviews or pending decisions", 15, .medium),
-                ("Write a brief progress update for stakeholders", 15, .low),
-                ("Clean up open notes and capture next milestone", 20, .low)
+                TemplateItem("Unblock highest-impact deliverable for this sprint", 45, .high),
+                TemplateItem("Follow up on open reviews or pending decisions", 15, .medium),
+                TemplateItem("Write a brief progress update for stakeholders", 15, .low),
+                TemplateItem("Clean up open notes and capture next milestone", 20, .low)
             ],
             spanishItems: [
-                ("Desbloquear el entregable más importante de la semana", 45, .high),
-                ("Dar seguimiento a revisiones o decisiones pendientes", 15, .medium),
-                ("Enviar actualización breve de avances al equipo", 15, .low),
-                ("Ordenar notas abiertas y definir el siguiente hito", 20, .low)
+                TemplateItem("Desbloquear el entregable más importante de la semana", 45, .high),
+                TemplateItem("Dar seguimiento a revisiones o decisiones pendientes", 15, .medium),
+                TemplateItem("Enviar actualización breve de avances al equipo", 15, .low),
+                TemplateItem("Ordenar notas abiertas y definir el siguiente hito", 20, .low)
             ]
         ),
         DomainListTemplate(
@@ -63,16 +75,16 @@ extension NebliiTaskSuggestionEngine {
                 "gimnasio", "ejercicio", "entrenamiento", "entrenar", "correr", "salud", "bienestar", "rutina", "cardio", "pesas"
             ],
             englishItems: [
-                ("Complete 10-minute mobility and warm-up routine", 10, .medium),
-                ("Log workout weights, pace, or recovery notes", 10, .low),
-                ("Pack gym gear and refill electrolyte bottle", 10, .low),
-                ("Schedule next training session on the calendar", 10, .medium)
+                TemplateItem("Complete 10-minute mobility and warm-up routine", 10, .medium),
+                TemplateItem("Log workout weights, pace, or recovery notes", 10, .low),
+                TemplateItem("Pack gym gear and refill electrolyte bottle", 10, .low),
+                TemplateItem("Schedule next training session on the calendar", 10, .medium)
             ],
             spanishItems: [
-                ("Hacer 10 minutos de movilidad y calentamiento", 10, .medium),
-                ("Registrar pesos, ritmo o notas de recuperación", 10, .low),
-                ("Preparar ropa de entrenamiento y llenar botella de agua", 10, .low),
-                ("Agendar la próxima sesión de entrenamiento", 10, .medium)
+                TemplateItem("Hacer 10 minutos de movilidad y calentamiento", 10, .medium),
+                TemplateItem("Registrar pesos, ritmo o notas de recuperación", 10, .low),
+                TemplateItem("Preparar ropa de entrenamiento y llenar botella de agua", 10, .low),
+                TemplateItem("Agendar la próxima sesión de entrenamiento", 10, .medium)
             ]
         ),
         DomainListTemplate(
@@ -81,16 +93,16 @@ extension NebliiTaskSuggestionEngine {
                 "estudio", "estudiar", "escuela", "examen", "clase", "curso", "universidad", "tarea", "investigación", "aprender"
             ],
             englishItems: [
-                ("Review weak-spot flashcards from last session", 20, .high),
-                ("Summarize key concepts in your own words", 25, .medium),
-                ("Complete one timed practice set without notes", 30, .high),
-                ("List open questions to resolve before the deadline", 15, .low)
+                TemplateItem("Review weak-spot flashcards from last session", 20, .high),
+                TemplateItem("Summarize key concepts in your own words", 25, .medium),
+                TemplateItem("Complete one timed practice set without notes", 30, .high),
+                TemplateItem("List open questions to resolve before the deadline", 15, .low)
             ],
             spanishItems: [
-                ("Repasar tarjetas de los temas más difíciles", 20, .high),
-                ("Resumir conceptos clave con tus propias palabras", 25, .medium),
-                ("Resolver una práctica cronometrada sin apuntes", 30, .high),
-                ("Anotar dudas pendientes para resolver antes del examen", 15, .low)
+                TemplateItem("Repasar tarjetas de los temas más difíciles", 20, .high),
+                TemplateItem("Resumir conceptos clave con tus propias palabras", 25, .medium),
+                TemplateItem("Resolver una práctica cronometrada sin apuntes", 30, .high),
+                TemplateItem("Anotar dudas pendientes para resolver antes del examen", 15, .low)
             ]
         ),
         DomainListTemplate(
@@ -99,16 +111,16 @@ extension NebliiTaskSuggestionEngine {
                 "casa", "hogar", "limpiar", "limpieza", "depa", "departamento", "cocina", "lavandería", "ropa", "mantenimiento"
             ],
             englishItems: [
-                ("Clear and wipe kitchen counters and sink", 15, .medium),
-                ("Run and fold one load of laundry", 30, .medium),
-                ("Sort mail, packages, and recycling", 15, .low),
-                ("Vacuum high-traffic floors and rugs", 20, .low)
+                TemplateItem("Clear and wipe kitchen counters and sink", 15, .medium),
+                TemplateItem("Run and fold one load of laundry", 30, .medium),
+                TemplateItem("Sort mail, packages, and recycling", 15, .low),
+                TemplateItem("Vacuum high-traffic floors and rugs", 20, .low)
             ],
             spanishItems: [
-                ("Despejar y limpiar barra de cocina y fregadero", 15, .medium),
-                ("Poner una carga de ropa y doblarla al terminar", 30, .medium),
-                ("Ordenar correo, paquetes y reciclaje", 15, .low),
-                ("Barrer o aspirar las zonas más transitadas", 20, .low)
+                TemplateItem("Despejar y limpiar barra de cocina y fregadero", 15, .medium),
+                TemplateItem("Poner una carga de ropa y doblarla al terminar", 30, .medium),
+                TemplateItem("Ordenar correo, paquetes y reciclaje", 15, .low),
+                TemplateItem("Barrer o aspirar las zonas más transitadas", 20, .low)
             ]
         ),
         DomainListTemplate(
@@ -117,16 +129,16 @@ extension NebliiTaskSuggestionEngine {
                 "finanzas", "cuenta", "cuentas", "impuestos", "presupuesto", "dinero", "banco", "factura", "pagos", "ahorro"
             ],
             englishItems: [
-                ("Review upcoming bills and autopay due dates", 15, .high),
-                ("Reconcile recent transactions and receipts", 20, .medium),
-                ("Cancel unused subscriptions or recurring charges", 15, .medium),
-                ("Check monthly savings or budget target", 15, .low)
+                TemplateItem("Review upcoming bills and autopay due dates", 15, .high),
+                TemplateItem("Reconcile recent transactions and receipts", 20, .medium),
+                TemplateItem("Cancel unused subscriptions or recurring charges", 15, .medium),
+                TemplateItem("Check monthly savings or budget target", 15, .low)
             ],
             spanishItems: [
-                ("Revisar próximos pagos y fechas de vencimiento", 15, .high),
-                ("Conciliar movimientos recientes y recibos", 20, .medium),
-                ("Cancelar suscripciones o cargos recurrentes sin uso", 15, .medium),
-                ("Revisar meta mensual de ahorro y presupuesto", 15, .low)
+                TemplateItem("Revisar próximos pagos y fechas de vencimiento", 15, .high),
+                TemplateItem("Conciliar movimientos recientes y recibos", 20, .medium),
+                TemplateItem("Cancelar suscripciones o cargos recurrentes sin uso", 15, .medium),
+                TemplateItem("Revisar meta mensual de ahorro y presupuesto", 15, .low)
             ]
         ),
         DomainListTemplate(
@@ -135,16 +147,16 @@ extension NebliiTaskSuggestionEngine {
                 "viaje", "viajar", "vuelo", "vacaciones", "maleta", "equipaje", "itinerario", "aeropuerto", "pasaporte"
             ],
             englishItems: [
-                ("Confirm flight check-in, boarding pass, and ID", 10, .high),
-                ("Pack chargers, adapters, and travel toiletries", 20, .medium),
-                ("Download offline maps and hotel confirmation", 10, .medium),
-                ("Set travel notifications and home lock-up checklist", 10, .low)
+                TemplateItem("Confirm flight check-in, boarding pass, and ID", 10, .high),
+                TemplateItem("Pack chargers, adapters, and travel toiletries", 20, .medium),
+                TemplateItem("Download offline maps and hotel confirmation", 10, .medium),
+                TemplateItem("Set travel notifications and home lock-up checklist", 10, .low)
             ],
             spanishItems: [
-                ("Confirmar check-in, pase de abordar e identificación", 10, .high),
-                ("Empacar cargadores, adaptadores y artículos de aseo", 20, .medium),
-                ("Descargar mapas sin conexión y reserva de hospedaje", 10, .medium),
-                ("Revisar lista de seguridad de casa antes de salir", 10, .low)
+                TemplateItem("Confirmar check-in, pase de abordar e identificación", 10, .high),
+                TemplateItem("Empacar cargadores, adaptadores y artículos de aseo", 20, .medium),
+                TemplateItem("Descargar mapas sin conexión y reserva de hospedaje", 10, .medium),
+                TemplateItem("Revisar lista de seguridad de casa antes de salir", 10, .low)
             ]
         )
     ]
