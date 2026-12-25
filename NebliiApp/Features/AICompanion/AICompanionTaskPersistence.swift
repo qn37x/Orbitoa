@@ -42,28 +42,11 @@ enum AICompanionTaskPersistence {
     ) -> String {
         do {
             try context.save()
-            syncWidgetSnapshots(in: context, sharedDefaults: sharedDefaults, calendar: calendar, forDay: syncDay)
+            sharedDefaults.syncWidgetSnapshots(in: context, forDay: syncDay, calendar: calendar)
             return successText
         } catch {
             return error.localizedDescription
         }
-    }
-
-    private static func syncWidgetSnapshots(
-        in context: ModelContext,
-        sharedDefaults: NebliiSharedDefaults,
-        calendar: Calendar,
-        forDay day: Date
-    ) {
-        let allTasks = (try? context.fetch(FetchDescriptor<NebliiTask>())) ?? []
-        let filtered = TodayReshuffleEngine.filterTasks(
-            allTasks,
-            forDay: day,
-            includeAnytime: true,
-            calendar: calendar
-        )
-        let sorted = TodayReshuffleEngine.sortTasks(filtered, by: .chronological)
-        sharedDefaults.saveWidgetTasks(sorted.map { WidgetTaskSnapshot(task: $0) })
     }
 
     static func makeMultimodalUserLabel(

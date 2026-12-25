@@ -434,11 +434,6 @@ public final class SwiftDataNebliiTaskStore: NebliiTaskStoreServing {
     }
 
     private func syncWidgetSnapshots(forDay day: Date) {
-        let allTasks = (try? modelContext.fetch(FetchDescriptor<NebliiTask>())) ?? []
-        let filtered = TodayReshuffleEngine.filterTasks(
-            allTasks, forDay: day, includeAnytime: true, calendar: calendar
-        )
-        let sorted = TodayReshuffleEngine.sortTasks(filtered, by: .chronological)
-        sharedDefaults.saveWidgetTasks(sorted.map { WidgetTaskSnapshot(task: $0) })
+        sharedDefaults.syncWidgetSnapshots(in: modelContext, forDay: day, calendar: calendar)
     }
 }

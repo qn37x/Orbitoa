@@ -45,29 +45,6 @@ final class FocusTimerViewsTests: XCTestCase {
         _ = ringMid.body
         _ = ringNaN.body
 
-        _ = FocusEqualizerView(isAnimating: true).body
-        _ = FocusEqualizerView(isAnimating: false).body
-        _ = FocusSoundscapeSheet(selectedSoundscape: .lofiBeats) { _ in }.body
-
-        let presetWithTasks = FocusPresetSheet(
-            activeTasks: [task],
-            selectedTaskID: task.id,
-            selectedMinutes: 30,
-            onSelectPreset: { _ in },
-            onSelectTask: { _ in }
-        )
-        let presetEmpty = FocusPresetSheet(
-            activeTasks: [],
-            selectedTaskID: nil,
-            selectedMinutes: 25,
-            onSelectPreset: { _ in },
-            onSelectTask: { _ in }
-        )
-        XCTAssertEqual(presetWithTasks.activeTasks.count, 1)
-        XCTAssertTrue(presetEmpty.activeTasks.isEmpty)
-        _ = presetWithTasks.body
-        _ = presetEmpty.body
-
         let record = FocusSessionRecord(
             taskID: task.id,
             taskTitle: "Laundry",

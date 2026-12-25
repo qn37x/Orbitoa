@@ -341,15 +341,7 @@ private extension RoutinesViewModel {
     }
 
     func syncWidgetSnapshots(for dayStart: Date, in context: ModelContext) {
-        let allTasks = (try? context.fetch(FetchDescriptor<NebliiTask>())) ?? []
-        let dayTasks = TodayReshuffleEngine.filterTasks(
-            allTasks,
-            forDay: dayStart,
-            includeAnytime: true,
-            calendar: calendar
-        )
-        let sorted = TodayReshuffleEngine.sortTasks(dayTasks, by: .chronological)
-        sharedDefaults.saveWidgetTasks(sorted.map { WidgetTaskSnapshot(task: $0) })
+        sharedDefaults.syncWidgetSnapshots(in: context, forDay: dayStart, calendar: calendar)
     }
 
     func normalizedEmoji(_ raw: String, fallback: String = "✨") -> String {

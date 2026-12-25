@@ -255,7 +255,24 @@ final class TodoInboxTests: XCTestCase {
 
     @MainActor
     func testPrioritySectionHeadersPlaceholdersAndSuggestionsInstantiateCleanly() {
-        XCTAssertFalse(TodoSuggestedTask.catalog.isEmpty)
+        let sampleSuggestions = [
+            TodoSuggestedTask(
+                id: "sample-groceries",
+                title: "Pick up fresh produce",
+                emoji: "🥬",
+                durationMinutes: 20,
+                badgeColor: .mint,
+                priority: .medium
+            ),
+            TodoSuggestedTask(
+                id: "sample-review",
+                title: "Send sprint recap",
+                emoji: "📝",
+                durationMinutes: 15,
+                badgeColor: .sky,
+                priority: .high
+            )
+        ]
         XCTAssertEqual(TodoPriorityBucketDescriptor.all.map(\.priority), [.high, .medium, .low])
 
         let header = TodoPrioritySectionHeader(
@@ -276,7 +293,7 @@ final class TodoInboxTests: XCTestCase {
             onClearCategory: {}
         )
         let suggestions = TodoSuggestedTasksSection(
-            suggestions: Array(TodoSuggestedTask.catalog.prefix(2)),
+            suggestions: sampleSuggestions,
             onRefresh: {},
             onAddSuggestion: { _ in }
         )

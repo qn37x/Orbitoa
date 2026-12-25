@@ -317,18 +317,3 @@ private extension RoutineDetailView {
         .frame(maxWidth: .infinity)
     }
 }
-
-/// Convenience wrapper for routing directly to `RoutineDetailView` by UUID.
-public struct RoutineDetailByIDView: View {
-    public let routineID: UUID
-    private let viewModel: RoutinesViewModel?
-
-    public init(routineID: UUID, viewModel: RoutinesViewModel? = nil) {
-        self.routineID = routineID
-        self.viewModel = viewModel
-    }
-
-    public var body: some View {
-        RoutineDetailView(routineID: routineID, viewModel: viewModel)
-    }
-}

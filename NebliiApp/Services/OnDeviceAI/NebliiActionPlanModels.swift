@@ -78,7 +78,7 @@ public struct NebliiProposedActionPlan: Identifiable, Codable, Equatable, Sendab
     }
 }
 
-private struct PlanCodingKey: CodingKey {
+struct NebliiFlexibleCodingKey: CodingKey {
     let stringValue: String
     let intValue: Int?
 
@@ -107,7 +107,7 @@ private struct RawPlanTaskItem: Decodable {
     let colorHex: String
 
     init(from decoder: Decoder) throws {
-        let container = try decoder.container(keyedBy: PlanCodingKey.self)
+        let container = try decoder.container(keyedBy: NebliiFlexibleCodingKey.self)
         let decodedTitle = Self.decodeFirst(String.self, from: container, keys: ["title", "name", "task"]) ?? ""
         self.title = decodedTitle.trimmingCharacters(in: .whitespacesAndNewlines)
         self.emoji = Self.decodeFirst(String.self, from: container, keys: ["emoji", "icon"]) ?? "🎯"
@@ -142,11 +142,11 @@ private struct RawPlanTaskItem: Decodable {
 
     private static func decodeFirst<T: Decodable>(
         _ type: T.Type,
-        from container: KeyedDecodingContainer<PlanCodingKey>,
+        from container: KeyedDecodingContainer<NebliiFlexibleCodingKey>,
         keys: [String]
     ) -> T? {
         for key in keys {
-            if let value = try? container.decodeIfPresent(type, forKey: PlanCodingKey(key)) {
+            if let value = try? container.decodeIfPresent(type, forKey: NebliiFlexibleCodingKey(key)) {
                 return value
             }
         }
@@ -161,7 +161,7 @@ public struct NebliiDecodedActionPlanPayload: Decodable, Equatable, Sendable {
     public let tasks: [NebliiProposedPlanTask]
 
     public init(from decoder: Decoder) throws {
-        let container = try decoder.container(keyedBy: PlanCodingKey.self)
+        let container = try decoder.container(keyedBy: NebliiFlexibleCodingKey.self)
         let title = Self.decodeFirstString(
             from: container,
             keys: ["planTitle", "plan_title", "title", "goal"]
@@ -174,7 +174,7 @@ public struct NebliiDecodedActionPlanPayload: Decodable, Equatable, Sendable {
             return
         }
 
-        if let items = try? container.decodeIfPresent([RawPlanTaskItem].self, forKey: PlanCodingKey("tasks")) {
+        if let items = try? container.decodeIfPresent([RawPlanTaskItem].self, forKey: NebliiFlexibleCodingKey("tasks")) {
             let mapped = items.map { $0.toPlanTask() }.filter { !$0.title.isEmpty }
             self.tasks = mapped
             self.tasksJSON = (try? String(data: JSONEncoder().encode(mapped), encoding: .utf8)) ?? "[]"
@@ -213,11 +213,11 @@ public struct NebliiDecodedActionPlanPayload: Decodable, Equatable, Sendable {
     }
 
     private static func decodeFirstString(
-        from container: KeyedDecodingContainer<PlanCodingKey>,
+        from container: KeyedDecodingContainer<NebliiFlexibleCodingKey>,
         keys: [String]
     ) -> String? {
         for key in keys {
-            if let value = try? container.decodeIfPresent(String.self, forKey: PlanCodingKey(key)) {
+            if let value = try? container.decodeIfPresent(String.self, forKey: NebliiFlexibleCodingKey(key)) {
                 return value
             }
         }

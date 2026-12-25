@@ -107,10 +107,15 @@ public final class NebliiTaskSuggestionEngine: Sendable {
         if let rawJSON = try? await completer.completeJSON(
             systemPrompt: Self.listSuggestionSystemPrompt,
             userPrompt: Self.buildListSuggestionPrompt(context: context, refreshSeed: refreshSeed, maxCount: maxCount),
-            maxTokens: 240
+            maxTokens: 380
         ) {
+            if Self.isExplicitEmptyJSONArray(rawJSON) {
+                return []
+            }
             let parsed = Self.parseSuggestedTasksJSON(rawJSON)
-            return Self.filterSuggestedTasks(parsed, context: context, maxCount: maxCount)
+            if !parsed.isEmpty {
+                return Self.filterSuggestedTasks(parsed, context: context, maxCount: maxCount)
+            }
         }
 
         return Self.deterministicListSuggestions(for: context, refreshSeed: refreshSeed, maxCount: maxCount)
@@ -131,10 +136,15 @@ public final class NebliiTaskSuggestionEngine: Sendable {
         if let rawJSON = try? await completer.completeJSON(
             systemPrompt: Self.subtaskSystemPrompt,
             userPrompt: Self.buildSubtaskPrompt(context: context, maxCount: maxCount),
-            maxTokens: 220
+            maxTokens: 320
         ) {
+            if Self.isExplicitEmptyJSONArray(rawJSON) {
+                return []
+            }
             let parsed = Self.parseSubtaskStringsJSON(rawJSON)
-            return Self.filterSubtasks(parsed, context: context, maxCount: maxCount)
+            if !parsed.isEmpty {
+                return Self.filterSubtasks(parsed, context: context, maxCount: maxCount)
+            }
         }
 
         let fallback = TaskBreakdownEngine.suggestSubtasks(forTitle: cleanTitle, notes: cleanNotes)
@@ -151,6 +161,7 @@ extension NebliiTaskSuggestionEngine {
     genuinely useful, specific, actionable tasks that fit this exact list.
     STRICT RULES:
     - Return ONLY a valid JSON array of objects: [{"title":"...","durationMinutes":20,"priority":"medium"}]
+    - Write every suggested task in the same language as the user's list and existing tasks.
     - priority must be "low", "medium", or "high".
     - Never repeat or paraphrase tasks already on the list.
     - Never output generic filler chores (like "Review to-do list", "Organize desk", "Set goals", "Stay productive").
@@ -164,6 +175,7 @@ extension NebliiTaskSuggestionEngine {
     actionable subtasks that genuinely help complete the task.
     STRICT RULES:
     - Return ONLY a valid JSON array of short strings: ["Step 1", "Step 2"]
+    - Write every suggested subtask in the same language as the user's task title and notes.
     - Never output generic filler like "Set up your space", "Gather what you need", \
     "Take a 5-minute first step", "Keep a steady pace", or "Wrap up and celebrate".
     - Never repeat the parent task title or existing subtasks.
@@ -225,15 +237,49 @@ extension NebliiTaskSuggestionEngine {
         let title: String
         let durationMinutes: Int?
         let priority: String?
+
+        init(from decoder: Decoder) throws {
+            let container = try decoder.container(keyedBy: NebliiFlexibleCodingKey.self)
+            self.title = Self.decodeFirst(
+                String.self,
+                from: container,
+                keys: ["title", "task", "name", "text"]
+            ) ?? ""
+            if let intDuration = Self.decodeFirst(
+                Int.self,
+                from: container,
+                keys: ["durationMinutes", "duration_minutes", "duration"]
+            ) {
+                self.durationMinutes = intDuration
+            } else if let strDuration = Self.decodeFirst(
+                String.self,
+                from: container,
+                keys: ["durationMinutes", "duration_minutes", "duration"]
+            ) {
+                let digits = strDuration.filter(\.isNumber)
+                self.durationMinutes = Int(digits)
+            } else {
+                self.durationMinutes = nil
+            }
+            self.priority = try? container.decodeIfPresent(String.self, forKey: NebliiFlexibleCodingKey("priority"))
+        }
+
+        private static func decodeFirst<T: Decodable>(
+            _ type: T.Type,
+            from container: KeyedDecodingContainer<NebliiFlexibleCodingKey>,
+            keys: [String]
+        ) -> T? {
+            for key in keys {
+                if let value = try? container.decodeIfPresent(type, forKey: NebliiFlexibleCodingKey(key)) {
+                    return value
+                }
+            }
+            return nil
+        }
     }
 
     static func stripModelWrappers(from raw: String) -> String {
-        var cleaned = raw.trimmingCharacters(in: .whitespacesAndNewlines)
-        if let thinkStart = cleaned.range(of: "<think>"),
-           let thinkEnd = cleaned.range(of: "</think>", range: thinkStart.upperBound..<cleaned.endIndex) {
-            cleaned.removeSubrange(thinkStart.lowerBound..<thinkEnd.upperBound)
-            cleaned = cleaned.trimmingCharacters(in: .whitespacesAndNewlines)
-        }
+        var cleaned = NebliiThoughtSanitizer.stripThoughtBlocks(from: raw)
         cleaned = cleaned
             .replacingOccurrences(of: "```json", with: "", options: .caseInsensitive)
             .replacingOccurrences(of: "```", with: "")
@@ -244,28 +290,54 @@ extension NebliiTaskSuggestionEngine {
         return cleaned
     }
 
+    static func isExplicitEmptyJSONArray(_ raw: String) -> Bool {
+        let compact = stripModelWrappers(from: raw)
+            .replacingOccurrences(of: #"\s+"#, with: "", options: .regularExpression)
+        return compact == "[]"
+    }
+
+    static func extractBulletLines(from raw: String) -> [String] {
+        let stripped = NebliiThoughtSanitizer.stripThoughtBlocks(from: raw)
+            .replacingOccurrences(of: "```json", with: "", options: .caseInsensitive)
+            .replacingOccurrences(of: "```", with: "")
+        let bulletPattern = #"^(\d+[\.\)\:]|[-•*])\s+(.+)$"#
+        var lines: [String] = []
+        for rawLine in stripped.components(separatedBy: .newlines) {
+            let trimmed = rawLine.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard trimmed.range(of: bulletPattern, options: .regularExpression) != nil else { continue }
+            let cleaned = cleanStepString(trimmed)
+                .trimmingCharacters(in: CharacterSet(charactersIn: "\"\'`,"))
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !cleaned.isEmpty, !cleaned.hasPrefix("{"), !cleaned.hasPrefix("[") else { continue }
+            lines.append(cleaned)
+        }
+        return lines
+    }
+
     static func parseSuggestedTasksJSON(_ raw: String) -> [TodoSuggestedTask] {
         let jsonSlice = stripModelWrappers(from: raw)
-        guard let data = jsonSlice.data(using: .utf8) else { return [] }
-
-        if let decoded = try? JSONDecoder().decode([RawSuggestedTaskPayload].self, from: data) {
-            return decoded.compactMap {
-                makeSuggestedTask(title: $0.title, duration: $0.durationMinutes, priorityRaw: $0.priority)
+        if let data = jsonSlice.data(using: .utf8) {
+            if let decoded = try? JSONDecoder().decode([RawSuggestedTaskPayload].self, from: data) {
+                return decoded.compactMap {
+                    makeSuggestedTask(title: $0.title, duration: $0.durationMinutes, priorityRaw: $0.priority)
+                }
+            }
+            if let stringList = try? JSONDecoder().decode([String].self, from: data) {
+                return stringList.compactMap { makeSuggestedTask(title: $0, duration: nil, priorityRaw: nil) }
             }
         }
-        if let stringList = try? JSONDecoder().decode([String].self, from: data) {
-            return stringList.compactMap { makeSuggestedTask(title: $0, duration: nil, priorityRaw: nil) }
+        return extractBulletLines(from: raw).compactMap {
+            makeSuggestedTask(title: $0, duration: nil, priorityRaw: nil)
         }
-        return []
     }
 
     static func parseSubtaskStringsJSON(_ raw: String) -> [String] {
         let jsonSlice = stripModelWrappers(from: raw)
-        guard let data = jsonSlice.data(using: .utf8) else { return [] }
-        if let decoded = try? JSONDecoder().decode([String].self, from: data) {
+        if let data = jsonSlice.data(using: .utf8),
+           let decoded = try? JSONDecoder().decode([String].self, from: data) {
             return decoded.map(cleanStepString)
         }
-        return []
+        return extractBulletLines(from: raw)
     }
 
     static func filterSuggestedTasks(
@@ -357,7 +429,9 @@ extension NebliiTaskSuggestionEngine {
         case "low": priority = .low
         default: priority = .medium
         }
-        let slug = cleaned.lowercased().replacingOccurrences(of: "[^a-z0-9]+", with: "-", options: .regularExpression)
+        let slug = cleaned.folding(options: .diacriticInsensitive, locale: .current)
+            .lowercased()
+            .replacingOccurrences(of: "[^a-z0-9]+", with: "-", options: .regularExpression)
         return TodoSuggestedTask(
             id: "ai-\(slug)",
             title: cleaned,

@@ -12,11 +12,37 @@ public extension TodoInboxViewModel {
         lists: [TaskList],
         tasks: [NebliiTask],
         showSuggestedTasks: Bool,
-        seed: Int
+        seed: Int,
+        modelReady: Bool? = nil
     ) -> String {
-        let listKey = criteria.selectedListID?.uuidString ?? "all"
-        let catKey = criteria.selectedCategory ?? ""
-        return "\(showSuggestedTasks)|\(listKey)|\(catKey)|\(tasks.count)|\(lists.count)|\(seed)"
+        let isModelReady = modelReady ?? NebliiModelDownloadManager.shared.state.isReady
+        let selectedList = criteria.selectedListID.flatMap { id in lists.first { $0.id == id } }
+        let listKey = selectedList?.id.uuidString ?? criteria.selectedListID?.uuidString ?? "all"
+        let listName = selectedList?.name ?? ""
+        let listDetails = selectedList?.details ?? ""
+        let listCategory = selectedList?.category ?? criteria.selectedCategory ?? ""
+        let scopedTasks: [NebliiTask] = if let selectedList {
+            tasks.filter { $0.listID == selectedList.id }
+        } else {
+            tasks
+        }
+        let activeTitles = scopedTasks
+            .filter { !$0.isCompleted }
+            .prefix(6)
+            .map(\.title)
+            .joined(separator: ",")
+        return [
+            "\(showSuggestedTasks)",
+            "\(isModelReady)",
+            listKey,
+            listName,
+            listDetails,
+            listCategory,
+            activeTitles,
+            "\(tasks.count)",
+            "\(lists.count)",
+            "\(seed)"
+        ].joined(separator: "|")
     }
 
     /// Builds a relevance context snapshot for the currently selected list and its tasks.

@@ -3,26 +3,6 @@ import Foundation
 import MLXLMCommon
 #endif
 
-private struct FlexibleToolCodingKey: CodingKey {
-    let stringValue: String
-    let intValue: Int?
-
-    init?(stringValue: String) {
-        self.stringValue = stringValue
-        self.intValue = nil
-    }
-
-    init?(intValue: Int) {
-        self.stringValue = String(intValue)
-        self.intValue = intValue
-    }
-
-    init(_ key: String) {
-        self.stringValue = key
-        self.intValue = nil
-    }
-}
-
 /// Platform-independent decoded payload supporting snake_case and camelCase keys from tool calls.
 public struct NebliiDecodedCreateTaskPayload: Decodable, Equatable, Sendable {
     public let title: String
@@ -33,8 +13,8 @@ public struct NebliiDecodedCreateTaskPayload: Decodable, Equatable, Sendable {
     public let subtasks: [String]?
 
     public init(from decoder: Decoder) throws {
-        let container = try decoder.container(keyedBy: FlexibleToolCodingKey.self)
-        self.title = try container.decode(String.self, forKey: FlexibleToolCodingKey("title"))
+        let container = try decoder.container(keyedBy: NebliiFlexibleCodingKey.self)
+        self.title = try container.decode(String.self, forKey: NebliiFlexibleCodingKey("title"))
         self.emoji = try Self.decodeFirst(String.self, from: container, keys: ["emoji"]) ?? "✅"
         self.colorHex = try Self.decodeFirst(
             String.self,
@@ -56,11 +36,11 @@ public struct NebliiDecodedCreateTaskPayload: Decodable, Equatable, Sendable {
 
     private static func decodeFirst<T: Decodable>(
         _ type: T.Type,
-        from container: KeyedDecodingContainer<FlexibleToolCodingKey>,
+        from container: KeyedDecodingContainer<NebliiFlexibleCodingKey>,
         keys: [String]
     ) throws -> T? {
         for keyName in keys {
-            if let value = try container.decodeIfPresent(type, forKey: FlexibleToolCodingKey(keyName)) {
+            if let value = try container.decodeIfPresent(type, forKey: NebliiFlexibleCodingKey(keyName)) {
                 return value
             }
         }
@@ -74,17 +54,17 @@ public struct NebliiDecodedAddSubtasksPayload: Decodable, Equatable, Sendable {
     public let steps: [String]
 
     public init(from decoder: Decoder) throws {
-        let container = try decoder.container(keyedBy: FlexibleToolCodingKey.self)
+        let container = try decoder.container(keyedBy: NebliiFlexibleCodingKey.self)
         var resolvedTaskID: String?
         for keyName in ["taskId", "taskID", "task_id"] {
-            if let value = try container.decodeIfPresent(String.self, forKey: FlexibleToolCodingKey(keyName)) {
+            if let value = try container.decodeIfPresent(String.self, forKey: NebliiFlexibleCodingKey(keyName)) {
                 resolvedTaskID = value
                 break
             }
         }
         guard let taskId = resolvedTaskID else {
             throw DecodingError.keyNotFound(
-                FlexibleToolCodingKey("taskId"),
+                NebliiFlexibleCodingKey("taskId"),
                 DecodingError.Context(
                     codingPath: container.codingPath,
                     debugDescription: "Missing taskId / task_id key."
@@ -92,7 +72,7 @@ public struct NebliiDecodedAddSubtasksPayload: Decodable, Equatable, Sendable {
             )
         }
         self.taskId = taskId
-        self.steps = try container.decode([String].self, forKey: FlexibleToolCodingKey("steps"))
+        self.steps = try container.decode([String].self, forKey: NebliiFlexibleCodingKey("steps"))
     }
 }
 

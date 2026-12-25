@@ -151,4 +151,86 @@ final class NebliiTaskSuggestionEngineTests: XCTestCase {
         XCTAssertTrue(composerVM.draftSubtasks.isEmpty)
         XCTAssertNotNil(composerVM.breakdownFeedbackMessage)
     }
+
+    func testAISuggestTasksDecodesFlexibleJSONKeys() async {
+        let raw = """
+        [
+          {"task": "Pack travel adapter and power bank", "duration": 15, "priority": "high"},
+          {"name": "Download offline city map", "duration_minutes": 10, "priority": "medium"},
+          {"text": "Confirm hotel check-in window", "duration": "20", "priority": "low"}
+        ]
+        """
+        let completer = MockStructuredCompleter(response: raw)
+        let engine = NebliiTaskSuggestionEngine(completer: completer)
+        let context = NebliiListSuggestionContext(listName: "Trip to Kyoto", listCategory: "Travel")
+
+        let results = await engine.suggestTasks(for: context, maxCount: 3)
+        XCTAssertEqual(results.map(\.title), [
+            "Pack travel adapter and power bank",
+            "Download offline city map",
+            "Confirm hotel check-in window"
+        ])
+        XCTAssertEqual(results.map(\.durationMinutes), [15, 10, 20])
+        XCTAssertEqual(results.map(\.priority), [.high, .medium, .low])
+    }
+
+    func testAISuggestTasksAndSubtasksParseBulletListFallback() async {
+        let rawTasks = """
+        - Buy avocados and sourdough bread
+        2. Restock sparkling water and coffee beans
+        """
+        let taskEngine = NebliiTaskSuggestionEngine(completer: MockStructuredCompleter(response: rawTasks))
+        let taskContext = NebliiListSuggestionContext(listName: "Groceries")
+        let suggested = await taskEngine.suggestTasks(for: taskContext, maxCount: 3)
+        XCTAssertEqual(suggested.map(\.title), [
+            "Buy avocados and sourdough bread",
+            "Restock sparkling water and coffee beans"
+        ])
+
+        let rawSubtasks = """
+        1. Export quarterly receipts from bank portal
+        - Categorize software and travel expenses
+        """
+        let subtaskEngine = NebliiTaskSuggestionEngine(completer: MockStructuredCompleter(response: rawSubtasks))
+        let subtaskContext = NebliiSubtaskSuggestionContext(title: "Prepare Q4 tax summary")
+        let steps = await subtaskEngine.suggestSubtasks(for: subtaskContext, maxCount: 4)
+        XCTAssertEqual(steps, [
+            "Export quarterly receipts from bank portal",
+            "Categorize software and travel expenses"
+        ])
+    }
+
+    func testTruncatedThinkOutputFallsBackCleanly() async {
+        let truncated = "<think>Analyzing the user's grocery list [eggs, milk] to propose..."
+        let engine = NebliiTaskSuggestionEngine(completer: MockStructuredCompleter(response: truncated))
+
+        let groceryContext = NebliiListSuggestionContext(listName: "Groceries")
+        let tasks = await engine.suggestTasks(for: groceryContext, maxCount: 3)
+        XCTAssertFalse(tasks.isEmpty)
+
+        let subtaskContext = NebliiSubtaskSuggestionContext(
+            title: "Prepare quarterly sprint report",
+            notes: "Include roadmap milestones, metrics, and demo slides"
+        )
+        let subtasks = await engine.suggestSubtasks(for: subtaskContext, maxCount: 4)
+        XCTAssertFalse(subtasks.isEmpty)
+    }
+
+    func testSpanishOfflineSuggestionsAndStrictRelevanceGate() async {
+        let engine = NebliiTaskSuggestionEngine(completer: MockStructuredCompleter(response: nil))
+
+        let spanishContext = NebliiListSuggestionContext(
+            listName: "Supermercado",
+            listDetails: "Compras semanales de comida"
+        )
+        let spanishSuggestions = await engine.suggestTasks(for: spanishContext, maxCount: 3)
+        XCTAssertFalse(spanishSuggestions.isEmpty)
+        XCTAssertTrue(spanishSuggestions.allSatisfy {
+            NebliiTaskSuggestionEngine.isLikelySpanishSignal($0.title)
+        })
+
+        let vagueSpanishContext = NebliiListSuggestionContext(listName: "Varios")
+        let vagueResults = await engine.suggestTasks(for: vagueSpanishContext, maxCount: 3)
+        XCTAssertTrue(vagueResults.isEmpty)
+    }
 }

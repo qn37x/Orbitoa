@@ -32,3 +32,31 @@ public extension ModelContext {
         }
     }
 }
+
+public extension NebliiSharedDefaults {
+    /// Filters and sorts tasks for the given day and writes widget snapshots to shared defaults.
+    func syncWidgetSnapshots(
+        from tasks: [NebliiTask],
+        forDay day: Date,
+        calendar: Calendar = .current
+    ) {
+        let filtered = TodayReshuffleEngine.filterTasks(
+            tasks,
+            forDay: day,
+            includeAnytime: true,
+            calendar: calendar
+        )
+        let sorted = TodayReshuffleEngine.sortTasks(filtered, by: .chronological)
+        saveWidgetTasks(sorted.map { WidgetTaskSnapshot(task: $0) })
+    }
+
+    /// Fetches tasks from SwiftData for the given day and writes widget snapshots to shared defaults.
+    func syncWidgetSnapshots(
+        in context: ModelContext,
+        forDay day: Date,
+        calendar: Calendar = .current
+    ) {
+        let allTasks = (try? context.fetch(FetchDescriptor<NebliiTask>())) ?? []
+        syncWidgetSnapshots(from: allTasks, forDay: day, calendar: calendar)
+    }
+}

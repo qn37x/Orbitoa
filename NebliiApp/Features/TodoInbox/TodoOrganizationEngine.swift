@@ -198,23 +198,6 @@ public enum TodoEisenhowerQuadrant: String, CaseIterable, Sendable, Identifiable
     }
 }
 
-/// Persisted visibility toggles exposed in the To-Do `View options` submenu (Screen 06).
-public struct TodoViewOptions: Equatable, Sendable {
-    public var showCompletedTasks: Bool
-    public var showSuggestedTasks: Bool
-    public var showTaskDuration: Bool
-
-    public init(
-        showCompletedTasks: Bool = true,
-        showSuggestedTasks: Bool = true,
-        showTaskDuration: Bool = true
-    ) {
-        self.showCompletedTasks = showCompletedTasks
-        self.showSuggestedTasks = showSuggestedTasks
-        self.showTaskDuration = showTaskDuration
-    }
-}
-
 /// Filter and sort configuration applied to the To-Do inbox task list.
 public struct TodoFilterCriteria: Equatable, Sendable {
     public var selectedListID: UUID?

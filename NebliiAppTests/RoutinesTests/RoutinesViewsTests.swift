@@ -172,7 +172,6 @@ final class RoutinesViewsTests: XCTestCase {
         hostAndLayout(RoutineDetailView(routine: emptyRoutine, viewModel: viewModel), container: container)
         hostAndLayout(RoutineDetailView(routineID: routine.id, viewModel: viewModel), container: container)
         hostAndLayout(RoutineDetailView(routineID: UUID(), viewModel: viewModel), container: container)
-        hostAndLayout(RoutineDetailByIDView(routineID: routine.id, viewModel: viewModel), container: container)
         #endif
     }
 

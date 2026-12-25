@@ -24,65 +24,6 @@ public struct TodoSuggestedTask: Identifiable, Equatable, Sendable {
         self.badgeColor = badgeColor
         self.priority = priority
     }
-
-    static let catalog: [TodoSuggestedTask] = [
-        TodoSuggestedTask(
-            id: "clean-kitchen-counters",
-            title: "Clean kitchen counters",
-            emoji: "🧽",
-            durationMinutes: 15,
-            badgeColor: .sky,
-            priority: .medium
-        ),
-        TodoSuggestedTask(
-            id: "review-todo-list",
-            title: "Review to-do list",
-            emoji: "📋",
-            durationMinutes: 15,
-            badgeColor: .cream,
-            priority: .medium
-        ),
-        TodoSuggestedTask(
-            id: "wash-dishes",
-            title: "Wash dishes",
-            emoji: "🧼",
-            durationMinutes: 15,
-            badgeColor: .mint,
-            priority: .low
-        ),
-        TodoSuggestedTask(
-            id: "take-medication",
-            title: "Take medication",
-            emoji: "💊",
-            durationMinutes: 15,
-            badgeColor: .butter,
-            priority: .high
-        ),
-        TodoSuggestedTask(
-            id: "take-out-trash",
-            title: "Take out the trash",
-            emoji: "🗑️",
-            durationMinutes: 15,
-            badgeColor: .cream,
-            priority: .low
-        ),
-        TodoSuggestedTask(
-            id: "fill-water",
-            title: "Fill the water bottle",
-            emoji: "💧",
-            durationMinutes: 15,
-            badgeColor: .sky,
-            priority: .low
-        ),
-        TodoSuggestedTask(
-            id: "desk-surface",
-            title: "Organize the desk surface",
-            emoji: "🖥️",
-            durationMinutes: 15,
-            badgeColor: .sky,
-            priority: .low
-        )
-    ]
 }
 
 /// Collapsible section header pill (`TO-DO (3)`, `DONE (2)`, `HIGH`, etc.) with optional trailing `+` action.
@@ -348,49 +289,6 @@ struct TodoSuggestedTasksSection: View {
             .contentShape(Rectangle())
             .accessibilityLabel("Add suggested task \(item.title)")
         }
-    }
-}
-
-struct TodoEmptyInboxCard: View {
-    let hasActiveFilters: Bool
-    let onClearFilters: () -> Void
-    let onAddTask: () -> Void
-
-    var body: some View {
-        VStack(spacing: NebliiSpacing.md) {
-            NebliiOrbMascotView(mood: .idle, size: 56)
-
-            Text(hasActiveFilters ? "No matching to-dos" : "Your To-Do inbox is clear")
-                .font(NebliiTypography.editorialHeadline)
-                .foregroundStyle(NebliiColor.primaryInk)
-                .multilineTextAlignment(.center)
-
-            Text(
-                hasActiveFilters
-                    ? "Try clearing your filter to see more tasks."
-                    : "Capture tasks here anytime and group them however you like."
-            )
-            .font(NebliiTypography.cardSubtitle)
-            .foregroundStyle(NebliiColor.secondaryInk)
-            .multilineTextAlignment(.center)
-
-            if hasActiveFilters {
-                NebliiSecondaryButton(
-                    title: "Clear Filters",
-                    leadingSystemImage: "xmark",
-                    action: onClearFilters
-                )
-            } else {
-                NebliiPrimaryButton(
-                    title: "Add a To-Do",
-                    trailingSystemImage: "plus",
-                    action: onAddTask
-                )
-            }
-        }
-        .padding(NebliiSpacing.xl)
-        .frame(maxWidth: .infinity)
-        .nebliiCardStyle()
     }
 }
 

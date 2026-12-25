@@ -146,14 +146,7 @@ public extension TodoInboxViewModel {
 
     /// Writes today's task snapshots to App Group defaults and requests a WidgetKit reload.
     func syncWidgetSnapshots(from tasks: [NebliiTask], referenceDate: Date = Date()) {
-        let filtered = TodayReshuffleEngine.filterTasks(
-            tasks,
-            forDay: referenceDate,
-            includeAnytime: true,
-            calendar: .current
-        )
-        let sorted = TodayReshuffleEngine.sortTasks(filtered, by: .chronological)
-        NebliiSharedDefaults().saveWidgetTasks(sorted.map { WidgetTaskSnapshot(task: $0) })
+        NebliiSharedDefaults().syncWidgetSnapshots(from: tasks, forDay: referenceDate)
         NebliiLiveActivityManager().reloadWidgets(at: referenceDate)
     }
 

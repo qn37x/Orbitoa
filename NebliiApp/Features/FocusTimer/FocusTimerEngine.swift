@@ -156,24 +156,11 @@ public enum FocusTimerEngine {
 
     /// Formats a non-negative second count as `"MM:SS"` under an hour or `"H:MM:SS"` at or above 1 hour.
     public static func formatCountdown(seconds: Int) -> String {
-        let clamped = max(0, seconds)
-        if clamped >= 3_600 {
-            let hours = clamped / 3_600
-            let minutes = (clamped % 3_600) / 60
-            let secs = clamped % 60
-            return "\(hours):\(twoDigits(minutes)):\(twoDigits(secs))"
-        }
-        let minutes = clamped / 60
-        let secs = clamped % 60
-        return "\(twoDigits(minutes)):\(twoDigits(secs))"
+        NebliiFocusActivityAttributes.formattedRemaining(seconds: seconds)
     }
 
     /// Clamps a minute count into `[minTotalSeconds, maxTotalSeconds]` seconds.
     public static func clampedSeconds(forMinutes minutes: Int) -> Int {
         min(maxTotalSeconds, max(minTotalSeconds, minutes * 60))
-    }
-
-    private static func twoDigits(_ value: Int) -> String {
-        value < 10 ? "0\(value)" : "\(value)"
     }
 }

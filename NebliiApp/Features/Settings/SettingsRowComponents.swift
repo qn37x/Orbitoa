@@ -213,26 +213,3 @@ public struct SettingsMenuRow<Option: Identifiable & Hashable>: View {
         .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
     }
 }
-
-/// Centered destructive action row inside a grouped Settings card.
-public struct SettingsDestructiveRow: View {
-    public let title: String
-    public let action: () -> Void
-
-    public init(title: String, action: @escaping () -> Void) {
-        self.title = title
-        self.action = action
-    }
-
-    public var body: some View {
-        Button(role: .destructive, action: action) {
-            Text(title)
-                .font(.system(size: 16, weight: .medium, design: .default))
-                .foregroundStyle(NebliiColor.destructive)
-                .frame(maxWidth: .infinity, minHeight: 52, alignment: .center)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(title)
-    }
-}

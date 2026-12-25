@@ -334,14 +334,7 @@ public final class TodayPlannerViewModel {
         from tasks: [NebliiTask],
         defaults: NebliiSharedDefaults = NebliiSharedDefaults()
     ) {
-        let filtered = TodayReshuffleEngine.filterTasks(
-            tasks,
-            forDay: selectedDate,
-            includeAnytime: true,
-            calendar: calendar
-        )
-        let sorted = TodayReshuffleEngine.sortTasks(filtered, by: .chronological)
-        defaults.saveWidgetTasks(sorted.map { WidgetTaskSnapshot(task: $0) })
+        defaults.syncWidgetSnapshots(from: tasks, forDay: selectedDate, calendar: calendar)
     }
 
     private func bucketedTasks(from tasks: [NebliiTask]) -> [TimeOfDaySection: [NebliiTask]] {

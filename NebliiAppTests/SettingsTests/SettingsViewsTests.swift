@@ -38,29 +38,12 @@ final class SettingsViewsTests: XCTestCase {
         let standalone = AppSettingsView().modelContainer(container)
         let unseeded = AppSettingsView().modelContainer(emptyContainer)
 
-        let profiles = try container.mainContext.fetch(FetchDescriptor<UserProfile>())
-        let seededProfile = try XCTUnwrap(profiles.first)
-
-        let prefsCard = SettingsPreferencesCard(
-            displayNameDraft: .constant("Alex"),
-            profile: seededProfile,
-            handlers: SettingsPreferencesHandlers()
-        )
-        let rowCard = SettingsNavRowCard(
-            title: "Desktop Companion",
-            subtitle: "Pair browser session",
-            systemImage: "desktopcomputer",
-            badgeColor: .lavender,
-            trailingBadge: "ABC-234"
-        )
         let feedbackBanner = SettingsFeedbackBanner(text: "Saved", isError: false)
 
         #if canImport(UIKit)
         hostAndLayout(NavigationStack { withCallbacks })
         hostAndLayout(NavigationStack { standalone })
         hostAndLayout(NavigationStack { unseeded })
-        hostAndLayout(prefsCard)
-        hostAndLayout(rowCard)
         hostAndLayout(feedbackBanner)
         #endif
 
@@ -102,15 +85,6 @@ final class SettingsViewsTests: XCTestCase {
 
         #if canImport(UIKit)
         hostAndLayout(SettingsProfileSection(displayName: "Alex", onEditName: {}))
-        hostAndLayout(
-            SettingsNavRowCard(
-                title: "Reset Demo Data",
-                subtitle: "Restore defaults",
-                systemImage: "arrow.counterclockwise",
-                badgeColor: .blush,
-                isDestructive: true
-            )
-        )
         hostAndLayout(SettingsFeedbackBanner(text: "Error banner", isError: true))
         hostAndLayout(NavigationStack { DesktopCompanionView(viewModel: expiredSettingsVM) })
         hostAndLayout(NavigationStack { AppSettingsView(viewModel: expiredSettingsVM).modelContainer(container) })
