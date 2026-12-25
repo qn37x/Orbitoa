@@ -156,7 +156,7 @@ public enum FocusTimerEngine {
 
     /// Formats a non-negative second count as `"MM:SS"` under an hour or `"H:MM:SS"` at or above 1 hour.
     public static func formatCountdown(seconds: Int) -> String {
-        NebliiFocusActivityAttributes.formattedRemaining(seconds: seconds)
+        NebliiFocusActivityFormatter.formattedRemaining(seconds: seconds)
     }
 
     /// Clamps a minute count into `[minTotalSeconds, maxTotalSeconds]` seconds.
