@@ -266,4 +266,34 @@ final class AICompanionMultimodalComposerTests: XCTestCase {
         let row = AICompanionMessageRow(message: restored)
         _ = row.body
     }
+
+    func testBatchedVisionPolicySplitsTenPhotosIntoTwoImageBatches() {
+        XCTAssertFalse(NebliiInferenceResourcePolicy.shouldUseBatchedVision(imageCount: 3))
+        XCTAssertTrue(NebliiInferenceResourcePolicy.shouldUseBatchedVision(imageCount: 4))
+        XCTAssertTrue(NebliiInferenceResourcePolicy.shouldUseBatchedVision(imageCount: 10))
+
+        let tenPhotos = (0..<10).map { Data([UInt8($0)]) }
+        let batches = NebliiInferenceResourcePolicy.imageBatches(for: tenPhotos)
+        XCTAssertEqual(batches.count, 5)
+        XCTAssertTrue(batches.allSatisfy { $0.count == 2 })
+
+        let fivePhotos = Array(tenPhotos.prefix(5))
+        let oddBatches = NebliiInferenceResourcePolicy.imageBatches(for: fivePhotos)
+        XCTAssertEqual(oddBatches.map(\.count), [2, 2, 1])
+
+        let extractPrompt = NebliiInferenceResourcePolicy.buildBatchExtractionPrompt(
+            batchIndex: 1, totalBatches: 5, imageCount: 2, userPrompt: "Organiza mi casa"
+        )
+        XCTAssertTrue(extractPrompt.contains("Batch 1 of 5"))
+        XCTAssertTrue(extractPrompt.contains("Organiza mi casa"))
+
+        let consolidated = NebliiInferenceResourcePolicy.buildConsolidatedVisionPrompt(
+            userPrompt: "Organiza mi casa",
+            batchSummaries: ["- Cocina con trastes", "- Escritorio con papeles"],
+            totalImages: 4
+        )
+        XCTAssertTrue(consolidated.contains("4 attached photos"))
+        XCTAssertTrue(consolidated.contains("Cocina con trastes"))
+        XCTAssertTrue(consolidated.contains("Escritorio con papeles"))
+    }
 }

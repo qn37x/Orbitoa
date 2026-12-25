@@ -172,9 +172,9 @@ public enum NebliiInferenceResourcePolicy: Sendable {
 #if (canImport(MLXVLM) || canImport(MLXLLM)) && canImport(MLXLMCommon)
 /// Production actor runtime backed by `mlx-swift-lm` supporting both VLM and text-only LLM models.
 public actor LiveMLXInferenceRuntime: NebliiInferenceRuntime {
-    private var container: ModelContainer?
-    private var session: ChatSession?
-    private var activeConfiguration: NebliiRuntimeConfiguration?
+    var container: ModelContainer?
+    var session: ChatSession?
+    var activeConfiguration: NebliiRuntimeConfiguration?
     private let memoryWarningObserver = MemoryWarningObserverBox()
 
     public init() {}
@@ -214,51 +214,54 @@ public actor LiveMLXInferenceRuntime: NebliiInferenceRuntime {
         }
         let budget = Self.currentBudget(for: activeConfiguration)
         let supportsVision = activeConfiguration.modelDescriptor.modality.supportsVision
-        let incomingImageCount = supportsVision ? parts.reduce(0) { count, part in
-            if case .image = part { return count + 1 }
-            return count
-        } : 0
-        let effectiveLongEdge = NebliiInferenceResourcePolicy.effectiveImageLongEdge(
-            baseLongEdge: budget.maxImageLongEdge,
-            imageCount: incomingImageCount
-        )
-        #if canImport(MLX)
-        MLX.Memory.cacheLimit = incomingImageCount > 0
-            ? min(budget.gpuCacheLimitBytes, NebliiInferenceResourcePolicy.multimodalCacheLimitCapBytes)
-            : budget.gpuCacheLimitBytes
-        if incomingImageCount > 0 { MLX.Memory.clearCache() }
-        #endif
         var textSegments: [String] = []
-        var images: [UserInput.Image] = []
-        textSegments.reserveCapacity(parts.count)
-        images.reserveCapacity(incomingImageCount)
-
+        var rawImageDatas: [Data] = []
         for part in parts {
             switch part {
-            case .text(let value):
-                textSegments.append(value)
-            case .image(let data):
-                guard supportsVision else { continue }
-                #if canImport(CoreImage)
-                let decoded: CIImage? = autoreleasepool {
-                    NebliiInferenceResourcePolicy.downscaledCIImage(from: data, maxLongEdge: effectiveLongEdge)
-                }
-                if let ciImage = decoded {
-                    images.append(.ciImage(ciImage))
-                } else {
-                    NebliiEngineDiagnostics.logEngineFailure(
-                        stage: "send.imageDecodeFailed",
-                        configuration: activeConfiguration,
-                        error: NebliiPlannerEngineError.initializationFailed(
-                            "Failed to decode attached image data (\(data.count) bytes)."
-                        )
-                    )
-                }
-                #endif
+            case .text(let value): textSegments.append(value)
+            case .image(let data) where supportsVision: rawImageDatas.append(data)
+            case .image: break
             }
         }
-
         let prompt = textSegments.joined(separator: "\n").trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !prompt.isEmpty || !rawImageDatas.isEmpty else {
+            throw NebliiPlannerEngineError.emptyRequest
+        }
+        if NebliiInferenceResourcePolicy.shouldUseBatchedVision(imageCount: rawImageDatas.count) {
+            return try await sendBatchedVisionTurn(prompt: prompt, imageDatas: rawImageDatas, budget: budget)
+        }
+
+        let effectiveLongEdge = NebliiInferenceResourcePolicy.effectiveImageLongEdge(
+            baseLongEdge: budget.maxImageLongEdge,
+            imageCount: rawImageDatas.count
+        )
+        #if canImport(MLX)
+        MLX.Memory.cacheLimit = rawImageDatas.isEmpty
+            ? budget.gpuCacheLimitBytes
+            : min(budget.gpuCacheLimitBytes, NebliiInferenceResourcePolicy.multimodalCacheLimitCapBytes)
+        if !rawImageDatas.isEmpty { MLX.Memory.clearCache() }
+        #endif
+
+        var images: [UserInput.Image] = []
+        images.reserveCapacity(rawImageDatas.count)
+        #if canImport(CoreImage)
+        for data in rawImageDatas {
+            let decoded: CIImage? = autoreleasepool {
+                NebliiInferenceResourcePolicy.downscaledCIImage(from: data, maxLongEdge: effectiveLongEdge)
+            }
+            if let ciImage = decoded {
+                images.append(.ciImage(ciImage))
+            } else {
+                NebliiEngineDiagnostics.logEngineFailure(
+                    stage: "send.imageDecodeFailed",
+                    configuration: activeConfiguration,
+                    error: NebliiPlannerEngineError.initializationFailed(
+                        "Failed to decode attached image data (\(data.count) bytes)."
+                    )
+                )
+            }
+        }
+        #endif
         guard !prompt.isEmpty || !images.isEmpty else {
             throw NebliiPlannerEngineError.emptyRequest
         }
