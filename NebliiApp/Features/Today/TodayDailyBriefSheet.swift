@@ -30,6 +30,7 @@ private final class DailyBriefWeatherAuthHelper: NSObject, CLLocationManagerDele
 
 /// OLED Daily Brief summary sheet opened from the Today options menu.
 public struct TodayDailyBriefSheet: View {
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.dismiss) private var dismiss
     @State private var weatherAuth = DailyBriefWeatherAuthHelper()
 
@@ -101,7 +102,8 @@ public struct TodayDailyBriefSheet: View {
                     .font(.system(size: 15, weight: .bold))
                     .foregroundStyle(NebliiColor.primaryInk)
                     .frame(width: 36, height: 36)
-                    .nebliiGlassCircle(isInteractive: true)
+                    .background(reduceTransparency ? NebliiColor.oledElevated : .clear, in: Circle())
+                    .glassEffect(reduceTransparency ? .identity : .regular.interactive(), in: Circle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Close Daily Brief")

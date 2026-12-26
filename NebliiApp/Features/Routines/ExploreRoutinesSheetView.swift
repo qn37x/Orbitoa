@@ -29,6 +29,7 @@ public struct ExploreRoutineCardItem: Identifiable, Sendable {
 
 /// Scrollable Explore Routines sheet with live search, category chips, and one-tap `↑` day quick-add.
 public struct ExploreRoutinesSheetView: View {
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
 
@@ -139,7 +140,8 @@ public struct ExploreRoutinesSheetView: View {
                     .font(.system(size: 15, weight: .bold))
                     .foregroundStyle(NebliiColor.primaryInk)
                     .frame(width: 38, height: 38)
-                    .nebliiGlassCircle(isInteractive: true)
+                    .background(reduceTransparency ? NebliiColor.oledElevated : .clear, in: Circle())
+                    .glassEffect(reduceTransparency ? .identity : .regular.interactive(), in: Circle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Close Explore routines")

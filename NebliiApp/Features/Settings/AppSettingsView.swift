@@ -3,6 +3,7 @@ import SwiftUI
 
 /// Primary App Settings screen matching Screens 02 & 03 with Cosmic Latte (`#FFF8E7`) + Ink (`#111111`) overrides.
 public struct AppSettingsView: View {
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
     @Query private var profiles: [UserProfile]
@@ -74,7 +75,7 @@ public struct AppSettingsView: View {
 
 private extension AppSettingsView {
     var settingsHeaderBar: some View {
-        NebliiGlassEffectContainer(spacing: NebliiSpacing.sm) {
+        GlassEffectContainer(spacing: NebliiSpacing.sm) {
             HStack(spacing: NebliiSpacing.sm) {
                 Button {
                     dismiss()
@@ -86,7 +87,8 @@ private extension AppSettingsView {
                         .contentShape(Circle())
                 }
                 .buttonStyle(.plain)
-                .nebliiGlassCircle(isInteractive: true)
+                .background(reduceTransparency ? NebliiColor.oledElevated : .clear, in: Circle())
+                .glassEffect(reduceTransparency ? .identity : .regular.interactive(), in: Circle())
                 .accessibilityLabel("Back")
                 .accessibilityHint("Returns to the previous screen")
 

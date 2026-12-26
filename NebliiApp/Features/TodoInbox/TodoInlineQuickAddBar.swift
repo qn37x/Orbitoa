@@ -5,6 +5,7 @@ import UIKit
 
 /// Inline iOS 26 Liquid Glass quick-add bar matching the reference quick-capture drawer above the keyboard.
 struct TodoInlineQuickAddBar: View {
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @FocusState private var isTitleFocused: Bool
     @State private var hasReceivedFocus = false
     @State private var isTransitioningToSheet = false
@@ -75,7 +76,14 @@ struct TodoInlineQuickAddBar: View {
         .padding(.horizontal, NebliiSpacing.md)
         .padding(.top, NebliiSpacing.md)
         .padding(.bottom, NebliiSpacing.sm)
-        .nebliiGlassSurface(cornerRadius: 26)
+        .background(
+            reduceTransparency ? NebliiColor.elevatedSurface : .clear,
+            in: RoundedRectangle(cornerRadius: 26, style: .continuous)
+        )
+        .glassEffect(
+            reduceTransparency ? .identity : .regular,
+            in: RoundedRectangle(cornerRadius: 26, style: .continuous)
+        )
         .padding(.horizontal, NebliiSpacing.xs)
         .padding(.bottom, NebliiSpacing.xs)
         .onAppear {

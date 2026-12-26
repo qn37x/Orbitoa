@@ -1,10 +1,9 @@
-#if compiler(>=6.2) && canImport(Speech) && canImport(AVFoundation)
+#if canImport(Speech) && canImport(AVFoundation)
 import AVFoundation
 import Foundation
 import Speech
 
 /// On-device iOS 26 `SpeechAnalyzer` + `SpeechTranscriber` streaming session with clean fallback signaling.
-@available(iOS 26.0, *)
 enum TaskSpeechAnalyzerSession {
     /// Returns a live transcript when `SpeechTranscriber` is available and installed, or `nil` to fall back.
     static func tryCapture(

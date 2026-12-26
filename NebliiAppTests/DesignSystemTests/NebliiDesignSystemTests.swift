@@ -204,10 +204,7 @@ final class NebliiDesignSystemTests: XCTestCase {
         let trackOverflow = NebliiProgressTrack(progress: 1.5)
         let slider = SlideToUnlockBar(title: "Slide to start") {}
 
-        let defaultGlass = NebliiGlassSurfaceModifier()
-        let customGlass = NebliiGlassSurfaceModifier(cornerRadius: NebliiRadius.sm)
         let cardStyled = Text("Card").nebliiCardStyle()
-        let glassStyled = Text("Glass").nebliiGlassSurface()
 
         XCTAssertEqual(primary.title, "Continue")
         XCTAssertFalse(primaryDisabled.isEnabled)
@@ -220,8 +217,6 @@ final class NebliiDesignSystemTests: XCTestCase {
         XCTAssertEqual(trackNegative.normalizedProgress, 0.0)
         XCTAssertEqual(trackOverflow.normalizedProgress, 1.0)
         XCTAssertEqual(slider.title, "Slide to start")
-        XCTAssertEqual(defaultGlass.cornerRadius, NebliiRadius.card)
-        XCTAssertEqual(customGlass.cornerRadius, NebliiRadius.sm)
 
         for mood in NebliiOrbMood.allCases {
             let orb = NebliiOrbMascotView(mood: mood, size: 56)
@@ -241,7 +236,6 @@ final class NebliiDesignSystemTests: XCTestCase {
         _ = trackOverflow.body
         _ = slider.body
         _ = cardStyled
-        _ = glassStyled
     }
 
     #if canImport(UIKit)
@@ -279,19 +273,12 @@ final class NebliiDesignSystemTests: XCTestCase {
     #endif
 
     @MainActor
-    func testLiquidGlassModifiersAndContainerInstantiateCleanly() {
-        let interactiveSurface = NebliiGlassSurfaceModifier(cornerRadius: NebliiRadius.sheet, isInteractive: true)
-        let capsuleModifier = NebliiGlassShapeModifier(shape: Capsule(), isInteractive: true)
-        let circleModifier = NebliiGlassShapeModifier(shape: Circle(), isInteractive: false)
-        let container = NebliiGlassEffectContainer(spacing: NebliiSpacing.sm) {
-            Text("Pill").nebliiGlassCapsule(isInteractive: true)
-            Image(systemName: "plus").nebliiGlassCircle(isInteractive: true)
+    func testNativeLiquidGlassContainerInstantiatesCleanly() {
+        let container = GlassEffectContainer(spacing: NebliiSpacing.sm) {
+            Text("Pill").glassEffect(.regular.interactive(), in: Capsule())
+            Image(systemName: "plus").glassEffect(.regular.interactive(), in: Circle())
         }
-        XCTAssertTrue(interactiveSurface.isInteractive)
-        XCTAssertTrue(capsuleModifier.isInteractive)
-        XCTAssertFalse(circleModifier.isInteractive)
-        XCTAssertEqual(container.spacing, NebliiSpacing.sm)
-        _ = container.body
+        _ = container
     }
 
     @MainActor

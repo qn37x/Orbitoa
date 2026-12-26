@@ -62,7 +62,7 @@ jobs:
           data = json.load(sys.stdin)
           candidates = []
           for runtime, devices in data.get("devices", {}).items():
-              if "iOS-18" in runtime or "iOS 18" in runtime:
+              if "iOS-26" in runtime or "iOS 26" in runtime:
                   for d in devices:
                       if d.get("isAvailable") and "iPhone" in d.get("name", ""):
                           candidates.append((0 if "iPhone 16" in d["name"] else 1, d["udid"], d["name"]))

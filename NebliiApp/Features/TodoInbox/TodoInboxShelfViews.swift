@@ -293,6 +293,7 @@ struct TodoSuggestedTasksSection: View {
 }
 
 struct TodoUndoDeletionBanner: View {
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     let deletedTitle: String
     let onUndo: () -> Void
     let onDismiss: () -> Void
@@ -327,7 +328,14 @@ struct TodoUndoDeletionBanner: View {
         }
         .padding(.leading, NebliiSpacing.md)
         .padding(.trailing, NebliiSpacing.xs)
-        .nebliiGlassSurface(cornerRadius: NebliiRadius.pill)
+        .background(
+            reduceTransparency ? NebliiColor.elevatedSurface : .clear,
+            in: RoundedRectangle(cornerRadius: NebliiRadius.pill, style: .continuous)
+        )
+        .glassEffect(
+            reduceTransparency ? .identity : .regular,
+            in: RoundedRectangle(cornerRadius: NebliiRadius.pill, style: .continuous)
+        )
         .padding(.horizontal, NebliiSpacing.md)
         .padding(.bottom, NebliiSpacing.sm)
     }

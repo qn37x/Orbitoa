@@ -147,7 +147,8 @@ private extension TaskComposerView {
                     .foregroundStyle(NebliiColor.primaryInk)
                     .frame(width: 44, height: 44)
                     .contentShape(Circle())
-                    .nebliiGlassCircle(isInteractive: true)
+                    .background(reduceTransparency ? NebliiColor.oledElevated : .clear, in: Circle())
+                    .glassEffect(reduceTransparency ? .identity : .regular.interactive(), in: Circle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Cancel and close task composer")

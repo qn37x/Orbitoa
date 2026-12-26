@@ -211,14 +211,8 @@ public struct NebliiVoiceActionBarView: View {
         .padding(.horizontal, NebliiSpacing.sm)
         .padding(.vertical, 10)
         .frame(maxWidth: .infinity)
-        .background {
-            if reduceTransparency {
-                shape.fill(NebliiColor.oledSurface)
-            } else {
-                shape.fill(.ultraThinMaterial)
-                    .overlay(shape.fill(NebliiColor.oledSurface.opacity(0.65)))
-            }
-        }
+        .background(reduceTransparency ? NebliiColor.oledSurface : .clear, in: shape)
+        .glassEffect(reduceTransparency ? .identity : .regular, in: shape)
         .overlay(
             shape.strokeBorder(
                 controller.isListening ? NebliiColor.cosmicLatte.opacity(0.55) : NebliiColor.hairlineBorder,

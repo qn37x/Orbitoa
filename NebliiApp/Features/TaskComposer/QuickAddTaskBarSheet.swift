@@ -27,6 +27,7 @@ public struct QuickAddDraftPayload: Identifiable, Sendable {
 
 /// Inline iOS 26 Liquid Glass quick-add bar docked directly above the keyboard for Today tasks.
 public struct QuickAddTaskBarSheet: View {
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
     @FocusState private var isTitleFocused: Bool
@@ -68,7 +69,14 @@ public struct QuickAddTaskBarSheet: View {
         .padding(.horizontal, NebliiSpacing.md)
         .padding(.top, NebliiSpacing.md)
         .padding(.bottom, NebliiSpacing.sm)
-        .nebliiGlassSurface(cornerRadius: 26)
+        .background(
+            reduceTransparency ? NebliiColor.elevatedSurface : .clear,
+            in: RoundedRectangle(cornerRadius: 26, style: .continuous)
+        )
+        .glassEffect(
+            reduceTransparency ? .identity : .regular,
+            in: RoundedRectangle(cornerRadius: 26, style: .continuous)
+        )
         .padding(.horizontal, NebliiSpacing.xs)
         .padding(.bottom, NebliiSpacing.xs)
         .onAppear {

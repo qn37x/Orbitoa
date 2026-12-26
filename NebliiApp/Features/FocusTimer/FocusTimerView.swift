@@ -184,7 +184,7 @@ private extension FocusTimerView {
     }
 
     var topBar: some View {
-        NebliiGlassEffectContainer(spacing: NebliiSpacing.sm) {
+        GlassEffectContainer(spacing: NebliiSpacing.sm) {
             HStack(spacing: NebliiSpacing.sm) {
                 tuneInMenu
                 Spacer()
@@ -245,7 +245,8 @@ private extension FocusTimerView {
             .padding(.horizontal, 16)
             .frame(height: 44)
             .contentShape(Capsule())
-            .nebliiGlassCapsule(isInteractive: true)
+            .background(reduceTransparency ? NebliiColor.oledElevated : .clear, in: Capsule())
+            .glassEffect(reduceTransparency ? .identity : .regular.interactive(), in: Capsule())
         }
         .accessibilityLabel("Tune in, soundscape menu")
     }
@@ -294,7 +295,8 @@ private extension FocusTimerView {
             .padding(.horizontal, 16)
             .frame(height: 44)
             .contentShape(Capsule())
-            .nebliiGlassCapsule(isInteractive: true)
+            .background(reduceTransparency ? NebliiColor.oledElevated : .clear, in: Capsule())
+            .glassEffect(reduceTransparency ? .identity : .regular.interactive(), in: Capsule())
         }
         .accessibilityLabel("Start focus presets")
     }
@@ -313,7 +315,8 @@ private extension FocusTimerView {
             .padding(.horizontal, 16)
             .frame(height: 44)
             .contentShape(Capsule())
-            .nebliiGlassCapsule(isInteractive: true)
+            .background(reduceTransparency ? NebliiColor.oledElevated : .clear, in: Capsule())
+            .glassEffect(reduceTransparency ? .identity : .regular.interactive(), in: Capsule())
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Focus end alarm: \(viewModel.alarmEnabled ? "On" : "Off")")

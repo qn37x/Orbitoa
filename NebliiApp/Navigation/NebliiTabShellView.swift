@@ -65,18 +65,9 @@ public struct NebliiTabShellView<
             .tint(NebliiColor.warmCream)
     }
 
-    @ViewBuilder
     private var configuredTabView: some View {
-        #if compiler(>=6.2)
-        if #available(iOS 26.0, *) {
-            ios26TabView
-                .tabBarMinimizeBehavior(.onScrollDown)
-        } else {
-            legacyTabView
-        }
-        #else
-        legacyTabView
-        #endif
+        ios26TabView
+            .tabBarMinimizeBehavior(.onScrollDown)
     }
 
     private var tabSelectionBinding: Binding<TabShellSelection> {
@@ -103,8 +94,6 @@ public struct NebliiTabShellView<
         )
     }
 
-    #if compiler(>=6.2)
-    @available(iOS 26.0, *)
     private var ios26TabView: some View {
         TabView(selection: tabSelectionBinding) {
             Tab(AppTab.todo.title, systemImage: AppTab.todo.systemImage, value: TabShellSelection.tab(.todo)) {
@@ -136,45 +125,6 @@ public struct NebliiTabShellView<
                 } icon: {
                     Image("NebliiAIAsteriskTab")
                         .renderingMode(.original)
-                }
-            }
-        }
-    }
-    #endif
-
-    private var legacyTabView: some View {
-        TabView(selection: tabSelectionBinding) {
-            Tab(AppTab.todo.title, systemImage: AppTab.todo.systemImage, value: TabShellSelection.tab(.todo)) {
-                todoContent()
-                    .background(NebliiColor.canvas.ignoresSafeArea())
-            }
-
-            Tab(AppTab.today.title, systemImage: AppTab.today.systemImage, value: TabShellSelection.tab(.today)) {
-                todayContent()
-                    .background(NebliiColor.canvas.ignoresSafeArea())
-            }
-
-            Tab(AppTab.focus.title, systemImage: AppTab.focus.systemImage, value: TabShellSelection.tab(.focus)) {
-                focusContent()
-                    .background(NebliiColor.canvas.ignoresSafeArea())
-            }
-
-            Tab(AppTab.progress.title, systemImage: AppTab.progress.systemImage, value: TabShellSelection.tab(.progress)) {
-                progressContent()
-                    .background(NebliiColor.canvas.ignoresSafeArea())
-            }
-
-            if embedsAICompanionTab {
-                Tab(value: TabShellSelection.aiCompanion) {
-                    aiCompanionContent()
-                        .background(NebliiColor.canvas.ignoresSafeArea())
-                } label: {
-                    Label {
-                        Text("Neblii AI")
-                    } icon: {
-                        Image("NebliiAIAsteriskTab")
-                            .renderingMode(.original)
-                    }
                 }
             }
         }

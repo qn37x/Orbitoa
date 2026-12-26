@@ -2,6 +2,7 @@ import SwiftUI
 
 /// Interactive remaining-tasks rescheduler sheet for moving incomplete tasks to tomorrow or another date.
 public struct RemainingTasksSheetView: View {
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.dismiss) private var dismiss
 
     @State private var selectedTaskIDs: Set<UUID>
@@ -105,7 +106,8 @@ public struct RemainingTasksSheetView: View {
                     .font(.system(size: 15, weight: .bold))
                     .foregroundStyle(NebliiColor.primaryInk)
                     .frame(width: 38, height: 38)
-                    .nebliiGlassCircle(isInteractive: true)
+                    .background(reduceTransparency ? NebliiColor.oledElevated : .clear, in: Circle())
+                    .glassEffect(reduceTransparency ? .identity : .regular.interactive(), in: Circle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Close remaining tasks")
@@ -248,7 +250,8 @@ public struct RemainingTasksSheetView: View {
                         .font(.system(size: 14, weight: .bold))
                         .foregroundStyle(NebliiColor.primaryInk)
                         .frame(width: 34, height: 34)
-                        .nebliiGlassCircle(isInteractive: true)
+                        .background(reduceTransparency ? NebliiColor.oledElevated : .clear, in: Circle())
+                        .glassEffect(reduceTransparency ? .identity : .regular.interactive(), in: Circle())
                 }
                 .buttonStyle(.plain)
             }

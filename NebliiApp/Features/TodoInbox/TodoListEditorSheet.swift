@@ -3,6 +3,7 @@ import SwiftUI
 
 /// Simplified, card-based modal sheet for creating, editing, pinning, or deleting a `TaskList`.
 public struct TodoListEditorSheet: View {
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
 
@@ -129,7 +130,8 @@ private extension TodoListEditorSheet {
                     .foregroundStyle(NebliiColor.primaryInk)
                     .frame(width: 44, height: 44)
                     .contentShape(Circle())
-                    .nebliiGlassCircle(isInteractive: true)
+                    .background(reduceTransparency ? NebliiColor.oledElevated : .clear, in: Circle())
+                    .glassEffect(reduceTransparency ? .identity : .regular.interactive(), in: Circle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Cancel and close list editor")

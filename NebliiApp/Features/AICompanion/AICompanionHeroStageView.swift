@@ -2,6 +2,7 @@ import SwiftUI
 
 /// Centered celestial hero stage adapting to idle space debris, voice listening, empathy check-in, and speaking states.
 struct AICompanionHeroStageView: View {
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var isHoldingEmpatheticOrb = false
 
@@ -159,7 +160,8 @@ struct AICompanionHeroStageView: View {
                     }
                     .padding(.horizontal, 16)
                     .frame(height: 44)
-                    .nebliiGlassCapsule(isInteractive: true)
+                    .background(reduceTransparency ? NebliiColor.oledElevated : .clear, in: Capsule())
+                    .glassEffect(reduceTransparency ? .identity : .regular.interactive(), in: Capsule())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(prompt.title)

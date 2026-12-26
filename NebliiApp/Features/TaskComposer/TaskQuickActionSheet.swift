@@ -94,7 +94,7 @@ public struct TaskQuickActionSheet: View {
     }
 
     private var topBar: some View {
-        NebliiGlassEffectContainer(spacing: NebliiSpacing.sm) {
+        GlassEffectContainer(spacing: NebliiSpacing.sm) {
             HStack {
                 Button {
                     onEdit()
@@ -106,7 +106,8 @@ public struct TaskQuickActionSheet: View {
                         .padding(.horizontal, 20)
                         .frame(height: 44)
                         .contentShape(Capsule())
-                        .nebliiGlassCapsule(isInteractive: true)
+                        .background(reduceTransparency ? NebliiColor.oledElevated : .clear, in: Capsule())
+                        .glassEffect(reduceTransparency ? .identity : .regular.interactive(), in: Capsule())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Edit task")
@@ -121,7 +122,8 @@ public struct TaskQuickActionSheet: View {
                         .foregroundStyle(NebliiColor.primaryInk)
                         .frame(width: 44, height: 44)
                         .contentShape(Circle())
-                        .nebliiGlassCircle(isInteractive: true)
+                        .background(reduceTransparency ? NebliiColor.oledElevated : .clear, in: Circle())
+                        .glassEffect(reduceTransparency ? .identity : .regular.interactive(), in: Circle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Dismiss task sheet")

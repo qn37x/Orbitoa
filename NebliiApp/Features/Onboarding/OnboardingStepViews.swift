@@ -204,6 +204,7 @@ struct OnboardingRoutinePickerStepView: View {
 
 /// Step 4: Notification permission step with lock-screen preview card.
 struct OnboardingNotificationStepView: View {
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     let status: OnboardingNotificationStatus
     let errorMessage: String?
 
@@ -235,7 +236,14 @@ struct OnboardingNotificationStepView: View {
                     .foregroundStyle(NebliiColor.secondaryInk)
             }
             .padding(NebliiSpacing.md)
-            .nebliiGlassSurface()
+            .background(
+                reduceTransparency ? NebliiColor.elevatedSurface : .clear,
+                in: RoundedRectangle(cornerRadius: NebliiRadius.card, style: .continuous)
+            )
+            .glassEffect(
+                reduceTransparency ? .identity : .regular,
+                in: RoundedRectangle(cornerRadius: NebliiRadius.card, style: .continuous)
+            )
             .accessibilityElement(children: .combine)
             .accessibilityLabel("Notification preview: Lunch starts in 10 minutes")
 

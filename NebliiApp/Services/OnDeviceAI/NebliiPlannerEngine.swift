@@ -116,7 +116,7 @@ public actor NebliiPlannerEngine {
         interruptedDuringActiveTurn = false
         do {
             let response = try await executeTurn(
-                request: request, parts: parts, modelURL: modelURL,
+                request: request, modelURL: modelURL,
                 canonicalPath: canonicalPath, taskStore: taskStore, mode: mode
             )
             await endActiveTurn()
@@ -423,9 +423,10 @@ private extension NebliiPlannerEngine {
     }
 
     func executeTurn(
-        request: NebliiMultimodalRequest, parts: [NebliiMessagePart], modelURL: URL,
+        request: NebliiMultimodalRequest, modelURL: URL,
         canonicalPath: String, taskStore: any NebliiTaskStoreServing, mode: NebliiInteractionMode
     ) async throws -> NebliiInferenceResponse {
+        let parts = request.orderedParts()
         if !isSessionLoaded || loadedModelPath != canonicalPath { try await prepare(modelURL: modelURL) }
         guard let runtime else { throw NebliiPlannerEngineError.runtimeUnavailable }
 

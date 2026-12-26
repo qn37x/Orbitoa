@@ -3,6 +3,7 @@ import SwiftUI
 /// Side menu listing persisted Neblii AI chat sessions matching the flat dark-charcoal drawer.
 @MainActor
 public struct AICompanionHistoryDrawerView: View {
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     public let sessions: [NebliiChatSession]
     public let activeSessionID: UUID?
     public let onNewChat: () -> Void
@@ -53,7 +54,8 @@ private extension AICompanionHistoryDrawerView {
                     .font(.system(size: 17, weight: .medium))
                     .foregroundStyle(NebliiColor.primaryInk)
                     .frame(width: 44, height: 44)
-                    .nebliiGlassCircle(isInteractive: true)
+                    .background(reduceTransparency ? NebliiColor.oledElevated : .clear, in: Circle())
+                    .glassEffect(reduceTransparency ? .identity : .regular.interactive(), in: Circle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Start new chat")

@@ -22,7 +22,7 @@ public struct ProgressLiquidGlassHeaderBar: View {
     }
 
     public var body: some View {
-        NebliiGlassEffectContainer(spacing: NebliiSpacing.sm) {
+        GlassEffectContainer(spacing: NebliiSpacing.sm) {
             HStack(alignment: .center, spacing: NebliiSpacing.sm) {
                 profilePillButton
                 Spacer(minLength: NebliiSpacing.xs)
@@ -43,7 +43,8 @@ public struct ProgressLiquidGlassHeaderBar: View {
                 .contentShape(Capsule())
         }
         .buttonStyle(.plain)
-        .nebliiGlassCapsule(isInteractive: true)
+        .background(reduceTransparency ? NebliiColor.oledElevated : .clear, in: Capsule())
+        .glassEffect(reduceTransparency ? .identity : .regular.interactive(), in: Capsule())
         .accessibilityLabel("Profile: \(displayTitle)")
         .accessibilityHint("Edits your profile name")
     }
@@ -74,7 +75,8 @@ public struct ProgressLiquidGlassHeaderBar: View {
         }
         .padding(.horizontal, NebliiSpacing.xxs)
         .frame(minHeight: 44)
-        .nebliiGlassCapsule(isInteractive: true)
+        .background(reduceTransparency ? NebliiColor.oledElevated : .clear, in: Capsule())
+        .glassEffect(reduceTransparency ? .identity : .regular.interactive(), in: Capsule())
         .overlay(
             Capsule()
                 .strokeBorder(

@@ -170,15 +170,9 @@ struct LockScreenWidgetPreviewCard: View {
     @ViewBuilder
     private var lockScreenBackground: some View {
         let shape = RoundedRectangle(cornerRadius: 24, style: .continuous)
-        if reduceTransparency {
-            shape.fill(NebliiColor.aiCanvas)
-        } else {
-            shape
-                .fill(NebliiColor.aiCanvas.opacity(0.92))
-                .overlay(
-                    shape.fill(.ultraThinMaterial).opacity(0.18)
-                )
-        }
+        shape
+            .fill(reduceTransparency ? NebliiColor.aiCanvas : NebliiColor.aiCanvas.opacity(0.92))
+            .glassEffect(reduceTransparency ? .identity : .regular, in: shape)
     }
 }
 

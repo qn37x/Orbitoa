@@ -6,6 +6,7 @@ import FamilyControls
 
 /// Neblii-styled sheet for enabling App Blocking, picking blocked apps, and tuning the daily task unlock limit.
 public struct SettingsAppBlockingSheet: View {
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var colorScheme
     @Query private var tasks: [NebliiTask]
@@ -66,7 +67,7 @@ public struct SettingsAppBlockingSheet: View {
 
 private extension SettingsAppBlockingSheet {
     var sheetHeaderBar: some View {
-        NebliiGlassEffectContainer(spacing: NebliiSpacing.sm) {
+        GlassEffectContainer(spacing: NebliiSpacing.sm) {
             HStack {
                 Button {
                     dismiss()
@@ -75,7 +76,8 @@ private extension SettingsAppBlockingSheet {
                         .font(.system(size: 16, weight: .semibold))
                         .foregroundStyle(NebliiColor.primaryInk)
                         .frame(width: 40, height: 40)
-                        .nebliiGlassCircle(isInteractive: true)
+                        .background(reduceTransparency ? NebliiColor.oledElevated : .clear, in: Circle())
+                        .glassEffect(reduceTransparency ? .identity : .regular.interactive(), in: Circle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Close app blocking")

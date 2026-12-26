@@ -18,6 +18,7 @@ private struct VisualColorSwatch: Identifiable {
 
 /// Full-screen OLED "Choose visuals" sheet opened by tapping the circular badge in "Add task".
 struct TaskVisualsPickerSheet: View {
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.dismiss) private var dismiss
 
     @Binding var selectedEmoji: String
@@ -107,7 +108,8 @@ private extension TaskVisualsPickerSheet {
                     .font(.system(size: 16, weight: .bold))
                     .foregroundStyle(NebliiColor.primaryInk)
                     .frame(width: 44, height: 44)
-                    .nebliiGlassCircle(isInteractive: true)
+                    .background(reduceTransparency ? NebliiColor.oledElevated : .clear, in: Circle())
+                    .glassEffect(reduceTransparency ? .identity : .regular.interactive(), in: Circle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Cancel")
@@ -130,7 +132,8 @@ private extension TaskVisualsPickerSheet {
                     .font(.system(size: 16, weight: .bold))
                     .foregroundStyle(NebliiColor.primaryInk)
                     .frame(width: 44, height: 44)
-                    .nebliiGlassCircle(isInteractive: true)
+                    .background(reduceTransparency ? NebliiColor.oledElevated : .clear, in: Circle())
+                    .glassEffect(reduceTransparency ? .identity : .regular.interactive(), in: Circle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Apply visuals")

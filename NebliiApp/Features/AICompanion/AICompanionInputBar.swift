@@ -3,6 +3,7 @@ import SwiftUI
 
 /// Adaptive iOS 26 Liquid Glass composer matching idle, keyboard, live native STT voice, and draft-ready states.
 public struct AICompanionInputBar: View {
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @FocusState private var isFieldFocused: Bool
 
@@ -108,7 +109,14 @@ private extension AICompanionInputBar {
         .padding(.vertical, isExpanded ? 14 : 9)
         .frame(maxWidth: .infinity, minHeight: 58, alignment: .leading)
         .fixedSize(horizontal: false, vertical: true)
-        .nebliiGlassSurface(cornerRadius: 24)
+        .background(
+            reduceTransparency ? NebliiColor.elevatedSurface : .clear,
+            in: RoundedRectangle(cornerRadius: 24, style: .continuous)
+        )
+        .glassEffect(
+            reduceTransparency ? .identity : .regular,
+            in: RoundedRectangle(cornerRadius: 24, style: .continuous)
+        )
         .animation(reduceMotion ? nil : .snappy(duration: 0.18), value: hasDraftText)
     }
 

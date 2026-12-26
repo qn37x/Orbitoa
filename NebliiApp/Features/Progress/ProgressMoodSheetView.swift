@@ -102,6 +102,7 @@ public enum MoodCheckInStep: Int, CaseIterable, Identifiable, Sendable {
 
 /// Full-bleed 7-step Celestial Mood Check-In modal sheet adapting smoothly to Dark and Light Mode.
 public struct ProgressMoodSheetView: View {
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.colorScheme) private var colorScheme
@@ -201,7 +202,8 @@ public struct ProgressMoodSheetView: View {
                     .font(.system(size: 16, weight: .bold))
                     .foregroundStyle(NebliiColor.primaryInk)
                     .frame(width: 40, height: 40)
-                    .nebliiGlassCircle(isInteractive: true)
+                    .background(reduceTransparency ? NebliiColor.oledElevated : .clear, in: Circle())
+                    .glassEffect(reduceTransparency ? .identity : .regular.interactive(), in: Circle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Dismiss mood check-in")

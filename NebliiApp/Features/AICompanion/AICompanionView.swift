@@ -225,7 +225,8 @@ private extension AICompanionView {
                 }
                 .frame(width: 44, height: 44)
                 .contentShape(Circle())
-                .nebliiGlassCircle(isInteractive: true)
+                .background(reduceTransparency ? NebliiColor.oledElevated : .clear, in: Circle())
+                .glassEffect(reduceTransparency ? .identity : .regular.interactive(), in: Circle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Chat history")
@@ -245,7 +246,8 @@ private extension AICompanionView {
                         .foregroundStyle(NebliiColor.primaryInk)
                         .frame(width: 44, height: 44)
                         .contentShape(Circle())
-                        .nebliiGlassCircle(isInteractive: true)
+                        .background(reduceTransparency ? NebliiColor.oledElevated : .clear, in: Circle())
+                        .glassEffect(reduceTransparency ? .identity : .regular.interactive(), in: Circle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Close Neblii AI")
@@ -312,7 +314,14 @@ private extension AICompanionView {
         }
         .padding(.horizontal, NebliiSpacing.sm)
         .padding(.vertical, NebliiSpacing.xs)
-        .nebliiGlassSurface(cornerRadius: NebliiRadius.card, isInteractive: false)
+        .background(
+            reduceTransparency ? NebliiColor.elevatedSurface : .clear,
+            in: RoundedRectangle(cornerRadius: NebliiRadius.card, style: .continuous)
+        )
+        .glassEffect(
+            reduceTransparency ? .identity : .regular,
+            in: RoundedRectangle(cornerRadius: NebliiRadius.card, style: .continuous)
+        )
         .overlay(
             RoundedRectangle(cornerRadius: NebliiRadius.card, style: .continuous)
                 .strokeBorder(NebliiColor.hairlineBorder, lineWidth: 1)
