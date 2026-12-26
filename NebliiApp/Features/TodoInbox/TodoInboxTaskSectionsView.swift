@@ -193,7 +193,10 @@ struct TodoInboxTaskSectionsView: View {
         }
     }
 
-    private func completedSection(completedTasks: [NebliiTask]) -> some View {
+}
+
+private extension TodoInboxTaskSectionsView {
+    func completedSection(completedTasks: [NebliiTask]) -> some View {
         VStack(alignment: .leading, spacing: NebliiSpacing.xs) {
             TodoPrioritySectionHeader(
                 title: "DONE",
@@ -211,7 +214,7 @@ struct TodoInboxTaskSectionsView: View {
         }
     }
 
-    private func dropTargetSection<Content: View>(
+    func dropTargetSection<Content: View>(
         key: String,
         accentColor: Color,
         onDrop: @escaping (UUID) -> Bool,
@@ -252,7 +255,7 @@ struct TodoInboxTaskSectionsView: View {
         }
     }
 
-    private func taskStack(_ items: [NebliiTask], draggable: Bool, targetGroup: TodoDropGroupTarget) -> some View {
+    func taskStack(_ items: [NebliiTask], draggable: Bool, targetGroup: TodoDropGroupTarget) -> some View {
         LazyVStack(spacing: NebliiSpacing.xs) {
             ForEach(Array(items.enumerated()), id: \.element.id) { index, task in
                 let canReorder = draggable && !task.isCompleted
@@ -308,7 +311,7 @@ struct TodoInboxTaskSectionsView: View {
         }
     }
 
-    private func moveActions(
+    func moveActions(
         for task: NebliiTask,
         at index: Int,
         in items: [NebliiTask],
@@ -335,7 +338,7 @@ struct TodoInboxTaskSectionsView: View {
         return actions
     }
 
-    private func groupMoveActions(for task: NebliiTask) -> [TodoTaskMoveAction] {
+    func groupMoveActions(for task: NebliiTask) -> [TodoTaskMoveAction] {
         switch groupOption {
         case .none:
             return []

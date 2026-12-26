@@ -12,9 +12,6 @@ let package = Package(
             targets: ["NebliiDesignSystem"]
         )
     ],
-    dependencies: [
-        .package(url: "https://github.com/ml-explore/mlx-swift-lm", from: "2.31.3")
-    ],
     targets: [
         .target(
             name: "NebliiDesignSystem",

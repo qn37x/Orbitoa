@@ -1,12 +1,11 @@
 import Foundation
+@testable import NebliiApp
 import SwiftData
 import SwiftUI
 #if canImport(UIKit)
 import UIKit
 #endif
 import XCTest
-
-@testable import NebliiApp
 
 final class SettingsViewsTests: XCTestCase {
     @MainActor
@@ -18,10 +17,7 @@ final class SettingsViewsTests: XCTestCase {
         )
 
         let emptyContainer = try NebliiModelContainerFactory.makeContainer(inMemory: true)
-        let settingsViewModel = SettingsViewModel(
-            now: Date(timeIntervalSince1970: 1_700_000_000),
-            initialSession: DesktopPairingEngine.makeSession(seed: 10)
-        )
+        let settingsViewModel = SettingsViewModel()
         settingsViewModel.statusMessage = "Settings ready."
 
         var callbackCount = 0
@@ -29,7 +25,6 @@ final class SettingsViewsTests: XCTestCase {
             viewModel: settingsViewModel,
             onOpenCalendars: { callbackCount += 1 },
             onOpenWidgets: { callbackCount += 1 },
-            onOpenDesktop: { callbackCount += 1 },
             onOpenLegal: { callbackCount += 1 },
             onReplayOnboarding: { callbackCount += 1 }
         )
@@ -49,47 +44,32 @@ final class SettingsViewsTests: XCTestCase {
 
         rawWithCallbacks.onOpenCalendars?()
         rawWithCallbacks.onOpenWidgets?()
-        rawWithCallbacks.onOpenDesktop?()
         rawWithCallbacks.onOpenLegal?()
         rawWithCallbacks.onReplayOnboarding?()
-        XCTAssertEqual(callbackCount, 5)
+        XCTAssertEqual(callbackCount, 4)
     }
 
     @MainActor
-    func testLegalAndDesktopCompanionViewsLayoutCleanly() {
-        let settingsViewModel = SettingsViewModel(
-            now: Date(timeIntervalSince1970: 1_700_000_000),
-            initialSession: DesktopPairingEngine.makeSession(seed: 55)
-        )
-
+    func testLegalViewsLayoutCleanly() {
         #if canImport(UIKit)
         for kind in LegalDocumentKind.allCases {
             hostAndLayout(NavigationStack { LegalPrivacyView(initialKind: kind) })
         }
-        hostAndLayout(NavigationStack { DesktopCompanionView() })
-        hostAndLayout(NavigationStack { DesktopCompanionView(viewModel: settingsViewModel) })
-        hostAndLayout(DesktopBrowserPreviewCard(reduceTransparency: true))
-        hostAndLayout(DesktopBrowserPreviewCard(reduceTransparency: false))
         #endif
     }
 
     @MainActor
     func testSettingsAlternateVisualStateBranches() throws {
         let container = try NebliiModelContainerFactory.makeContainer(inMemory: true)
-        let expiredSession = DesktopPairingEngine.makeSession(
-            seed: 88,
-            now: Date(timeIntervalSince1970: 1_000_000)
-        )
-        let expiredSettingsVM = SettingsViewModel(initialSession: expiredSession)
-        expiredSettingsVM.errorMessage = "Code expired"
+        let errorSettingsVM = SettingsViewModel()
+        errorSettingsVM.errorMessage = "Save failed"
 
         #if canImport(UIKit)
         hostAndLayout(SettingsProfileSection(displayName: "Alex", onEditName: {}))
         hostAndLayout(SettingsFeedbackBanner(text: "Error banner", isError: true))
-        hostAndLayout(NavigationStack { DesktopCompanionView(viewModel: expiredSettingsVM) })
-        hostAndLayout(NavigationStack { AppSettingsView(viewModel: expiredSettingsVM).modelContainer(container) })
+        hostAndLayout(NavigationStack { AppSettingsView(viewModel: errorSettingsVM).modelContainer(container) })
         #endif
-        XCTAssertEqual(expiredSettingsVM.errorMessage, "Code expired")
+        XCTAssertEqual(errorSettingsVM.errorMessage, "Save failed")
     }
 
     #if canImport(UIKit)

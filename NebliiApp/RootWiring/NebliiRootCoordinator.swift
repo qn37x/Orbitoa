@@ -28,8 +28,6 @@ public enum NebliiRootDeepLinkResolver: Sendable {
             return .core(.route(.routinesLibrary))
         case "widgets":
             return .widgetGuide
-        case "desktop":
-            return .core(.route(.desktopCompanion))
         case "legal":
             return .core(.route(.legalPrivacy))
         case "onboarding":

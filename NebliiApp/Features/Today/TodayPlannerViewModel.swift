@@ -1,20 +1,6 @@
 import Foundation
 import Observation
-#if canImport(os)
-import os
-#endif
 import SwiftData
-
-private enum TodayPlannerLog {
-    #if canImport(os)
-    private static let logger = Logger(subsystem: "com.neblii.app", category: "TodayPlannerViewModel")
-    #endif
-    static func error(_ message: String) {
-        #if canImport(os)
-        logger.error("\(message)")
-        #endif
-    }
-}
 
 /// Grouped section container rendered in the Today visual planner.
 public struct TodaySectionGroup: Identifiable {
@@ -337,7 +323,10 @@ public final class TodayPlannerViewModel {
         defaults.syncWidgetSnapshots(from: tasks, forDay: selectedDate, calendar: calendar)
     }
 
-    private func bucketedTasks(from tasks: [NebliiTask]) -> [TimeOfDaySection: [NebliiTask]] {
+}
+
+private extension TodayPlannerViewModel {
+    func bucketedTasks(from tasks: [NebliiTask]) -> [TimeOfDaySection: [NebliiTask]] {
         let dayTasks = TodayReshuffleEngine.filterTasks(
             tasks,
             forDay: selectedDate,
@@ -356,13 +345,13 @@ public final class TodayPlannerViewModel {
         return buckets
     }
 
-    private func configureFormatter(_ formatter: DateFormatter) {
+    func configureFormatter(_ formatter: DateFormatter) {
         formatter.calendar = calendar
         formatter.timeZone = calendar.timeZone
         formatter.locale = calendar.locale ?? Locale(identifier: "en_US_POSIX")
     }
 
-    private func resolvedStartTime(
+    func resolvedStartTime(
         for task: NebliiTask,
         in section: TimeOfDaySection,
         on dayStart: Date
@@ -381,12 +370,15 @@ public final class TodayPlannerViewModel {
     }
 
     @discardableResult
-    private func saveContext(_ context: ModelContext, operation: String) -> Bool {
+    func saveContext(_ context: ModelContext, operation: String) -> Bool {
         do {
             try context.save()
             return true
         } catch {
-            TodayPlannerLog.error("SwiftData save failed during \(operation): \(error.localizedDescription)")
+            NebliiLog.error(
+                category: "TodayPlannerViewModel",
+                "SwiftData save failed during \(operation): \(error.localizedDescription)"
+            )
             statusMessage = "Couldn't save changes: \(error.localizedDescription)"
             return false
         }

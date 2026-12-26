@@ -257,11 +257,13 @@ private extension QuickAddTaskBarSheet {
             return
         }
         viewModel.applyInferredVisualStyle()
-        if let saved = try? viewModel.saveTask(in: modelContext) {
+        do {
+            let saved = try viewModel.saveTask(in: modelContext)
             NebliiHaptics.success()
             onTaskCreated(saved)
             closeBar()
-        } else {
+        } catch {
+            NebliiLog.error(category: "QuickAddTaskBarSheet", "Failed saving quick task: \(error.localizedDescription)")
             NebliiHaptics.error()
         }
     }

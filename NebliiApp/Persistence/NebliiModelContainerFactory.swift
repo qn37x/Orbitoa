@@ -1,20 +1,5 @@
 import Foundation
-#if canImport(os)
-import os
-#endif
 import SwiftData
-
-private enum PersistenceFactoryLog {
-    #if canImport(os)
-    private static let logger = Logger(subsystem: "com.neblii.app", category: "PersistenceFactory")
-    #endif
-
-    static func error(_ message: String) {
-        #if canImport(os)
-        logger.error("\(message, privacy: .public)")
-        #endif
-    }
-}
 
 /// Versioned baseline SwiftData schema for Neblii enabling safe future schema migrations.
 public enum NebliiSchemaV1: VersionedSchema {
@@ -125,7 +110,7 @@ public enum NebliiModelContainerFactory {
                 )
                 return (result.container, .appGroup(result.storeURL))
             } catch {
-                PersistenceFactoryLog.error(
+                NebliiLog.error(category: "PersistenceFactory", 
                     "App Group SwiftData store initialization failed: \(error.localizedDescription)"
                 )
             }
@@ -141,7 +126,7 @@ public enum NebliiModelContainerFactory {
             )
             return (result.container, .localSandbox(result.storeURL))
         } catch {
-            PersistenceFactoryLog.error(
+            NebliiLog.error(category: "PersistenceFactory", 
                 "Local sandbox SwiftData store init failed; using in-memory: \(error.localizedDescription)"
             )
         }

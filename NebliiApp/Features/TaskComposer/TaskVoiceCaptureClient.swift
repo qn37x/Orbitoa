@@ -57,58 +57,6 @@ public extension TaskVoiceCaptureClient {
     }
 }
 
-/// Deterministic mock voice capture client for previews and unit tests.
-public struct MockTaskVoiceCaptureClient: TaskVoiceCaptureClient, Equatable, Sendable {
-    public let isAuthorized: Bool
-    public let sampleTranscript: String
-    public let partialTranscripts: [String]
-    public let failureMessage: String?
-
-    public init(
-        isAuthorized: Bool = true,
-        sampleTranscript: String = "Do laundry for 45 minutes in the evening",
-        partialTranscripts: [String] = [],
-        failureMessage: String? = nil
-    ) {
-        self.isAuthorized = isAuthorized
-        self.sampleTranscript = sampleTranscript
-        self.partialTranscripts = partialTranscripts
-        self.failureMessage = failureMessage
-    }
-
-    public func requestAuthorization() async -> Bool {
-        isAuthorized
-    }
-
-    public func captureSampleTranscript() async throws -> String {
-        guard isAuthorized else {
-            throw TaskVoiceCaptureError.notAuthorized
-        }
-        if let failureMessage {
-            throw TaskVoiceCaptureError.captureFailed(failureMessage)
-        }
-        return sampleTranscript
-    }
-
-    public func streamLiveTranscript(
-        localeIdentifier: String?,
-        onPartialTranscript: @escaping @Sendable (String) -> Void
-    ) async throws -> String {
-        guard isAuthorized else {
-            throw TaskVoiceCaptureError.notAuthorized
-        }
-        if let failureMessage {
-            throw TaskVoiceCaptureError.captureFailed(failureMessage)
-        }
-        for partial in partialTranscripts {
-            try Task.checkCancellation()
-            onPartialTranscript(partial)
-        }
-        onPartialTranscript(sampleTranscript)
-        return sampleTranscript
-    }
-}
-
 /// Live Speech and AVFoundation voice capture client for iOS devices.
 public struct LiveTaskVoiceCaptureClient: TaskVoiceCaptureClient, Sendable {
     public init() {}
@@ -188,7 +136,6 @@ public struct LiveTaskVoiceCaptureClient: TaskVoiceCaptureClient, Sendable {
     }
     #endif
 }
-
 
 /// Accumulates live speech segments across on-device iOS `SFSpeechRecognizer` pause resets
 /// so pausing mid-dictation never erases previously spoken text.

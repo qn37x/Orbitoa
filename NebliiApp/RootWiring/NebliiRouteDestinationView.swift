@@ -27,8 +27,6 @@ public struct NebliiRouteDestinationView: View {
             CalendarSettingsView()
         case .appSettings:
             appSettingsDestination
-        case .desktopCompanion:
-            DesktopCompanionView()
         case .legalPrivacy:
             LegalPrivacyView()
         case .legalDocument(let kind):
@@ -92,7 +90,6 @@ private extension NebliiRouteDestinationView {
         AppSettingsView(
             onOpenCalendars: { coordinator.router.push(.calendarSettings) },
             onOpenWidgets: { coordinator.openWidgetGuide() },
-            onOpenDesktop: { coordinator.router.push(.desktopCompanion) },
             onOpenLegal: { coordinator.router.push(.legalPrivacy) },
             onOpenLegalDocument: { kind in
                 coordinator.router.push(.legalDocument(kind))

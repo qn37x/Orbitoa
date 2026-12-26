@@ -232,7 +232,7 @@ private extension TodayPlannerView {
             onEdit: { pendingEditTask = task },
             onMoveToList: { targetListID in
                 task.listID = targetListID
-                try? modelContext.save()
+                modelContext.nebliiSave(operation: "TodayPlannerView.moveToList")
             },
             onStartTask: { onStartFocus(task) },
             onSkipTask: {

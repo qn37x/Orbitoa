@@ -165,10 +165,10 @@ final class TodoDragDropTests: XCTestCase {
 
         // Drag Medium A directly onto High A -> becomes High AND moves above High A.
         let movedToHigh = viewModel.moveAndReorderTask(
-            draggedID: medA.id,
-            onto: highA.id,
-            within: [highA, highB],
-            targetGroup: .priority(.high),
+            TodoMoveReorderRequest(
+                draggedID: medA.id, targetID: highA.id,
+                sectionTasks: [highA, highB], targetGroup: .priority(.high)
+            ),
             allTasks: all,
             in: context
         )
@@ -179,10 +179,10 @@ final class TodoDragDropTests: XCTestCase {
 
         // Drag within the same High group (High B up onto Medium A).
         let movedWithinHigh = viewModel.moveAndReorderTask(
-            draggedID: highB.id,
-            onto: medA.id,
-            within: highOrdered,
-            targetGroup: .priority(.high),
+            TodoMoveReorderRequest(
+                draggedID: highB.id, targetID: medA.id,
+                sectionTasks: highOrdered, targetGroup: .priority(.high)
+            ),
             allTasks: all,
             in: context
         )
@@ -192,10 +192,10 @@ final class TodoDragDropTests: XCTestCase {
 
         // Drag Low A onto High A in Task Size grouping (Quick -> Deep).
         let movedSize = viewModel.moveAndReorderTask(
-            draggedID: lowA.id,
-            onto: highA.id,
-            within: [highB, highA],
-            targetGroup: .taskSize(.deep),
+            TodoMoveReorderRequest(
+                draggedID: lowA.id, targetID: highA.id,
+                sectionTasks: [highB, highA], targetGroup: .taskSize(.deep)
+            ),
             allTasks: all,
             in: context
         )

@@ -100,30 +100,3 @@ extension NebliiVoiceSpeechResponder: AVSpeechSynthesizerDelegate {
     }
 }
 #endif
-
-/// Deterministic mock speech responder for unit tests and SwiftUI previews.
-@Observable
-@MainActor
-public final class MockNebliiVoiceSpeechResponder: NebliiVoiceSpeechResponding {
-    public private(set) var isSpeaking = false
-    public private(set) var spokenUtterances: [(text: String, localeIdentifier: String)] = []
-    public private(set) var stopCallCount = 0
-
-    public init() {}
-
-    public func speak(_ text: String, localeIdentifier: String) {
-        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { stopSpeaking(); return }
-        spokenUtterances.append((text: trimmed, localeIdentifier: localeIdentifier))
-        isSpeaking = true
-    }
-
-    public func stopSpeaking() {
-        stopCallCount += 1
-        isSpeaking = false
-    }
-
-    public func finishSpeaking() {
-        isSpeaking = false
-    }
-}

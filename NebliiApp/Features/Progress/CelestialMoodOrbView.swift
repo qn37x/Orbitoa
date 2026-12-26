@@ -355,47 +355,47 @@ private extension CelestialMoodOrbView {
 
     private var meteoriteSpecs: [MeteoriteSpec] {
         switch step {
-            case .veryUnpleasant:
-                return [
-                    MeteoriteSpec(
-                        startX: 0.08, startY: 0.06, dx: 0.22, dy: 0.20,
-                        headSize: 10.5, tailLength: 62, speed: 0.42, phaseOffset: 0.0
-                    ),
-                    MeteoriteSpec(
-                        startX: 0.18, startY: 0.02, dx: 0.16, dy: 0.18,
-                        headSize: 6.0, tailLength: 38, speed: 0.52, phaseOffset: 0.34
-                    ),
-                    MeteoriteSpec(
-                        startX: 0.06, startY: 0.24, dx: 0.18, dy: 0.14,
-                        headSize: 5.5, tailLength: 34, speed: 0.46, phaseOffset: 0.68
-                    ),
-                    MeteoriteSpec(
-                        startX: 0.78, startY: 0.04, dx: -0.14, dy: 0.16,
-                        headSize: 6.8, tailLength: 42, speed: 0.48, phaseOffset: 0.22
-                    )
-                ]
-            case .unpleasant:
-                return [
-                    MeteoriteSpec(
-                        startX: 0.10, startY: 0.08, dx: 0.18, dy: 0.16,
-                        headSize: 6.2, tailLength: 40, speed: 0.36, phaseOffset: 0.12
-                    ),
-                    MeteoriteSpec(
-                        startX: 0.16, startY: 0.04, dx: 0.14, dy: 0.13,
-                        headSize: 4.4, tailLength: 28, speed: 0.40, phaseOffset: 0.56
-                    ),
-                    MeteoriteSpec(
-                        startX: 0.08, startY: 0.24, dx: 0.14, dy: 0.11,
-                        headSize: 3.8, tailLength: 24, speed: 0.34, phaseOffset: 0.78
-                    )
-                ]
-            case .slightlyUnpleasant:
-                return [
-                    MeteoriteSpec(
-                        startX: 0.16, startY: 0.12, dx: 0.11, dy: 0.13,
-                        headSize: 3.6, tailLength: 28, speed: 0.28, phaseOffset: 0.25
-                    )
-                ]
+        case .veryUnpleasant:
+            return [
+                MeteoriteSpec(
+                    startX: 0.08, startY: 0.06, dx: 0.22, dy: 0.20,
+                    headSize: 10.5, tailLength: 62, speed: 0.42, phaseOffset: 0.0
+                ),
+                MeteoriteSpec(
+                    startX: 0.18, startY: 0.02, dx: 0.16, dy: 0.18,
+                    headSize: 6.0, tailLength: 38, speed: 0.52, phaseOffset: 0.34
+                ),
+                MeteoriteSpec(
+                    startX: 0.06, startY: 0.24, dx: 0.18, dy: 0.14,
+                    headSize: 5.5, tailLength: 34, speed: 0.46, phaseOffset: 0.68
+                ),
+                MeteoriteSpec(
+                    startX: 0.78, startY: 0.04, dx: -0.14, dy: 0.16,
+                    headSize: 6.8, tailLength: 42, speed: 0.48, phaseOffset: 0.22
+                )
+            ]
+        case .unpleasant:
+            return [
+                MeteoriteSpec(
+                    startX: 0.10, startY: 0.08, dx: 0.18, dy: 0.16,
+                    headSize: 6.2, tailLength: 40, speed: 0.36, phaseOffset: 0.12
+                ),
+                MeteoriteSpec(
+                    startX: 0.16, startY: 0.04, dx: 0.14, dy: 0.13,
+                    headSize: 4.4, tailLength: 28, speed: 0.40, phaseOffset: 0.56
+                ),
+                MeteoriteSpec(
+                    startX: 0.08, startY: 0.24, dx: 0.14, dy: 0.11,
+                    headSize: 3.8, tailLength: 24, speed: 0.34, phaseOffset: 0.78
+                )
+            ]
+        case .slightlyUnpleasant:
+            return [
+                MeteoriteSpec(
+                    startX: 0.16, startY: 0.12, dx: 0.11, dy: 0.13,
+                    headSize: 3.6, tailLength: 28, speed: 0.28, phaseOffset: 0.25
+                )
+            ]
         default:
             return []
         }

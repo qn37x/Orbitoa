@@ -211,61 +211,7 @@ private extension TodoInboxView {
                     onClearCategory: { animateChange { viewModel.selectCategory(nil) } }
                 )
 
-                TodoInboxTaskSectionsView(
-                    groupOption: groupOption,
-                    visibleTasks: visibleTasks,
-                    sortedLists: sortedLists,
-                    categories: categories,
-                    listNamesByID: listNamesByID,
-                    activeListLabel: activeListName ?? "TO-DO",
-                    showTaskDuration: showTaskDuration,
-                    collapsedSectionKeys: collapsedSectionKeys,
-                    isTodoBucketExpanded: isTodoBucketExpanded,
-                    isDoneBucketExpanded: isDoneBucketExpanded,
-                    onToggleSection: toggleSectionKey,
-                    onToggleTodoBucket: { animateChange { isTodoBucketExpanded.toggle() } },
-                    onToggleDoneBucket: { animateChange { isDoneBucketExpanded.toggle() } },
-                    onQuickAdd: openInlineQuickAdd,
-                    onToggleComplete: { viewModel.toggleTaskCompletion($0, in: modelContext) },
-                    onEdit: { task in
-                        onSelectTask(task)
-                        quickActionTask = task
-                    },
-                    onMoveToList: { task, targetListID in
-                        animateChange { viewModel.moveTask(task, toListID: targetListID, in: modelContext) }
-                    },
-                    onAssignCategory: { task, category in
-                        animateChange { viewModel.assignCategory(category, to: task, in: modelContext) }
-                    },
-                    onRequestCustomCategory: { task in
-                        customCategoryDraft = task.categoryName ?? ""
-                        categoryTargetTask = task
-                    },
-                    onStartFocus: onStartFocus,
-                    onDelete: { task in
-                        animateChange { viewModel.deleteTask(task, in: modelContext) }
-                        viewModel.syncWidgetSnapshots(from: tasks)
-                    },
-                    onDropToPriority: { id, priority in
-                        performDrop { viewModel.dropTask(id: id, in: tasks, toPriority: priority, in: modelContext) }
-                    },
-                    onDropToTaskSize: { id, bucket in
-                        performDrop { viewModel.dropTask(id: id, in: tasks, toSizeBucket: bucket, in: modelContext) }
-                    },
-                    onDropToEisenhower: { id, quadrant in
-                        performDrop { viewModel.dropTask(id: id, in: tasks, toEisenhowerQuadrant: quadrant, in: modelContext) }
-                    },
-                    onReorderTask: { draggedID, targetID, sectionTasks, targetGroup in
-                        let moved = performDrop {
-                            viewModel.moveAndReorderTask(
-                                draggedID: draggedID, onto: targetID, within: sectionTasks,
-                                targetGroup: targetGroup, allTasks: tasks, in: modelContext
-                            )
-                        }
-                        if moved { todoSortOption = .manual }
-                        return moved
-                    }
-                )
+                inboxTaskSections(visibleTasks: visibleTasks, sortedLists: sortedLists, activeListName: activeListName)
 
                 if showSuggestedTasks && (viewModel.isLoadingSuggestions || !viewModel.suggestedTasks.isEmpty) {
                     TodoSuggestedTasksSection(
@@ -282,6 +228,54 @@ private extension TodoInboxView {
             .padding(.vertical, NebliiSpacing.sm)
         }
         .scrollDismissesKeyboard(.interactively)
+    }
+
+    func inboxTaskSections(
+        visibleTasks: [NebliiTask], sortedLists: [TaskList], activeListName: String?
+    ) -> some View {
+        TodoInboxTaskSectionsView(
+            tasks: visibleTasks, lists: sortedLists, grouping: groupOption,
+            isManualSort: todoSortOption == .manual, activeListLabel: activeListName ?? "TO-DO",
+            showTaskDuration: showTaskDuration, collapsedSectionKeys: collapsedSectionKeys,
+            isTodoBucketExpanded: isTodoBucketExpanded, isDoneBucketExpanded: isDoneBucketExpanded,
+            onToggleSection: toggleSectionKey,
+            onToggleTodoBucket: { animateChange { isTodoBucketExpanded.toggle() } },
+            onToggleDoneBucket: { animateChange { isDoneBucketExpanded.toggle() } },
+            onQuickAdd: openInlineQuickAdd,
+            onToggleComplete: { viewModel.toggleTaskCompletion($0, in: modelContext) },
+            onEdit: { task in onSelectTask(task); quickActionTask = task },
+            onMoveToList: { task, id in
+                animateChange { viewModel.moveTask(task, toListID: id, in: modelContext) }
+            },
+            onAssignCategory: { task, cat in
+                animateChange { viewModel.assignCategory(cat, to: task, in: modelContext) }
+            },
+            onRequestCustomCategory: { task in
+                customCategoryDraft = task.categoryName ?? ""; categoryTargetTask = task
+            },
+            onStartFocus: onStartFocus,
+            onDelete: { task in
+                animateChange { viewModel.deleteTask(task, in: modelContext) }
+                viewModel.syncWidgetSnapshots(from: tasks)
+            },
+            onDropToPriority: { id, priority in
+                performDrop { viewModel.dropTask(id: id, in: tasks, toPriority: priority, in: modelContext) }
+            },
+            onDropToTaskSize: { id, bucket in
+                performDrop { viewModel.dropTask(id: id, in: tasks, toSizeBucket: bucket, in: modelContext) }
+            },
+            onDropToEisenhower: { id, quadrant in
+                performDrop { viewModel.dropTask(id: id, in: tasks, toEisenhowerQuadrant: quadrant, in: modelContext) }
+            },
+            onReorderTask: { draggedID, targetID, sectionTasks, targetGroup in
+                let req = TodoMoveReorderRequest(
+                    draggedID: draggedID, targetID: targetID, sectionTasks: sectionTasks, targetGroup: targetGroup
+                )
+                let moved = performDrop { viewModel.moveAndReorderTask(req, allTasks: tasks, in: modelContext) }
+                if moved { todoSortOption = .manual }
+                return moved
+            }
+        )
     }
 
     func openInlineQuickAdd(priority: TaskPriority) {
@@ -424,11 +418,11 @@ private extension TodoInboxView {
             initialDate: task.scheduledDate ?? Date(),
             onSaveSchedule: { chosenDate, chosenStartTime in
                 task.reschedule(to: chosenDate, startTime: chosenStartTime)
-                try? modelContext.save()
+                modelContext.nebliiSave(operation: "TodoInboxView.schedule")
             },
             onMoveToAnytime: {
                 task.reschedule(to: nil, startTime: nil, section: .anytime)
-                try? modelContext.save()
+                modelContext.nebliiSave(operation: "TodoInboxView.moveToAnytime")
             }
         )
         .presentationDetents([.medium, .large])
@@ -441,7 +435,7 @@ private extension TodoInboxView {
             let tomorrow = Calendar.current.date(byAdding: .day, value: 1, to: Date()) ?? Date()
             task.reschedule(to: tomorrow, startTime: nil, section: task.section)
         }
-        try? modelContext.save()
+        modelContext.nebliiSave(operation: "TodoInboxView.skipTask")
     }
 
     @ViewBuilder

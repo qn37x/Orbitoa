@@ -9,6 +9,26 @@ public enum TodoDropGroupTarget: Equatable, Sendable {
     case eisenhower(TodoEisenhowerQuadrant)
 }
 
+/// Groups the drag-and-drop source, target, section items, and target group for `moveAndReorderTask`.
+public struct TodoMoveReorderRequest {
+    public let draggedID: UUID
+    public let targetID: UUID
+    public let sectionTasks: [NebliiTask]
+    public let targetGroup: TodoDropGroupTarget
+
+    public init(
+        draggedID: UUID,
+        targetID: UUID,
+        sectionTasks: [NebliiTask],
+        targetGroup: TodoDropGroupTarget
+    ) {
+        self.draggedID = draggedID
+        self.targetID = targetID
+        self.sectionTasks = sectionTasks
+        self.targetGroup = targetGroup
+    }
+}
+
 public extension TodoInboxViewModel {
     /// Resolves `id` inside `tasks`, updates priority if needed, and persists.
     @discardableResult
@@ -96,36 +116,31 @@ public extension TodoInboxViewModel {
     /// it directly at `targetID`'s vertical position in one atomic save.
     @discardableResult
     func moveAndReorderTask(
-        draggedID: UUID,
-        onto targetID: UUID,
-        within sectionTasks: [NebliiTask],
-        targetGroup: TodoDropGroupTarget,
+        _ request: TodoMoveReorderRequest,
         allTasks: [NebliiTask],
         referenceDate: Date = Date(),
         calendar: Calendar = .current,
         in context: ModelContext
     ) -> Bool {
-        guard draggedID != targetID else { return false }
+        guard request.draggedID != request.targetID else { return false }
 
-        // Same-group vertical reorder.
-        if sectionTasks.contains(where: { $0.id == draggedID }) {
+        if request.sectionTasks.contains(where: { $0.id == request.draggedID }) {
             return reorderTask(
-                draggedID: draggedID,
-                onto: targetID,
-                within: sectionTasks,
+                draggedID: request.draggedID,
+                onto: request.targetID,
+                within: request.sectionTasks,
                 allTasks: allTasks,
                 in: context
             )
         }
 
-        // Cross-group drop onto a target row: reclassify group AND position at `targetID`.
-        guard let draggedTask = allTasks.first(where: { $0.id == draggedID }),
-              sectionTasks.contains(where: { $0.id == targetID }) else {
+        guard let draggedTask = allTasks.first(where: { $0.id == request.draggedID }),
+              request.sectionTasks.contains(where: { $0.id == request.targetID }) else {
             return false
         }
 
         let didChangeGroup = applyGroupTarget(
-            targetGroup,
+            request.targetGroup,
             to: draggedTask,
             referenceDate: referenceDate,
             calendar: calendar
@@ -133,9 +148,9 @@ public extension TodoInboxViewModel {
         guard didChangeGroup else { return false }
 
         var orderedAll = sortedByManualOrder(allTasks)
-        if let fromAllIndex = orderedAll.firstIndex(where: { $0.id == draggedID }) {
+        if let fromAllIndex = orderedAll.firstIndex(where: { $0.id == request.draggedID }) {
             let moved = orderedAll.remove(at: fromAllIndex)
-            if let toAllIndex = orderedAll.firstIndex(where: { $0.id == targetID }) {
+            if let toAllIndex = orderedAll.firstIndex(where: { $0.id == request.targetID }) {
                 orderedAll.insert(moved, at: toAllIndex)
             } else {
                 orderedAll.append(moved)

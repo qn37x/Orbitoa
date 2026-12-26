@@ -76,6 +76,14 @@ struct NebliiWidgetStore: Sendable {
         self.appGroupContainerURLProvider = appGroupContainerURLProvider
     }
 
+    /// `true` only when the shared App Group container is actually provisioned for this build.
+    var isSharedContainerAvailable: Bool {
+        guard let suiteName, !suiteName.isEmpty else {
+            return false
+        }
+        return appGroupContainerURLProvider(suiteName) != nil
+    }
+
     private func resolveDefaults() -> UserDefaults {
         guard let suiteName, !suiteName.isEmpty else {
             return .standard

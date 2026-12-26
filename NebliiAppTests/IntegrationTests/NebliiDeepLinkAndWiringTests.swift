@@ -37,7 +37,6 @@ final class NebliiDeepLinkAndWiringTests: XCTestCase {
             ("neblii://task/\(sampleID.uuidString)", .core(.task(sampleID))),
             ("NEBLII://ROUTINES", .core(.route(.routinesLibrary))),
             ("Neblii://Widgets", .widgetGuide),
-            ("neblii://desktop", .core(.route(.desktopCompanion))),
             ("neblii://legal", .core(.route(.legalPrivacy))),
             ("neblii://onboarding", .onboarding),
             ("neblii://routine/\(sampleID.uuidString)", .core(.route(.routineDetail(sampleID))))
@@ -99,9 +98,6 @@ final class NebliiDeepLinkAndWiringTests: XCTestCase {
         let routineURL = try XCTUnwrap(URL(string: "neblii://routine/\(sampleID.uuidString)"))
         XCTAssertTrue(coordinator.handleIncomingURL(routineURL))
         XCTAssertEqual(coordinator.router.navigationPath.last, .routineDetail(sampleID))
-
-        XCTAssertTrue(coordinator.handleIncomingURL(try XCTUnwrap(URL(string: "neblii://desktop"))))
-        XCTAssertEqual(coordinator.router.navigationPath.last, .desktopCompanion)
 
         XCTAssertTrue(coordinator.handleIncomingURL(try XCTUnwrap(URL(string: "neblii://legal"))))
         XCTAssertEqual(coordinator.router.navigationPath.last, .legalPrivacy)
@@ -165,7 +161,6 @@ final class NebliiDeepLinkAndWiringTests: XCTestCase {
             .routineDetail(routine.id),
             .calendarSettings,
             .appSettings,
-            .desktopCompanion,
             .legalPrivacy,
             .routinesLibrary
         ]

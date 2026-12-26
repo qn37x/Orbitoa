@@ -5,6 +5,7 @@ import SwiftUI
 public struct FocusTimerView: View {
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.scenePhase) private var scenePhase
     @Query(filter: #Predicate<NebliiTask> { !$0.isCompleted }, sort: \NebliiTask.sortOrder)
     private var activeTasks: [NebliiTask]
 
@@ -91,6 +92,11 @@ public struct FocusTimerView: View {
             }
         }
         .toolbar(.hidden, for: .navigationBar)
+        .onChange(of: scenePhase) { _, newPhase in
+            if newPhase == .active {
+                viewModel.reconcileElapsedTime()
+            }
+        }
         .sheet(isPresented: $bindableModel.isCustomDurationPresented) {
             FocusCustomDurationSheet(initialMinutes: viewModel.displayPlannedMinutes) { customMinutes in
                 viewModel.configureQuickSession(

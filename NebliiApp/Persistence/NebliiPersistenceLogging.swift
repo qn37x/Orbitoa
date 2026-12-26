@@ -4,16 +4,27 @@ import os
 #endif
 import SwiftData
 
+/// Shared structured logger consolidating per-feature `os.Logger` boilerplate across Neblii.
+public enum NebliiLog {
+    private static let subsystem = "com.neblii.app"
+
+    public static func error(category: String, _ message: String) {
+        #if canImport(os)
+        Logger(subsystem: subsystem, category: category).error("\(message, privacy: .public)")
+        #endif
+    }
+
+    public static func warning(category: String, _ message: String) {
+        #if canImport(os)
+        Logger(subsystem: subsystem, category: category).warning("\(message, privacy: .public)")
+        #endif
+    }
+}
+
 /// Structured logger for SwiftData persistence failures across features and stores.
 public enum NebliiPersistenceLog {
-    #if canImport(os)
-    private static let logger = Logger(subsystem: "com.neblii.app", category: "Persistence")
-    #endif
-
     public static func error(_ message: String) {
-        #if canImport(os)
-        logger.error("\(message, privacy: .public)")
-        #endif
+        NebliiLog.error(category: "Persistence", message)
     }
 }
 

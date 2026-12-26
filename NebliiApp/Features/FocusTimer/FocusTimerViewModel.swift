@@ -1,20 +1,6 @@
 import Foundation
 import Observation
-#if canImport(os)
-import os
-#endif
 import SwiftData
-
-private enum FocusTimerLog {
-    #if canImport(os)
-    private static let logger = Logger(subsystem: "com.neblii.app", category: "FocusTimerViewModel")
-    #endif
-    static func error(_ message: String) {
-        #if canImport(os)
-        logger.error("\(message)")
-        #endif
-    }
-}
 
 /// Thread-safe handle cancelling any active timer loop task upon replacement or deallocation.
 private final class FocusTimerLoopBox: @unchecked Sendable {
@@ -91,6 +77,7 @@ public final class FocusTimerViewModel {
     private let tickNanoseconds: UInt64
     private let now: () -> Date
     private let loopBox = FocusTimerLoopBox()
+    private var targetEndDate: Date?
 
     public init(
         initialState: FocusTimerState? = nil,
@@ -205,6 +192,7 @@ public final class FocusTimerViewModel {
                 sessionStartedAt = now()
             }
             state = FocusTimerEngine.start(state)
+            targetEndDate = now().addingTimeInterval(TimeInterval(state.remainingSeconds))
             if autoplayMusic {
                 soundscapeService.start(soundscape: state.soundscape)
             }
@@ -223,6 +211,9 @@ public final class FocusTimerViewModel {
 
     public func adjustTime(minutes: Int) {
         state = FocusTimerEngine.adjustMinutes(state, deltaMinutes: minutes)
+        if state.phase == .running {
+            targetEndDate = now().addingTimeInterval(TimeInterval(state.remainingSeconds))
+        }
         persistSnapshot()
     }
 
@@ -244,13 +235,28 @@ public final class FocusTimerViewModel {
     }
 
     public func tickOnce() {
-        state = FocusTimerEngine.tick(state, seconds: 1)
+        applyTick(seconds: 1)
+    }
+
+    /// Reconciles countdown against wall-clock `now()` so background suspension never stalls the timer.
+    public func reconcileElapsedTime() {
+        guard state.phase == .running, let targetEndDate else { return }
+        let expectedRemaining = max(0, Int(ceil(targetEndDate.timeIntervalSince(now()))))
+        let delta = state.remainingSeconds - expectedRemaining
+        if delta > 0 {
+            applyTick(seconds: delta)
+        }
+    }
+
+    private func applyTick(seconds: Int) {
+        let step = max(1, seconds)
+        state = FocusTimerEngine.tick(state, seconds: step)
         if state.phase == .completed {
             stopLoopAndAudio()
             presentCompletionSummary()
             persistSnapshot()
             NebliiHaptics.success()
-        } else if state.elapsedSeconds % Self.snapshotPersistIntervalSeconds == 0 {
+        } else if state.elapsedSeconds % Self.snapshotPersistIntervalSeconds == 0 || step > 1 {
             persistSnapshot()
         }
     }
@@ -298,7 +304,7 @@ public final class FocusTimerViewModel {
             try context.save()
             persistenceErrorMessage = nil
         } catch {
-            FocusTimerLog.error("Failed saving focus session: \(error.localizedDescription)")
+            NebliiLog.error(category: "FocusTimerViewModel", "Failed saving focus session: \(error.localizedDescription)")
             persistenceErrorMessage = error.localizedDescription
         }
 
@@ -333,7 +339,11 @@ private extension FocusTimerViewModel {
                     break
                 }
                 guard !Task.isCancelled, let self else { break }
-                self.tickOnce()
+                let beforeRemaining = self.state.remainingSeconds
+                self.reconcileElapsedTime()
+                if self.state.phase == .running, self.state.remainingSeconds == beforeRemaining {
+                    self.tickOnce()
+                }
                 if self.state.phase != .running { break }
             }
         }
@@ -341,6 +351,7 @@ private extension FocusTimerViewModel {
     }
 
     func stopLoopAndAudio() {
+        targetEndDate = nil
         loopBox.replace(with: nil)
         soundscapeService.stop()
     }
@@ -373,7 +384,7 @@ private extension FocusTimerViewModel {
         do {
             return try context.fetch(descriptor).first
         } catch {
-            FocusTimerLog.error("Failed resolving linked focus task: \(error.localizedDescription)")
+            NebliiLog.error(category: "FocusTimerViewModel", "Failed resolving linked focus task: \(error.localizedDescription)")
             return nil
         }
     }

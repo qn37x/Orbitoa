@@ -229,29 +229,18 @@ public enum NebliiBadgeColorMapper: Sendable {
         return bestColor
     }
 
+    private static let isoFractionalStyle = Date.ISO8601FormatStyle(includingFractionalSeconds: true)
+    private static let isoStandardStyle = Date.ISO8601FormatStyle(includingFractionalSeconds: false)
+
     /// Parses full ISO-8601 timestamps (with or without fractional seconds) and local `yyyy-MM-dd'T'HH:mm[:ss]` strings.
     public static func parseISO8601Date(_ raw: String?, calendar: Calendar = .current) -> Date? {
         guard let raw else { return nil }
         let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return nil }
 
-        let fractionalFormatter = ISO8601DateFormatter()
-        fractionalFormatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        if let parsed = fractionalFormatter.date(from: trimmed) { return parsed }
-
-        let standardFormatter = ISO8601DateFormatter()
-        standardFormatter.formatOptions = [.withInternetDateTime]
-        if let parsed = standardFormatter.date(from: trimmed) { return parsed }
-
-        for pattern in ["yyyy-MM-dd'T'HH:mm:ss", "yyyy-MM-dd'T'HH:mm"] {
-            let localFormatter = DateFormatter()
-            localFormatter.locale = Locale(identifier: "en_US_POSIX")
-            localFormatter.timeZone = calendar.timeZone
-            localFormatter.isLenient = false
-            localFormatter.dateFormat = pattern
-            if let parsed = localFormatter.date(from: trimmed) { return parsed }
-        }
-        return nil
+        if let parsed = try? isoFractionalStyle.parse(trimmed) { return parsed }
+        if let parsed = try? isoStandardStyle.parse(trimmed) { return parsed }
+        return parseLocalISO8601Date(trimmed, calendar: calendar)
     }
 
     /// Formats a `Date` as an ISO-8601 internet date-time string.
@@ -259,10 +248,26 @@ public enum NebliiBadgeColorMapper: Sendable {
         _ date: Date,
         timeZone: TimeZone = TimeZone(secondsFromGMT: 0) ?? .current
     ) -> String {
-        let formatter = ISO8601DateFormatter()
-        formatter.formatOptions = [.withInternetDateTime]
-        formatter.timeZone = timeZone
-        return formatter.string(from: date)
+        Date.ISO8601FormatStyle(timeZone: timeZone).format(date)
+    }
+
+    private static func parseLocalISO8601Date(_ raw: String, calendar: Calendar) -> Date? {
+        let parts = raw.split(separator: "T", maxSplits: 1, omittingEmptySubsequences: false)
+        guard parts.count == 2 else { return nil }
+        let dateParts = parts[0].split(separator: "-").compactMap { Int($0) }
+        let timeParts = parts[1].split(separator: ":").compactMap { Int($0) }
+        guard dateParts.count == 3, (2...3).contains(timeParts.count) else { return nil }
+        var components = DateComponents()
+        components.calendar = calendar
+        components.timeZone = calendar.timeZone
+        components.year = dateParts[0]
+        components.month = dateParts[1]
+        components.day = dateParts[2]
+        components.hour = timeParts[0]
+        components.minute = timeParts[1]
+        components.second = timeParts.count == 3 ? timeParts[2] : 0
+        guard components.isValidDate(in: calendar) else { return nil }
+        return calendar.date(from: components)
     }
 
     private static func normalizeHex(_ raw: String) -> String {

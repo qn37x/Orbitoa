@@ -123,7 +123,7 @@ public enum TaskDurationEstimator: Sendable {
         let queryTokens = normalizedTokens(from: trimmed)
         let normalizedCategory = normalizeCategory(categoryName)
 
-        let scored: [(sample: TaskDurationSample, similarity: Double, weight: Double)] = samples.compactMap { sample in
+        let scored: [ScoredDurationSample] = samples.compactMap { sample in
             let sim = similarityScore(
                 queryTitle: trimmed,
                 queryTokens: queryTokens,
@@ -237,17 +237,28 @@ public enum TaskDurationEstimator: Sendable {
         return valid.last?.0 ?? 30.0
     }
 
+    private struct ScoredDurationSample {
+        let sample: TaskDurationSample
+        let similarity: Double
+        let weight: Double
+    }
+
+    private struct DurationFallbackQuery {
+        let listID: UUID?
+        let normalizedCategory: String?
+        let baseEstimateMinutes: Int
+    }
+
     private static func calibratedFallbackEstimate(
-        listID: UUID?,
-        normalizedCategory: String?,
-        baseEstimateMinutes: Int,
+        query: DurationFallbackQuery,
         samples: [TaskDurationSample],
         topMatches: [TaskDurationSample],
         referenceDate: Date
     ) -> TaskDurationEstimate? {
         let scoped = samples.filter { sample in
-            let sameList = listID != nil && sample.listID == listID
-            let sameCat = normalizedCategory != nil && normalizeCategory(sample.categoryName) == normalizedCategory
+            let sameList = query.listID != nil && sample.listID == query.listID
+            let sameCat = query.normalizedCategory != nil
+                && normalizeCategory(sample.categoryName) == query.normalizedCategory
             return sameList || sameCat
         }
         let pool = scoped.count >= 3 ? scoped : samples
@@ -262,7 +273,7 @@ public enum TaskDurationEstimator: Sendable {
         let multiplier = weightedMedian(values: weightedRatios)
         guard abs(multiplier - 1.0) >= 0.10 else { return nil }
 
-        let calibrated = snapDuration(Double(max(5, baseEstimateMinutes)) * multiplier)
+        let calibrated = snapDuration(Double(max(5, query.baseEstimateMinutes)) * multiplier)
         return TaskDurationEstimate(
             suggestedMinutes: calibrated,
             confidence: scoped.count >= 3 ? 0.65 : 0.45,

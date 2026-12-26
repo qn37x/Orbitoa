@@ -13,6 +13,7 @@ struct NebliiTodayEntry: TimelineEntry, Sendable {
     let tasks: [NebliiWidgetTaskItem]
     let focus: NebliiWidgetFocusItem?
     let isPlaceholder: Bool
+    let isSharedSyncAvailable: Bool
 
     var completedCount: Int {
         tasks.filter(\.isCompleted).count
@@ -43,7 +44,8 @@ struct NebliiTodayTimelineProvider: TimelineProvider {
             date: Date(),
             tasks: NebliiWidgetStore.sampleTasks,
             focus: nil,
-            isPlaceholder: true
+            isPlaceholder: true,
+            isSharedSyncAvailable: true
         )
     }
 
@@ -53,7 +55,8 @@ struct NebliiTodayTimelineProvider: TimelineProvider {
             date: Date(),
             tasks: tasks.isEmpty ? NebliiWidgetStore.sampleTasks : tasks,
             focus: store.loadFocus(),
-            isPlaceholder: tasks.isEmpty
+            isPlaceholder: tasks.isEmpty,
+            isSharedSyncAvailable: store.isSharedContainerAvailable
         )
         completion(entry)
     }
@@ -65,7 +68,8 @@ struct NebliiTodayTimelineProvider: TimelineProvider {
             date: now,
             tasks: tasks,
             focus: store.loadFocus(),
-            isPlaceholder: false
+            isPlaceholder: false,
+            isSharedSyncAvailable: store.isSharedContainerAvailable
         )
         let nextRefresh = Calendar.current.date(byAdding: .minute, value: 15, to: now)
             ?? now.addingTimeInterval(900)
@@ -90,6 +94,24 @@ struct NebliiTodayWidgetEntryView: View {
 
     @ViewBuilder
     private var content: some View {
+        if !entry.isPlaceholder && !entry.isSharedSyncAvailable {
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Open Neblii")
+                    .font(.headline)
+                    .foregroundStyle(NebliiWidgetPalette.primaryInk)
+                Text("Widget sync needs App Groups.")
+                    .font(.caption)
+                    .foregroundStyle(NebliiWidgetPalette.secondaryInk)
+                    .lineLimit(2)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+        } else {
+            familyContent
+        }
+    }
+
+    @ViewBuilder
+    private var familyContent: some View {
         switch family {
         case .systemSmall:
             smallView

@@ -40,21 +40,17 @@ public struct LocalWorkspaceSummaryExport: Codable, Equatable, Sendable {
     }
 }
 
-/// Observable ViewModel driving App Settings, Desktop Companion pairing, and local workspace export/reset.
+/// Observable ViewModel driving App Settings and local workspace export/reset.
 @Observable
 @MainActor
 public final class SettingsViewModel {
-    public var desktopSession: DesktopPairingSession
-    public var pairingCodeInput: String = ""
     public var statusMessage: String?
     public var errorMessage: String?
     public var isShowingResetConfirmation: Bool = false
     public var activeSheet: SettingsActiveSheet?
     public private(set) var lastExportJSON: String?
 
-    public init(now: Date = Date(), initialSession: DesktopPairingSession? = nil) {
-        self.desktopSession = initialSession ?? DesktopPairingEngine.makeSession(now: now)
-    }
+    public init() {}
 
     /// Validates and saves an updated display name onto `profile`.
     @discardableResult
@@ -136,35 +132,6 @@ public final class SettingsViewModel {
     ) {
         profile.preferredSoundscape = soundscape
         persistChanges(in: context, status: "Default soundscape set to \(soundscape.displayName).")
-    }
-
-    /// Generates a fresh 15-minute desktop pairing code and URL.
-    public func generateDesktopPairingSession(now: Date = Date()) {
-        desktopSession = DesktopPairingEngine.makeSession(now: now)
-        errorMessage = nil
-        statusMessage = "Generated new pairing code \(desktopSession.code)."
-    }
-
-    /// Normalizes and verifies a manually entered code against the active desktop pairing session.
-    @discardableResult
-    public func verifyEnteredPairingCode(_ rawCode: String, at date: Date = Date()) -> Bool {
-        let normalized = DesktopPairingEngine.normalizeCode(rawCode)
-        guard DesktopPairingEngine.isValidCode(normalized) else {
-            errorMessage = "Enter a valid 6-character code (for example, ABC-234)."
-            return false
-        }
-        guard !desktopSession.isExpired(at: date) else {
-            errorMessage = "This pairing code has expired. Generate a new code to continue."
-            return false
-        }
-        guard normalized == desktopSession.code else {
-            errorMessage = "Code does not match your active desktop session."
-            return false
-        }
-        pairingCodeInput = normalized
-        errorMessage = nil
-        statusMessage = "Desktop session verified (\(normalized))."
-        return true
     }
 
     /// Produces a deterministic, non-secret JSON summary of counts, planning style, and streak.

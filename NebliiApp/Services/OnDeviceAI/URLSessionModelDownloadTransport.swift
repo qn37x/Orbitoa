@@ -223,7 +223,9 @@ public final class URLSessionModelDownloadTransport: NSObject, ModelDownloadTran
             Self.logError("Download failed with HTTP status \(http.statusCode).")
             Self.reportFailureOrRelaunch(current, error: .invalidHTTPStatus(http.statusCode)); return
         }
-        guard let destinationURL = current?.destinationURL ?? (try? ModelStorageLocator.modelFileURL()) else {
+        let resolvedTier = Self.resolvedBackgroundTier(for: downloadTask)
+        let fallbackURL = try? ModelStorageLocator.modelFileURL(tier: resolvedTier)
+        guard let destinationURL = current?.destinationURL ?? fallbackURL else {
             Self.logError("Unable to resolve model storage URL in finish delegate.")
             Self.reportFailureOrRelaunch(current, error: .storageUnavailable); return
         }
@@ -247,7 +249,9 @@ public final class URLSessionModelDownloadTransport: NSObject, ModelDownloadTran
             let message = ModelDownloadError.transferFailed(error.localizedDescription).localizedDescription
             current.onEvent(.failed(message: message, resumeData: resumeData))
         } else if let resumeData, !resumeData.isEmpty {
-            Self.persistBackgroundResumeData(resumeData); Self.notifyBackgroundUpdate()
+            let resolvedTier = Self.resolvedBackgroundTier(for: task)
+            Self.persistBackgroundResumeData(resumeData, tier: resolvedTier)
+            Self.notifyBackgroundUpdate()
         }
     }
 
@@ -277,8 +281,16 @@ public final class URLSessionModelDownloadTransport: NSObject, ModelDownloadTran
         Task { @MainActor in BackgroundDownloadSessionCoordinator.shared.notifyBackgroundTransferUpdated() }
     }
 
-    private static func persistBackgroundResumeData(_ data: Data) {
-        guard let resumeURL = try? ModelStorageLocator.resumeDataFileURL() else { return }
+    private static func resolvedBackgroundTier(for task: URLSessionTask) -> NebliiModelTier {
+        if let requestURL = task.originalRequest?.url,
+           let matched = NebliiModelTier.allCases.first(where: { $0.downloadURL == requestURL }) {
+            return matched
+        }
+        return NebliiModelTierSelector.selectCurrentTier()
+    }
+
+    private static func persistBackgroundResumeData(_ data: Data, tier: NebliiModelTier) {
+        guard let resumeURL = try? ModelStorageLocator.resumeDataFileURL(tier: tier) else { return }
         do {
             try data.write(to: resumeURL, options: .atomic); try ModelStorageLocator.markExcludedFromBackup(resumeURL)
         } catch { logError("Failed persisting background resume data: \(error.localizedDescription)") }

@@ -1,20 +1,6 @@
 import Foundation
 import Observation
-#if canImport(os)
-import os
-#endif
 import SwiftData
-
-private enum TodoInboxLog {
-    #if canImport(os)
-    private static let logger = Logger(subsystem: "com.neblii.app", category: "TodoInboxViewModel")
-    #endif
-    static func error(_ message: String) {
-        #if canImport(os)
-        logger.error("\(message)")
-        #endif
-    }
-}
 
 /// ViewModel managing To-Do inbox filters, task lists, task editing, subtasks, and undoable deletion.
 @Observable
@@ -106,7 +92,7 @@ public final class TodoInboxViewModel {
         do {
             maxSortOrder = try context.fetch(maxOrderDescriptor).first?.sortOrder ?? -1
         } catch {
-            TodoInboxLog.error("Failed fetching max list sortOrder: \(error.localizedDescription)")
+            NebliiLog.error(category: "TodoInboxViewModel", "Failed fetching max list sortOrder: \(error.localizedDescription)")
             maxSortOrder = -1
         }
         let nextOrder = maxSortOrder + 1
@@ -178,7 +164,10 @@ public final class TodoInboxViewModel {
                 task.listID = resolvedDestination
             }
         } catch {
-            TodoInboxLog.error("Failed fetching tasks for deleted list: \(error.localizedDescription)")
+            NebliiLog.error(
+                category: "TodoInboxViewModel",
+                "Failed fetching tasks for deleted list: \(error.localizedDescription)"
+            )
         }
 
         if criteria.selectedListID == list.id {
@@ -434,7 +423,7 @@ private extension TodoInboxViewModel {
             lastErrorMessage = nil
             return true
         } catch {
-            TodoInboxLog.error("SwiftData save failed: \(error.localizedDescription)")
+            NebliiLog.error(category: "TodoInboxViewModel", "SwiftData save failed: \(error.localizedDescription)")
             lastErrorMessage = error.localizedDescription
             return false
         }

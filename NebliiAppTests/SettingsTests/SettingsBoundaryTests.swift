@@ -41,62 +41,6 @@ final class SettingsBoundaryTests: XCTestCase {
         }
     }
 
-    func testDesktopPairingEngineConstantsNormalizationAndExpiryBoundaries() {
-        XCTAssertEqual(DesktopPairingEngine.codeLength, 6)
-        XCTAssertEqual(DesktopPairingEngine.sessionLifetimeSeconds, 900)
-        XCTAssertEqual(DesktopPairingEngine.alphabet.count, 32)
-        let ambiguous: Set<Character> = ["O", "0", "I", "1"]
-        XCTAssertTrue(Set(DesktopPairingEngine.alphabet).isDisjoint(with: ambiguous))
-
-        XCTAssertEqual(DesktopPairingEngine.normalizeCode(""), "")
-        XCTAssertEqual(DesktopPairingEngine.normalizeCode("   "), "")
-        XCTAssertEqual(DesktopPairingEngine.normalizeCode("ab3k9"), "AB3K9")
-        XCTAssertEqual(DesktopPairingEngine.normalizeCode("ab3k9m2"), "AB3K9M2")
-        XCTAssertEqual(DesktopPairingEngine.normalizeCode(" a_b.3 / k-9!m "), "AB3-K9M")
-
-        XCTAssertFalse(DesktopPairingEngine.isValidCode(""))
-        XCTAssertFalse(DesktopPairingEngine.isValidCode("   "))
-        XCTAssertFalse(DesktopPairingEngine.isValidCode("ob3-k9m"))
-        XCTAssertFalse(DesktopPairingEngine.isValidCode("abi-k9m"))
-        XCTAssertFalse(DesktopPairingEngine.isValidCode("AB3!K9"))
-        XCTAssertFalse(DesktopPairingEngine.isValidCode("AB3_K9M"))
-        XCTAssertFalse(DesktopPairingEngine.isValidCode("AB3K9"))
-        XCTAssertFalse(DesktopPairingEngine.isValidCode("AB3K9M2"))
-        XCTAssertTrue(DesktopPairingEngine.isValidCode("  ab3 - k9m  "))
-
-        let base = Date(timeIntervalSince1970: 1_700_000_000)
-        let randomSession = DesktopPairingEngine.makeSession(now: base)
-        XCTAssertTrue(DesktopPairingEngine.isValidCode(randomSession.code))
-        XCTAssertEqual(randomSession.expiresAt.timeIntervalSince(randomSession.createdAt), 900)
-        XCTAssertEqual(
-            randomSession.pairURL.absoluteString,
-            "https://app.neblii.demo/pair?code=\(randomSession.code)"
-        )
-
-        let beforeCreated = base.addingTimeInterval(-60)
-        XCTAssertFalse(randomSession.isExpired(at: beforeCreated))
-        XCTAssertEqual(DesktopPairingEngine.remainingMinutes(for: randomSession, at: beforeCreated), 16)
-        XCTAssertEqual(DesktopPairingEngine.remainingMinutes(for: randomSession, at: base), 15)
-
-        let sixtyOneSecondsLeft = randomSession.expiresAt.addingTimeInterval(-61)
-        XCTAssertEqual(
-            DesktopPairingEngine.remainingMinutes(for: randomSession, at: sixtyOneSecondsLeft),
-            2
-        )
-
-        let oneHundredMsLeft = randomSession.expiresAt.addingTimeInterval(-0.1)
-        XCTAssertFalse(randomSession.isExpired(at: oneHundredMsLeft))
-        XCTAssertEqual(
-            DesktopPairingEngine.remainingMinutes(for: randomSession, at: oneHundredMsLeft),
-            1
-        )
-
-        XCTAssertTrue(randomSession.isExpired(at: randomSession.expiresAt))
-        XCTAssertEqual(
-            DesktopPairingEngine.remainingMinutes(for: randomSession, at: randomSession.expiresAt),
-            0
-        )
-    }
 
     @MainActor
     func testSettingsViewModelDisplayNameAndAllPreferenceToggles() throws {
@@ -155,39 +99,6 @@ final class SettingsBoundaryTests: XCTestCase {
     }
 
     @MainActor
-    func testPairingVerificationExactExpiryAndFormattingBoundaries() {
-        let start = Date(timeIntervalSince1970: 1_700_000_000)
-        let session = DesktopPairingEngine.makeSession(seed: 314, now: start)
-        let viewModel = SettingsViewModel(now: start, initialSession: session)
-
-        XCTAssertFalse(viewModel.verifyEnteredPairingCode("", at: start))
-        XCTAssertEqual(
-            viewModel.errorMessage,
-            "Enter a valid 6-character code (for example, ABC-234)."
-        )
-
-        XCTAssertFalse(viewModel.verifyEnteredPairingCode("OB3-K9M", at: start))
-        XCTAssertFalse(viewModel.verifyEnteredPairingCode(session.code, at: session.expiresAt))
-        XCTAssertEqual(
-            viewModel.errorMessage,
-            "This pairing code has expired. Generate a new code to continue."
-        )
-
-        let compactPadded = " " + session.code.replacingOccurrences(of: "-", with: "").lowercased() + " "
-        let oneSecondBeforeExpiry = session.expiresAt.addingTimeInterval(-1)
-        XCTAssertTrue(viewModel.verifyEnteredPairingCode(compactPadded, at: oneSecondBeforeExpiry))
-        XCTAssertNil(viewModel.errorMessage)
-        XCTAssertEqual(viewModel.pairingCodeInput, session.code)
-        XCTAssertEqual(viewModel.statusMessage, "Desktop session verified (\(session.code)).")
-
-        viewModel.errorMessage = "Stale error"
-        viewModel.generateDesktopPairingSession(now: start.addingTimeInterval(3_600))
-        XCTAssertNil(viewModel.errorMessage)
-        XCTAssertEqual(
-            viewModel.statusMessage,
-            "Generated new pairing code \(viewModel.desktopSession.code)."
-        )
-    }
 
     @MainActor
     func testExportNilProfileInvalidAppearanceAndFullWorkspaceReset() throws {

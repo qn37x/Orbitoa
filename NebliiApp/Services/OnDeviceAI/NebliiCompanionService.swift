@@ -1,20 +1,6 @@
 import Foundation
 import Observation
-#if canImport(os)
-import os
-#endif
 import SwiftData
-
-private enum NebliiCompanionLog {
-    #if canImport(os)
-    private static let logger = Logger(subsystem: "com.neblii.app", category: "NebliiCompanionService")
-    #endif
-    static func error(_ message: String) {
-        #if canImport(os)
-        logger.error("\(message)")
-        #endif
-    }
-}
 
 /// Identifiable processed image attachment ready for composer preview and multimodal inference.
 public struct AttachedImageItem: Identifiable, Equatable, Sendable {
@@ -296,7 +282,10 @@ public final class NebliiCompanionService {
         } catch NebliiPlannerEngineError.runtimeUnavailable {
             // No active model session loaded yet; clearing pending media is sufficient.
         } catch {
-            NebliiCompanionLog.error("Failed resetting on-device conversation: \(error.localizedDescription)")
+            NebliiLog.error(
+                category: "NebliiCompanionService",
+                "Failed resetting on-device conversation: \(error.localizedDescription)"
+            )
             mediaErrorMessage = error.localizedDescription
         }
     }

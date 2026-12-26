@@ -12,7 +12,6 @@ public struct AppSettingsView: View {
 
     public let onOpenCalendars: (() -> Void)?
     public let onOpenWidgets: (() -> Void)?
-    public let onOpenDesktop: (() -> Void)?
     public let onOpenLegal: (() -> Void)?
     public let onOpenLegalDocument: ((LegalDocumentKind) -> Void)?
     public let onReplayOnboarding: (() -> Void)?
@@ -21,7 +20,6 @@ public struct AppSettingsView: View {
         viewModel: SettingsViewModel? = nil,
         onOpenCalendars: (() -> Void)? = nil,
         onOpenWidgets: (() -> Void)? = nil,
-        onOpenDesktop: (() -> Void)? = nil,
         onOpenLegal: (() -> Void)? = nil,
         onOpenLegalDocument: ((LegalDocumentKind) -> Void)? = nil,
         onReplayOnboarding: (() -> Void)? = nil
@@ -29,7 +27,6 @@ public struct AppSettingsView: View {
         self.injectedViewModel = viewModel
         self.onOpenCalendars = onOpenCalendars
         self.onOpenWidgets = onOpenWidgets
-        self.onOpenDesktop = onOpenDesktop
         self.onOpenLegal = onOpenLegal
         self.onOpenLegalDocument = onOpenLegalDocument
         self.onReplayOnboarding = onReplayOnboarding

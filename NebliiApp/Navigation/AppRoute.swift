@@ -6,7 +6,6 @@ public enum AppRoute: Hashable, Sendable {
     case routineDetail(UUID)
     case calendarSettings
     case appSettings
-    case desktopCompanion
     case legalPrivacy
     case legalDocument(LegalDocumentKind)
     case routinesLibrary
