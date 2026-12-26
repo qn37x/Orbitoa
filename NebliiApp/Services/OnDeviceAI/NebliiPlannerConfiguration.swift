@@ -369,9 +369,9 @@ public struct NebliiInferenceResponse: Equatable, Sendable {
                 : "Neblii prepared workspace changes for your review."
         }
         if spanish {
-            return "Preparé "\(first.planTitle)" (\(first.summaryLine)). Revísalo abajo y confirma para aplicarlo."
+            return "Preparé \"\(first.planTitle)\" (\(first.summaryLine)). Revísalo abajo y confirma para aplicarlo."
         }
-        return "I prepared "\(first.planTitle)" (\(first.summaryLine)). Review below and tap Apply when ready."
+        return "I prepared \"\(first.planTitle)\" (\(first.summaryLine)). Review below and tap Apply when ready."
     }
 
     /// Builds a short positive status banner label for persisted tasks.

@@ -31,11 +31,19 @@ jobs:
 
   ios-build-and-test:
     name: iOS Build and Test
-    runs-on: macos-15
+    runs-on: macos-26
     needs: static-verification
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Select Xcode 26
+        run: |
+          XCODE_26_APP=$(ls -d /Applications/Xcode_26*.app /Applications/Xcode-26*.app 2>/dev/null | sort -V | tail -n 1 || true)
+          if [ -n "$XCODE_26_APP" ]; then
+            sudo xcode-select -s "$XCODE_26_APP/Contents/Developer"
+          fi
+          xcodebuild -version
 
       - name: Install XcodeGen and SwiftLint
         run: brew install xcodegen swiftlint
