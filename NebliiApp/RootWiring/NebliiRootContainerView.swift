@@ -18,6 +18,8 @@ private enum RootModalDestination: Identifiable {
 /// Root container connecting `NebliiRootCoordinator`, `NebliiTabShellView`, per-tab stacks, sheets, and onboarding.
 public struct NebliiRootContainerView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Namespace private var voiceBarNamespace
     @Environment(\.modelContext) private var modelContext
     @Environment(\.scenePhase) private var scenePhase
     @Query private var profiles: [UserProfile]
@@ -59,33 +61,25 @@ public struct NebliiRootContainerView: View {
         ZStack(alignment: .bottom) {
             tabShell(using: coordinator)
 
-            if !coordinator.isVoiceActionBarPresented
-                && !coordinator.router.isShowingOnboarding
-                && coordinator.router.activeSheet == nil {
-                voiceOrbLongPressOverlay(for: coordinator)
-            }
-
             if coordinator.isVoiceActionBarPresented {
-                Color.black.opacity(0.35)
+                Color.black.opacity(0.32)
                     .ignoresSafeArea()
                     .onTapGesture {
                         dismissVoiceBar(for: coordinator)
                     }
                     .transition(.opacity)
+            }
 
-                NebliiVoiceActionBarView(
-                    controller: coordinator.quickVoiceController,
-                    onOpenInChat: { coordinator.openVoiceExchangeInChat() },
-                    onDismiss: { dismissVoiceBar(for: coordinator) }
-                )
-                .transition(
-                    reduceMotion
-                        ? .opacity
-                        : .scale(scale: 0.9, anchor: .bottomTrailing).combined(with: .opacity)
-                )
+            if coordinator.isVoiceActionBarPresented
+                || (!coordinator.router.isShowingOnboarding
+                    && coordinator.router.activeSheet == nil) {
+                voiceBarMorphLayer(for: coordinator)
             }
         }
-        .animation(reduceMotion ? nil : .snappy(duration: 0.26), value: coordinator.isVoiceActionBarPresented)
+        .animation(
+            reduceMotion ? nil : .spring(duration: 0.42, bounce: 0.16),
+            value: coordinator.isVoiceActionBarPresented
+        )
             .safeAreaInset(edge: .top, spacing: 0) {
                 if isUsingInMemoryFallback && !dismissedInMemoryBanner {
                     inMemoryStorageWarningBanner
@@ -204,6 +198,7 @@ private extension NebliiRootContainerView {
     func tabShell(using coordinator: NebliiRootCoordinator) -> some View {
         NebliiTabShellView(
             router: coordinator.router,
+            isTabBarHidden: coordinator.isVoiceActionBarPresented,
             onTapAICompanion: {
                 coordinator.router.isAICompanionSelected = true
             },
@@ -283,38 +278,62 @@ private extension NebliiRootContainerView {
         }
     }
 
+    func presentVoiceBar(for coordinator: NebliiRootCoordinator) {
+        if reduceMotion {
+            coordinator.presentVoiceActionBar()
+        } else {
+            withAnimation(.spring(duration: 0.42, bounce: 0.16)) {
+                coordinator.presentVoiceActionBar()
+            }
+        }
+    }
+
     func dismissVoiceBar(for coordinator: NebliiRootCoordinator) {
         if reduceMotion {
             coordinator.dismissVoiceActionBar()
         } else {
-            withAnimation(.snappy(duration: 0.24)) {
+            withAnimation(.spring(duration: 0.36, bounce: 0.12)) {
                 coordinator.dismissVoiceActionBar()
             }
         }
+    }
+
+    func voiceBarMorphLayer(for coordinator: NebliiRootCoordinator) -> some View {
+        GlassEffectContainer(spacing: 12) {
+            if coordinator.isVoiceActionBarPresented {
+                NebliiVoiceActionBarView(
+                    controller: coordinator.quickVoiceController,
+                    morphNamespace: voiceBarNamespace,
+                    morphID: "neblii-voice-bar",
+                    onOpenInChat: { coordinator.openVoiceExchangeInChat() },
+                    onDismiss: { dismissVoiceBar(for: coordinator) }
+                )
+            } else {
+                voiceOrbLongPressOverlay(for: coordinator)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .bottomTrailing)
     }
 
     func voiceOrbLongPressOverlay(for coordinator: NebliiRootCoordinator) -> some View {
         HStack {
             Spacer()
             Color.clear
-                .frame(width: 60, height: 60)
+                .frame(width: 58, height: 58)
                 .contentShape(Circle())
+                .glassEffect(reduceTransparency ? .identity : .clear, in: .circle)
+                .glassEffectID("neblii-voice-bar", in: voiceBarNamespace)
+                .glassEffectTransition(reduceMotion ? .identity : .matchedGeometry)
                 .onTapGesture {
                     coordinator.router.isAICompanionSelected = true
                 }
                 .onLongPressGesture(minimumDuration: 0.35) {
-                    if reduceMotion {
-                        coordinator.presentVoiceActionBar()
-                    } else {
-                        withAnimation(.snappy(duration: 0.26)) {
-                            coordinator.presentVoiceActionBar()
-                        }
-                    }
+                    presentVoiceBar(for: coordinator)
                 }
                 .accessibilityLabel("Neblii AI")
                 .accessibilityHint("Tap to open chat, or press and hold for quick voice commands")
                 .accessibilityAction(named: "Quick Voice Command") {
-                    coordinator.presentVoiceActionBar()
+                    presentVoiceBar(for: coordinator)
                 }
                 .padding(.trailing, 18)
                 .padding(.bottom, 10)

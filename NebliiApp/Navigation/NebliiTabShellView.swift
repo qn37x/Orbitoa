@@ -15,6 +15,7 @@ public struct NebliiTabShellView<
 >: View {
     @Bindable private var router: AppRouter
 
+    private let isTabBarHidden: Bool
     private let onTapAICompanion: () -> Void
     private let todoContent: () -> TodoContent
     private let todayContent: () -> TodayContent
@@ -25,6 +26,7 @@ public struct NebliiTabShellView<
 
     public init(
         router: AppRouter,
+        isTabBarHidden: Bool = false,
         onTapAICompanion: @escaping () -> Void,
         @ViewBuilder todo: @escaping () -> TodoContent,
         @ViewBuilder today: @escaping () -> TodayContent,
@@ -33,6 +35,7 @@ public struct NebliiTabShellView<
         @ViewBuilder aiCompanion: @escaping () -> AICompanionContent
     ) {
         self.router = router
+        self.isTabBarHidden = isTabBarHidden
         self.onTapAICompanion = onTapAICompanion
         self.todoContent = todo
         self.todayContent = today
@@ -44,6 +47,7 @@ public struct NebliiTabShellView<
 
     public init(
         router: AppRouter,
+        isTabBarHidden: Bool = false,
         onTapAICompanion: @escaping () -> Void,
         @ViewBuilder todo: @escaping () -> TodoContent,
         @ViewBuilder today: @escaping () -> TodayContent,
@@ -51,6 +55,7 @@ public struct NebliiTabShellView<
         @ViewBuilder progress: @escaping () -> ProgressContent
     ) where AICompanionContent == EmptyView {
         self.router = router
+        self.isTabBarHidden = isTabBarHidden
         self.onTapAICompanion = onTapAICompanion
         self.todoContent = todo
         self.todayContent = today
@@ -68,6 +73,10 @@ public struct NebliiTabShellView<
     private var configuredTabView: some View {
         ios26TabView
             .tabBarMinimizeBehavior(.onScrollDown)
+    }
+
+    private var tabBarVisibility: Visibility {
+        isTabBarHidden ? .hidden : .visible
     }
 
     private var tabSelectionBinding: Binding<TabShellSelection> {
@@ -99,26 +108,31 @@ public struct NebliiTabShellView<
             Tab(AppTab.todo.title, systemImage: AppTab.todo.systemImage, value: TabShellSelection.tab(.todo)) {
                 todoContent()
                     .background(NebliiColor.canvas.ignoresSafeArea())
+                    .toolbarVisibility(tabBarVisibility, for: .tabBar)
             }
 
             Tab(AppTab.today.title, systemImage: AppTab.today.systemImage, value: TabShellSelection.tab(.today)) {
                 todayContent()
                     .background(NebliiColor.canvas.ignoresSafeArea())
+                    .toolbarVisibility(tabBarVisibility, for: .tabBar)
             }
 
             Tab(AppTab.focus.title, systemImage: AppTab.focus.systemImage, value: TabShellSelection.tab(.focus)) {
                 focusContent()
                     .background(NebliiColor.canvas.ignoresSafeArea())
+                    .toolbarVisibility(tabBarVisibility, for: .tabBar)
             }
 
             Tab(AppTab.progress.title, systemImage: AppTab.progress.systemImage, value: TabShellSelection.tab(.progress)) {
                 progressContent()
                     .background(NebliiColor.canvas.ignoresSafeArea())
+                    .toolbarVisibility(tabBarVisibility, for: .tabBar)
             }
 
             Tab(value: TabShellSelection.aiCompanion, role: .search) {
                 aiCompanionContent()
                     .background(NebliiColor.canvas.ignoresSafeArea())
+                    .toolbarVisibility(tabBarVisibility, for: .tabBar)
             } label: {
                 Label {
                     Text("Neblii AI")

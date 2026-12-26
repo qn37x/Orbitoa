@@ -64,22 +64,28 @@ public struct NebliiSoundWaveView: View {
     }
 }
 
-/// Full-width bottom voice action bar deployed by holding the LLM orb icon in the tab bar.
+/// Native iOS 26 Liquid Glass bottom voice bar that morphs from the bottom-right assistant orb.
 public struct NebliiVoiceActionBarView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.modelContext) private var modelContext
 
     @Bindable public var controller: NebliiQuickVoiceController
+    public let morphNamespace: Namespace.ID?
+    public let morphID: String
     public let onOpenInChat: () -> Void
     public let onDismiss: () -> Void
 
     public init(
         controller: NebliiQuickVoiceController,
+        morphNamespace: Namespace.ID? = nil,
+        morphID: String = "neblii-voice-bar",
         onOpenInChat: @escaping () -> Void = {},
         onDismiss: @escaping () -> Void = {}
     ) {
         self.controller = controller
+        self.morphNamespace = morphNamespace
+        self.morphID = morphID
         self.onOpenInChat = onOpenInChat
         self.onDismiss = onDismiss
     }
@@ -87,10 +93,16 @@ public struct NebliiVoiceActionBarView: View {
     public var body: some View {
         VStack(spacing: NebliiSpacing.sm) {
             previewSection
-            bottomVoiceBar
+                .transition(
+                    reduceMotion
+                        ? .opacity
+                        : .move(edge: .bottom).combined(with: .opacity)
+                )
+
+            morphableVoiceBar
         }
         .padding(.horizontal, NebliiSpacing.md)
-        .padding(.bottom, NebliiSpacing.sm)
+        .padding(.bottom, 10)
     }
 
     @ViewBuilder
@@ -157,46 +169,52 @@ public struct NebliiVoiceActionBarView: View {
             }
         }
         .padding(NebliiSpacing.md)
-        .background(shape.fill(NebliiColor.oledSurface))
-        .overlay(shape.strokeBorder(NebliiColor.hairlineBorder, lineWidth: 1))
+        .background(reduceTransparency ? NebliiColor.oledSurface : .clear, in: shape)
+        .glassEffect(reduceTransparency ? .identity : .regular, in: shape)
     }
 
     private var openInChatPill: some View {
         Button(action: onOpenInChat) {
-            HStack(spacing: 5) {
-                Image(systemName: "bubble.left.and.bubble.right.fill")
-                    .font(.system(size: 12, weight: .semibold))
-                Text("Open in Chat")
-                    .font(.system(size: 13, weight: .semibold))
-            }
-            .foregroundStyle(NebliiColor.primaryInk)
-            .padding(.horizontal, 12)
-            .padding(.vertical, 7)
-            .background(Capsule().fill(NebliiColor.oledElevated))
-            .overlay(Capsule().strokeBorder(NebliiColor.hairlineBorder, lineWidth: 1))
+            Label("Open in Chat", systemImage: "bubble.left.and.bubble.right.fill")
+                .font(.system(size: 13, weight: .semibold))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.glass)
+        .buttonBorderShape(.capsule)
+        .foregroundStyle(NebliiColor.primaryInk)
         .accessibilityLabel("Open conversation in Neblii AI chat")
     }
 
+    @ViewBuilder
+    private var morphableVoiceBar: some View {
+        if let morphNamespace {
+            bottomVoiceBar
+                .glassEffectID(morphID, in: morphNamespace)
+                .glassEffectTransition(reduceMotion ? .identity : .matchedGeometry)
+        } else {
+            bottomVoiceBar
+        }
+    }
+
     private var bottomVoiceBar: some View {
-        let shape = RoundedRectangle(cornerRadius: 28, style: .continuous)
+        let barGlass: Glass = controller.isListening
+            ? .regular.tint(NebliiColor.cosmicLatte.opacity(0.08))
+            : .regular
         return HStack(spacing: NebliiSpacing.sm) {
             Button(action: onDismiss) {
                 Image(systemName: "xmark")
                     .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(NebliiColor.secondaryInk)
-                    .frame(width: 40, height: 40)
-                    .background(Circle().fill(NebliiColor.oledElevated))
+                    .frame(width: 24, height: 24)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.glass)
+            .buttonBorderShape(.circle)
+            .foregroundStyle(NebliiColor.secondaryInk)
             .accessibilityLabel("Close voice bar")
 
-            VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: .leading, spacing: 3) {
                 NebliiSoundWaveView(
                     isActive: controller.isListening,
                     isThinking: controller.isThinking,
-                    barCount: 18
+                    barCount: 20
                 )
                 .frame(maxWidth: .infinity, alignment: .leading)
 
@@ -205,21 +223,19 @@ public struct NebliiVoiceActionBarView: View {
                     .foregroundStyle(NebliiColor.secondaryInk)
                     .lineLimit(2)
             }
+            .transition(
+                reduceMotion
+                    ? .opacity
+                    : .opacity.combined(with: .move(edge: .trailing))
+            )
 
             trailingActionButton
         }
-        .padding(.horizontal, NebliiSpacing.sm)
-        .padding(.vertical, 10)
-        .frame(maxWidth: .infinity)
-        .background(reduceTransparency ? NebliiColor.oledSurface : .clear, in: shape)
-        .glassEffect(reduceTransparency ? .identity : .regular, in: shape)
-        .overlay(
-            shape.strokeBorder(
-                controller.isListening ? NebliiColor.cosmicLatte.opacity(0.55) : NebliiColor.hairlineBorder,
-                lineWidth: 1
-            )
-        )
-        .shadow(color: Color.black.opacity(0.45), radius: 18, y: 8)
+        .padding(.horizontal, 10)
+        .padding(.vertical, 8)
+        .frame(maxWidth: .infinity, minHeight: 62)
+        .background(reduceTransparency ? NebliiColor.oledSurface : .clear, in: Capsule())
+        .glassEffect(reduceTransparency ? .identity : barGlass, in: .capsule)
     }
 
     private var barSubtitle: String {
@@ -251,10 +267,11 @@ public struct NebliiVoiceActionBarView: View {
                 Image(systemName: "arrow.up")
                     .font(.system(size: 16, weight: .bold))
                     .foregroundStyle(NebliiColor.cosmicLatteInk)
-                    .frame(width: 44, height: 44)
-                    .background(Circle().fill(NebliiColor.cosmicLatte))
+                    .frame(width: 28, height: 28)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.glassProminent)
+            .buttonBorderShape(.circle)
+            .tint(NebliiColor.cosmicLatte)
             .accessibilityLabel("Send voice command")
         } else if controller.isThinking {
             ProgressView()
@@ -267,10 +284,11 @@ public struct NebliiVoiceActionBarView: View {
                 Image(systemName: "mic.fill")
                     .font(.system(size: 16, weight: .semibold))
                     .foregroundStyle(NebliiColor.cosmicLatteInk)
-                    .frame(width: 44, height: 44)
-                    .background(Circle().fill(NebliiColor.cosmicLatte))
+                    .frame(width: 28, height: 28)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.glassProminent)
+            .buttonBorderShape(.circle)
+            .tint(NebliiColor.cosmicLatte)
             .accessibilityLabel("Speak a new command")
         }
     }
