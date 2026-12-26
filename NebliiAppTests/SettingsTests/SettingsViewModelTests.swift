@@ -13,10 +13,7 @@ final class SettingsViewModelTests: XCTestCase {
         context.insert(profile)
         try context.save()
 
-        let viewModel = SettingsViewModel(
-            now: Date(timeIntervalSince1970: 1_700_000_000),
-            initialSession: DesktopPairingEngine.makeSession(seed: 42)
-        )
+        let viewModel = SettingsViewModel()
 
         XCTAssertFalse(viewModel.updateDisplayName("   \n ", profile: profile, in: context))
         XCTAssertEqual(viewModel.errorMessage, "Display name cannot be empty.")

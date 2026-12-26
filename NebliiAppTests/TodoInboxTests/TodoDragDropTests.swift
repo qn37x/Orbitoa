@@ -194,12 +194,12 @@ final class TodoDragDropTests: XCTestCase {
         let movedSize = viewModel.moveAndReorderTask(
             TodoMoveReorderRequest(
                 draggedID: lowA.id, targetID: highA.id,
-                sectionTasks: [highB, highA], targetGroup: .taskSize(.deep)
+                sectionTasks: [highB, highA], targetGroup: .taskSize(.long)
             ),
             allTasks: all,
             in: context
         )
         XCTAssertTrue(movedSize)
-        XCTAssertEqual(TodoTaskSizeBucket.bucket(for: lowA), .deep)
+        XCTAssertEqual(TodoTaskSizeBucket.bucket(for: lowA), .long)
     }
 }
