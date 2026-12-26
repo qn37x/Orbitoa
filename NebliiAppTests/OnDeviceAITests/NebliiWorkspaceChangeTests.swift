@@ -97,7 +97,7 @@ final class NebliiWorkspaceChangeTests: XCTestCase {
         let context = container.mainContext
 
         let oldList = TaskList(name: "Temp", emoji: "🗂️", sortOrder: 0)
-        let task = NebliiTask(title: "Clean desk", listID: oldList.id, sortOrder: 0)
+        let task = NebliiTask(title: "Clean desk", sortOrder: 0, listID: oldList.id)
         let doomed = NebliiTask(title: "Obsolete reminder", sortOrder: 1)
         context.insert(oldList)
         context.insert(task)
