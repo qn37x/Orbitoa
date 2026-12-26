@@ -41,7 +41,6 @@ final class SettingsBoundaryTests: XCTestCase {
         }
     }
 
-
     @MainActor
     func testSettingsViewModelDisplayNameAndAllPreferenceToggles() throws {
         let container = try NebliiModelContainerFactory.makeContainer(inMemory: true)

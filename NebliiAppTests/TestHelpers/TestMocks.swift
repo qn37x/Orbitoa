@@ -1,6 +1,7 @@
 import Foundation
-@testable import NebliiApp
 import Observation
+
+@testable import NebliiApp
 
 /// Thread-safe mock `OnboardingNotificationClient` for deterministic XCTest execution.
 final class MockOnboardingNotificationClient: OnboardingNotificationClient, @unchecked Sendable {

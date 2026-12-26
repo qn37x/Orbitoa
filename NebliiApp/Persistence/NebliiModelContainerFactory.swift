@@ -110,7 +110,7 @@ public enum NebliiModelContainerFactory {
                 )
                 return (result.container, .appGroup(result.storeURL))
             } catch {
-                NebliiLog.error(category: "PersistenceFactory", 
+                NebliiLog.error(category: "PersistenceFactory",
                     "App Group SwiftData store initialization failed: \(error.localizedDescription)"
                 )
             }
@@ -126,7 +126,7 @@ public enum NebliiModelContainerFactory {
             )
             return (result.container, .localSandbox(result.storeURL))
         } catch {
-            NebliiLog.error(category: "PersistenceFactory", 
+            NebliiLog.error(category: "PersistenceFactory",
                 "Local sandbox SwiftData store init failed; using in-memory: \(error.localizedDescription)"
             )
         }

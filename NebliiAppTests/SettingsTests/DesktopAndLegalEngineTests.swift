@@ -1,7 +1,8 @@
 import Foundation
-@testable import NebliiApp
 import SwiftUI
 import XCTest
+
+@testable import NebliiApp
 
 final class DesktopAndLegalEngineTests: XCTestCase {
     func testAppAppearancePreferenceMappings() {

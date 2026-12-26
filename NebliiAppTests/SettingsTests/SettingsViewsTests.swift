@@ -1,11 +1,12 @@
 import Foundation
-@testable import NebliiApp
 import SwiftData
 import SwiftUI
 #if canImport(UIKit)
 import UIKit
 #endif
 import XCTest
+
+@testable import NebliiApp
 
 final class SettingsViewsTests: XCTestCase {
     @MainActor
