@@ -133,7 +133,7 @@ public enum TaskDurationEstimator: Sendable {
             )
             guard sim >= 0.35 else { return nil }
             let weight = sim * recencyWeight(completedAt: sample.completedAt, referenceDate: referenceDate)
-            return (sample, sim, weight)
+            return ScoredDurationSample(sample: sample, similarity: sim, weight: weight)
         }
         .sorted { lhs, rhs in
             if lhs.similarity != rhs.similarity { return lhs.similarity > rhs.similarity }
@@ -158,10 +158,13 @@ public enum TaskDurationEstimator: Sendable {
             )
         }
 
-        return calibratedFallbackEstimate(
+        let fallbackQuery = DurationFallbackQuery(
             listID: listID,
             normalizedCategory: normalizedCategory,
-            baseEstimateMinutes: baseEstimateMinutes,
+            baseEstimateMinutes: baseEstimateMinutes
+        )
+        return calibratedFallbackEstimate(
+            query: fallbackQuery,
             samples: samples,
             topMatches: topMatches.map(\.sample),
             referenceDate: referenceDate

@@ -114,11 +114,12 @@ extension NebliiWorkspaceChangeApplier {
         let priority = operation.priorityRaw.flatMap(TaskPriority.init(rawValue:)) ?? .medium
         let task = NebliiTask(
             title: title, emoji: (operation.emoji?.isEmpty == false ? operation.emoji : nil) ?? "✅",
-            badgeColor: color, durationMinutes: operation.durationMinutes ?? 30,
+            badgeColor: color, section: section, priority: priority,
             scheduledDate: startTime.map { ctx.calendar.startOfDay(for: $0) },
-            startTime: startTime, section: section, priority: priority,
+            startTime: startTime, durationMinutes: operation.durationMinutes ?? 30,
+            sortOrder: (ctx.taskByID.values.map(\.sortOrder).max() ?? -1) + 1,
             listID: resolvedListID(for: operation, tempListIDs: ctx.tempListIDs),
-            categoryName: operation.category, sortOrder: (ctx.taskByID.values.map(\.sortOrder).max() ?? -1) + 1
+            categoryName: operation.category
         )
         ctx.modelContext.insert(task)
         for (idx, step) in operation.subtasks.enumerated() {
@@ -226,14 +227,14 @@ extension NebliiWorkspaceChangeApplier {
         guard !title.isEmpty else { return }
         let emoji = (operation.emoji?.isEmpty == false ? operation.emoji : nil) ?? sourceTask?.emoji ?? "✨"
         let routine = RoutineTemplate(
-            title: title, subtitle: operation.details ?? "Created by Neblii AI",
+            title: title, summary: operation.details ?? "Created by Neblii AI",
             emoji: emoji, badgeColor: sourceTask?.badgeColor ?? .cream,
-            timeOfDay: sourceTask?.section ?? .morning
+            section: sourceTask?.section ?? .morning
         )
         ctx.modelContext.insert(routine)
         let steps = !operation.subtasks.isEmpty ? operation.subtasks : (sourceTask?.subtasks.map(\.title) ?? [title])
         for (idx, stepTitle) in steps.enumerated() {
-            let step = RoutineStep(title: stepTitle, durationMinutes: 10, sortOrder: idx, template: routine)
+            let step = RoutineStep(title: stepTitle, durationMinutes: 10, sortOrder: idx, routine: routine)
             ctx.modelContext.insert(step)
             routine.steps.append(step)
         }

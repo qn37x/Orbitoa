@@ -211,7 +211,10 @@ private extension TodoInboxView {
                     onClearCategory: { animateChange { viewModel.selectCategory(nil) } }
                 )
 
-                inboxTaskSections(visibleTasks: visibleTasks, sortedLists: sortedLists, activeListName: activeListName)
+                inboxTaskSections(
+                    visibleTasks: visibleTasks, sortedLists: sortedLists, categories: categories,
+                    listNamesByID: listNamesByID, activeListName: activeListName
+                )
 
                 if showSuggestedTasks && (viewModel.isLoadingSuggestions || !viewModel.suggestedTasks.isEmpty) {
                     TodoSuggestedTasksSection(
@@ -231,11 +234,12 @@ private extension TodoInboxView {
     }
 
     func inboxTaskSections(
-        visibleTasks: [NebliiTask], sortedLists: [TaskList], activeListName: String?
+        visibleTasks: [NebliiTask], sortedLists: [TaskList], categories: [String],
+        listNamesByID: [UUID: String], activeListName: String?
     ) -> some View {
         TodoInboxTaskSectionsView(
-            tasks: visibleTasks, lists: sortedLists, grouping: groupOption,
-            isManualSort: todoSortOption == .manual, activeListLabel: activeListName ?? "TO-DO",
+            groupOption: groupOption, visibleTasks: visibleTasks, sortedLists: sortedLists,
+            categories: categories, listNamesByID: listNamesByID, activeListLabel: activeListName ?? "TO-DO",
             showTaskDuration: showTaskDuration, collapsedSectionKeys: collapsedSectionKeys,
             isTodoBucketExpanded: isTodoBucketExpanded, isDoneBucketExpanded: isDoneBucketExpanded,
             onToggleSection: toggleSectionKey,
