@@ -116,7 +116,7 @@ struct TaskDurationEstimatorTests {
         ]
 
         let block = TaskDurationEstimator.promptContextBlock(
-            for: "Audit MLX inference latency",
+            for: "Audit MLX latency",
             samples: samples,
             referenceDate: now
         )
