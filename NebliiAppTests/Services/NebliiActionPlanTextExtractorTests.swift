@@ -164,7 +164,18 @@ private actor PlanFallbackMockStore: NebliiTaskStoreServing {
         )
         XCTAssertTrue(preview.contains("Organicé"))
 
-        let created = [NebliiCreatedTaskResult(title: "Comprar leche", emoji: "🛒")]
+        let created = [
+            NebliiCreatedTaskResult(
+                taskID: "t1",
+                title: "Comprar leche",
+                emoji: "🛒",
+                badgeColorHex: "#FFF8E7",
+                durationMinutes: 30,
+                scheduledStartISO: nil,
+                sectionRaw: "inbox",
+                subtaskCount: 0
+            )
+        ]
         let confirm = NebliiInferenceResponse.positiveConfirmationText(
             for: created,
             userRequestText: "Agrega comprar leche para mañana"

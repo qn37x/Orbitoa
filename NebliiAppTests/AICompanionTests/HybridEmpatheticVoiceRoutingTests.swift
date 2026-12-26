@@ -138,7 +138,8 @@ final class HybridEmpatheticVoiceRoutingTests: XCTestCase {
         XCTAssertEqual(reconfiguresAfterFirst.first?.thinking, false)
         XCTAssertEqual(reconfiguresAfterFirst.first?.prompt, NebliiPlannerPromptBuilder.empatheticVoicePrompt)
 
-        let firstSentParts = try XCTUnwrap(await runtime.sentPartsHistory.first)
+        let firstSentHistory = await runtime.sentPartsHistory
+        let firstSentParts = try XCTUnwrap(firstSentHistory.first)
         XCTAssertEqual(firstSentParts, [.text("I feel overwhelmed with so many tasks today")])
 
         _ = try await engine.send(
@@ -161,7 +162,7 @@ final class HybridEmpatheticVoiceRoutingTests: XCTestCase {
         XCTAssertEqual(
             NebliiAIOrbVisualState.resolve(
                 hasError: true, isListening: true, isListeningEmpathy: true,
-                isThinking: true, isSpeaking: true, downloadState: .ready(URL(fileURLWithPath: "/tmp/m")),
+                isThinking: true, isSpeaking: true, downloadState: .ready(modelURL: URL(fileURLWithPath: "/tmp/m")),
                 hasStatus: true
             ),
             .error
@@ -265,7 +266,8 @@ final class HybridEmpatheticVoiceRoutingTests: XCTestCase {
         XCTAssertEqual(voiceResponder.spokenUtterances.first?.localeIdentifier, "es-MX")
         XCTAssertTrue(viewModel.isSpeakingReply)
 
-        let sentParts = try XCTUnwrap(await runtime.sentPartsHistory.last)
+        let sentHistory = await runtime.sentPartsHistory
+        let sentParts = try XCTUnwrap(sentHistory.last)
         XCTAssertEqual(sentParts, [.text("I have a thousand things on my plate today")])
 
         let reconfigures = await runtime.reconfiguredCalls
