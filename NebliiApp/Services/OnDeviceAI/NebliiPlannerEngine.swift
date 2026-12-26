@@ -126,6 +126,7 @@ public actor NebliiPlannerEngine {
         interruptedDuringActiveTurn = false
         let baselineCreated = await taskStore.recordedCreatedTasks().count
         let baselinePlans = await taskStore.recordedProposedPlans().count
+        let baselineWorkspacePlans = await taskStore.recordedWorkspacePlans().count
         let sendContext = SendContext(
             parts: parts,
             canonicalPath: canonicalPath,
@@ -133,7 +134,8 @@ public actor NebliiPlannerEngine {
             taskStore: taskStore,
             contextualPrompt: contextualPrompt,
             baselineCreated: baselineCreated,
-            baselinePlans: baselinePlans
+            baselinePlans: baselinePlans,
+            baselineWorkspacePlans: baselineWorkspacePlans
         )
         let rawReplyText: String
         do {
@@ -161,15 +163,18 @@ public actor NebliiPlannerEngine {
 
         let newlyCreated = Array((await taskStore.recordedCreatedTasks()).dropFirst(baselineCreated))
         let newPlans = Array((await taskStore.recordedProposedPlans()).dropFirst(baselinePlans))
+        let newWorkspacePlans = Array((await taskStore.recordedWorkspacePlans()).dropFirst(baselineWorkspacePlans))
         try NebliiInferenceFailureClassifier.validateVisibleReply(
             rawReplyText,
             createdCount: newlyCreated.count,
-            plansCount: newPlans.count
+            plansCount: newPlans.count,
+            workspacePlansCount: newWorkspacePlans.count
         )
         let response = makeResponse(
             rawReply: rawReplyText,
             newlyCreated: newlyCreated,
             newPlans: newPlans,
+            newWorkspacePlans: newWorkspacePlans,
             usedThinking: effectiveThinking,
             userRequestText: request.text
         )
@@ -254,6 +259,7 @@ private extension NebliiPlannerEngine {
         let contextualPrompt: String
         let baselineCreated: Int
         let baselinePlans: Int
+        let baselineWorkspacePlans: Int
     }
 
     static func basePrompt(for mode: NebliiInteractionMode, defaultSystemPrompt: String) -> String {
@@ -296,7 +302,10 @@ private extension NebliiPlannerEngine {
     ) async -> NebliiInferenceResponse? {
         let newlyCreated = Array((await sendContext.taskStore.recordedCreatedTasks()).dropFirst(sendContext.baselineCreated))
         let newPlans = Array((await sendContext.taskStore.recordedProposedPlans()).dropFirst(sendContext.baselinePlans))
-        guard !newlyCreated.isEmpty || !newPlans.isEmpty else { return nil }
+        let newWorkspacePlans = Array(
+            (await sendContext.taskStore.recordedWorkspacePlans()).dropFirst(sendContext.baselineWorkspacePlans)
+        )
+        guard !newlyCreated.isEmpty || !newPlans.isEmpty || !newWorkspacePlans.isEmpty else { return nil }
         NebliiEngineDiagnostics.logEngineFailure(
             stage: "send_post_tool_recovered", configuration: activeConfiguration, error: error
         )
@@ -304,6 +313,7 @@ private extension NebliiPlannerEngine {
             rawReply: "",
             newlyCreated: newlyCreated,
             newPlans: newPlans,
+            newWorkspacePlans: newWorkspacePlans,
             usedThinking: effectiveThinking,
             userRequestText: recordedUserText
         )
@@ -360,7 +370,10 @@ private extension NebliiPlannerEngine {
         if error is CancellationError || error is NebliiPlannerEngineError { return true }
         let created = await context.taskStore.recordedCreatedTasks().count
         let plans = await context.taskStore.recordedProposedPlans().count
-        return created > context.baselineCreated || plans > context.baselinePlans
+        let workspacePlans = await context.taskStore.recordedWorkspacePlans().count
+        return created > context.baselineCreated
+            || plans > context.baselinePlans
+            || workspacePlans > context.baselineWorkspacePlans
     }
 
     func performSend(context: SendContext) async throws -> String {
@@ -372,16 +385,19 @@ private extension NebliiPlannerEngine {
         }
     }
 
+    // swiftlint:disable:next function_parameter_count
     func makeResponse(
         rawReply: String,
         newlyCreated: [NebliiCreatedTaskResult],
         newPlans: [NebliiProposedActionPlan],
+        newWorkspacePlans: [NebliiProposedWorkspacePlan] = [],
         usedThinking: Bool,
         userRequestText: String
     ) -> NebliiInferenceResponse {
         let sanitized = NebliiThoughtSanitizer.stripThoughtBlocks(from: rawReply)
         var resolvedPlans = newPlans
         if resolvedPlans.isEmpty,
+           newWorkspacePlans.isEmpty,
            newlyCreated.isEmpty,
            let extracted = NebliiActionPlanTextExtractor.extractPlanIfStructured(
                from: sanitized,
@@ -391,7 +407,15 @@ private extension NebliiPlannerEngine {
         }
 
         let finalReply: String
-        if let firstPlan = resolvedPlans.first {
+        if !newWorkspacePlans.isEmpty {
+            let needsCompact = NebliiInferenceResponse.isDegradedReply(sanitized)
+                || NebliiActionPlanTextExtractor.shouldReplaceVerbosePlanReply(sanitized)
+            finalReply = needsCompact
+                ? NebliiInferenceResponse.workspaceChangesConfirmationText(
+                    for: newWorkspacePlans, userRequestText: userRequestText
+                )
+                : NebliiActionPlanTextExtractor.sanitizeDisplayMarkdown(sanitized)
+        } else if let firstPlan = resolvedPlans.first {
             let needsCompact = newPlans.isEmpty
                 || NebliiInferenceResponse.isDegradedReply(sanitized)
                 || NebliiActionPlanTextExtractor.shouldReplaceVerbosePlanReply(sanitized)
@@ -411,6 +435,7 @@ private extension NebliiPlannerEngine {
             wasInterruptedByMemoryWarning: interruptedDuringActiveTurn,
             createdTasks: newlyCreated,
             proposedPlans: resolvedPlans,
+            proposedWorkspacePlans: newWorkspacePlans,
             usedThinkingMode: usedThinking
         )
     }

@@ -17,6 +17,7 @@ private enum RootModalDestination: Identifiable {
 
 /// Root container connecting `NebliiRootCoordinator`, `NebliiTabShellView`, per-tab stacks, sheets, and onboarding.
 public struct NebliiRootContainerView: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.modelContext) private var modelContext
     @Environment(\.scenePhase) private var scenePhase
     @Query private var profiles: [UserProfile]
@@ -55,7 +56,36 @@ public struct NebliiRootContainerView: View {
         let coordinator = activeCoordinator
         @Bindable var bindableRouter = coordinator.router
 
-        tabShell(using: coordinator)
+        ZStack(alignment: .bottom) {
+            tabShell(using: coordinator)
+
+            if !coordinator.isVoiceActionBarPresented
+                && !coordinator.router.isShowingOnboarding
+                && coordinator.router.activeSheet == nil {
+                voiceOrbLongPressOverlay(for: coordinator)
+            }
+
+            if coordinator.isVoiceActionBarPresented {
+                Color.black.opacity(0.35)
+                    .ignoresSafeArea()
+                    .onTapGesture {
+                        dismissVoiceBar(for: coordinator)
+                    }
+                    .transition(.opacity)
+
+                NebliiVoiceActionBarView(
+                    controller: coordinator.quickVoiceController,
+                    onOpenInChat: { coordinator.openVoiceExchangeInChat() },
+                    onDismiss: { dismissVoiceBar(for: coordinator) }
+                )
+                .transition(
+                    reduceMotion
+                        ? .opacity
+                        : .scale(scale: 0.9, anchor: .bottomTrailing).combined(with: .opacity)
+                )
+            }
+        }
+        .animation(reduceMotion ? nil : .snappy(duration: 0.26), value: coordinator.isVoiceActionBarPresented)
             .safeAreaInset(edge: .top, spacing: 0) {
                 if isUsingInMemoryFallback && !dismissedInMemoryBanner {
                     inMemoryStorageWarningBanner
@@ -237,7 +267,7 @@ private extension NebliiRootContainerView {
                 }
             },
             aiCompanion: {
-                AICompanionView()
+                AICompanionView(viewModel: coordinator.aiCompanionViewModel)
             }
         )
     }
@@ -251,6 +281,45 @@ private extension NebliiRootContainerView {
                 coordinator.isShowingWidgetGuide = false
             }
         }
+    }
+
+    func dismissVoiceBar(for coordinator: NebliiRootCoordinator) {
+        if reduceMotion {
+            coordinator.dismissVoiceActionBar()
+        } else {
+            withAnimation(.snappy(duration: 0.24)) {
+                coordinator.dismissVoiceActionBar()
+            }
+        }
+    }
+
+    func voiceOrbLongPressOverlay(for coordinator: NebliiRootCoordinator) -> some View {
+        HStack {
+            Spacer()
+            Color.clear
+                .frame(width: 60, height: 60)
+                .contentShape(Circle())
+                .onTapGesture {
+                    coordinator.router.isAICompanionSelected = true
+                }
+                .onLongPressGesture(minimumDuration: 0.35) {
+                    if reduceMotion {
+                        coordinator.presentVoiceActionBar()
+                    } else {
+                        withAnimation(.snappy(duration: 0.26)) {
+                            coordinator.presentVoiceActionBar()
+                        }
+                    }
+                }
+                .accessibilityLabel("Neblii AI")
+                .accessibilityHint("Tap to open chat, or press and hold for quick voice commands")
+                .accessibilityAction(named: "Quick Voice Command") {
+                    coordinator.presentVoiceActionBar()
+                }
+                .padding(.trailing, 18)
+                .padding(.bottom, 10)
+        }
+        .frame(maxWidth: .infinity, alignment: .bottomTrailing)
     }
 
     func onboardingCover(for coordinator: NebliiRootCoordinator) -> some View {

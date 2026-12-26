@@ -7,25 +7,41 @@ import UIKit
 public struct AICompanionMessageRow: View {
     public let message: AICompanionMessage
     public let use24Hour: Bool
+    public let canUndoWorkspacePlan: Bool
     public let onAcceptProposal: (UUID) -> Void
     public let onAcceptAll: () -> Void
     public let onApplyReshuffle: () -> Void
     public let onDismissPlan: () -> Void
+    public let onToggleWorkspaceChange: (UUID) -> Void
+    public let onApplyWorkspacePlan: () -> Void
+    public let onUndoWorkspacePlan: (() -> Void)?
+    public let onDismissWorkspacePlan: () -> Void
 
+    // swiftlint:disable:next function_parameter_count
     public init(
         message: AICompanionMessage,
         use24Hour: Bool = false,
+        canUndoWorkspacePlan: Bool = false,
         onAcceptProposal: @escaping (UUID) -> Void = { _ in },
         onAcceptAll: @escaping () -> Void = {},
         onApplyReshuffle: @escaping () -> Void = {},
-        onDismissPlan: @escaping () -> Void = {}
+        onDismissPlan: @escaping () -> Void = {},
+        onToggleWorkspaceChange: @escaping (UUID) -> Void = { _ in },
+        onApplyWorkspacePlan: @escaping () -> Void = {},
+        onUndoWorkspacePlan: (() -> Void)? = nil,
+        onDismissWorkspacePlan: @escaping () -> Void = {}
     ) {
         self.message = message
         self.use24Hour = use24Hour
+        self.canUndoWorkspacePlan = canUndoWorkspacePlan
         self.onAcceptProposal = onAcceptProposal
         self.onAcceptAll = onAcceptAll
         self.onApplyReshuffle = onApplyReshuffle
         self.onDismissPlan = onDismissPlan
+        self.onToggleWorkspaceChange = onToggleWorkspaceChange
+        self.onApplyWorkspacePlan = onApplyWorkspacePlan
+        self.onUndoWorkspacePlan = onUndoWorkspacePlan
+        self.onDismissWorkspacePlan = onDismissWorkspacePlan
     }
 
     private var unacceptedCount: Int {
@@ -54,6 +70,17 @@ public struct AICompanionMessageRow: View {
                 )
             } else if !message.proposals.isEmpty {
                 proposalsSection
+            }
+
+            if let workspacePlan = message.workspacePlan, !workspacePlan.operations.isEmpty {
+                AICompanionChangePlanCard(
+                    plan: workspacePlan,
+                    canUndo: canUndoWorkspacePlan,
+                    onToggleOperation: onToggleWorkspaceChange,
+                    onApply: onApplyWorkspacePlan,
+                    onUndo: onUndoWorkspacePlan,
+                    onDismiss: onDismissWorkspacePlan
+                )
             }
 
             if let action = message.suggestedAction {

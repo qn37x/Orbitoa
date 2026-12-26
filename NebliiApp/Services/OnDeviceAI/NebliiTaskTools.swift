@@ -132,6 +132,26 @@ public enum NebliiToolExecutor: Sendable {
         return saved.dictionaryRepresentation
     }
 
+    public static func executeGetWorkspaceSnapshot(
+        scope: String = "active",
+        registry: NebliiTaskToolRegistry = .shared
+    ) async throws -> [String: Any] {
+        let handler = try await registry.requireHandler()
+        let snapshot = try await handler.fetchWorkspaceSnapshot(scope: scope)
+        return snapshot.dictionaryRepresentation
+    }
+
+    public static func executeProposeWorkspaceChanges(
+        planTitle: String,
+        operations: [NebliiWorkspaceChangeItem],
+        registry: NebliiTaskToolRegistry = .shared
+    ) async throws -> [String: Any] {
+        let handler = try await registry.requireHandler()
+        let plan = NebliiProposedWorkspacePlan(planTitle: planTitle, operations: operations)
+        let saved = try await handler.proposeWorkspaceChanges(plan)
+        return saved.dictionaryRepresentation
+    }
+
     /// Dispatches a raw tool invocation by name and JSON arguments into the active `NebliiTaskToolRegistry`.
     public static func dispatch(
         name: String,
@@ -170,6 +190,17 @@ public enum NebliiToolExecutor: Sendable {
                 tasks: tasks,
                 registry: registry
             )
+        case "get_workspace_snapshot":
+            let rawDict = (try? JSONSerialization.jsonObject(with: argumentsJSONData)) as? [String: Any]
+            let scope = (rawDict?["scope"] as? String) ?? "active"
+            resultDictionary = try await executeGetWorkspaceSnapshot(scope: scope, registry: registry)
+        case "propose_workspace_changes":
+            let payload = try JSONDecoder().decode(NebliiDecodedWorkspaceChangesPayload.self, from: argumentsJSONData)
+            resultDictionary = try await executeProposeWorkspaceChanges(
+                planTitle: payload.planTitle,
+                operations: payload.operations,
+                registry: registry
+            )
         default:
             resultDictionary = ["error": "Unknown tool: \(name)"]
         }
@@ -185,6 +216,8 @@ public enum NebliiToolExecutor: Sendable {
 /// Catalog of tool names and MLX tool schemas registered with Neblii's on-device companion.
 public enum NebliiToolCatalog: Sendable {
     public static let registeredToolNames: [String] = [
+        "get_workspace_snapshot",
+        "propose_workspace_changes",
         "create_task",
         "add_subtasks_to_task",
         "list_today_tasks",
@@ -195,6 +228,8 @@ public enum NebliiToolCatalog: Sendable {
     /// Returns OpenAI/Qwen-compatible tool schema definitions (`[String: any Sendable]`) for `ChatSession`.
     public static func makeMLXToolSpecs() -> [[String: any Sendable]] {
         [
+            getWorkspaceSnapshotToolSpec(),
+            proposeWorkspaceChangesToolSpec(),
             createTaskToolSpec(),
             addSubtasksToolSpec(),
             listTodayTasksToolSpec(),
@@ -300,6 +335,37 @@ public enum NebliiToolCatalog: Sendable {
             required: ["planTitle", "tasksJSON"]
         )
     }
+
+    private static func getWorkspaceSnapshotToolSpec() -> [String: any Sendable] {
+        let properties: [String: any Sendable] = [
+            "scope": schemaProperty("string", description: "Optional filter: active, all, today, or inbox.")
+        ]
+        return makeFunctionToolSpec(
+            name: "get_workspace_snapshot",
+            description: "Reads existing lists (L1, L2...) and tasks (T1, T2...) before editing, moving, or organizing.",
+            properties: properties
+        )
+    }
+
+    private static func proposeWorkspaceChangesToolSpec() -> [String: any Sendable] {
+        let properties: [String: any Sendable] = [
+            "planTitle": schemaProperty("string", description: "Short summary title for the proposed changes."),
+            "operations_json": schemaProperty(
+                "string",
+                description: "JSON array of ops: create_list(tempId,name,emoji,category), update_list(ref,name,isPinned), "
+                    + "delete_list(ref,targetListRef), move_task(ref,targetListRef), update_task(ref,title,priority,"
+                    + "durationMinutes,section), add_subtasks(ref,steps), complete_task(ref), reopen_task(ref), "
+                    + "merge_tasks(ref,secondaryRefs,title), delete_task(ref), reorder_tasks(secondaryRefs), "
+                    + "convert_to_routine(ref,title,steps), create_task(title,targetListRef,priority,durationMinutes,subtasks)."
+            )
+        ]
+        return makeFunctionToolSpec(
+            name: "propose_workspace_changes",
+            description: "Proposes an atomic batch of in-place list and task edits for 1-tap user confirmation.",
+            properties: properties,
+            required: ["planTitle", "operations_json"]
+        )
+    }
     #endif
 }
 
@@ -324,9 +390,13 @@ public enum NebliiPlannerPromptBuilder: Sendable {
         Extract tasks from text or photos. Before scheduling a fixed time, call `list_today_tasks` to avoid \
         overlaps. For larger tasks, break them into 3 to 6 actionable subtasks via `subtasks` or \
         `add_subtasks_to_task`.
-        Always invoke tools (`list_today_tasks`, `create_task`, `add_subtasks_to_task`, `create_action_plan`) \
-        to produce interactive visual cards instead of long text plans. For broad goals, strategies, or \
-        projects, call `create_action_plan` and summarize in 1 short sentence.
+        WORKSPACE EDIT RULE: Whenever the user asks to organize, sort into lists, move, edit, rename, merge, \
+        complete, reorder, add subtasks to, or delete EXISTING tasks or lists, FIRST call `get_workspace_snapshot` \
+        to inspect their real lists (L1, L2...) and tasks (T1, T2...), then call `propose_workspace_changes` \
+        referencing those exact refs (and `tempId` like `NEW_L1` for newly created lists). NEVER duplicate \
+        existing tasks by creating new ones with `create_action_plan`.
+        Use `create_task` for single new tasks and `create_action_plan` only for brand-new multi-task plans, \
+        then summarize in 1 short sentence.
         """
     }
 
@@ -356,9 +426,9 @@ public enum NebliiPlannerPromptBuilder: Sendable {
         Naturally acknowledge how the person feels in the first sentence, with genuine warmth and no therapy clichés.
         Respond in 1 to 3 brief plain-text sentences ready for speech, with no lists, no Markdown, and no emojis, \
         in the exact language the user spoke (defaulting to the device language, \(deviceLanguage), if unclear).
-        Only call tools (`list_today_tasks`, `create_task`, `add_subtasks_to_task`, `create_action_plan`) when \
-        there is clear actionable intent; if they are just venting, stay with them and offer one small focus \
-        micro-step without forcing tasks.
+        Only call tools (`get_workspace_snapshot`, `propose_workspace_changes`, `list_today_tasks`, \
+        `create_task`, `add_subtasks_to_task`, `create_action_plan`) when there is clear actionable intent; \
+        if they are just venting, stay with them and offer one small focus micro-step without forcing tasks.
         """
     }
 }

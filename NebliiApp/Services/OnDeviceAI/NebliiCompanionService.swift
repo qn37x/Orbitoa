@@ -247,15 +247,23 @@ public final class NebliiCompanionService {
                 request, modelURL: modelURL, taskStore: store, mode: resolvedMode
             )
         } catch let engineError as NebliiPlannerEngineError {
-            if !store.createdTasks.isEmpty || !store.proposedPlans.isEmpty {
+            if !store.createdTasks.isEmpty || !store.proposedPlans.isEmpty || !store.proposedWorkspacePlans.isEmpty {
                 clearPendingMedia()
-                let reply = !store.proposedPlans.isEmpty
-                    ? NebliiInferenceResponse.planPreviewConfirmationText(for: store.proposedPlans, userRequestText: text)
-                    : NebliiInferenceResponse.positiveConfirmationText(for: store.createdTasks, userRequestText: text)
+                let reply: String
+                if !store.proposedWorkspacePlans.isEmpty {
+                    reply = NebliiInferenceResponse.workspaceChangesConfirmationText(
+                        for: store.proposedWorkspacePlans, userRequestText: text
+                    )
+                } else if !store.proposedPlans.isEmpty {
+                    reply = NebliiInferenceResponse.planPreviewConfirmationText(for: store.proposedPlans, userRequestText: text)
+                } else {
+                    reply = NebliiInferenceResponse.positiveConfirmationText(for: store.createdTasks, userRequestText: text)
+                }
                 return NebliiInferenceResponse(
                     replyText: reply,
                     createdTasks: store.createdTasks,
                     proposedPlans: store.proposedPlans,
+                    proposedWorkspacePlans: store.proposedWorkspacePlans,
                     usedThinkingMode: shouldThink
                 )
             }

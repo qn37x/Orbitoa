@@ -327,7 +327,9 @@ private extension AICompanionView {
                 LazyVStack(spacing: NebliiSpacing.md) {
                     ForEach(activeViewModel.conversationMessages) { message in
                         AICompanionMessageRow(
-                            message: message, use24Hour: use24Hour,
+                            message: message,
+                            use24Hour: use24Hour,
+                            canUndoWorkspacePlan: activeViewModel.canUndoWorkspacePlan(for: message.id),
                             onAcceptProposal: { proposalID in
                                 activeViewModel.acceptProposal(messageID: message.id, proposalID: proposalID, in: modelContext)
                             },
@@ -337,7 +339,17 @@ private extension AICompanionView {
                                     messageID: message.id, tasks: existingTasks, in: modelContext
                                 )
                             },
-                            onDismissPlan: { activeViewModel.dismissProposedPlan(in: message.id) }
+                            onDismissPlan: { activeViewModel.dismissProposedPlan(in: message.id) },
+                            onToggleWorkspaceChange: { opID in
+                                activeViewModel.toggleWorkspaceChange(messageID: message.id, operationID: opID)
+                            },
+                            onApplyWorkspacePlan: {
+                                activeViewModel.applyWorkspacePlan(in: message.id, in: modelContext)
+                            },
+                            onUndoWorkspacePlan: {
+                                activeViewModel.undoLastWorkspacePlan(in: modelContext)
+                            },
+                            onDismissWorkspacePlan: { activeViewModel.dismissWorkspacePlan(in: message.id) }
                         )
                         .id(message.id)
                     }

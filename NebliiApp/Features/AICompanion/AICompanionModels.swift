@@ -81,6 +81,7 @@ public struct AICompanionMessage: Identifiable, Equatable, Sendable {
     public let timestamp: Date
     public var planTitle: String?
     public var proposals: [AICompanionProposedTask]
+    public var workspacePlan: NebliiProposedWorkspacePlan?
     public var suggestedAction: AICompanionSuggestedAction?
     public let attachedImageThumbnails: [Data]
 
@@ -91,6 +92,7 @@ public struct AICompanionMessage: Identifiable, Equatable, Sendable {
         timestamp: Date = Date(),
         planTitle: String? = nil,
         proposals: [AICompanionProposedTask] = [],
+        workspacePlan: NebliiProposedWorkspacePlan? = nil,
         suggestedAction: AICompanionSuggestedAction? = nil,
         attachedImageThumbnails: [Data] = []
     ) {
@@ -100,6 +102,7 @@ public struct AICompanionMessage: Identifiable, Equatable, Sendable {
         self.timestamp = timestamp
         self.planTitle = planTitle
         self.proposals = proposals
+        self.workspacePlan = workspacePlan
         self.suggestedAction = suggestedAction
         self.attachedImageThumbnails = attachedImageThumbnails
     }
@@ -299,6 +302,7 @@ private struct PersistedReshuffleSlotDTO: Codable {
 private struct PersistedMessageMetadataDTO: Codable {
     let planTitle: String?
     let proposals: [PersistedProposedTaskDTO]
+    let workspacePlan: NebliiProposedWorkspacePlan?
     let reshuffleSlots: [PersistedReshuffleSlotDTO]?
     let reshuffleApplied: Bool?
     let attachedImageThumbnails: [Data]?
@@ -309,12 +313,14 @@ public extension AICompanionMessage {
     init(persisted: NebliiChatMessage) {
         var decodedPlanTitle: String?
         var decodedProposals: [AICompanionProposedTask] = []
+        var decodedWorkspacePlan: NebliiProposedWorkspacePlan?
         var decodedAction: AICompanionSuggestedAction?
         var decodedThumbnails: [Data] = []
         if let data = persisted.metadataJSON,
            let dto = try? JSONDecoder().decode(PersistedMessageMetadataDTO.self, from: data) {
             decodedPlanTitle = dto.planTitle
             decodedProposals = dto.proposals.map { $0.toProposedTask() }
+            decodedWorkspacePlan = dto.workspacePlan
             decodedThumbnails = dto.attachedImageThumbnails ?? []
             if let slots = dto.reshuffleSlots {
                 decodedAction = .reshuffleDay(
@@ -330,15 +336,18 @@ public extension AICompanionMessage {
             timestamp: persisted.timestamp,
             planTitle: decodedPlanTitle,
             proposals: decodedProposals,
+            workspacePlan: decodedWorkspacePlan,
             suggestedAction: decodedAction,
             attachedImageThumbnails: decodedThumbnails
         )
     }
 
-    /// Encodes optional proposal cards, suggested actions, and image thumbnails into JSON for SwiftData storage.
+    /// Encodes optional proposal cards, workspace change plans, suggested actions, and image thumbnails.
     func encodeMetadata() -> Data? {
         let hasImages = !attachedImageThumbnails.isEmpty
-        guard !proposals.isEmpty || suggestedAction != nil || planTitle != nil || hasImages else { return nil }
+        guard !proposals.isEmpty || workspacePlan != nil || suggestedAction != nil || planTitle != nil || hasImages else {
+            return nil
+        }
         var slotsDTO: [PersistedReshuffleSlotDTO]?
         var applied: Bool?
         if case .reshuffleDay(let slots, let isApplied) = suggestedAction {
@@ -348,6 +357,7 @@ public extension AICompanionMessage {
         let dto = PersistedMessageMetadataDTO(
             planTitle: planTitle,
             proposals: proposals.map { PersistedProposedTaskDTO(from: $0) },
+            workspacePlan: workspacePlan,
             reshuffleSlots: slotsDTO,
             reshuffleApplied: applied,
             attachedImageThumbnails: hasImages ? attachedImageThumbnails : nil

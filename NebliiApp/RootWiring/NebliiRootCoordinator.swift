@@ -57,6 +57,7 @@ public final class NebliiRootCoordinator {
     public var router: AppRouter
     public var focusedTask: NebliiTask?
     public var isShowingWidgetGuide: Bool
+    public var isVoiceActionBarPresented: Bool
     public private(set) var hasBootstrapped: Bool
     public private(set) var bootstrapErrorMessage: String?
     public let sharedDefaults: NebliiSharedDefaults
@@ -64,7 +65,10 @@ public final class NebliiRootCoordinator {
     public let todoViewModel: TodoInboxViewModel
     public let todayViewModel: TodayPlannerViewModel
     public let focusViewModel: FocusTimerViewModel
+    public let aiCompanionViewModel: AICompanionViewModel
+    public let quickVoiceController: NebliiQuickVoiceController
 
+    // swiftlint:disable:next function_parameter_count
     public init(
         router: AppRouter? = nil,
         focusedTask: NebliiTask? = nil,
@@ -73,11 +77,14 @@ public final class NebliiRootCoordinator {
         liveActivityManager: NebliiLiveActivityManager? = nil,
         todoViewModel: TodoInboxViewModel? = nil,
         todayViewModel: TodayPlannerViewModel? = nil,
-        focusViewModel: FocusTimerViewModel? = nil
+        focusViewModel: FocusTimerViewModel? = nil,
+        aiCompanionViewModel: AICompanionViewModel? = nil,
+        quickVoiceController: NebliiQuickVoiceController? = nil
     ) {
         self.router = router ?? AppRouter()
         self.focusedTask = focusedTask
         self.isShowingWidgetGuide = isShowingWidgetGuide
+        self.isVoiceActionBarPresented = false
         self.hasBootstrapped = false
         self.bootstrapErrorMessage = nil
         self.sharedDefaults = sharedDefaults
@@ -86,6 +93,12 @@ public final class NebliiRootCoordinator {
         self.todoViewModel = todoViewModel ?? TodoInboxViewModel()
         self.todayViewModel = todayViewModel ?? TodayPlannerViewModel()
         self.focusViewModel = focusViewModel ?? FocusTimerViewModel(initialTask: focusedTask)
+        let resolvedCompanion = aiCompanionViewModel ?? AICompanionViewModel(sharedDefaults: sharedDefaults)
+        self.aiCompanionViewModel = resolvedCompanion
+        self.quickVoiceController = quickVoiceController ?? NebliiQuickVoiceController(
+            companionService: resolvedCompanion.companionService,
+            sharedDefaults: sharedDefaults
+        )
     }
 
     /// Idempotently initializes a local `UserProfile` (optionally seeding demo data), reconciles widgets, and syncs.
@@ -322,5 +335,33 @@ public final class NebliiRootCoordinator {
             router.push(route)
             router.dismissSheet()
         }
+    }
+}
+
+public extension NebliiRootCoordinator {
+    /// Expands the global hold-to-speak voice action bar from the LLM orb icon and begins listening.
+    func presentVoiceActionBar() {
+        quickVoiceController.language = aiCompanionViewModel.selectedLanguage
+        isVoiceActionBarPresented = true
+        quickVoiceController.startListening()
+    }
+
+    /// Dismisses the global voice action bar and cancels any active speech or inference task.
+    func dismissVoiceActionBar() {
+        quickVoiceController.dismiss()
+        isVoiceActionBarPresented = false
+    }
+
+    /// Transfers the quick voice command exchange into the full AI Companion tab and opens it.
+    func openVoiceExchangeInChat() {
+        if let response = quickVoiceController.lastInferenceResponse,
+           !quickVoiceController.transcript.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            aiCompanionViewModel.appendQuickVoiceExchange(
+                userTranscript: quickVoiceController.transcript,
+                response: response
+            )
+        }
+        dismissVoiceActionBar()
+        router.isAICompanionSelected = true
     }
 }

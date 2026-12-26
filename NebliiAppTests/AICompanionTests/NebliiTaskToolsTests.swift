@@ -279,7 +279,14 @@ final class NebliiTaskToolCatalogTests: XCTestCase {
         }
         XCTAssertEqual(
             NebliiToolCatalog.registeredToolNames,
-            ["create_task", "add_subtasks_to_task", "list_today_tasks", "create_action_plan"]
+            [
+                "get_workspace_snapshot",
+                "propose_workspace_changes",
+                "create_task",
+                "add_subtasks_to_task",
+                "list_today_tasks",
+                "create_action_plan"
+            ]
         )
 
         let decoder = JSONDecoder()

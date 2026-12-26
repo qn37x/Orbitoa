@@ -154,12 +154,20 @@ public protocol NebliiTaskStoreServing: Sendable {
     func recordedCreatedTasks() async -> [NebliiCreatedTaskResult]
     func proposeActionPlan(_ plan: NebliiProposedActionPlan) async throws -> NebliiProposedActionPlan
     func recordedProposedPlans() async -> [NebliiProposedActionPlan]
+    func fetchWorkspaceSnapshot(scope: String) async throws -> NebliiWorkspaceSnapshot
+    func proposeWorkspaceChanges(_ plan: NebliiProposedWorkspacePlan) async throws -> NebliiProposedWorkspacePlan
+    func recordedWorkspacePlans() async -> [NebliiProposedWorkspacePlan]
 }
 
 public extension NebliiTaskStoreServing {
     func recordedCreatedTasks() async -> [NebliiCreatedTaskResult] { [] }
     func proposeActionPlan(_ plan: NebliiProposedActionPlan) async throws -> NebliiProposedActionPlan { plan }
     func recordedProposedPlans() async -> [NebliiProposedActionPlan] { [] }
+    func fetchWorkspaceSnapshot(scope: String) async throws -> NebliiWorkspaceSnapshot {
+        NebliiWorkspaceSnapshot(lists: [], tasks: [])
+    }
+    func proposeWorkspaceChanges(_ plan: NebliiProposedWorkspacePlan) async throws -> NebliiProposedWorkspacePlan { plan }
+    func recordedWorkspacePlans() async -> [NebliiProposedWorkspacePlan] { [] }
 }
 
 /// Actor registry holding the active `NebliiTaskStoreServing` instance for tool invocations.
@@ -301,12 +309,15 @@ public final class SwiftDataNebliiTaskStore: NebliiTaskStoreServing {
     )
     #endif
 
-    private let modelContext: ModelContext
+    let modelContext: ModelContext
     private let sharedDefaults: NebliiSharedDefaults
-    private let calendar: Calendar
-    private let nowProvider: @Sendable () -> Date
+    let calendar: Calendar
+    let nowProvider: @Sendable () -> Date
     public private(set) var createdTasks: [NebliiCreatedTaskResult] = []
     public private(set) var proposedPlans: [NebliiProposedActionPlan] = []
+    public internal(set) var proposedWorkspacePlans: [NebliiProposedWorkspacePlan] = []
+    var taskAliasToID: [String: UUID] = [:]
+    var listAliasToID: [String: UUID] = [:]
 
     public init(
         modelContext: ModelContext,
@@ -420,10 +431,19 @@ public final class SwiftDataNebliiTaskStore: NebliiTaskStoreServing {
         }
     }
 
-    private func fetchAllTasks() throws -> [NebliiTask] {
+    func fetchAllTasks() throws -> [NebliiTask] {
         do { return try modelContext.fetch(FetchDescriptor<NebliiTask>()) } catch {
             #if canImport(os)
             Self.logger.error("Failed to fetch tasks: \(error.localizedDescription)")
+            #endif
+            throw NebliiTaskToolError.persistenceFailed(error.localizedDescription)
+        }
+    }
+
+    func fetchAllLists() throws -> [TaskList] {
+        do { return try modelContext.fetch(FetchDescriptor<TaskList>()) } catch {
+            #if canImport(os)
+            Self.logger.error("Failed to fetch lists: \(error.localizedDescription)")
             #endif
             throw NebliiTaskToolError.persistenceFailed(error.localizedDescription)
         }

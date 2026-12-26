@@ -22,6 +22,12 @@ public final class AICompanionViewModel {
     public internal(set) var chatHistoryStore: ChatHistoryStore?
     public internal(set) var activeSessionID: UUID?
     public internal(set) var chatSessions: [NebliiChatSession] = []
+    public internal(set) var lastWorkspaceUndoSnapshot: NebliiWorkspaceUndoSnapshot?
+    public internal(set) var lastWorkspaceUndoMessageID: UUID?
+
+    public func canUndoWorkspacePlan(for messageID: UUID) -> Bool {
+        lastWorkspaceUndoSnapshot != nil && lastWorkspaceUndoMessageID == messageID
+    }
 
     let voiceClient: any TaskVoiceCaptureClient
     let sharedDefaults: NebliiSharedDefaults
@@ -381,23 +387,32 @@ public extension AICompanionViewModel {
 
     internal func applyMultimodalResponse(_ response: NebliiInferenceResponse, referenceDate: Date) {
         let mappedPlan = AICompanionTaskPersistence.makeProposedTasks(from: response.proposedPlans)
+        let workspacePlan = response.proposedWorkspacePlans.last
         let cleanedReply = response.replyText.trimmingCharacters(in: .whitespacesAndNewlines)
-        let fallbackText = !response.proposedPlans.isEmpty
-            ? NebliiInferenceResponse.planPreviewConfirmationText(for: response.proposedPlans)
-            : NebliiInferenceResponse.positiveConfirmationText(for: response.createdTasks)
+        let fallbackText: String
+        if !response.proposedWorkspacePlans.isEmpty {
+            fallbackText = NebliiInferenceResponse.workspaceChangesConfirmationText(for: response.proposedWorkspacePlans)
+        } else if !response.proposedPlans.isEmpty {
+            fallbackText = NebliiInferenceResponse.planPreviewConfirmationText(for: response.proposedPlans)
+        } else {
+            fallbackText = NebliiInferenceResponse.positiveConfirmationText(for: response.createdTasks)
+        }
         let assistantMessage = AICompanionMessage(
             role: .assistant,
             text: cleanedReply.isEmpty ? fallbackText : cleanedReply,
             timestamp: referenceDate,
             planTitle: mappedPlan.title,
-            proposals: mappedPlan.tasks
+            proposals: mappedPlan.tasks,
+            workspacePlan: workspacePlan
         )
         messages.append(assistantMessage)
         persistAppendedMessage(assistantMessage)
         isThinking = false
         orbMood = .happy
         voiceErrorMessage = nil
-        if !response.createdTasks.isEmpty {
+        if workspacePlan != nil {
+            statusMessage = "Workspace changes ready to review"
+        } else if !response.createdTasks.isEmpty {
             statusMessage = NebliiInferenceResponse.positiveStatusSummary(for: response.createdTasks)
         } else if !response.proposedPlans.isEmpty {
             statusMessage = "Your plan is ready to review"

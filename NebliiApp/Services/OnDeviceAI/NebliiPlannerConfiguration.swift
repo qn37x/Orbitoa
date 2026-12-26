@@ -265,6 +265,7 @@ public struct NebliiInferenceResponse: Equatable, Sendable {
     public let wasInterruptedByMemoryWarning: Bool
     public let createdTasks: [NebliiCreatedTaskResult]
     public let proposedPlans: [NebliiProposedActionPlan]
+    public let proposedWorkspacePlans: [NebliiProposedWorkspacePlan]
     public let usedThinkingMode: Bool
 
     public init(
@@ -274,6 +275,7 @@ public struct NebliiInferenceResponse: Equatable, Sendable {
         wasInterruptedByMemoryWarning: Bool = false,
         createdTasks: [NebliiCreatedTaskResult] = [],
         proposedPlans: [NebliiProposedActionPlan] = [],
+        proposedWorkspacePlans: [NebliiProposedWorkspacePlan] = [],
         usedThinkingMode: Bool = false
     ) {
         self.replyText = replyText
@@ -282,6 +284,7 @@ public struct NebliiInferenceResponse: Equatable, Sendable {
         self.wasInterruptedByMemoryWarning = wasInterruptedByMemoryWarning
         self.createdTasks = createdTasks
         self.proposedPlans = proposedPlans
+        self.proposedWorkspacePlans = proposedWorkspacePlans
         self.usedThinkingMode = usedThinkingMode
     }
 
@@ -292,7 +295,8 @@ public struct NebliiInferenceResponse: Equatable, Sendable {
         let lowered = trimmed.lowercased()
         let rawPrefixes = [
             "{", "[", "```json", "<tool_call", "<|call:", "call:default_api",
-            "call:create_task", "call:add_subtasks_to_task", "call:list_today_tasks", "call:create_action_plan"
+            "call:create_task", "call:add_subtasks_to_task", "call:list_today_tasks", "call:create_action_plan",
+            "call:get_workspace_snapshot", "call:propose_workspace_changes"
         ]
         return rawPrefixes.contains { lowered.hasPrefix($0) }
     }
@@ -349,6 +353,25 @@ public struct NebliiInferenceResponse: Equatable, Sendable {
         let titles = tasks.prefix(3).map { "\"\($0.title)\"" }.joined(separator: ", ")
         let extra = tasks.count > 3 ? " and \(tasks.count - 3) more" : ""
         return "Neblii added \(tasks.count) tasks to your plan: \(titles)\(extra)."
+    }
+
+    /// Builds a concise preview confirmation message for workspace change batches awaiting user approval.
+    public static func workspaceChangesConfirmationText(
+        for plans: [NebliiProposedWorkspacePlan],
+        userRequestText: String = ""
+    ) -> String {
+        let signal = userRequestText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            ? (plans.first?.planTitle ?? "") : userRequestText
+        let spanish = NebliiActionPlanTextExtractor.isLikelySpanish(signal)
+        guard let first = plans.first else {
+            return spanish
+                ? "Neblii preparó cambios para tu espacio de trabajo."
+                : "Neblii prepared workspace changes for your review."
+        }
+        if spanish {
+            return "Preparé "\(first.planTitle)" (\(first.summaryLine)). Revísalo abajo y confirma para aplicarlo."
+        }
+        return "I prepared "\(first.planTitle)" (\(first.summaryLine)). Review below and tap Apply when ready."
     }
 
     /// Builds a short positive status banner label for persisted tasks.

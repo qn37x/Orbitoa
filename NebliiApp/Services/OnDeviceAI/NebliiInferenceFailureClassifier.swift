@@ -90,8 +90,14 @@ public enum NebliiInferenceFailureClassifier: Sendable {
     }
 
     /// Throws `.emptyResponse` when `rawReply` only contained stripped thought tokens and no task/plan mutations occurred.
-    public static func validateVisibleReply(_ rawReply: String, createdCount: Int, plansCount: Int) throws {
-        guard createdCount == 0, plansCount == 0, isEmptyAfterStrippingThoughts(rawReply) else { return }
+    public static func validateVisibleReply(
+        _ rawReply: String,
+        createdCount: Int,
+        plansCount: Int,
+        workspacePlansCount: Int = 0
+    ) throws {
+        guard createdCount == 0, plansCount == 0, workspacePlansCount == 0,
+              isEmptyAfterStrippingThoughts(rawReply) else { return }
         throw NebliiPlannerEngineError.emptyResponse("Thought stream ended without a visible reply")
     }
 
