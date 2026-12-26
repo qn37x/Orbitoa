@@ -98,8 +98,6 @@ final class SettingsBoundaryTests: XCTestCase {
     }
 
     @MainActor
-
-    @MainActor
     func testExportNilProfileInvalidAppearanceAndFullWorkspaceReset() throws {
         let viewModel = SettingsViewModel()
 

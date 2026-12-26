@@ -118,39 +118,24 @@ private actor PlanFallbackMockRuntime: NebliiInferenceRuntime {
 }
 
 private actor PlanFallbackMockStore: NebliiTaskStoreServing {
-    func listTodayTasks() async throws -> [NebliiTaskSummary] { [] }
-    // swiftlint:disable:next function_parameter_count
-    func createTask(
-        title: String,
-        emoji: String,
-        colorHex: String,
-        durationMinutes: Int,
-        scheduledStartISO: String?,
-        subtasks: [String]
-    ) async throws -> NebliiCreatedTaskResult {
+    func listTodayTasks() async throws -> [NebliiTodayTaskSummary] { [] }
+
+    func createTask(_ input: NebliiCreateTaskInput) async throws -> NebliiCreatedTaskResult {
         NebliiCreatedTaskResult(
-            id: UUID().uuidString,
-            title: title,
-            emoji: emoji,
-            durationMinutes: durationMinutes,
-            scheduledStartISO: scheduledStartISO,
-            subtaskCount: subtasks.count
+            taskID: UUID().uuidString,
+            title: input.title,
+            emoji: input.emoji,
+            badgeColorHex: input.colorHex,
+            durationMinutes: input.durationMinutes,
+            scheduledStartISO: input.scheduledStartISO,
+            sectionRaw: "anytime",
+            subtaskCount: input.subtasks?.count ?? 0
         )
     }
 
-    func addSubtasks(taskID: String, steps: [String]) async throws -> NebliiSubtasksAddedResult {
-        NebliiSubtasksAddedResult(taskID: taskID, addedCount: steps.count)
+    func addSubtasks(taskID: String, steps: [String]) async throws -> NebliiAddedSubtasksResult {
+        NebliiAddedSubtasksResult(taskID: taskID, addedCount: steps.count, totalSubtaskCount: steps.count)
     }
-
-    func proposeActionPlan(
-        planTitle: String,
-        tasks: [NebliiProposedPlanTask]
-    ) async throws -> NebliiProposedActionPlan {
-        NebliiProposedActionPlan(planTitle: planTitle, tasks: tasks)
-    }
-
-    func recordedCreatedTasks() async -> [NebliiCreatedTaskResult] { [] }
-    func recordedProposedPlans() async -> [NebliiProposedActionPlan] { [] }
 
     func testCompactSummaryAndConfirmationsMatchSpanishInputLanguage() {
         let plan = NebliiProposedActionPlan(
