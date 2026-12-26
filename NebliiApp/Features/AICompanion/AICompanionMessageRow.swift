@@ -17,7 +17,6 @@ public struct AICompanionMessageRow: View {
     public let onUndoWorkspacePlan: (() -> Void)?
     public let onDismissWorkspacePlan: () -> Void
 
-    // swiftlint:disable:next function_parameter_count
     public init(
         message: AICompanionMessage,
         use24Hour: Bool = false,

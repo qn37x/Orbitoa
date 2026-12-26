@@ -385,7 +385,6 @@ private extension NebliiPlannerEngine {
         }
     }
 
-    // swiftlint:disable:next function_parameter_count
     func makeResponse(
         rawReply: String,
         newlyCreated: [NebliiCreatedTaskResult],

@@ -205,6 +205,14 @@ enum NebliiWidgetPalette {
         adaptive(lightHex: "#FFFFFF", darkHex: "#000000")
     }
 
+    static var primaryInk: Color {
+        adaptive(lightHex: "#111111", darkHex: "#F5F2EB")
+    }
+
+    static var secondaryInk: Color {
+        adaptive(lightHex: "#5C5A55", darkHex: "#A8A39A")
+    }
+
     static func adaptive(lightHex: String, darkHex: String) -> Color {
         #if canImport(UIKit)
         Color(

@@ -68,7 +68,6 @@ public final class NebliiRootCoordinator {
     public let aiCompanionViewModel: AICompanionViewModel
     public let quickVoiceController: NebliiQuickVoiceController
 
-    // swiftlint:disable:next function_parameter_count
     public init(
         router: AppRouter? = nil,
         focusedTask: NebliiTask? = nil,
