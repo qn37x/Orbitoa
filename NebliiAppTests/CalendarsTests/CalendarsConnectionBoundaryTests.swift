@@ -255,7 +255,7 @@ final class CalendarsConnectionBoundaryTests: XCTestCase {
         viewModel.isShowingGoogleSheet = true
         let emptyResult = await viewModel.connectGoogleCalendar(email: "   ", in: context)
         XCTAssertFalse(emptyResult)
-        XCTAssertEqual(viewModel.errorMessage, AuthEmailValidationError.empty.message)
+        XCTAssertEqual(viewModel.errorMessage, CalendarEmailValidationError.empty.message)
         XCTAssertTrue(google.connectCalls.isEmpty)
         XCTAssertTrue(viewModel.isShowingGoogleSheet)
 
