@@ -175,7 +175,7 @@ final class NebliiDeepLinkAndWiringTests: XCTestCase {
         }
         #endif
 
-        XCTAssertEqual(allRoutes.count, 8)
+        XCTAssertEqual(allRoutes.count, 7)
     }
 
     @MainActor

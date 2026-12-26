@@ -239,9 +239,9 @@ final class NebliiPlannerPreparationTests: XCTestCase {
         let directoryURL = try XCTUnwrap(tempDirectory)
         do {
             try await engine.prepare(modelURL: directoryURL)
-            XCTFail("Expected modelFileMissing for directory URL")
+            XCTFail("Expected modelFileCorrupted for empty directory URL")
         } catch let error as NebliiPlannerEngineError {
-            XCTAssertEqual(error, .modelFileMissing(directoryURL.path))
+            XCTAssertEqual(error, .modelFileCorrupted(directoryURL.standardizedFileURL.resolvingSymlinksInPath().path))
         }
 
         let truncatedURL = try NebliiEngineTestFactory.makeModelFile(

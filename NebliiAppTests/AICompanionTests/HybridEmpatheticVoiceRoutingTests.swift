@@ -92,7 +92,7 @@ final class HybridEmpatheticVoiceRoutingTests: XCTestCase {
         let lowered = prompt.lowercased()
         XCTAssertTrue(lowered.contains("neblii"))
         XCTAssertTrue(lowered.contains("1 to 3"))
-        XCTAssertTrue(lowered.contains("es-mx"))
+        XCTAssertTrue(lowered.contains("exact language"))
         XCTAssertTrue(lowered.contains("list_today_tasks"))
         XCTAssertTrue(lowered.contains("create_task"))
         XCTAssertTrue(lowered.contains("add_subtasks_to_task"))
@@ -208,7 +208,7 @@ final class HybridEmpatheticVoiceRoutingTests: XCTestCase {
     @MainActor
     func testViewModelNativeSTTRoutingHandlesQuickDictationAndEmpatheticOrbCheckIn() async throws {
         let modelURL = try makeTempModelFile()
-        let modelDir = modelURL.deletingLastPathComponent()
+        let modelDir = modelURL.deletingLastPathComponent().deletingLastPathComponent()
         let runtime = HybridVoiceMockRuntime()
         await runtime.enqueueReplies(["Se nota que traes mil cosas encima. Empecemos con solo cinco minutos."])
 

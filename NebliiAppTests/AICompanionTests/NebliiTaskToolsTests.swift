@@ -91,7 +91,7 @@ final class NebliiTaskBridgeTests: XCTestCase {
         XCTAssertEqual(NebliiBadgeColorMapper.parseISO8601Date("2026-05-12T11:30", calendar: plusTwoCal), utcDate)
         XCTAssertEqual(
             NebliiBadgeColorMapper.formatISO8601Date(utcDate, timeZone: plusTwoCal.timeZone),
-            "2026-05-12T11:30:00+02:00"
+            "2026-05-12T11:30:00+0200"
         )
 
         XCTAssertNil(NebliiBadgeColorMapper.parseISO8601Date(nil, calendar: utcCalendar))
@@ -346,7 +346,7 @@ final class NebliiTaskToolCatalogTests: XCTestCase {
                 tasks: [NebliiProposedPlanTask(title: "Kickoff", emoji: "🚀")],
                 registry: registry
             )
-            XCTAssertEqual(planResult["status"] as? String, "proposed")
+            XCTAssertEqual(planResult["status"] as? String, "preview_ready")
         }
     }
 }

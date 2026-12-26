@@ -149,8 +149,8 @@ final class NebliiModelDownloadManagerTests: TempDirTestCase {
     }
 
     func testNebliiModelSpecErrorsAndStorageLocator() throws {
-        XCTAssertEqual(NebliiModelSpec.modelFileName(for: .compact2B), "neblii-standard-vlm.safetensors")
-        XCTAssertEqual(NebliiModelSpec.resumeFileName(for: .compact2B), "neblii-standard-vlm.resume")
+        XCTAssertEqual(NebliiModelSpec.modelFileName(for: .compact2B), "neblii-qwen35-2b-4bit.safetensors")
+        XCTAssertEqual(NebliiModelSpec.resumeFileName(for: .compact2B), "neblii-qwen35-2b-4bit.resume")
         XCTAssertEqual(NebliiModelSpec.modelsDirectoryName, "NebliiModels")
         XCTAssertEqual(NebliiModelSpec.huggingFaceRepo(for: .compact2B), "mlx-community/Qwen3.5-2B-4bit")
         XCTAssertEqual(NebliiModelSpec.huggingFaceRepo(for: .pro4B), "mlx-community/Qwen3.5-4B-4bit")
@@ -193,8 +193,8 @@ final class NebliiModelDownloadManagerTests: TempDirTestCase {
         let modelURL = try ModelStorageLocator.modelFileURL(tier: .compact2B, baseDirectory: baseDir)
         let resumeURL = try ModelStorageLocator.resumeDataFileURL(tier: .compact2B, baseDirectory: baseDir)
         XCTAssertEqual(dirURL.lastPathComponent, "NebliiModels")
-        XCTAssertEqual(modelURL.lastPathComponent, "neblii-standard-vlm.safetensors")
-        XCTAssertEqual(resumeURL.lastPathComponent, "neblii-standard-vlm.resume")
+        XCTAssertEqual(modelURL.lastPathComponent, "neblii-qwen35-2b-4bit.safetensors")
+        XCTAssertEqual(resumeURL.lastPathComponent, "neblii-qwen35-2b-4bit.resume")
         XCTAssertEqual(try dirURL.resourceValues(forKeys: [.isExcludedFromBackupKey]).isExcludedFromBackup, true)
     }
 

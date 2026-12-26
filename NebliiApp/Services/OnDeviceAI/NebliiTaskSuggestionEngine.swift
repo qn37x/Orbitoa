@@ -400,7 +400,7 @@ extension NebliiTaskSuggestionEngine {
         if trimmedNotes.count >= 25 { return false }
 
         let lower = title.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-        guard !lower.isEmpty else { return true }
+        guard !lower.isEmpty else { return trimmedNotes.isEmpty }
         let tokens = normalizedTokens(lower)
         if tokens.isEmpty { return true }
 
