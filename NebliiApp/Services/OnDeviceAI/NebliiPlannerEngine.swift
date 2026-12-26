@@ -20,6 +20,8 @@ public actor NebliiPlannerEngine {
     private var activeConfiguration: NebliiRuntimeConfiguration?
     private var activeInteractionMode: NebliiInteractionMode = .quickTask
     private var interruptedDuringActiveTurn = false
+    private var activeTurnDepth = 0
+    private var pendingMemoryRelease = false
     private var memoryWindow = NebliiConversationMemoryWindow()
 
     public init(
@@ -110,76 +112,19 @@ public actor NebliiPlannerEngine {
             for: modelURL,
             minimumBytes: minimumModelBytes
         )
-        if !isSessionLoaded || loadedModelPath != canonicalPath { try await prepare(modelURL: modelURL) }
-        guard let runtime else { throw NebliiPlannerEngineError.runtimeUnavailable }
-
-        var effectiveThinking = mode == .empatheticVoice ? false : mode.enablesThinking
-        let basePrompt = Self.basePrompt(for: mode, defaultSystemPrompt: systemPrompt)
-        let contextualPrompt = memoryWindow.augmentedSystemPrompt(basePrompt: basePrompt)
-        try await reconfigureIfNeeded(
-            runtime: runtime,
-            mode: mode,
-            contextualPrompt: contextualPrompt,
-            effectiveThinking: &effectiveThinking
-        )
-
+        activeTurnDepth += 1
         interruptedDuringActiveTurn = false
-        let baselineCreated = await taskStore.recordedCreatedTasks().count
-        let baselinePlans = await taskStore.recordedProposedPlans().count
-        let baselineWorkspacePlans = await taskStore.recordedWorkspacePlans().count
-        let sendContext = SendContext(
-            parts: parts,
-            canonicalPath: canonicalPath,
-            runtime: runtime,
-            taskStore: taskStore,
-            contextualPrompt: contextualPrompt,
-            baselineCreated: baselineCreated,
-            baselinePlans: baselinePlans,
-            baselineWorkspacePlans: baselineWorkspacePlans
-        )
-        let rawReplyText: String
         do {
-            rawReplyText = try await executeSendWithRecovery(
-                context: sendContext,
-                effectiveThinking: &effectiveThinking
+            let response = try await executeTurn(
+                request: request, parts: parts, modelURL: modelURL,
+                canonicalPath: canonicalPath, taskStore: taskStore, mode: mode
             )
-        } catch is CancellationError {
-            throw CancellationError()
+            await endActiveTurn()
+            return response
         } catch {
-            if let recovered = await recoverAfterPostToolError(
-                error: error,
-                sendContext: sendContext,
-                effectiveThinking: effectiveThinking,
-                recordedUserText: request.text
-            ) {
-                return recovered
-            }
-            NebliiEngineDiagnostics.logEngineFailure(stage: "send", configuration: activeConfiguration, error: error)
-            if let engineError = error as? NebliiPlannerEngineError { throw engineError }
-            let memHit = interruptedDuringActiveTurn
-            await releaseSession()
-            throw NebliiInferenceFailureClassifier.classify(error, wasInterruptedByMemoryWarning: memHit)
+            await endActiveTurn()
+            throw error
         }
-
-        let newlyCreated = Array((await taskStore.recordedCreatedTasks()).dropFirst(baselineCreated))
-        let newPlans = Array((await taskStore.recordedProposedPlans()).dropFirst(baselinePlans))
-        let newWorkspacePlans = Array((await taskStore.recordedWorkspacePlans()).dropFirst(baselineWorkspacePlans))
-        try NebliiInferenceFailureClassifier.validateVisibleReply(
-            rawReplyText,
-            createdCount: newlyCreated.count,
-            plansCount: newPlans.count,
-            workspacePlansCount: newWorkspacePlans.count
-        )
-        let response = makeResponse(
-            rawReply: rawReplyText,
-            newlyCreated: newlyCreated,
-            newPlans: newPlans,
-            newWorkspacePlans: newWorkspacePlans,
-            usedThinking: effectiveThinking,
-            userRequestText: request.text
-        )
-        memoryWindow.recordTurn(userText: request.text, assistantReply: response.replyText)
-        return response
     }
 
     /// Runs an isolated, tool-free one-shot completion without altering the main conversation session.
@@ -234,6 +179,7 @@ public actor NebliiPlannerEngine {
 
     /// Releases native runtime handles so memory can be reclaimed cleanly.
     public func releaseSession() async {
+        pendingMemoryRelease = false
         await runtime?.close()
         memoryWindow.clear()
         isSessionLoaded = false
@@ -242,10 +188,14 @@ public actor NebliiPlannerEngine {
         activeInteractionMode = .quickTask
     }
 
-    /// Responds to iOS low-memory warnings by incrementing count and releasing the runtime session.
+    /// Responds to iOS low-memory warnings, deferring session teardown while a turn is active.
     public func handleMemoryWarning() async {
         memoryWarningCount += 1
         interruptedDuringActiveTurn = true
+        if activeTurnDepth > 0 {
+            pendingMemoryRelease = true
+            return
+        }
         await releaseSession()
     }
 }
@@ -462,6 +412,74 @@ private extension NebliiPlannerEngine {
         activeInteractionMode = configuration.enableThinking ? .strategicPlan : .quickTask
         didFallbackToCPUVision = !deviceCapabilities.isSimulator && configuration.visionBackend == .cpu
         didFallbackToCPUBackend = !deviceCapabilities.isSimulator && configuration.backend == .cpu
+    }
+
+    func endActiveTurn() async {
+        activeTurnDepth = max(0, activeTurnDepth - 1)
+        if activeTurnDepth == 0 && pendingMemoryRelease {
+            pendingMemoryRelease = false
+            await releaseSession()
+        }
+    }
+
+    func executeTurn(
+        request: NebliiMultimodalRequest, parts: [NebliiMessagePart], modelURL: URL,
+        canonicalPath: String, taskStore: any NebliiTaskStoreServing, mode: NebliiInteractionMode
+    ) async throws -> NebliiInferenceResponse {
+        if !isSessionLoaded || loadedModelPath != canonicalPath { try await prepare(modelURL: modelURL) }
+        guard let runtime else { throw NebliiPlannerEngineError.runtimeUnavailable }
+
+        var effectiveThinking = mode == .empatheticVoice ? false : mode.enablesThinking
+        let basePrompt = Self.basePrompt(for: mode, defaultSystemPrompt: systemPrompt)
+        let contextualPrompt = memoryWindow.augmentedSystemPrompt(basePrompt: basePrompt)
+        try await reconfigureIfNeeded(
+            runtime: runtime, mode: mode, contextualPrompt: contextualPrompt, effectiveThinking: &effectiveThinking
+        )
+
+        let baselineCreated = await taskStore.recordedCreatedTasks().count
+        let baselinePlans = await taskStore.recordedProposedPlans().count
+        let baselineWorkspacePlans = await taskStore.recordedWorkspacePlans().count
+        let sendContext = SendContext(
+            parts: parts, canonicalPath: canonicalPath, runtime: runtime, taskStore: taskStore,
+            contextualPrompt: contextualPrompt, baselineCreated: baselineCreated,
+            baselinePlans: baselinePlans, baselineWorkspacePlans: baselineWorkspacePlans
+        )
+        let rawReplyText: String
+        do {
+            rawReplyText = try await executeSendWithRecovery(context: sendContext, effectiveThinking: &effectiveThinking)
+        } catch is CancellationError {
+            throw CancellationError()
+        } catch {
+            if let recovered = await recoverAfterPostToolError(
+                error: error, sendContext: sendContext, effectiveThinking: effectiveThinking, recordedUserText: request.text
+            ) {
+                return recovered
+            }
+            NebliiEngineDiagnostics.logEngineFailure(stage: "send", configuration: activeConfiguration, error: error)
+            if let engineError = error as? NebliiPlannerEngineError {
+                if engineError == .runtimeUnavailable && interruptedDuringActiveTurn {
+                    throw NebliiPlannerEngineError.memoryPressure("Session interrupted by memory warning.")
+                }
+                throw engineError
+            }
+            let memHit = interruptedDuringActiveTurn
+            await releaseSession()
+            throw NebliiInferenceFailureClassifier.classify(error, wasInterruptedByMemoryWarning: memHit)
+        }
+
+        let newlyCreated = Array((await taskStore.recordedCreatedTasks()).dropFirst(baselineCreated))
+        let newPlans = Array((await taskStore.recordedProposedPlans()).dropFirst(baselinePlans))
+        let newWorkspacePlans = Array((await taskStore.recordedWorkspacePlans()).dropFirst(baselineWorkspacePlans))
+        try NebliiInferenceFailureClassifier.validateVisibleReply(
+            rawReplyText, createdCount: newlyCreated.count,
+            plansCount: newPlans.count, workspacePlansCount: newWorkspacePlans.count
+        )
+        let response = makeResponse(
+            rawReply: rawReplyText, newlyCreated: newlyCreated, newPlans: newPlans,
+            newWorkspacePlans: newWorkspacePlans, usedThinking: effectiveThinking, userRequestText: request.text
+        )
+        memoryWindow.recordTurn(userText: request.text, assistantReply: response.replyText)
+        return response
     }
 
     func clearLoadedState() {

@@ -425,6 +425,20 @@ final class NebliiPlannerEngineTests: XCTestCase {
         await runtime.configure(replyToReturn: "Interrupted", onSendHook: { await engine.handleMemoryWarning() })
         let interrupted = try await engine.send(NebliiMultimodalRequest(text: "Hi"), modelURL: modelURL, taskStore: store)
         XCTAssertTrue(interrupted.wasInterruptedByMemoryWarning)
+        let loadedAfterDeferredWarning = await engine.isSessionLoaded
+        XCTAssertFalse(loadedAfterDeferredWarning)
+
+        await runtime.configure(
+            sendError: NebliiPlannerEngineError.runtimeUnavailable,
+            onSendHook: { await engine.handleMemoryWarning() }
+        )
+        do {
+            _ = try await engine.send(NebliiMultimodalRequest(text: "MemRace"), modelURL: modelURL, taskStore: store)
+            XCTFail("Expected memoryPressure when runtimeUnavailable follows active-turn memory warning")
+        } catch let error as NebliiPlannerEngineError {
+            if case .memoryPressure = error { } else { XCTFail("Expected memoryPressure, got \(error)") }
+        }
+        await runtime.configure(sendError: nil, onSendHook: nil)
 
         await runtime.configure(resetError: MockRuntimeError.inferenceCrash, replyToReturn: "Recovered", onSendHook: nil)
         _ = try await engine.send(NebliiMultimodalRequest(text: "Again"), modelURL: modelURL, taskStore: store)
