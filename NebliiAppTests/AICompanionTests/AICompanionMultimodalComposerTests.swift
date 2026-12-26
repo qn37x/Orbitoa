@@ -206,7 +206,8 @@ final class AICompanionMultimodalComposerTests: XCTestCase {
         await viewModel.submitMultimodalTurn(existingTasks: [], in: container.mainContext)
         XCTAssertEqual(viewModel.messages.last?.text, "Done!")
 
-        let lastParts = try XCTUnwrap(await runtime.receivedParts.last)
+        let receivedParts = await runtime.receivedParts
+        let lastParts = try XCTUnwrap(receivedParts.last)
         XCTAssertEqual(lastParts, [.text("Organize my tasks for today")])
     }
 
