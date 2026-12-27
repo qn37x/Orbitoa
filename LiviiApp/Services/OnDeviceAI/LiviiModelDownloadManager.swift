@@ -305,7 +305,10 @@ public final class LiviiModelDownloadManager {
         state = .notDownloaded
     }
 
-    private func handleTransportEvent(_ event: ModelDownloadEvent) {
+}
+
+private extension LiviiModelDownloadManager {
+    func handleTransportEvent(_ event: ModelDownloadEvent) {
         switch event {
         case .progress(let bytesWritten, let totalBytes):
             guard state.isDownloading else { return }
@@ -346,7 +349,7 @@ public final class LiviiModelDownloadManager {
         }
     }
 
-    private func applyPaused(resumeData: Data?, fallbackProgress: Double?) {
+    func applyPaused(resumeData: Data?, fallbackProgress: Double?) {
         isPausing = false
         guard state.isDownloading else { return }
         storeOrRefreshResumeData(resumeData)
@@ -355,30 +358,30 @@ public final class LiviiModelDownloadManager {
         state = .paused(progress: progress)
     }
 
-    private func storeOrRefreshResumeData(_ resumeData: Data?) {
+    func storeOrRefreshResumeData(_ resumeData: Data?) {
         if let resumeData, !resumeData.isEmpty { persistResumeData(resumeData) } else { refreshResumeDataFlag() }
     }
 
-    private func resolvedModelURL() throws -> URL {
+    func resolvedModelURL() throws -> URL {
         try ModelStorageLocator.modelFileURL(tier: tier, fileManager: fileManager, baseDirectory: baseDirectory)
     }
 
-    private func resolvedResumeURL() throws -> URL {
+    func resolvedResumeURL() throws -> URL {
         try ModelStorageLocator.resumeDataFileURL(tier: tier, fileManager: fileManager, baseDirectory: baseDirectory)
     }
 
-    private func fileSize(_ url: URL) -> Int64 {
+    func fileSize(_ url: URL) -> Int64 {
         ModelStorageLocator.fileSizeBytes(at: url, fileManager: fileManager)
     }
 
-    private func loadResumeData() throws -> Data? {
+    func loadResumeData() throws -> Data? {
         let resumeURL = try resolvedResumeURL()
         guard fileSize(resumeURL) > 0 else { return nil }
         let data = try Data(contentsOf: resumeURL)
         return data.isEmpty ? nil : data
     }
 
-    private func persistResumeData(_ data: Data) {
+    func persistResumeData(_ data: Data) {
         guard let resumeURL = try? resolvedResumeURL() else { return }
         do {
             try data.write(to: resumeURL, options: .atomic)
@@ -390,27 +393,27 @@ public final class LiviiModelDownloadManager {
         }
     }
 
-    private func clearPersistedResumeData() {
+    func clearPersistedResumeData() {
         if let resumeURL = try? resolvedResumeURL() { try? removeItemIfExists(at: resumeURL) }
         hasResumeData = false
     }
 
-    private func refreshResumeDataFlag() {
+    func refreshResumeDataFlag() {
         guard let resumeURL = try? resolvedResumeURL() else { hasResumeData = false; return }
         hasResumeData = fileSize(resumeURL) > 0
     }
 
-    private func removeItemIfExists(at url: URL) throws {
+    func removeItemIfExists(at url: URL) throws {
         if fileManager.fileExists(atPath: url.path) { try fileManager.removeItem(at: url) }
     }
 
-    private static func logWarning(_ message: String) {
+    static func logWarning(_ message: String) {
         #if canImport(os)
         logger.warning("\(message, privacy: .public)")
         #endif
     }
 
-    private nonisolated static func formatByteCount(_ bytes: Int64) -> String {
+    nonisolated static func formatByteCount(_ bytes: Int64) -> String {
         let clamped = max(Int64(0), bytes)
         let locale = Locale(identifier: "en_US_POSIX")
         if clamped >= 1_000_000_000 { return String(format: "%.2f GB", locale: locale, Double(clamped) / 1e9) }
