@@ -105,6 +105,7 @@ public struct LiviiRootContainerView: View {
             }
             .task {
                 coordinator.bootstrapIfNeeded(in: modelContext)
+                coordinator.storeManager.start()
                 LiviiHaptics.sync(with: activeProfile)
             }
     }

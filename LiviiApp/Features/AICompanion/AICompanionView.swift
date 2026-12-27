@@ -434,7 +434,16 @@ private extension AICompanionView {
                 onDismiss: { isShowingModelSetupModal = false }
             ).presentationDetents([.medium, .large])
         }
-        let withPhotoPicker = applyPhotoPicker(to: withSetupModal)
+        let paywallBinding = Binding(
+            get: { activeViewModel.isShowingPaywall },
+            set: { activeViewModel.isShowingPaywall = $0 }
+        )
+        let withPaywall = withSetupModal.sheet(isPresented: paywallBinding) {
+            LiviiPaywallView(storeManager: activeViewModel.storeManager ?? LiviiStoreManager()) {
+                activeViewModel.isShowingPaywall = false
+            }
+        }
+        let withPhotoPicker = applyPhotoPicker(to: withPaywall)
         #if canImport(UIKit)
         withPhotoPicker.sheet(isPresented: $isShowingCameraSheet) {
             LiviiCameraPickerSheet(

@@ -181,6 +181,10 @@ public extension AICompanionViewModel {
             orbMood = .idle
             return
         }
+        guard allowsRealTurnOrPresentPaywall() else {
+            orbMood = .idle
+            return
+        }
         guard companionService.isModelReady else {
             statusMessage = "Finish private AI setup above to use voice check-ins."
             orbMood = .idle

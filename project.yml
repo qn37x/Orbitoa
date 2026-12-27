@@ -27,6 +27,7 @@ targets:
           - "**/*.md"
           - "**/*.plist"
           - "**/*.entitlements"
+          - "**/*.storekit"
     dependencies:
       - target: LiviiWidgets
         embed: true

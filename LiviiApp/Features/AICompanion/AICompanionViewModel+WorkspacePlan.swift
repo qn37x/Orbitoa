@@ -39,6 +39,7 @@ public extension AICompanionViewModel {
         statusMessage = result.statusText
         orbMood = .happy
         LiviiHaptics.success()
+        recordSuccessfulActionPlanIfNeeded()
         return result.appliedCount
     }
 
@@ -82,4 +83,68 @@ public extension AICompanionViewModel {
         persistAppendedMessage(userMessage)
         applyMultimodalResponse(response, referenceDate: referenceDate)
     }
+
+    /// Re-packs incomplete scheduled tasks from `anchor` forward and persists updates.
+    @discardableResult
+    func applyReshuffle(
+        tasks: [LiviiTask],
+        anchor: Date = Date(),
+        in context: ModelContext
+    ) -> Int {
+        let slots = TodayReshuffleEngine.computeReshuffleSlots(
+            for: tasks,
+            startingAt: anchor,
+            bufferMinutes: AICompanionPlannerEngine.defaultBufferMinutes,
+            dayEndHour: AICompanionPlannerEngine.defaultDayEndHour,
+            calendar: calendar
+        )
+        let taskByID = Dictionary(
+            tasks.map { ($0.id, $0) },
+            uniquingKeysWith: { first, _ in first }
+        )
+
+        var updatedCount = 0
+        for slot in slots {
+            guard let task = taskByID[slot.taskID] else { continue }
+            let dayStart = calendar.startOfDay(for: slot.newStartTime)
+            task.reschedule(to: dayStart, startTime: slot.newStartTime, section: slot.newSection)
+            updatedCount += 1
+        }
+
+        guard updatedCount > 0 else {
+            statusMessage = "Everything on your timeline is already settled"
+            return 0
+        }
+
+        let noun = updatedCount == 1 ? "task" : "tasks"
+        statusMessage = AICompanionTaskPersistence.persistAndSync(
+            context: context,
+            sharedDefaults: sharedDefaults,
+            calendar: calendar,
+            syncDay: anchor,
+            successText: "Reshuffled \(updatedCount) \(noun) gently"
+        )
+        orbMood = .happy
+        LiviiHaptics.success()
+        recordSuccessfulActionPlanIfNeeded()
+        return updatedCount
+    }
+
+    /// Applies reshuffle for a specific chat action card and marks the action applied.
+    @discardableResult
+    func applyReshuffleAction(
+        messageID: UUID,
+        tasks: [LiviiTask],
+        anchor: Date = Date(),
+        in context: ModelContext
+    ) -> Int {
+        let updatedCount = applyReshuffle(tasks: tasks, anchor: anchor, in: context)
+        if let index = messages.firstIndex(where: { $0.id == messageID }),
+           case .reshuffleDay(let slots, _) = messages[index].suggestedAction {
+            messages[index].suggestedAction = .reshuffleDay(slots: slots, isApplied: true)
+            persistUpdatedMessage(messages[index])
+        }
+        return updatedCount
+    }
+
 }

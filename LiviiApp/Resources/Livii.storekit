@@ -1,0 +1,130 @@
+{
+  "appPolicies" : {
+    "eula" : "",
+    "policies" : [
+      {
+        "locale" : "en_US",
+        "policyText" : "",
+        "policyURL" : ""
+      }
+    ]
+  },
+  "identifier" : "E4A9D2F1-7B3C-4E12-9F8A-2C6D8E4A1B90",
+  "nonRenewingSubscriptions" : [
+
+  ],
+  "products" : [
+    {
+      "displayPrice" : "29.99",
+      "familyShareable" : false,
+      "internalID" : "6740010001",
+      "localizations" : [
+        {
+          "description" : "Launch Week one-time unlock for unlimited private offline planning with Livii.",
+          "displayName" : "Launch Week Lifetime",
+          "locale" : "en_US"
+        },
+        {
+          "description" : "Acceso de por vida de Semana de Lanzamiento para planear sin límites y sin conexión con Livii.",
+          "displayName" : "Semana de Lanzamiento (De por vida)",
+          "locale" : "es_MX"
+        },
+        {
+          "description" : "Desbloqueo único de Semana de Lanzamiento para planificar sin límites y sin conexión con Livii.",
+          "displayName" : "Semana de Lanzamiento (Para siempre)",
+          "locale" : "es_ES"
+        }
+      ],
+      "productID" : "com.orbitoa.lifetime.launch",
+      "referenceName" : "Launch Week Lifetime",
+      "type" : "NonConsumable"
+    },
+    {
+      "displayPrice" : "49.99",
+      "familyShareable" : false,
+      "internalID" : "6740010002",
+      "localizations" : [
+        {
+          "description" : "Founding member one-time unlock for unlimited private offline planning with Livii.",
+          "displayName" : "Founding Lifetime",
+          "locale" : "en_US"
+        },
+        {
+          "description" : "Acceso de por vida para miembros fundadores con planeación privada sin conexión en Livii.",
+          "displayName" : "Fundador De por vida",
+          "locale" : "es_MX"
+        },
+        {
+          "description" : "Acceso para siempre de miembro fundador con planificación privada sin conexión en Livii.",
+          "displayName" : "Fundador Para siempre",
+          "locale" : "es_ES"
+        }
+      ],
+      "productID" : "com.orbitoa.lifetime.founding",
+      "referenceName" : "Founding Lifetime",
+      "type" : "NonConsumable"
+    },
+    {
+      "displayPrice" : "99.99",
+      "familyShareable" : false,
+      "internalID" : "6740010003",
+      "localizations" : [
+        {
+          "description" : "Full lifetime access to Livii plus direct support for independent offline-first development.",
+          "displayName" : "Founder / Supporter",
+          "locale" : "en_US"
+        },
+        {
+          "description" : "Acceso total de por vida a Livii más apoyo directo al desarrollo independiente sin suscripciones.",
+          "displayName" : "Fundador / Supporter",
+          "locale" : "es_MX"
+        },
+        {
+          "description" : "Acceso total para siempre a Livii y apoyo directo al desarrollo independiente sin suscripciones.",
+          "displayName" : "Fundador / Supporter",
+          "locale" : "es_ES"
+        }
+      ],
+      "productID" : "com.orbitoa.lifetime.founder",
+      "referenceName" : "Founder / Supporter",
+      "type" : "NonConsumable"
+    }
+  ],
+  "settings" : {
+    "_applicationInternalID" : "6740010000",
+    "_developerTeamID" : "LIVII00001",
+    "_failTransactionsEnabled" : false,
+    "_lastSynchronizedDate" : 757000000.0,
+    "_locale" : "en_US",
+    "_storefront" : "USA",
+    "_storeKitErrors" : [
+      {
+        "current" : null,
+        "enabled" : false,
+        "name" : "Load Products"
+      },
+      {
+        "current" : null,
+        "enabled" : false,
+        "name" : "Purchase"
+      },
+      {
+        "current" : null,
+        "enabled" : false,
+        "name" : "Verification"
+      },
+      {
+        "current" : null,
+        "enabled" : false,
+        "name" : "App Store Sync"
+      }
+    ]
+  },
+  "subscriptionGroups" : [
+
+  ],
+  "version" : {
+    "major" : 4,
+    "minor" : 0
+  }
+}

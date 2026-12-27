@@ -65,6 +65,8 @@ public final class LiviiRootCoordinator {
     public let todoViewModel: TodoInboxViewModel
     public let todayViewModel: TodayPlannerViewModel
     public let focusViewModel: FocusTimerViewModel
+    public let storeManager: LiviiStoreManager
+    public let reviewPromptManager: LiviiReviewPromptManager
     public let aiCompanionViewModel: AICompanionViewModel
     public let quickVoiceController: LiviiQuickVoiceController
 
@@ -77,6 +79,8 @@ public final class LiviiRootCoordinator {
         todoViewModel: TodoInboxViewModel? = nil,
         todayViewModel: TodayPlannerViewModel? = nil,
         focusViewModel: FocusTimerViewModel? = nil,
+        storeManager: LiviiStoreManager? = nil,
+        reviewPromptManager: LiviiReviewPromptManager? = nil,
         aiCompanionViewModel: AICompanionViewModel? = nil,
         quickVoiceController: LiviiQuickVoiceController? = nil
     ) {
@@ -92,7 +96,16 @@ public final class LiviiRootCoordinator {
         self.todoViewModel = todoViewModel ?? TodoInboxViewModel()
         self.todayViewModel = todayViewModel ?? TodayPlannerViewModel()
         self.focusViewModel = focusViewModel ?? FocusTimerViewModel(initialTask: focusedTask)
-        let resolvedCompanion = aiCompanionViewModel ?? AICompanionViewModel(sharedDefaults: sharedDefaults)
+        let entitlementStore = LiviiEntitlementStore(sharedDefaults: sharedDefaults)
+        let resolvedStore = storeManager ?? LiviiStoreManager(persistence: entitlementStore)
+        let resolvedReview = reviewPromptManager ?? LiviiReviewPromptManager(persistence: entitlementStore)
+        self.storeManager = resolvedStore
+        self.reviewPromptManager = resolvedReview
+        let resolvedCompanion = aiCompanionViewModel ?? AICompanionViewModel(
+            sharedDefaults: sharedDefaults,
+            storeManager: resolvedStore,
+            reviewPromptManager: resolvedReview
+        )
         self.aiCompanionViewModel = resolvedCompanion
         self.quickVoiceController = quickVoiceController ?? LiviiQuickVoiceController(
             companionService: resolvedCompanion.companionService,

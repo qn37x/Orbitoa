@@ -16,9 +16,12 @@ public final class AICompanionViewModel {
     public var isSpokenReplyEnabled: Bool
     public var voiceErrorMessage: String?
     public var statusMessage: String?
+    public var isShowingPaywall = false
     public let quickPrompts: [AICompanionQuickPrompt]
     public let companionService: LiviiCompanionService
     public let voiceResponder: any LiviiVoiceSpeechResponding
+    public let storeManager: LiviiStoreManager?
+    public let reviewPromptManager: LiviiReviewPromptManager?
     public internal(set) var chatHistoryStore: ChatHistoryStore?
     public internal(set) var activeSessionID: UUID?
     public internal(set) var chatSessions: [LiviiChatSession] = []
@@ -84,7 +87,9 @@ public final class AICompanionViewModel {
         companionService: LiviiCompanionService? = nil,
         store: ChatHistoryStore? = nil,
         voiceResponder: (any LiviiVoiceSpeechResponding)? = nil,
-        isSpokenReplyEnabled: Bool = true
+        isSpokenReplyEnabled: Bool = true,
+        storeManager: LiviiStoreManager? = nil,
+        reviewPromptManager: LiviiReviewPromptManager? = nil
     ) {
         self.voiceClient = voiceClient
         self.sharedDefaults = sharedDefaults
@@ -92,6 +97,8 @@ public final class AICompanionViewModel {
         self.quickPrompts = quickPrompts
         self.companionService = companionService ?? LiviiCompanionService()
         self.voiceResponder = voiceResponder ?? LiviiVoiceSpeechResponder()
+        self.storeManager = storeManager
+        self.reviewPromptManager = reviewPromptManager
         self.messages = [Self.makeWelcomeMessage()]
         self.draftText = ""
         self.orbMood = .waving
@@ -116,6 +123,7 @@ public final class AICompanionViewModel {
         guard !trimmed.isEmpty, !isThinking else {
             return
         }
+        guard allowsRealTurnOrPresentPaywall() else { return }
         draftText = ""
         submitPromptText(trimmed, existingTasks: existingTasks, referenceDate: referenceDate)
     }
@@ -127,6 +135,7 @@ public final class AICompanionViewModel {
         referenceDate: Date = Date()
     ) {
         guard !isThinking else { return }
+        guard allowsRealTurnOrPresentPaywall() else { return }
         submitPromptText(prompt.promptText, existingTasks: existingTasks, referenceDate: referenceDate)
     }
 
@@ -158,6 +167,7 @@ public final class AICompanionViewModel {
         )
         orbMood = .happy
         LiviiHaptics.success()
+        recordSuccessfulActionPlanIfNeeded()
         return createdTask
     }
 
@@ -198,6 +208,7 @@ public final class AICompanionViewModel {
         )
         orbMood = .happy
         LiviiHaptics.success()
+        recordSuccessfulActionPlanIfNeeded()
         return insertedCount
     }
 
@@ -208,68 +219,6 @@ public final class AICompanionViewModel {
         messages[index].proposals = []
         persistUpdatedMessage(messages[index])
         statusMessage = "Plan cleared"
-    }
-
-    /// Re-packs incomplete scheduled tasks from `anchor` forward and persists updates.
-    @discardableResult
-    public func applyReshuffle(
-        tasks: [LiviiTask],
-        anchor: Date = Date(),
-        in context: ModelContext
-    ) -> Int {
-        let slots = TodayReshuffleEngine.computeReshuffleSlots(
-            for: tasks,
-            startingAt: anchor,
-            bufferMinutes: AICompanionPlannerEngine.defaultBufferMinutes,
-            dayEndHour: AICompanionPlannerEngine.defaultDayEndHour,
-            calendar: calendar
-        )
-        let taskByID = Dictionary(
-            tasks.map { ($0.id, $0) },
-            uniquingKeysWith: { first, _ in first }
-        )
-
-        var updatedCount = 0
-        for slot in slots {
-            guard let task = taskByID[slot.taskID] else { continue }
-            let dayStart = calendar.startOfDay(for: slot.newStartTime)
-            task.reschedule(to: dayStart, startTime: slot.newStartTime, section: slot.newSection)
-            updatedCount += 1
-        }
-
-        guard updatedCount > 0 else {
-            statusMessage = "Everything on your timeline is already settled"
-            return 0
-        }
-
-        let noun = updatedCount == 1 ? "task" : "tasks"
-        statusMessage = AICompanionTaskPersistence.persistAndSync(
-            context: context,
-            sharedDefaults: sharedDefaults,
-            calendar: calendar,
-            syncDay: anchor,
-            successText: "Reshuffled \(updatedCount) \(noun) gently"
-        )
-        orbMood = .happy
-        LiviiHaptics.success()
-        return updatedCount
-    }
-
-    /// Applies reshuffle for a specific chat action card and marks the action applied.
-    @discardableResult
-    public func applyReshuffleAction(
-        messageID: UUID,
-        tasks: [LiviiTask],
-        anchor: Date = Date(),
-        in context: ModelContext
-    ) -> Int {
-        let updatedCount = applyReshuffle(tasks: tasks, anchor: anchor, in: context)
-        if let index = messages.firstIndex(where: { $0.id == messageID }),
-           case .reshuffleDay(let slots, _) = messages[index].suggestedAction {
-            messages[index].suggestedAction = .reshuffleDay(slots: slots, isApplied: true)
-            persistUpdatedMessage(messages[index])
-        }
-        return updatedCount
     }
 
     /// Clears persisted messages in the active session, resets the transcript, and resets engine context.
@@ -308,6 +257,7 @@ public extension AICompanionViewModel {
         let snapshottedThumbnails = companionService.attachedImages.map(\.thumbnailData)
         let hasMedia = !snapshottedImages.isEmpty
         guard !trimmed.isEmpty || hasMedia else { return }
+        guard allowsRealTurnOrPresentPaywall() else { return }
 
         guard companionService.isModelReady else {
             handleOfflineMultimodalFallback(
@@ -419,6 +369,7 @@ public extension AICompanionViewModel {
         isThinking = false
         orbMood = .happy
         voiceErrorMessage = nil
+        recordCompletedTurnIfNeeded()
         if workspacePlan != nil {
             statusMessage = "Workspace changes ready to review"
         } else if !response.createdTasks.isEmpty {
@@ -493,5 +444,6 @@ private extension AICompanionViewModel {
         persistAppendedMessage(replyMessage)
         isThinking = false
         orbMood = plan.orbMood
+        recordCompletedTurnIfNeeded()
     }
 }
