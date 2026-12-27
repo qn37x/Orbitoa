@@ -4,7 +4,7 @@ on:
   push:
     branches:
       - main
-      - Neblii
+      - Livii
       - "factory/**"
   pull_request:
     branches:
@@ -83,8 +83,8 @@ jobs:
       - name: Build and run tests
         run: |
           xcodebuild test \
-            -project Neblii.xcodeproj \
-            -scheme NebliiApp \
+            -project Livii.xcodeproj \
+            -scheme LiviiApp \
             -destination "$SIM_DEST" \
             -skipPackagePluginValidation \
             -skipMacroValidation \

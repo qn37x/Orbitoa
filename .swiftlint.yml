@@ -1,6 +1,6 @@
 included:
-  - NebliiApp
-  - NebliiAppTests
+  - LiviiApp
+  - LiviiAppTests
 
 excluded:
   - .build

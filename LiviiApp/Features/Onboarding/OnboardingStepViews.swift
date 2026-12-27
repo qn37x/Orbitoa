@@ -1,0 +1,369 @@
+import SwiftUI
+
+/// Step 1: Editorial welcome surface introducing Livii's calm planning philosophy.
+struct OnboardingWelcomeStepView: View {
+    var body: some View {
+        VStack(alignment: .leading, spacing: LiviiSpacing.lg) {
+            HStack {
+                Spacer()
+                LiviiOrbMascotView(mood: .waving, size: 96)
+                Spacer()
+            }
+            .padding(.vertical, LiviiSpacing.sm)
+
+            VStack(spacing: LiviiSpacing.sm) {
+                highlightRow(
+                    emoji: "🗓️",
+                    color: .lavender,
+                    title: "Visual day timeline",
+                    detail: "See morning, day, and evening anchors without calendar clutter."
+                )
+                highlightRow(
+                    emoji: "⏱️",
+                    color: .sky,
+                    title: "Gentle focus timers",
+                    detail: "Stay anchored with soothing soundscapes and soft progress rings."
+                )
+                highlightRow(
+                    emoji: "✨",
+                    color: .mint,
+                    title: "Zero-guilt routines",
+                    detail: "Flexible lists and small wins that adapt to your energy."
+                )
+            }
+        }
+    }
+
+    private func highlightRow(
+        emoji: String,
+        color: LiviiBadgeColor,
+        title: String,
+        detail: String
+    ) -> some View {
+        HStack(spacing: LiviiSpacing.md) {
+            LiviiIconBadge(icon: emoji, color: color, size: 44)
+
+            VStack(alignment: .leading, spacing: LiviiSpacing.xxs) {
+                Text(title)
+                    .font(LiviiTypography.cardTitle)
+                    .foregroundStyle(LiviiColor.primaryInk)
+                Text(detail)
+                    .font(LiviiTypography.cardSubtitle)
+                    .foregroundStyle(LiviiColor.secondaryInk)
+            }
+
+            Spacer(minLength: 0)
+        }
+        .padding(LiviiSpacing.md)
+        .liviiCardStyle()
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// Step 2: Planning style picker backed by `PlanningStyle`.
+struct OnboardingPlanningStyleStepView: View {
+    @Binding var selectedStyle: PlanningStyle
+
+    var body: some View {
+        VStack(spacing: LiviiSpacing.sm) {
+            ForEach(PlanningStyle.allCases) { style in
+                let isSelected = selectedStyle == style
+                Button {
+                    selectedStyle = style
+                } label: {
+                    HStack(spacing: LiviiSpacing.md) {
+                        LiviiIconBadge(
+                            icon: style.emoji,
+                            color: isSelected ? .lavender : .cream,
+                            size: 46
+                        )
+
+                        VStack(alignment: .leading, spacing: LiviiSpacing.xxs) {
+                            Text(style.title)
+                                .font(LiviiTypography.cardTitle)
+                                .foregroundStyle(LiviiColor.primaryInk)
+                            Text(style.subtitle)
+                                .font(LiviiTypography.cardSubtitle)
+                                .foregroundStyle(LiviiColor.secondaryInk)
+                                .multilineTextAlignment(.leading)
+                        }
+
+                        Spacer(minLength: LiviiSpacing.xs)
+
+                        Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+                            .font(.system(size: 22, weight: .semibold))
+                            .foregroundStyle(
+                                isSelected ? LiviiColor.periwinkleAccent : LiviiColor.tertiaryInk
+                            )
+                            .accessibilityHidden(true)
+                    }
+                    .padding(LiviiSpacing.md)
+                    .frame(minHeight: 68)
+                    .background(
+                        isSelected ? LiviiColor.lavenderSurface : LiviiColor.elevatedSurface,
+                        in: RoundedRectangle(cornerRadius: LiviiRadius.card, style: .continuous)
+                    )
+                    .overlay(
+                        RoundedRectangle(cornerRadius: LiviiRadius.card, style: .continuous)
+                            .strokeBorder(
+                                isSelected ? LiviiColor.periwinkleAccent : LiviiColor.divider,
+                                lineWidth: isSelected ? 2 : 1
+                            )
+                    )
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("\(style.title), \(style.subtitle)")
+                .accessibilityAddTraits(isSelected ? .isSelected : [])
+            }
+        }
+    }
+}
+
+/// Step 3: Daytime routine chip picker with "✨ Suggest for me" helper.
+struct OnboardingRoutinePickerStepView: View {
+    let chips: [OnboardingRoutineChip]
+    let selectedIDs: Set<String>
+    let onSuggest: () -> Void
+    let onToggle: (OnboardingRoutineChip) -> Void
+
+    private let columns = [
+        GridItem(.adaptive(minimum: 150), spacing: LiviiSpacing.sm)
+    ]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: LiviiSpacing.md) {
+            HStack {
+                LiviiSecondaryButton(
+                    title: "✨ Suggest for me",
+                    action: onSuggest
+                )
+                .accessibilityHint("Selects a balanced set of morning, day, and evening anchors")
+
+                Spacer()
+
+                Text("\(selectedIDs.count) chosen")
+                    .font(LiviiTypography.caption)
+                    .foregroundStyle(LiviiColor.secondaryInk)
+                    .accessibilityLabel("\(selectedIDs.count) routines selected")
+            }
+
+            LazyVGrid(columns: columns, spacing: LiviiSpacing.sm) {
+                ForEach(chips) { chip in
+                    chipButton(for: chip)
+                }
+            }
+        }
+    }
+
+    private func chipButton(for chip: OnboardingRoutineChip) -> some View {
+        let isSelected = selectedIDs.contains(chip.id)
+        return Button {
+            onToggle(chip)
+        } label: {
+            VStack(alignment: .leading, spacing: LiviiSpacing.xs) {
+                HStack(spacing: LiviiSpacing.xs) {
+                    LiviiIconBadge(icon: chip.emoji, color: chip.badgeColor, size: 34)
+                    Spacer(minLength: 0)
+                    Image(systemName: isSelected ? "checkmark.circle.fill" : "plus.circle")
+                        .font(.system(size: 18, weight: .semibold))
+                        .foregroundStyle(
+                            isSelected ? LiviiColor.periwinkleAccent : LiviiColor.tertiaryInk
+                        )
+                        .accessibilityHidden(true)
+                }
+
+                Text(chip.title)
+                    .font(LiviiTypography.cardTitle)
+                    .foregroundStyle(LiviiColor.primaryInk)
+                    .lineLimit(2)
+                    .multilineTextAlignment(.leading)
+
+                Text("\(chip.section.displayTitle) • \(chip.durationMinutes)m")
+                    .font(LiviiTypography.caption)
+                    .foregroundStyle(LiviiColor.secondaryInk)
+            }
+            .padding(LiviiSpacing.sm)
+            .frame(maxWidth: .infinity, minHeight: 108, alignment: .topLeading)
+            .background(
+                isSelected ? LiviiColor.lavenderSurface : LiviiColor.elevatedSurface,
+                in: RoundedRectangle(cornerRadius: LiviiRadius.card, style: .continuous)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: LiviiRadius.card, style: .continuous)
+                    .strokeBorder(
+                        isSelected ? LiviiColor.periwinkleAccent : LiviiColor.divider,
+                        lineWidth: isSelected ? 2 : 1
+                    )
+            )
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("\(chip.title), \(chip.section.displayTitle), \(chip.durationMinutes) minutes")
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+}
+
+/// Step 4: Notification permission step with lock-screen preview card.
+struct OnboardingNotificationStepView: View {
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    let status: OnboardingNotificationStatus
+    let errorMessage: String?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: LiviiSpacing.lg) {
+            VStack(alignment: .leading, spacing: LiviiSpacing.sm) {
+                HStack(spacing: LiviiSpacing.sm) {
+                    LiviiIconBadge(icon: "🥗", color: .sage, size: 40)
+
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Livii")
+                            .font(LiviiTypography.caption)
+                            .fontWeight(.bold)
+                            .foregroundStyle(LiviiColor.secondaryInk)
+                        Text("Lunch starts in 10 min.")
+                            .font(LiviiTypography.cardTitle)
+                            .foregroundStyle(LiviiColor.primaryInk)
+                    }
+
+                    Spacer()
+
+                    Text("now")
+                        .font(LiviiTypography.caption)
+                        .foregroundStyle(LiviiColor.tertiaryInk)
+                }
+
+                Text("Time to save your notes and ease into a nourishing midday break.")
+                    .font(LiviiTypography.cardSubtitle)
+                    .foregroundStyle(LiviiColor.secondaryInk)
+            }
+            .padding(LiviiSpacing.md)
+            .background(
+                reduceTransparency ? LiviiColor.elevatedSurface : .clear,
+                in: RoundedRectangle(cornerRadius: LiviiRadius.card, style: .continuous)
+            )
+            .glassEffect(
+                reduceTransparency ? .identity : .regular,
+                in: RoundedRectangle(cornerRadius: LiviiRadius.card, style: .continuous)
+            )
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel("Notification preview: Lunch starts in 10 minutes")
+
+            if status == .authorized {
+                Label("Notifications enabled", systemImage: "checkmark.circle.fill")
+                    .font(LiviiTypography.cardSubtitle)
+                    .foregroundStyle(LiviiColor.success)
+            } else if let errorMessage {
+                Text(errorMessage)
+                    .font(LiviiTypography.caption)
+                    .foregroundStyle(LiviiColor.secondaryInk)
+            }
+        }
+    }
+}
+
+/// Step 5: Mascot transition and SlideToUnlockBar for unlocking First Spark (Ignition).
+struct OnboardingStreakUnlockStepView: View {
+    let hasUnlocked: Bool
+    let onUnlock: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: LiviiSpacing.lg) {
+            HStack(spacing: LiviiSpacing.md) {
+                LiviiOrbMascotView(mood: hasUnlocked ? .happy : .waving, size: 76)
+
+                VStack(alignment: .leading, spacing: LiviiSpacing.xxs) {
+                    Text(hasUnlocked ? "First Spark unlocked!" : "Ready when you are")
+                        .font(LiviiTypography.cardTitle)
+                        .foregroundStyle(LiviiColor.primaryInk)
+                    Text(
+                        hasUnlocked
+                            ? "Your streak has started—day 1 is lit."
+                            : "Slide the pill below to start your gentle streak."
+                    )
+                    .font(LiviiTypography.cardSubtitle)
+                    .foregroundStyle(LiviiColor.secondaryInk)
+                }
+            }
+            .padding(LiviiSpacing.md)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .liviiCardStyle()
+
+            HStack(spacing: LiviiSpacing.md) {
+                LiviiIconBadge(
+                    icon: hasUnlocked ? "flame.fill" : "sparkles",
+                    isSystemImage: true,
+                    color: hasUnlocked ? .peach : .lavender,
+                    size: 48
+                )
+
+                VStack(alignment: .leading, spacing: LiviiSpacing.xxs) {
+                    Text("First Spark")
+                        .font(LiviiTypography.cardTitle)
+                        .foregroundStyle(LiviiColor.primaryInk)
+                    Text("Complete your very first planned task")
+                        .font(LiviiTypography.caption)
+                        .foregroundStyle(LiviiColor.secondaryInk)
+                }
+
+                Spacer()
+
+                Text(hasUnlocked ? "Unlocked" : "Locked")
+                    .font(LiviiTypography.caption)
+                    .fontWeight(.bold)
+                    .foregroundStyle(hasUnlocked ? LiviiColor.success : LiviiColor.tertiaryInk)
+            }
+            .padding(LiviiSpacing.md)
+            .liviiCardStyle()
+
+            SlideToUnlockBar(
+                title: hasUnlocked ? "Streak started!" : "Start my streak",
+                onUnlock: onUnlock
+            )
+        }
+    }
+}
+
+/// Step 6: Optional local display name step (zero accounts, zero cloud sync).
+struct OnboardingLocalNameStepView: View {
+    @Binding var preferredName: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: LiviiSpacing.lg) {
+            HStack(spacing: LiviiSpacing.md) {
+                LiviiOrbMascotView(mood: .happy, size: 72)
+
+                VStack(alignment: .leading, spacing: LiviiSpacing.xxs) {
+                    Text("100% on-device")
+                        .font(LiviiTypography.cardTitle)
+                        .foregroundStyle(LiviiColor.primaryInk)
+                    Text("No account, no email, and no cloud sync—just your private space.")
+                        .font(LiviiTypography.cardSubtitle)
+                        .foregroundStyle(LiviiColor.secondaryInk)
+                }
+            }
+            .padding(LiviiSpacing.md)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .liviiCardStyle()
+
+            VStack(alignment: .leading, spacing: LiviiSpacing.xs) {
+                Text("Your name (optional)")
+                    .font(LiviiTypography.sectionPill)
+                    .foregroundStyle(LiviiColor.secondaryInk)
+
+                TextField("e.g. Alex", text: $preferredName)
+                    .textInputAutocapitalization(.words)
+                    .autocorrectionDisabled()
+                    .foregroundStyle(LiviiColor.primaryInk)
+                    .padding(LiviiSpacing.md)
+                    .background(
+                        LiviiColor.elevatedSurface,
+                        in: RoundedRectangle(cornerRadius: LiviiRadius.md, style: .continuous)
+                    )
+                    .overlay(
+                        RoundedRectangle(cornerRadius: LiviiRadius.md, style: .continuous)
+                            .strokeBorder(LiviiColor.divider, lineWidth: 1)
+                    )
+                    .accessibilityLabel("Your name")
+            }
+        }
+    }
+}

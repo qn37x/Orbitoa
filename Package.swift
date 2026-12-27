@@ -2,20 +2,20 @@
 import PackageDescription
 
 let package = Package(
-    name: "Neblii",
+    name: "Livii",
     platforms: [
         .iOS(.v26)
     ],
     products: [
         .library(
-            name: "NebliiDesignSystem",
-            targets: ["NebliiDesignSystem"]
+            name: "LiviiDesignSystem",
+            targets: ["LiviiDesignSystem"]
         )
     ],
     targets: [
         .target(
-            name: "NebliiDesignSystem",
-            path: "NebliiApp/DesignSystem"
+            name: "LiviiDesignSystem",
+            path: "LiviiApp/DesignSystem"
         )
     ]
 )

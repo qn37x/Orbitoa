@@ -30,19 +30,19 @@ jobs:
       - name: Resolve Swift Package Manager dependencies
         run: |
           xcodebuild -resolvePackageDependencies \
-            -project Neblii.xcodeproj \
-            -scheme NebliiApp
+            -project Livii.xcodeproj \
+            -scheme LiviiApp
 
       - name: Archive unsigned iOS app
         run: |
           mkdir -p build
           set +e
           xcodebuild archive \
-            -project Neblii.xcodeproj \
-            -scheme NebliiApp \
+            -project Livii.xcodeproj \
+            -scheme LiviiApp \
             -configuration Release \
             -destination "generic/platform=iOS" \
-            -archivePath build/NebliiApp.xcarchive \
+            -archivePath build/LiviiApp.xcarchive \
             -skipPackagePluginValidation \
             -skipMacroValidation \
             CODE_SIGN_IDENTITY="" \
@@ -59,19 +59,19 @@ jobs:
 
       - name: Package unsigned IPA
         run: |
-          rm -rf Payload NebliiApp-unsigned.ipa
+          rm -rf Payload LiviiApp-unsigned.ipa
           mkdir -p Payload
-          cp -R build/NebliiApp.xcarchive/Products/Applications/NebliiApp.app Payload/
-          zip -r -y NebliiApp-unsigned.ipa Payload
-          if [ ! -s NebliiApp-unsigned.ipa ]; then
-            echo "NebliiApp-unsigned.ipa was not created or is empty" >&2
+          cp -R build/LiviiApp.xcarchive/Products/Applications/LiviiApp.app Payload/
+          zip -r -y LiviiApp-unsigned.ipa Payload
+          if [ ! -s LiviiApp-unsigned.ipa ]; then
+            echo "LiviiApp-unsigned.ipa was not created or is empty" >&2
             exit 1
           fi
-          ls -lh NebliiApp-unsigned.ipa
+          ls -lh LiviiApp-unsigned.ipa
 
       - name: Upload unsigned IPA artifact
         uses: actions/upload-artifact@v4
         with:
-          name: NebliiApp-unsigned-ipa
-          path: NebliiApp-unsigned.ipa
+          name: LiviiApp-unsigned-ipa
+          path: LiviiApp-unsigned.ipa
           if-no-files-found: error

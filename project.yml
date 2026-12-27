@@ -1,7 +1,7 @@
-name: Neblii
+name: Livii
 
 options:
-  bundleIdPrefix: com.neblii
+  bundleIdPrefix: com.livii
   deploymentTarget:
     iOS: "26.0"
   xcodeVersion: "26.0"
@@ -18,17 +18,17 @@ packages:
     from: 2.31.3
 
 targets:
-  NebliiApp:
+  LiviiApp:
     type: application
     platform: iOS
     sources:
-      - path: NebliiApp
+      - path: LiviiApp
         excludes:
           - "**/*.md"
           - "**/*.plist"
           - "**/*.entitlements"
     dependencies:
-      - target: NebliiWidgets
+      - target: LiviiWidgets
         embed: true
       - package: mlx-swift-lm
         product: MLXVLM
@@ -38,54 +38,54 @@ targets:
         product: MLXLMCommon
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.neblii.app
+        PRODUCT_BUNDLE_IDENTIFIER: com.livii.app
         TARGETED_DEVICE_FAMILY: "1,2"
-        INFOPLIST_FILE: NebliiApp/App/Info.plist
-        CODE_SIGN_ENTITLEMENTS: NebliiApp/App/NebliiApp.entitlements
+        INFOPLIST_FILE: LiviiApp/App/Info.plist
+        CODE_SIGN_ENTITLEMENTS: LiviiApp/App/LiviiApp.entitlements
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
 
-  NebliiWidgets:
+  LiviiWidgets:
     type: app-extension
     platform: iOS
     sources:
-      - path: NebliiWidgets
+      - path: LiviiWidgets
         excludes:
           - "**/*.md"
           - "**/*.plist"
           - "**/*.entitlements"
-      - path: NebliiApp/SystemIntegrations/NebliiFocusActivityAttributes.swift
+      - path: LiviiApp/SystemIntegrations/LiviiFocusActivityAttributes.swift
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.neblii.app.widgets
+        PRODUCT_BUNDLE_IDENTIFIER: com.livii.app.widgets
         TARGETED_DEVICE_FAMILY: "1,2"
-        INFOPLIST_FILE: NebliiWidgets/Info.plist
-        CODE_SIGN_ENTITLEMENTS: NebliiWidgets/NebliiWidgets.entitlements
+        INFOPLIST_FILE: LiviiWidgets/Info.plist
+        CODE_SIGN_ENTITLEMENTS: LiviiWidgets/LiviiWidgets.entitlements
         SKIP_INSTALL: YES
         APPLICATION_EXTENSION_API_ONLY: YES
         LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks"
 
-  NebliiAppTests:
+  LiviiAppTests:
     type: bundle.unit-test
     platform: iOS
     sources:
-      - path: NebliiAppTests
+      - path: LiviiAppTests
     dependencies:
-      - target: NebliiApp
+      - target: LiviiApp
     settings:
       base:
         GENERATE_INFOPLIST_FILE: YES
-        PRODUCT_BUNDLE_IDENTIFIER: com.neblii.app.tests
-        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/NebliiApp.app/NebliiApp"
+        PRODUCT_BUNDLE_IDENTIFIER: com.livii.app.tests
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/LiviiApp.app/LiviiApp"
         BUNDLE_LOADER: "$(TEST_HOST)"
 
 schemes:
-  NebliiApp:
+  LiviiApp:
     build:
       targets:
-        NebliiApp: all
-        NebliiWidgets: all
-        NebliiAppTests:
+        LiviiApp: all
+        LiviiWidgets: all
+        LiviiAppTests:
           - test
     test:
       targets:
-        - NebliiAppTests
+        - LiviiAppTests
