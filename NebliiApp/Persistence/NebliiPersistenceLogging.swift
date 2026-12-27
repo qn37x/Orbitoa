@@ -67,7 +67,50 @@ public extension NebliiSharedDefaults {
         forDay day: Date,
         calendar: Calendar = .current
     ) {
-        let allTasks = (try? context.fetch(FetchDescriptor<NebliiTask>())) ?? []
+        let allTasks: [NebliiTask]
+        do {
+            allTasks = try context.fetch(FetchDescriptor<NebliiTask>())
+        } catch {
+            NebliiPersistenceLog.error("Widget snapshot fetch failed: \(error.localizedDescription)")
+            allTasks = []
+        }
         syncWidgetSnapshots(from: allTasks, forDay: day, calendar: calendar)
+    }
+}
+
+/// Thread-safe handle cancelling its active `Task` on replacement or `deinit` to prevent zombie async work.
+public final class NebliiTaskBox<Success: Sendable, Failure: Error>: @unchecked Sendable {
+    private let lock = NSLock()
+    private var task: Task<Success, Failure>?
+
+    public init() {}
+
+    public var current: Task<Success, Failure>? {
+        get { lock.withLock { task } }
+        set { replace(with: newValue) }
+    }
+
+    public func replace(with newTask: Task<Success, Failure>?) {
+        lock.withLock {
+            task?.cancel()
+            task = newTask
+        }
+    }
+
+    public func clear(ifCurrent finished: Task<Success, Failure>) {
+        lock.withLock {
+            if task == finished { task = nil }
+        }
+    }
+
+    public func cancel() {
+        replace(with: nil)
+    }
+
+    deinit {
+        lock.withLock {
+            task?.cancel()
+            task = nil
+        }
     }
 }

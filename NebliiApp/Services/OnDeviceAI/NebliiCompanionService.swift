@@ -25,32 +25,6 @@ public struct AttachedImageItem: Identifiable, Equatable, Sendable {
     }
 }
 
-/// Thread-safe handle cancelling any active image preprocessing task upon replacement or deallocation.
-private final class ImageProcessingTaskBox: @unchecked Sendable {
-    private let lock = NSLock()
-    private var task: Task<([AttachedImageItem], String?), Never>?
-
-    func replace(with newTask: Task<([AttachedImageItem], String?), Never>?) {
-        lock.withLock {
-            task?.cancel()
-            task = newTask
-        }
-    }
-
-    func clear(ifCurrent finished: Task<([AttachedImageItem], String?), Never>) {
-        lock.withLock {
-            if task == finished { task = nil }
-        }
-    }
-
-    deinit {
-        lock.withLock {
-            task?.cancel()
-            task = nil
-        }
-    }
-}
-
 /// Main-actor service coordinating Neblii's on-device model downloads, image attachments, and tool-enabled inference.
 @Observable
 @MainActor
@@ -66,7 +40,7 @@ public final class NebliiCompanionService {
     public private(set) var mediaErrorMessage: String?
     public private(set) var isProcessingImage = false
 
-    @ObservationIgnored private let imageProcessingTaskBox = ImageProcessingTaskBox()
+    @ObservationIgnored private let imageProcessingTaskBox = NebliiTaskBox<([AttachedImageItem], String?), Never>()
 
     public var isModelReady: Bool {
         downloadManager.state.isReady

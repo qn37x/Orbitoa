@@ -35,8 +35,15 @@ public final class NebliiVoiceSpeechResponder: NSObject, NebliiVoiceSpeechRespon
         #if canImport(AVFoundation)
         if synthesizer.isSpeaking || synthesizer.isPaused { synthesizer.stopSpeaking(at: .immediate) }
         let session = AVAudioSession.sharedInstance()
-        try? session.setCategory(.playback, mode: .spokenAudio, options: .duckOthers)
-        try? session.setActive(true)
+        do {
+            try session.setCategory(.playback, mode: .spokenAudio, options: .duckOthers)
+            try session.setActive(true)
+        } catch {
+            NebliiLog.warning(
+                category: "NebliiVoiceSpeechResponder",
+                "Failed activating playback audio session: \(error.localizedDescription)"
+            )
+        }
 
         let utterance = AVSpeechUtterance(string: trimmed)
         utterance.voice = Self.selectBestVoice(for: localeIdentifier)
@@ -58,7 +65,14 @@ public final class NebliiVoiceSpeechResponder: NSObject, NebliiVoiceSpeechRespon
     private func deactivatePlaybackSession() {
         isSpeaking = false
         #if canImport(AVFoundation)
-        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        do {
+            try AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        } catch {
+            NebliiLog.warning(
+                category: "NebliiVoiceSpeechResponder",
+                "Failed deactivating playback audio session: \(error.localizedDescription)"
+            )
+        }
         #endif
     }
 

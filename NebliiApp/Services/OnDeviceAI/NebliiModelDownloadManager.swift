@@ -305,7 +305,11 @@ public final class NebliiModelDownloadManager {
         if size >= minimumValidModelBytes { return .valid }
         guard size > 0 else { return .missing }
         Self.logWarning("Deleted truncated model file (\(size) bytes < \(minimumValidModelBytes) bytes).")
-        try? removeItemIfExists(at: modelURL)
+        do {
+            try removeItemIfExists(at: modelURL)
+        } catch {
+            Self.logWarning("Failed removing truncated model file: \(error.localizedDescription)")
+        }
         return .purgedCorrupted
     }
 
@@ -407,6 +411,7 @@ public final class NebliiModelDownloadManager {
             try ModelStorageLocator.markExcludedFromBackup(resumeURL)
             hasResumeData = true
         } catch {
+            Self.logWarning("Failed persisting download resume data: \(error.localizedDescription)")
             hasResumeData = false
         }
     }

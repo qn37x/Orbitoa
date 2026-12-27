@@ -2,26 +2,6 @@ import Foundation
 import Observation
 import SwiftData
 
-/// Thread-safe handle cancelling any active timer loop task upon replacement or deallocation.
-private final class FocusTimerLoopBox: @unchecked Sendable {
-    private let lock = NSLock()
-    private var task: Task<Void, Never>?
-
-    func replace(with newTask: Task<Void, Never>?) {
-        lock.withLock {
-            task?.cancel()
-            task = newTask
-        }
-    }
-
-    deinit {
-        lock.withLock {
-            task?.cancel()
-            task = nil
-        }
-    }
-}
-
 /// ViewModel driving visual focus timer countdowns, soundscape playback, and SwiftData session persistence.
 @Observable
 @MainActor
@@ -76,7 +56,7 @@ public final class FocusTimerViewModel {
     private let sharedDefaults: NebliiSharedDefaults
     private let tickNanoseconds: UInt64
     private let now: () -> Date
-    private let loopBox = FocusTimerLoopBox()
+    private let loopBox = NebliiTaskBox<Void, Never>()
     private var targetEndDate: Date?
 
     public init(

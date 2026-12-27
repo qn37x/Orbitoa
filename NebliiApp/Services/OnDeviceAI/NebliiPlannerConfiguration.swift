@@ -120,7 +120,14 @@ public struct NebliiRuntimeConfiguration: Equatable, Sendable {
             ?? fileManager.urls(for: .cachesDirectory, in: .userDomainMask).first
             ?? fileManager.temporaryDirectory
         let cacheURL = baseURL.appendingPathComponent(engineCacheDirectoryName, isDirectory: true)
-        try? fileManager.createDirectory(at: cacheURL, withIntermediateDirectories: true)
+        do {
+            try fileManager.createDirectory(at: cacheURL, withIntermediateDirectories: true)
+        } catch {
+            NebliiLog.warning(
+                category: "NebliiPlannerConfiguration",
+                "Failed creating engine cache directory: \(error.localizedDescription)"
+            )
+        }
         return cacheURL.path
     }
 

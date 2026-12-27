@@ -27,9 +27,6 @@ public enum NebliiColor {
     public static let destructive = adaptive(lightHex: "#D94452", darkHex: "#FF6B7B")
     public static let success = adaptive(lightHex: "#239B56", darkHex: "#47C983")
     public static let aiCanvas = adaptive(lightHex: "#FAF7F0", darkHex: "#000000")
-    public static let aiGlow = adaptive(lightHex: "#F3EDE0", darkHex: "#141414")
-    public static let aiBubble = adaptive(lightHex: "#FFFFFF", darkHex: "#1F1F1F")
-    public static let aiUserBubble = adaptive(lightHex: "#F2ECE0", darkHex: "#262626")
     public static let invertedInk = adaptive(lightHex: "#FFFFFF", darkHex: "#111111")
 
     // Priority & warm monochrome time-of-day section pill surfaces
@@ -49,7 +46,6 @@ public enum NebliiColor {
     public static let badgeButter = hex("#F4E9B8")
     public static let badgeSage = hex("#D7E7D0")
     public static let badgeSky = hex("#C7E2F0")
-    public static let badgePeach = hex("#F5D6C3")
     public static let badgeCream = hex("#FFF8E7")
 
     /// Returns the top and bottom celestial gradient stops for a 1...7 mood check-in step in Dark Mode.

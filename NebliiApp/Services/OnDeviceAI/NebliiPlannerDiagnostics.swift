@@ -46,7 +46,14 @@ public enum NebliiModelFileValidator: Sendable {
         let isReadable = fileManager.isReadableFile(atPath: canonicalURL.path)
         if !hasValidExt || !isReadable || fileSize <= 0 || fileSize < max(1, minimumBytes)
             || hasInvalidHeader(at: canonicalURL) {
-            try? fileManager.removeItem(at: canonicalURL)
+            do {
+                try fileManager.removeItem(at: canonicalURL)
+            } catch {
+                NebliiLog.warning(
+                    category: "NebliiPlannerDiagnostics",
+                    "Failed removing invalid model file: \(error.localizedDescription)"
+                )
+            }
             throw NebliiPlannerEngineError.modelFileCorrupted(canonicalURL.path)
         }
         return canonicalURL.path

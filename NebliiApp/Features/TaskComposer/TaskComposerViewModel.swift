@@ -62,8 +62,16 @@ public final class TaskComposerViewModel {
 
     private let voiceClient: any TaskVoiceCaptureClient
     private let calendar: Calendar
-    private var voiceCaptureTask: Task<Void, Never>?
-    private var activeSpeechTask: Task<String, Error>?
+    @ObservationIgnored private let voiceCaptureTaskBox = NebliiTaskBox<Void, Never>()
+    @ObservationIgnored private let activeSpeechTaskBox = NebliiTaskBox<String, Error>()
+    private var voiceCaptureTask: Task<Void, Never>? {
+        get { voiceCaptureTaskBox.current }
+        set { voiceCaptureTaskBox.current = newValue }
+    }
+    private var activeSpeechTask: Task<String, Error>? {
+        get { activeSpeechTaskBox.current }
+        set { activeSpeechTaskBox.current = newValue }
+    }
 
     public var canSave: Bool {
         !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty

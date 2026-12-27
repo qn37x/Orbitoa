@@ -32,10 +32,19 @@ public final class AICompanionViewModel {
     let voiceClient: any TaskVoiceCaptureClient
     let sharedDefaults: NebliiSharedDefaults
     let calendar: Calendar
-    var voiceCaptureTask: Task<Void, Never>?
-    var activeSpeechTask: Task<String, Error>?
+    @ObservationIgnored private let voiceCaptureTaskBox = NebliiTaskBox<Void, Never>()
+    @ObservationIgnored private let activeSpeechTaskBox = NebliiTaskBox<String, Error>()
+    @ObservationIgnored private let empatheticVoiceTaskBox = NebliiTaskBox<String, Error>()
+    var voiceCaptureTask: Task<Void, Never>? {
+        get { voiceCaptureTaskBox.current } set { voiceCaptureTaskBox.current = newValue }
+    }
+    var activeSpeechTask: Task<String, Error>? {
+        get { activeSpeechTaskBox.current } set { activeSpeechTaskBox.current = newValue }
+    }
     var activeVoiceSessionID: UUID?
-    var empatheticVoiceTask: Task<String, Error>?
+    var empatheticVoiceTask: Task<String, Error>? {
+        get { empatheticVoiceTaskBox.current } set { empatheticVoiceTaskBox.current = newValue }
+    }
     var empatheticTranscriptBuffer: String = ""
     var attachedModelContext: ModelContext?
     var activeSession: NebliiChatSession?

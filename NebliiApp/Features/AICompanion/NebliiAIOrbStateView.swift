@@ -139,11 +139,11 @@ public struct NebliiAIOrbStateView: View {
     }
 
     private var warmAccentColor: Color {
-        isDarkMode ? NebliiColor.hex("#E68B5C") : NebliiColor.hex("#D96B43")
+        NebliiColor.terracotta
     }
 
     private var softRingColor: Color {
-        isDarkMode ? NebliiColor.cosmicLatte : NebliiColor.hex("#C9613B")
+        isDarkMode ? NebliiColor.cosmicLatte : NebliiColor.terracottaPressed
     }
 
     private var primaryShadowColor: Color {

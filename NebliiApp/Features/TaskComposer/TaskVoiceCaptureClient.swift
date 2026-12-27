@@ -414,7 +414,14 @@ private final class LiveSpeechCaptureSession: @unchecked Sendable {
         audioEngine.stop()
         inputNode?.removeTap(onBus: 0)
         request?.endAudio()
-        try? audioSession.setActive(false, options: .notifyOthersOnDeactivation)
+        do {
+            try audioSession.setActive(false, options: .notifyOthersOnDeactivation)
+        } catch {
+            NebliiLog.warning(
+                category: "TaskVoiceCaptureClient",
+                "Failed deactivating audio session: \(error.localizedDescription)"
+            )
+        }
     }
 }
 #endif

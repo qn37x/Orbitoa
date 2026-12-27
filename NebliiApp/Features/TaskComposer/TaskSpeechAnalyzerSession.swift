@@ -55,7 +55,14 @@ enum TaskSpeechAnalyzerSession {
         let micFormat = inputNode.outputFormat(forBus: 0)
         guard micFormat.sampleRate > 0, micFormat.channelCount > 0,
               let converter = AVAudioConverter(from: micFormat, to: analyzerFormat) else {
-            try? audioSession.setActive(false, options: .notifyOthersOnDeactivation)
+            do {
+                try audioSession.setActive(false, options: .notifyOthersOnDeactivation)
+            } catch {
+                NebliiLog.warning(
+                    category: "TaskSpeechAnalyzerSession",
+                    "Failed deactivating audio session: \(error.localizedDescription)"
+                )
+            }
             throw TaskVoiceCaptureError.captureFailed("Audio input is currently unavailable.")
         }
 
@@ -71,7 +78,14 @@ enum TaskSpeechAnalyzerSession {
             audioEngine.stop()
             inputNode.removeTap(onBus: 0)
             inputBuilder.finish()
-            try? audioSession.setActive(false, options: .notifyOthersOnDeactivation)
+            do {
+                try audioSession.setActive(false, options: .notifyOthersOnDeactivation)
+            } catch {
+                NebliiLog.warning(
+                    category: "TaskSpeechAnalyzerSession",
+                    "Failed deactivating audio session: \(error.localizedDescription)"
+                )
+            }
         }
 
         audioEngine.prepare()

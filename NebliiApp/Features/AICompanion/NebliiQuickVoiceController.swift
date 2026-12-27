@@ -29,9 +29,21 @@ public final class NebliiQuickVoiceController {
     private let companionService: NebliiCompanionService
     private let sharedDefaults: NebliiSharedDefaults
     private let calendar: Calendar
-    private var listeningTask: Task<Void, Never>?
-    private var activeSpeechTask: Task<String, Error>?
-    private var activeTurnTask: Task<Void, Never>?
+    @ObservationIgnored private let listeningTaskBox = NebliiTaskBox<Void, Never>()
+    @ObservationIgnored private let activeSpeechTaskBox = NebliiTaskBox<String, Error>()
+    @ObservationIgnored private let activeTurnTaskBox = NebliiTaskBox<Void, Never>()
+    private var listeningTask: Task<Void, Never>? {
+        get { listeningTaskBox.current }
+        set { listeningTaskBox.current = newValue }
+    }
+    private var activeSpeechTask: Task<String, Error>? {
+        get { activeSpeechTaskBox.current }
+        set { activeSpeechTaskBox.current = newValue }
+    }
+    private var activeTurnTask: Task<Void, Never>? {
+        get { activeTurnTaskBox.current }
+        set { activeTurnTaskBox.current = newValue }
+    }
 
     public var canUndo: Bool {
         lastUndoSnapshot != nil
