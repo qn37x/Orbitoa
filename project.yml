@@ -6,6 +6,11 @@ options:
     iOS: "26.0"
   xcodeVersion: "26.0"
 
+configs:
+  Debug: debug
+  Release: release
+  AppStore: release
+
 settings:
   base:
     SWIFT_VERSION: "6.0"
@@ -44,6 +49,10 @@ targets:
         INFOPLIST_FILE: LiviiApp/App/Info.plist
         CODE_SIGN_ENTITLEMENTS: LiviiApp/App/LiviiApp.entitlements
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+      configs:
+        AppStore:
+          CODE_SIGN_ENTITLEMENTS: LiviiApp/App/LiviiApp.AppStore.entitlements
+          ENABLE_IN_APP_PURCHASE: YES
 
   LiviiWidgets:
     type: app-extension

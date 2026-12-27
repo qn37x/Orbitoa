@@ -1,0 +1,236 @@
+name: Release TestFlight
+
+on:
+  workflow_dispatch:
+    inputs:
+      build_number:
+        description: "Optional CFBundleVersion override (defaults to GitHub run number)"
+        required: false
+        type: string
+      upload_to_testflight:
+        description: "Upload exported IPA to App Store Connect / TestFlight"
+        required: false
+        default: true
+        type: boolean
+
+jobs:
+  release-testflight:
+    name: Archive, Sign & Upload to TestFlight
+    runs-on: macos-26
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validate required signing and App Store Connect secrets
+        env:
+          BUILD_CERTIFICATE_BASE64: ${{ secrets.BUILD_CERTIFICATE_BASE64 }}
+          P12_PASSWORD: ${{ secrets.P12_PASSWORD }}
+          BUILD_PROVISION_PROFILE_BASE64: ${{ secrets.BUILD_PROVISION_PROFILE_BASE64 }}
+          KEYCHAIN_PASSWORD: ${{ secrets.KEYCHAIN_PASSWORD }}
+          APP_STORE_CONNECT_API_KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          APP_STORE_CONNECT_API_KEY_BASE64: ${{ secrets.APP_STORE_CONNECT_API_KEY_BASE64 }}
+        run: |
+          MISSING=()
+          for VAR in BUILD_CERTIFICATE_BASE64 P12_PASSWORD BUILD_PROVISION_PROFILE_BASE64 KEYCHAIN_PASSWORD; do
+            if [ -z "${!VAR}" ]; then MISSING+=("$VAR"); fi
+          done
+          if [ "${{ inputs.upload_to_testflight }}" = "true" ]; then
+            for VAR in APP_STORE_CONNECT_API_KEY_ID APP_STORE_CONNECT_ISSUER_ID APP_STORE_CONNECT_API_KEY_BASE64; do
+              if [ -z "${!VAR}" ]; then MISSING+=("$VAR"); fi
+            done
+          fi
+          if [ "${#MISSING[@]}" -gt 0 ]; then
+            echo "::error::Missing required GitHub Secrets: ${MISSING[*]}"
+            exit 1
+          fi
+
+      - name: Select Xcode 26 and verify iOS 26 SDK
+        run: |
+          XCODE_26_APP=$(ls -d /Applications/Xcode_26*.app /Applications/Xcode-26*.app 2>/dev/null | sort -V | tail -n 1 || true)
+          if [ -n "$XCODE_26_APP" ]; then
+            sudo xcode-select -s "$XCODE_26_APP/Contents/Developer"
+          fi
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+          swift --version
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        run: xcodegen generate --spec project.yml
+
+      - name: Resolve Swift Package Manager dependencies
+        run: |
+          xcodebuild -resolvePackageDependencies \
+            -project Livii.xcodeproj \
+            -scheme LiviiApp
+
+      - name: Import distribution certificate and provisioning profiles into temporary keychain
+        env:
+          BUILD_CERTIFICATE_BASE64: ${{ secrets.BUILD_CERTIFICATE_BASE64 }}
+          P12_PASSWORD: ${{ secrets.P12_PASSWORD }}
+          BUILD_PROVISION_PROFILE_BASE64: ${{ secrets.BUILD_PROVISION_PROFILE_BASE64 }}
+          WIDGETS_PROVISION_PROFILE_BASE64: ${{ secrets.WIDGETS_PROVISION_PROFILE_BASE64 }}
+          KEYCHAIN_PASSWORD: ${{ secrets.KEYCHAIN_PASSWORD }}
+        run: |
+          set -euo pipefail
+          CERT_PATH="$RUNNER_TEMP/distribution.p12"
+          APP_PROFILE_PATH="$RUNNER_TEMP/livii_app.mobileprovision"
+          KEYCHAIN_PATH="$RUNNER_TEMP/livii-signing.keychain-db"
+
+          echo -n "$BUILD_CERTIFICATE_BASE64" | base64 --decode -o "$CERT_PATH"
+          echo -n "$BUILD_PROVISION_PROFILE_BASE64" | base64 --decode -o "$APP_PROFILE_PATH"
+
+          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN_PATH"
+          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
+          security import "$CERT_PATH" -P "$P12_PASSWORD" -A -t cert -f pkcs12 -k "$KEYCHAIN_PATH"
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
+          security list-keychain -d user -s "$KEYCHAIN_PATH"
+
+          PROFILES_DIR="$HOME/Library/MobileDevice/Provisioning Profiles"
+          mkdir -p "$PROFILES_DIR"
+
+          security cms -D -i "$APP_PROFILE_PATH" > "$RUNNER_TEMP/app_profile.plist"
+          APP_UUID=$(/usr/libexec/PlistBuddy -c "Print :UUID" "$RUNNER_TEMP/app_profile.plist")
+          APP_NAME=$(/usr/libexec/PlistBuddy -c "Print :Name" "$RUNNER_TEMP/app_profile.plist")
+          TEAM_ID=$(/usr/libexec/PlistBuddy -c "Print :TeamIdentifier:0" "$RUNNER_TEMP/app_profile.plist")
+          cp "$APP_PROFILE_PATH" "$PROFILES_DIR/${APP_UUID}.mobileprovision"
+
+          echo "APP_PROFILE_NAME=$APP_NAME" >> "$GITHUB_ENV"
+          echo "DEVELOPMENT_TEAM=$TEAM_ID" >> "$GITHUB_ENV"
+
+          if [ -n "$WIDGETS_PROVISION_PROFILE_BASE64" ]; then
+            WIDGETS_PROFILE_PATH="$RUNNER_TEMP/livii_widgets.mobileprovision"
+            echo -n "$WIDGETS_PROVISION_PROFILE_BASE64" | base64 --decode -o "$WIDGETS_PROFILE_PATH"
+            security cms -D -i "$WIDGETS_PROFILE_PATH" > "$RUNNER_TEMP/widgets_profile.plist"
+            WIDGETS_UUID=$(/usr/libexec/PlistBuddy -c "Print :UUID" "$RUNNER_TEMP/widgets_profile.plist")
+            WIDGETS_NAME=$(/usr/libexec/PlistBuddy -c "Print :Name" "$RUNNER_TEMP/widgets_profile.plist")
+            cp "$WIDGETS_PROFILE_PATH" "$PROFILES_DIR/${WIDGETS_UUID}.mobileprovision"
+            echo "WIDGETS_PROFILE_NAME=$WIDGETS_NAME" >> "$GITHUB_ENV"
+          fi
+
+      - name: Archive signed AppStore build
+        env:
+          INPUT_BUILD_NUMBER: ${{ inputs.build_number }}
+        run: |
+          mkdir -p build
+          BUILD_NUM="${INPUT_BUILD_NUMBER:-${{ github.run_number }}}"
+          set +e
+          xcodebuild archive \
+            -project Livii.xcodeproj \
+            -scheme LiviiApp \
+            -configuration AppStore \
+            -destination "generic/platform=iOS" \
+            -archivePath build/LiviiApp.xcarchive \
+            -skipPackagePluginValidation \
+            -skipMacroValidation \
+            CURRENT_PROJECT_VERSION="$BUILD_NUM" \
+            DEVELOPMENT_TEAM="$DEVELOPMENT_TEAM" \
+            CODE_SIGN_STYLE=Manual \
+            CODE_SIGN_IDENTITY="Apple Distribution" \
+            PROVISIONING_PROFILE_SPECIFIER="$APP_PROFILE_NAME" 2>&1 | tee build/archive.log
+          BUILD_STATUS=${PIPESTATUS[0]}
+          set -e
+          if [ "$BUILD_STATUS" -ne 0 ]; then
+            grep -E "error:|fatal error:|BUILD FAILED" build/archive.log | head -n 30 | while IFS= read -r line; do
+              echo "::error::${line}"
+            done
+            exit "$BUILD_STATUS"
+          fi
+
+      - name: Export signed IPA for App Store Connect
+        run: |
+          mkdir -p build/export
+          cat > build/ExportOptions.plist <<EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>method</key>
+            <string>app-store-connect</string>
+            <key>signingStyle</key>
+            <string>manual</string>
+            <key>teamID</key>
+            <string>${DEVELOPMENT_TEAM}</string>
+            <key>uploadSymbols</key>
+            <true/>
+            <key>provisioningProfiles</key>
+            <dict>
+              <key>com.livii.app</key>
+              <string>${APP_PROFILE_NAME}</string>
+          EOF
+          if [ -n "${WIDGETS_PROFILE_NAME:-}" ]; then
+            cat >> build/ExportOptions.plist <<EOF
+              <key>com.livii.app.widgets</key>
+              <string>${WIDGETS_PROFILE_NAME}</string>
+          EOF
+          fi
+          cat >> build/ExportOptions.plist <<EOF
+            </dict>
+          </dict>
+          </plist>
+          EOF
+
+          set +e
+          xcodebuild -exportArchive \
+            -archivePath build/LiviiApp.xcarchive \
+            -exportOptionsPlist build/ExportOptions.plist \
+            -exportPath build/export 2>&1 | tee build/export.log
+          EXPORT_STATUS=${PIPESTATUS[0]}
+          set -e
+          if [ "$EXPORT_STATUS" -ne 0 ]; then
+            grep -E "error:|EXPORT FAILED" build/export.log | head -n 30 | while IFS= read -r line; do
+              echo "::error::${line}"
+            done
+            exit "$EXPORT_STATUS"
+          fi
+
+          IPA_PATH=$(ls build/export/*.ipa | head -n 1 || true)
+          if [ -z "$IPA_PATH" ] || [ ! -s "$IPA_PATH" ]; then
+            echo "::error::Signed IPA was not produced in build/export/"
+            exit 1
+          fi
+          echo "IPA_PATH=$IPA_PATH" >> "$GITHUB_ENV"
+          ls -lh "$IPA_PATH"
+
+      - name: Upload signed IPA to TestFlight
+        if: ${{ inputs.upload_to_testflight }}
+        env:
+          APP_STORE_CONNECT_API_KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          APP_STORE_CONNECT_API_KEY_BASE64: ${{ secrets.APP_STORE_CONNECT_API_KEY_BASE64 }}
+        run: |
+          set -euo pipefail
+          KEYS_DIR="$HOME/.appstoreconnect/private_keys"
+          mkdir -p "$KEYS_DIR"
+          KEY_PATH="$KEYS_DIR/AuthKey_${APP_STORE_CONNECT_API_KEY_ID}.p8"
+          echo -n "$APP_STORE_CONNECT_API_KEY_BASE64" | base64 --decode -o "$KEY_PATH"
+          chmod 600 "$KEY_PATH"
+
+          xcrun altool --upload-app \
+            --type ios \
+            --file "$IPA_PATH" \
+            --apiKey "$APP_STORE_CONNECT_API_KEY_ID" \
+            --apiIssuer "$APP_STORE_CONNECT_ISSUER_ID"
+
+      - name: Upload signed IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: LiviiApp-testflight-ipa
+          path: build/export/*.ipa
+          retention-days: 7
+          if-no-files-found: error
+
+      - name: Clean up temporary keychain and secrets
+        if: always()
+        run: |
+          security delete-keychain "$RUNNER_TEMP/livii-signing.keychain-db" 2>/dev/null || true
+          rm -f "$RUNNER_TEMP/distribution.p12" \
+                "$RUNNER_TEMP/livii_app.mobileprovision" \
+                "$RUNNER_TEMP/livii_widgets.mobileprovision" \
+                "$RUNNER_TEMP/app_profile.plist" \
+                "$RUNNER_TEMP/widgets_profile.plist"
+          rm -rf "$HOME/.appstoreconnect/private_keys"
