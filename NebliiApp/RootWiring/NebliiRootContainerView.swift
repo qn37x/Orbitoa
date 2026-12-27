@@ -308,20 +308,22 @@ private extension NebliiRootContainerView {
                     onOpenInChat: { coordinator.openVoiceExchangeInChat() },
                     onDismiss: { dismissVoiceBar(for: coordinator) }
                 )
+                .padding(.bottom, 12)
             } else {
                 voiceOrbLongPressOverlay(for: coordinator)
             }
         }
         .frame(maxWidth: .infinity, alignment: .bottomTrailing)
+        .ignoresSafeArea(.container, edges: .bottom)
     }
 
     func voiceOrbLongPressOverlay(for coordinator: NebliiRootCoordinator) -> some View {
         HStack {
             Spacer()
             Color.clear
-                .frame(width: 58, height: 58)
+                .frame(width: 62, height: 62)
                 .contentShape(Circle())
-                .glassEffect(reduceTransparency ? .identity : .clear, in: .circle)
+                .glassEffect(.identity, in: .circle)
                 .glassEffectID("neblii-voice-bar", in: voiceBarNamespace)
                 .glassEffectTransition(reduceMotion ? .identity : .matchedGeometry)
                 .onTapGesture {
@@ -335,8 +337,8 @@ private extension NebliiRootContainerView {
                 .accessibilityAction(named: "Quick Voice Command") {
                     presentVoiceBar(for: coordinator)
                 }
-                .padding(.trailing, 18)
-                .padding(.bottom, 10)
+                .padding(.trailing, 20)
+                .padding(.bottom, 18)
         }
         .frame(maxWidth: .infinity, alignment: .bottomTrailing)
     }
