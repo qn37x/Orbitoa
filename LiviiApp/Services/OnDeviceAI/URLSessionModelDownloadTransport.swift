@@ -132,6 +132,8 @@ public final class URLSessionModelDownloadTransport: NSObject, ModelDownloadTran
         )
         config.isDiscretionary = false
         config.sessionSendsLaunchEvents = true
+        config.waitsForConnectivity = true
+        config.allowsCellularAccess = true
         return config
     }
 

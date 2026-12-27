@@ -8,7 +8,7 @@ import SwiftUI
 @MainActor
 public struct AICompanionView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.accessibilityReduceTransparency) var reduceTransparency
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
 
@@ -72,10 +72,13 @@ public struct AICompanionView: View {
     }
 }
 
-private extension AICompanionView {
+extension AICompanionView {
     var activeViewModel: AICompanionViewModel {
         injectedViewModel ?? fallbackViewModel
     }
+}
+
+private extension AICompanionView {
 
     func handleAppear() {
         if !hasRestoredLanguage {
@@ -269,68 +272,7 @@ private extension AICompanionView {
         )
     }
 
-    @ViewBuilder
-    var statusBannerSection: some View {
-        if let errorText = activeViewModel.voiceErrorMessage {
-            let isVoiceIssue = errorText.localizedCaseInsensitiveContains("mic")
-                || errorText.localizedCaseInsensitiveContains("voice")
-                || errorText.localizedCaseInsensitiveContains("speech")
-            let errorIcon = isVoiceIssue ? "mic.slash.fill" : "exclamationmark.circle.fill"
-            bannerPill(text: errorText, icon: errorIcon, tint: LiviiColor.destructive)
-                .liviiAutoDismiss(id: "voice-\(errorText)", after: .seconds(4.5)) {
-                    activeViewModel.voiceErrorMessage = nil
-                }
-        } else if let mediaError = activeViewModel.companionService.mediaErrorMessage {
-            bannerPill(text: mediaError, icon: "exclamationmark.circle.fill", tint: LiviiColor.destructive)
-                .liviiAutoDismiss(id: "media-\(mediaError)", after: .seconds(4.5)) {
-                    activeViewModel.companionService.clearMediaError()
-                }
-        } else if let statusText = activeViewModel.statusMessage {
-            bannerPill(text: statusText, icon: "checkmark.circle.fill", tint: LiviiColor.success)
-                .liviiAutoDismiss(id: "status-\(statusText)", after: .seconds(3.5)) {
-                    activeViewModel.statusMessage = nil
-                }
-        }
-    }
-
-    func bannerPill(text: String, icon: String, tint: Color) -> some View {
-        HStack(spacing: LiviiSpacing.sm) {
-            Image(systemName: icon)
-                .font(.system(size: 14, weight: .semibold))
-                .foregroundStyle(tint)
-                .frame(width: 30, height: 30)
-                .background(
-                    Circle().fill(reduceTransparency ? LiviiColor.oledElevated : tint.opacity(0.16))
-                )
-                .accessibilityHidden(true)
-
-            Text(text)
-                .font(LiviiTypography.cardSubtitle)
-                .foregroundStyle(LiviiColor.primaryInk)
-                .lineLimit(2)
-                .fixedSize(horizontal: false, vertical: true)
-
-            Spacer(minLength: 0)
-        }
-        .padding(.horizontal, LiviiSpacing.sm)
-        .padding(.vertical, LiviiSpacing.xs)
-        .background(
-            reduceTransparency ? LiviiColor.elevatedSurface : .clear,
-            in: RoundedRectangle(cornerRadius: LiviiRadius.card, style: .continuous)
-        )
-        .glassEffect(
-            reduceTransparency ? .identity : .regular,
-            in: RoundedRectangle(cornerRadius: LiviiRadius.card, style: .continuous)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: LiviiRadius.card, style: .continuous)
-                .strokeBorder(LiviiColor.hairlineBorder, lineWidth: 1)
-        )
-        .padding(.horizontal, LiviiSpacing.md)
-        .padding(.top, LiviiSpacing.xs)
-    }
-
-    var transcriptScrollView: some View {
+    @VietranscriptScrollView: some View {
         ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(spacing: LiviiSpacing.md) {
@@ -390,7 +332,15 @@ private extension AICompanionView {
 
     var cameraCaptureAction: (() -> Void)? {
         #if canImport(UIKit)
-        return LiviiCameraPickerSheet.isCameraAvailable ? { isShowingCameraSheet = true } : nil
+        return LiviiCameraPickerSheet.isCameraAvailable ? {
+            Task {
+                switch await LiviiCameraAuthorizationHelper.resolveAuthorization() {
+                case .authorized: isShowingCameraSheet = true
+                case .denied(let msg): activeViewModel.voiceErrorMessage = msg
+                case .unavailable: activeViewModel.voiceErrorMessage = "Camera isn’t available on this device."
+                }
+            }
+        } : nil
         #else
         return nil
         #endif
@@ -477,7 +427,11 @@ private extension AICompanionView {
                     for item in newItems {
                         if let data = try? await item.loadTransferable(type: Data.self) { loadedData.append(data) }
                     }
-                    if !loadedData.isEmpty { await activeViewModel.companionService.attachImages(loadedData) }
+                    if !loadedData.isEmpty {
+                        await activeViewModel.companionService.attachImages(loadedData)
+                    } else {
+                        activeViewModel.voiceErrorMessage = "Couldn’t load that photo. Check Photos permissions in Settings."
+                    }
                 }
             }
         #else

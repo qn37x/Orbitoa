@@ -57,6 +57,7 @@ public enum ModelDownloadState: Equatable, Sendable {
 public enum ModelDownloadError: Error, LocalizedError, Equatable, Sendable {
     case insecureURL, invalidHTTPStatus(Int), emptyDownloadedFile, corruptedDownloadedFile
     case storageUnavailable, transferFailed(String)
+    case insufficientDiskSpace(requiredBytes: Int64, availableBytes: Int64), checksumMismatch
 
     public var errorDescription: String? {
         switch self {
@@ -66,64 +67,10 @@ public enum ModelDownloadError: Error, LocalizedError, Equatable, Sendable {
         case .corruptedDownloadedFile: "The download looked incomplete, so we cleared it. Tap Retry to start fresh."
         case .storageUnavailable: "Not enough accessible storage on this device for setup."
         case .transferFailed: "Download paused—check your connection and tap Resume."
+        case .insufficientDiskSpace(let required, _):
+            "Not enough free storage (need at least \(ByteCountFormatter.string(fromByteCount: required, countStyle: .file)))."
+        case .checksumMismatch: "The downloaded model failed integrity verification and was cleared. Tap Retry."
         }
-    }
-}
-
-/// Resolves on-device model storage locations and marks them excluded from iCloud backups.
-public enum ModelStorageLocator: Sendable {
-    public static func modelsDirectoryURL(
-        fileManager: FileManager = .default,
-        baseDirectory: URL? = nil
-    ) throws -> URL {
-        let rootDirectory: URL
-        if let baseDirectory {
-            rootDirectory = baseDirectory
-        } else if let appSupport = try? fileManager.url(
-            for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true
-        ) {
-            rootDirectory = appSupport
-        } else {
-            throw ModelDownloadError.storageUnavailable
-        }
-        let directoryURL = rootDirectory.appendingPathComponent(LiviiModelSpec.modelsDirectoryName, isDirectory: true)
-        if !fileManager.fileExists(atPath: directoryURL.path) {
-            try fileManager.createDirectory(at: directoryURL, withIntermediateDirectories: true)
-        }
-        try markExcludedFromBackup(directoryURL)
-        return directoryURL
-    }
-
-    public static func modelFileURL(
-        tier: LiviiModelTier = .compact2B,
-        fileManager: FileManager = .default,
-        baseDirectory: URL? = nil
-    ) throws -> URL {
-        try modelsDirectoryURL(fileManager: fileManager, baseDirectory: baseDirectory)
-            .appendingPathComponent(LiviiModelSpec.modelFileName(for: tier), isDirectory: false)
-    }
-
-    public static func resumeDataFileURL(
-        tier: LiviiModelTier = .compact2B,
-        fileManager: FileManager = .default,
-        baseDirectory: URL? = nil
-    ) throws -> URL {
-        try modelsDirectoryURL(fileManager: fileManager, baseDirectory: baseDirectory)
-            .appendingPathComponent(LiviiModelSpec.resumeFileName(for: tier), isDirectory: false)
-    }
-
-    public static func markExcludedFromBackup(_ url: URL) throws {
-        var targetURL = url
-        var values = URLResourceValues()
-        values.isExcludedFromBackup = true
-        try targetURL.setResourceValues(values)
-    }
-
-    static func fileSizeBytes(at url: URL, fileManager: FileManager) -> Int64 {
-        guard fileManager.fileExists(atPath: url.path),
-              let attributes = try? fileManager.attributesOfItem(atPath: url.path),
-              (attributes[.type] as? FileAttributeType) == .typeRegular else { return 0 }
-        return (attributes[.size] as? NSNumber)?.int64Value ?? 0
     }
 }
 
@@ -148,6 +95,9 @@ public final class LiviiModelDownloadManager {
     private let fileManager: FileManager
     private let transport: any ModelDownloadTransport
     private let minimumValidModelBytes: Int64
+    private let expectedSHA256: String?
+    private let requiredDiskBytes: Int64
+    private let availableDiskSpaceProvider: @Sendable (URL) -> Int64?
     private var lastKnownProgress: Double = 0.0
     private var transferToken = UUID()
     private var isPausing = false
@@ -158,7 +108,10 @@ public final class LiviiModelDownloadManager {
         baseDirectory: URL? = nil,
         fileManager: FileManager = .default,
         transport: (any ModelDownloadTransport)? = nil,
-        minimumValidModelBytes: Int64 = LiviiModelSpec.minimumValidModelBytes
+        minimumValidModelBytes: Int64 = LiviiModelSpec.minimumValidModelBytes,
+        expectedSHA256: String? = nil,
+        requiredDiskBytes: Int64? = nil,
+        availableDiskSpaceProvider: (@Sendable (URL) -> Int64?)? = nil
     ) {
         let resolvedTier = tier ?? LiviiModelTierSelector.selectCurrentTier()
         let resolvedTransport = transport ?? URLSessionModelDownloadTransport.sharedBackground
@@ -168,6 +121,9 @@ public final class LiviiModelDownloadManager {
         self.fileManager = fileManager
         self.transport = resolvedTransport
         self.minimumValidModelBytes = max(1, minimumValidModelBytes)
+        self.expectedSHA256 = expectedSHA256
+        self.requiredDiskBytes = requiredDiskBytes ?? LiviiModelIntegrityVerifier.minimumRequiredDiskBytes(for: resolvedTier)
+        self.availableDiskSpaceProvider = availableDiskSpaceProvider ?? LiviiModelIntegrityVerifier.availableDiskBytes
         self.state = .notDownloaded
         self.hasResumeData = false
         if (resolvedTransport as AnyObject) === URLSessionModelDownloadTransport.sharedBackground {
@@ -207,6 +163,15 @@ public final class LiviiModelDownloadManager {
                 isPausing = false
                 lastKnownProgress = 1.0
                 state = .ready(modelURL: destinationURL)
+                return
+            }
+            if let available = availableDiskSpaceProvider(destinationURL.deletingLastPathComponent()),
+               available < requiredDiskBytes {
+                state = .failed(
+                    ModelDownloadError.insufficientDiskSpace(
+                        requiredBytes: requiredDiskBytes, availableBytes: available
+                    ).localizedDescription
+                )
                 return
             }
             let resumeData = try loadResumeData()
@@ -286,7 +251,7 @@ public final class LiviiModelDownloadManager {
             }
             hasResumeData = resumeExists
             if state.isDownloading { return }
-            if status == .purgedCorrupted || !resumeExists {
+            if status == .purgedCorrupted || status == .checksumMismatch || !resumeExists {
                 lastKnownProgress = 0.0
                 state = .notDownloaded
             } else {
@@ -298,11 +263,17 @@ public final class LiviiModelDownloadManager {
         }
     }
 
-    private enum ModelFileValidation { case valid, missing, purgedCorrupted }
+    private enum ModelFileValidation { case valid, missing, purgedCorrupted, checksumMismatch }
 
     private func validateOrPurgeModelFile(at modelURL: URL) -> ModelFileValidation {
         let size = fileSize(modelURL)
-        if size >= minimumValidModelBytes { return .valid }
+        if size >= minimumValidModelBytes {
+            let verified = (try? LiviiModelIntegrityVerifier.verifySHA256(of: modelURL, expectedSHA256: expectedSHA256)) ?? false
+            if verified { return .valid }
+            Self.logWarning("Deleted model file after SHA-256 integrity mismatch.")
+            try? removeItemIfExists(at: modelURL)
+            return .checksumMismatch
+        }
         guard size > 0 else { return .missing }
         Self.logWarning("Deleted truncated model file (\(size) bytes < \(minimumValidModelBytes) bytes).")
         do {
@@ -345,9 +316,12 @@ public final class LiviiModelDownloadManager {
             guard state.isDownloading else { return }
             isPausing = false
             clearPersistedResumeData()
-            guard validateOrPurgeModelFile(at: fileURL) == .valid else {
+            let validation = validateOrPurgeModelFile(at: fileURL)
+            guard validation == .valid else {
                 lastKnownProgress = 0.0
-                state = .notDownloaded
+                state = validation == .checksumMismatch
+                    ? .failed(ModelDownloadError.checksumMismatch.localizedDescription)
+                    : .notDownloaded
                 return
             }
             try? ModelStorageLocator.markExcludedFromBackup(fileURL)

@@ -1,6 +1,37 @@
 #if canImport(UIKit)
+import AVFoundation
 import SwiftUI
 import UIKit
+
+/// Checks and requests camera authorization cleanly so denied access never presents a blank viewfinder.
+@MainActor
+enum LiviiCameraAuthorizationHelper {
+    enum Resolution: Equatable {
+        case authorized
+        case unavailable
+        case denied(String)
+    }
+
+    static let deniedMessage =
+        "Camera access is off. Enable Camera in Settings to capture lists and whiteboards with Livii."
+
+    static func resolveAuthorization() async -> Resolution {
+        guard UIImagePickerController.isSourceTypeAvailable(.camera) else {
+            return .unavailable
+        }
+        switch AVCaptureDevice.authorizationStatus(for: .video) {
+        case .authorized:
+            return .authorized
+        case .notDetermined:
+            let granted = await AVCaptureDevice.requestAccess(for: .video)
+            return granted ? .authorized : .denied(deniedMessage)
+        case .denied, .restricted:
+            return .denied(deniedMessage)
+        @unknown default:
+            return .denied(deniedMessage)
+        }
+    }
+}
 
 /// UIKit camera capture sheet delivering JPEG data back to SwiftUI.
 struct LiviiCameraPickerSheet: UIViewControllerRepresentable {
