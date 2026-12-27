@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Visual feedback states for the AI companion celestial sun-and-planet stage.
+/// Visual feedback states for the handcrafted clay assistant stage.
 public enum NebliiAIOrbVisualState: Equatable, Sendable {
     case idle
     case listening
@@ -10,6 +10,20 @@ public enum NebliiAIOrbVisualState: Equatable, Sendable {
     case completed
     case downloading(progress: Double)
     case error
+
+    /// Asset catalog image name for the clay mascot corresponding to this state.
+    public var mascotAssetName: String {
+        switch self {
+        case .idle: return "OrbitoaMascot_idle"
+        case .listening: return "OrbitoaMascot_listening"
+        case .listeningEmpathy: return "OrbitoaMascot_listeningEmpathy"
+        case .thinking: return "OrbitoaMascot_thinking"
+        case .speaking: return "OrbitoaMascot_speaking"
+        case .completed: return "OrbitoaMascot_completed"
+        case .downloading: return "OrbitoaMascot_downloading"
+        case .error: return "OrbitoaMascot_error"
+        }
+    }
 
     static func resolve(
         hasError: Bool,
@@ -32,19 +46,11 @@ public enum NebliiAIOrbVisualState: Equatable, Sendable {
     }
 }
 
-private struct DebrisSeed {
-    let angle: Double
-    let dist: Double
-    let size: CGFloat
-    let speed: Double
-    let alpha: Double
-    let isWarmAccent: Bool
-}
-
-/// Animated celestial orb with solar-cream and terracotta-Mars accents adapted for Light and Dark modes.
+/// State-driven handcrafted clay mascot stage adapted for Solar Calm Light and OLED Dark modes.
 public struct NebliiAIOrbStateView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.colorScheme) private var colorScheme
+    @State private var isBreathing = false
 
     public let state: NebliiAIOrbVisualState
     public let size: CGFloat
@@ -56,30 +62,46 @@ public struct NebliiAIOrbStateView: View {
 
     public var body: some View {
         ZStack {
-            orbLayer(isForeground: false)
+            backdropLayer
 
-            Image("NebliiAIAsterisk")
+            Image(state.mascotAssetName)
                 .resizable()
                 .scaledToFit()
-                .frame(width: size * 0.78, height: size * 0.78)
+                .frame(width: size * 0.86, height: size * 0.86)
+                .id(state.mascotAssetName)
+                .transition(
+                    reduceMotion
+                        ? .opacity
+                        : .opacity.combined(with: .scale(scale: 0.94))
+                )
+                .scaleEffect(mascotScale)
+                .offset(y: mascotVerticalOffset)
+                .rotationEffect(.degrees(mascotTiltDegrees))
                 .shadow(
-                    color: orbGlowColor,
-                    radius: size * 0.18,
+                    color: primaryShadowColor,
+                    radius: isDarkMode ? size * 0.18 : 12,
+                    x: 0,
+                    y: isDarkMode ? 0 : 6
+                )
+                .shadow(
+                    color: secondaryShadowColor,
+                    radius: isDarkMode ? size * 0.10 : 0,
                     x: 0,
                     y: 0
                 )
-                .shadow(
-                    color: marsRimGlowColor,
-                    radius: size * 0.08,
-                    x: size * 0.06,
-                    y: -size * 0.06
-                )
-
-            if state == .thinking {
-                orbLayer(isForeground: true)
-            }
         }
-        .frame(width: size * 1.72, height: size * 1.72)
+        .frame(width: size * 1.56, height: size * 1.56)
+        .animation(
+            reduceMotion ? nil : .spring(duration: 0.38, bounce: 0.22),
+            value: state.mascotAssetName
+        )
+        .onAppear { updateBreathing(active: !reduceMotion) }
+        .onChange(of: reduceMotion) { _, isReduced in
+            updateBreathing(active: !isReduced)
+        }
+        .onChange(of: state.mascotAssetName) { _, _ in
+            updateBreathing(active: !reduceMotion)
+        }
         .accessibilityHidden(true)
     }
 
@@ -87,55 +109,95 @@ public struct NebliiAIOrbStateView: View {
         colorScheme == .dark
     }
 
-    private var particleBaseColor: Color {
-        isDarkMode ? NebliiColor.cosmicLatte : NebliiColor.hex("#2C2820")
-    }
-
-    private var marsAccentColor: Color {
-        isDarkMode ? NebliiColor.hex("#E68B5C") : NebliiColor.hex("#B8502D")
-    }
-
-    private var orbGlowColor: Color {
-        if isDarkMode {
-            return NebliiColor.hex("#F9EBCF").opacity(glowOpacity)
-        }
-        return NebliiColor.hex("#C5A470").opacity(glowOpacity * 0.72)
-    }
-
-    private var marsRimGlowColor: Color {
-        let opacity = isDarkMode ? glowOpacity * 0.45 : glowOpacity * 0.28
-        return marsAccentColor.opacity(opacity)
-    }
-
-    private var glowOpacity: Double {
+    private var mascotScale: CGFloat {
+        guard !reduceMotion else { return 1.0 }
         switch state {
-        case .listeningEmpathy: return 0.50
-        case .speaking: return 0.46
-        case .listening, .completed: return 0.42
-        case .thinking: return 0.36
-        case .idle: return 0.28
-        case .downloading: return 0.24
-        case .error: return 0.18
+        case .completed: return isBreathing ? 1.04 : 0.99
+        case .idle, .listening, .listeningEmpathy, .speaking:
+            return isBreathing ? 1.02 : 0.995
+        case .thinking, .downloading, .error:
+            return 1.0
         }
     }
 
-    private func particleColor(alpha: Double, warmAccent: Bool = false) -> Color {
-        let boost = isDarkMode ? 1.0 : 1.18
-        let base = warmAccent ? marsAccentColor : particleBaseColor
-        return base.opacity(min(1.0, max(0.0, alpha * boost)))
+    private var mascotVerticalOffset: CGFloat {
+        guard !reduceMotion else { return 0 }
+        switch state {
+        case .idle, .listeningEmpathy: return isBreathing ? -3.0 : 2.0
+        case .completed: return isBreathing ? -2.5 : 0
+        default: return 0
+        }
+    }
+
+    private var mascotTiltDegrees: Double {
+        guard !reduceMotion else { return 0 }
+        switch state {
+        case .thinking: return isBreathing ? 2.4 : -2.4
+        case .speaking: return isBreathing ? 1.4 : -1.4
+        default: return 0
+        }
+    }
+
+    private var warmAccentColor: Color {
+        isDarkMode ? NebliiColor.hex("#E68B5C") : NebliiColor.hex("#D96B43")
+    }
+
+    private var softRingColor: Color {
+        isDarkMode ? NebliiColor.cosmicLatte : NebliiColor.hex("#C9613B")
+    }
+
+    private var primaryShadowColor: Color {
+        if isDarkMode {
+            return NebliiColor.hex("#F9EBCF").opacity(darkGlowOpacity)
+        }
+        return NebliiColor.hex("#111111").opacity(0.12)
+    }
+
+    private var secondaryShadowColor: Color {
+        guard isDarkMode else { return .clear }
+        return NebliiColor.hex("#E68B5C").opacity(darkGlowOpacity * 0.55)
+    }
+
+    private var darkGlowOpacity: Double {
+        switch state {
+        case .listeningEmpathy: return 0.40
+        case .speaking, .completed: return 0.34
+        case .listening, .thinking: return 0.28
+        case .idle, .downloading: return 0.22
+        case .error: return 0.14
+        }
+    }
+
+    private func updateBreathing(active: Bool) {
+        guard active else {
+            isBreathing = false
+            return
+        }
+        let duration: Double = {
+            switch state {
+            case .thinking: return 2.2
+            case .speaking: return 1.5
+            case .completed: return 1.2
+            default: return 3.0
+            }
+        }()
+        isBreathing = false
+        withAnimation(.easeInOut(duration: duration).repeatForever(autoreverses: true)) {
+            isBreathing = true
+        }
     }
 
     @ViewBuilder
-    private func orbLayer(isForeground: Bool) -> some View {
+    private var backdropLayer: some View {
         if reduceMotion {
             Canvas { context, canvasSize in
-                drawStateLayer(in: &context, canvasSize: canvasSize, time: 0, isForeground: isForeground)
+                drawBackdrop(in: &context, canvasSize: canvasSize, time: 0)
             }
         } else {
-            TimelineView(.animation(minimumInterval: 1.0 / 60.0)) { timeline in
+            TimelineView(.animation(minimumInterval: 1.0 / 30.0)) { timeline in
                 let elapsed = timeline.date.timeIntervalSinceReferenceDate
                 Canvas { context, canvasSize in
-                    drawStateLayer(in: &context, canvasSize: canvasSize, time: elapsed, isForeground: isForeground)
+                    drawBackdrop(in: &context, canvasSize: canvasSize, time: elapsed)
                 }
             }
         }
@@ -143,89 +205,53 @@ public struct NebliiAIOrbStateView: View {
 }
 
 private extension NebliiAIOrbStateView {
-    func drawStateLayer(
+    func ringColor(alpha: Double, warmAccent: Bool = true) -> Color {
+        let base = warmAccent ? warmAccentColor : softRingColor
+        let scale = isDarkMode ? 1.0 : 0.92
+        return base.opacity(min(1.0, max(0.0, alpha * scale)))
+    }
+
+    func drawBackdrop(
         in context: inout GraphicsContext,
         canvasSize: CGSize,
-        time: Double,
-        isForeground: Bool
+        time: Double
     ) {
         let center = CGPoint(x: canvasSize.width / 2, y: canvasSize.height / 2)
-        let baseRadius = min(canvasSize.width, canvasSize.height) * 0.31
-
-        if isForeground {
-            if state == .thinking {
-                drawOrbitalSwirl(in: &context, center: center, radius: baseRadius, time: time, frontHalfOnly: true)
-            }
-            return
-        }
+        let baseRadius = min(canvasSize.width, canvasSize.height) * 0.34
 
         switch state {
         case .idle:
-            drawSpaceDebris(in: &context, center: center, radius: baseRadius, time: time, opacityScale: 1.0)
+            drawGentleAura(in: &context, center: center, radius: baseRadius, time: time)
         case .listening:
-            drawAcousticRipples(in: &context, center: center, radius: baseRadius, time: time, cadence: 0.48)
-            drawSpaceDebris(in: &context, center: center, radius: baseRadius * 1.04, time: time * 1.5, opacityScale: 0.95)
+            drawAcousticRipples(in: &context, center: center, radius: baseRadius, time: time, cadence: 0.42)
         case .listeningEmpathy:
             drawEmpathyHalo(in: &context, center: center, radius: baseRadius, time: time)
-            drawAcousticRipples(in: &context, center: center, radius: baseRadius * 1.02, time: time, cadence: 0.32)
         case .thinking:
-            drawOrbitalSwirl(in: &context, center: center, radius: baseRadius, time: time, frontHalfOnly: false)
+            drawCalmOrbitRing(in: &context, center: center, radius: baseRadius, time: time)
         case .speaking:
             drawSpeakingCadence(in: &context, center: center, radius: baseRadius, time: time)
-            drawSpaceDebris(in: &context, center: center, radius: baseRadius * 1.02, time: time * 0.9, opacityScale: 0.9)
         case .completed:
             drawClarityPulse(in: &context, center: center, radius: baseRadius, time: time)
         case .downloading(let progress):
             drawDownloadRing(in: &context, center: center, radius: baseRadius, progress: progress)
         case .error:
-            drawSpaceDebris(in: &context, center: center, radius: baseRadius, time: 0, opacityScale: 0.45)
+            drawCalmMutedHalo(in: &context, center: center, radius: baseRadius)
         }
     }
 
-    func drawSpaceDebris(
+    func drawGentleAura(
         in context: inout GraphicsContext,
         center: CGPoint,
         radius: CGFloat,
-        time: Double,
-        opacityScale: Double
+        time: Double
     ) {
-        let seeds: [DebrisSeed] = [
-            DebrisSeed(angle: 0.35, dist: 1.12, size: 4.4, speed: 0.14, alpha: 0.64, isWarmAccent: false),
-            DebrisSeed(angle: 1.05, dist: 1.30, size: 3.4, speed: -0.10, alpha: 0.56, isWarmAccent: true),
-            DebrisSeed(angle: 1.85, dist: 1.18, size: 3.8, speed: 0.12, alpha: 0.56, isWarmAccent: false),
-            DebrisSeed(angle: 2.55, dist: 1.38, size: 3.0, speed: 0.09, alpha: 0.48, isWarmAccent: true),
-            DebrisSeed(angle: 3.25, dist: 1.14, size: 4.8, speed: -0.12, alpha: 0.64, isWarmAccent: false),
-            DebrisSeed(angle: 4.05, dist: 1.32, size: 3.4, speed: 0.14, alpha: 0.54, isWarmAccent: true),
-            DebrisSeed(angle: 4.85, dist: 1.20, size: 3.6, speed: -0.08, alpha: 0.58, isWarmAccent: false),
-            DebrisSeed(angle: 5.55, dist: 1.36, size: 3.0, speed: 0.11, alpha: 0.50, isWarmAccent: false)
-        ]
-
-        let guideRadius = radius * 1.22
-        let guideRect = CGRect(
-            x: center.x - guideRadius,
-            y: center.y - guideRadius,
-            width: guideRadius * 2,
-            height: guideRadius * 2
+        let breath = 0.5 + 0.5 * sin(time * 1.1)
+        let auraRadius = radius * (1.02 + breath * 0.08)
+        let rect = circleRect(center: center, radius: auraRadius)
+        context.fill(
+            Path(ellipseIn: rect),
+            with: .color(ringColor(alpha: 0.05 + breath * 0.04, warmAccent: true))
         )
-        context.stroke(
-            Path(ellipseIn: guideRect),
-            with: .color(particleColor(alpha: 0.14 * opacityScale, warmAccent: false)),
-            style: StrokeStyle(lineWidth: 1.0, dash: [3, 6])
-        )
-
-        for item in seeds {
-            let angle = item.angle + time * item.speed
-            let drift = sin(time * 0.75 + item.angle) * 3.5
-            let twinkle = 0.78 + 0.22 * sin(time * 1.9 + item.angle * 2.0)
-            let dist = radius * item.dist + drift
-            let point = CGPoint(x: center.x + cos(angle) * dist, y: center.y + sin(angle) * dist)
-            let dotSize = item.size * max(0.65, size / 140.0)
-            let rect = CGRect(x: point.x - dotSize / 2, y: point.y - dotSize / 2, width: dotSize, height: dotSize)
-            context.fill(
-                Path(ellipseIn: rect),
-                with: .color(particleColor(alpha: item.alpha * opacityScale * twinkle, warmAccent: item.isWarmAccent))
-            )
-        }
     }
 
     func drawAcousticRipples(
@@ -237,20 +263,14 @@ private extension NebliiAIOrbStateView {
     ) {
         for index in 0..<3 {
             let phase = (time * cadence + Double(index) * 0.33).truncatingRemainder(dividingBy: 1.0)
-            let ringRadius = radius * (0.94 + phase * 0.58)
-            let fadeIn = min(1.0, phase * 5.0)
+            let ringRadius = radius * (0.96 + phase * 0.46)
+            let fadeIn = min(1.0, phase * 4.5)
             let fadeOut = max(0.0, 1.0 - phase)
-            let alpha = fadeIn * fadeOut * 0.66
-            let rect = CGRect(
-                x: center.x - ringRadius,
-                y: center.y - ringRadius,
-                width: ringRadius * 2,
-                height: ringRadius * 2
-            )
+            let alpha = fadeIn * fadeOut * 0.45
             context.stroke(
-                Path(ellipseIn: rect),
-                with: .color(particleColor(alpha: alpha, warmAccent: index == 1)),
-                lineWidth: 2.0
+                Path(ellipseIn: circleRect(center: center, radius: ringRadius)),
+                with: .color(ringColor(alpha: alpha, warmAccent: index != 2)),
+                lineWidth: 1.8
             )
         }
     }
@@ -261,22 +281,40 @@ private extension NebliiAIOrbStateView {
         radius: CGFloat,
         time: Double
     ) {
-        let breath = 0.5 + 0.5 * sin(time * 1.15)
-        let haloRadius = radius * (1.02 + breath * 0.18)
-        let haloRect = CGRect(
-            x: center.x - haloRadius,
-            y: center.y - haloRadius,
-            width: haloRadius * 2,
-            height: haloRadius * 2
-        )
+        let breath = 0.5 + 0.5 * sin(time * 1.05)
+        let haloRadius = radius * (1.05 + breath * 0.16)
+        let rect = circleRect(center: center, radius: haloRadius)
         context.fill(
-            Path(ellipseIn: haloRect),
-            with: .color(particleColor(alpha: 0.10 + breath * 0.08, warmAccent: true))
+            Path(ellipseIn: rect),
+            with: .color(ringColor(alpha: 0.08 + breath * 0.08, warmAccent: true))
         )
         context.stroke(
-            Path(ellipseIn: haloRect),
-            with: .color(particleColor(alpha: 0.44 + breath * 0.22, warmAccent: true)),
-            lineWidth: 2.2
+            Path(ellipseIn: rect),
+            with: .color(ringColor(alpha: 0.30 + breath * 0.18, warmAccent: true)),
+            lineWidth: 1.8
+        )
+    }
+
+    func drawCalmOrbitRing(
+        in context: inout GraphicsContext,
+        center: CGPoint,
+        radius: CGFloat,
+        time: Double
+    ) {
+        let orbitRadius = radius * 1.16
+        context.stroke(
+            Path(ellipseIn: circleRect(center: center, radius: orbitRadius)),
+            with: .color(ringColor(alpha: 0.18, warmAccent: false)),
+            style: StrokeStyle(lineWidth: 1.5, dash: [4, 6])
+        )
+        let angle = time * 0.9
+        let dotCenter = CGPoint(
+            x: center.x + cos(angle) * orbitRadius,
+            y: center.y + sin(angle) * orbitRadius
+        )
+        context.fill(
+            Path(ellipseIn: circleRect(center: dotCenter, radius: 3.5)),
+            with: .color(ringColor(alpha: 0.72, warmAccent: true))
         )
     }
 
@@ -287,54 +325,13 @@ private extension NebliiAIOrbStateView {
         time: Double
     ) {
         for index in 0..<2 {
-            let wave = sin(time * 2.6 + Double(index) * .pi * 0.65)
-            let ringRadius = radius * (1.02 + CGFloat(index) * 0.18 + wave * 0.06)
-            let alpha = 0.52 - Double(index) * 0.14 + max(0, wave) * 0.14
-            let rect = CGRect(
-                x: center.x - ringRadius,
-                y: center.y - ringRadius,
-                width: ringRadius * 2,
-                height: ringRadius * 2
-            )
+            let wave = sin(time * 2.4 + Double(index) * .pi * 0.6)
+            let ringRadius = radius * (1.02 + CGFloat(index) * 0.14 + wave * 0.05)
+            let alpha = 0.38 - Double(index) * 0.12 + max(0, wave) * 0.10
             context.stroke(
-                Path(ellipseIn: rect),
-                with: .color(particleColor(alpha: alpha, warmAccent: index == 1)),
-                lineWidth: index == 0 ? 2.4 : 1.6
-            )
-        }
-    }
-
-    func drawOrbitalSwirl(
-        in context: inout GraphicsContext,
-        center: CGPoint,
-        radius: CGFloat,
-        time: Double,
-        frontHalfOnly: Bool
-    ) {
-        let particleCount = 18
-        let tilt = -0.42
-        let scale = max(0.65, size / 140.0)
-
-        for index in 0..<particleCount {
-            let base = (Double(index) / Double(particleCount)) * (.pi * 2)
-            let speed = index.isMultiple(of: 2) ? 1.05 : 0.72
-            let angle = base + time * speed
-            let isFront = sin(angle) >= 0
-            if isFront != frontHalfOnly { continue }
-
-            let rx = radius * (index.isMultiple(of: 2) ? 1.38 : 1.16)
-            let ry = rx * 0.44
-            let rotatedX = cos(angle) * rx
-            let rotatedY = sin(angle) * ry
-            let px = center.x + rotatedX * cos(tilt) - rotatedY * sin(tilt)
-            let py = center.y + rotatedX * sin(tilt) + rotatedY * cos(tilt)
-            let dotSize: CGFloat = (index.isMultiple(of: 3) ? 4.6 : 3.2) * scale
-            let depthAlpha = isFront ? 0.80 : 0.44
-            let isMarsParticle = index.isMultiple(of: 3)
-            let rect = CGRect(x: px - dotSize / 2, y: py - dotSize / 2, width: dotSize, height: dotSize)
-            context.fill(
-                Path(ellipseIn: rect),
-                with: .color(particleColor(alpha: depthAlpha, warmAccent: isMarsParticle))
+                Path(ellipseIn: circleRect(center: center, radius: ringRadius)),
+                with: .color(ringColor(alpha: alpha, warmAccent: index == 0)),
+                lineWidth: index == 0 ? 2.0 : 1.4
             )
         }
     }
@@ -345,16 +342,10 @@ private extension NebliiAIOrbStateView {
         radius: CGFloat,
         time: Double
     ) {
-        let ringRadius = radius * (1.14 + sin(time * 1.4) * 0.05)
-        let rect = CGRect(
-            x: center.x - ringRadius,
-            y: center.y - ringRadius,
-            width: ringRadius * 2,
-            height: ringRadius * 2
-        )
+        let ringRadius = radius * (1.12 + sin(time * 1.5) * 0.04)
         context.stroke(
-            Path(ellipseIn: rect),
-            with: .color(particleColor(alpha: 0.56, warmAccent: true)),
+            Path(ellipseIn: circleRect(center: center, radius: ringRadius)),
+            with: .color(ringColor(alpha: 0.44, warmAccent: true)),
             lineWidth: 2.0
         )
     }
@@ -367,16 +358,10 @@ private extension NebliiAIOrbStateView {
     ) {
         let clamped = min(1.0, max(0.0, progress))
         let ringRadius = radius * 1.18
-        let trackRect = CGRect(
-            x: center.x - ringRadius,
-            y: center.y - ringRadius,
-            width: ringRadius * 2,
-            height: ringRadius * 2
-        )
         context.stroke(
-            Path(ellipseIn: trackRect),
-            with: .color(particleColor(alpha: 0.18)),
-            lineWidth: 2.8
+            Path(ellipseIn: circleRect(center: center, radius: ringRadius)),
+            with: .color(ringColor(alpha: 0.18, warmAccent: false)),
+            lineWidth: 3.0
         )
         var arc = Path()
         arc.addArc(
@@ -388,17 +373,51 @@ private extension NebliiAIOrbStateView {
         )
         context.stroke(
             arc,
-            with: .color(particleColor(alpha: 0.88, warmAccent: true)),
-            style: StrokeStyle(lineWidth: 2.8, lineCap: .round)
+            with: .color(ringColor(alpha: 0.90, warmAccent: true)),
+            style: StrokeStyle(lineWidth: 3.0, lineCap: .round)
+        )
+    }
+
+    func drawCalmMutedHalo(
+        in context: inout GraphicsContext,
+        center: CGPoint,
+        radius: CGFloat
+    ) {
+        let rect = circleRect(center: center, radius: radius * 1.06)
+        let mutedColor = isDarkMode
+            ? NebliiColor.secondaryInk.opacity(0.16)
+            : NebliiColor.secondaryInk.opacity(0.12)
+        context.stroke(Path(ellipseIn: rect), with: .color(mutedColor), lineWidth: 1.5)
+    }
+
+    func circleRect(center: CGPoint, radius: CGFloat) -> CGRect {
+        CGRect(
+            x: center.x - radius,
+            y: center.y - radius,
+            width: radius * 2,
+            height: radius * 2
         )
     }
 }
 
-#Preview("Neblii AI Orb States") {
-    HStack(spacing: NebliiSpacing.lg) {
-        NebliiAIOrbStateView(state: .listening, size: 112)
-        NebliiAIOrbStateView(state: .thinking, size: 112)
+#Preview("Mascot States — Light") {
+    HStack(spacing: NebliiSpacing.md) {
+        NebliiAIOrbStateView(state: .idle, size: 108)
+        NebliiAIOrbStateView(state: .listeningEmpathy, size: 108)
+        NebliiAIOrbStateView(state: .downloading(progress: 0.65), size: 108)
     }
     .padding()
     .background(NebliiColor.canvas)
+    .preferredColorScheme(.light)
+}
+
+#Preview("Mascot States — Dark") {
+    HStack(spacing: NebliiSpacing.md) {
+        NebliiAIOrbStateView(state: .idle, size: 108)
+        NebliiAIOrbStateView(state: .listeningEmpathy, size: 108)
+        NebliiAIOrbStateView(state: .downloading(progress: 0.65), size: 108)
+    }
+    .padding()
+    .background(NebliiColor.canvas)
+    .preferredColorScheme(.dark)
 }

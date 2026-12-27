@@ -124,6 +124,18 @@ final class NebliiDesignSystemTests: XCTestCase {
 
     func testOrbMoodCasesCoverAllExpressions() {
         XCTAssertEqual(NebliiOrbMood.allCases, [.idle, .happy, .thinking, .waving])
+        XCTAssertEqual(NebliiOrbMood.idle.mascotAssetName, "OrbitoaMascot_idle")
+        XCTAssertEqual(NebliiOrbMood.happy.mascotAssetName, "OrbitoaMascot_completed")
+        XCTAssertEqual(NebliiOrbMood.thinking.mascotAssetName, "OrbitoaMascot_thinking")
+        XCTAssertEqual(NebliiOrbMood.waving.mascotAssetName, "OrbitoaMascot_speaking")
+        XCTAssertEqual(NebliiAIOrbVisualState.idle.mascotAssetName, "OrbitoaMascot_idle")
+        XCTAssertEqual(NebliiAIOrbVisualState.listening.mascotAssetName, "OrbitoaMascot_listening")
+        XCTAssertEqual(NebliiAIOrbVisualState.listeningEmpathy.mascotAssetName, "OrbitoaMascot_listeningEmpathy")
+        XCTAssertEqual(NebliiAIOrbVisualState.thinking.mascotAssetName, "OrbitoaMascot_thinking")
+        XCTAssertEqual(NebliiAIOrbVisualState.speaking.mascotAssetName, "OrbitoaMascot_speaking")
+        XCTAssertEqual(NebliiAIOrbVisualState.completed.mascotAssetName, "OrbitoaMascot_completed")
+        XCTAssertEqual(NebliiAIOrbVisualState.downloading(progress: 0.5).mascotAssetName, "OrbitoaMascot_downloading")
+        XCTAssertEqual(NebliiAIOrbVisualState.error.mascotAssetName, "OrbitoaMascot_error")
     }
 
     func testSlideToUnlockProgressClampsBoundsAndHandlesNonFiniteInputs() {

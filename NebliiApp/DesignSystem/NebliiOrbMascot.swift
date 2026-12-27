@@ -1,14 +1,24 @@
 import SwiftUI
 
-/// Expressive states for the Neblii AI celestial sun-and-planet emblem.
+/// Expressive states for the handcrafted clay Orbitoa mascot.
 public enum NebliiOrbMood: String, CaseIterable, Sendable {
     case idle
     case happy
     case thinking
     case waving
+
+    /// Asset catalog image name matching each mascot mood.
+    public var mascotAssetName: String {
+        switch self {
+        case .idle: return "OrbitoaMascot_idle"
+        case .happy: return "OrbitoaMascot_completed"
+        case .thinking: return "OrbitoaMascot_thinking"
+        case .waving: return "OrbitoaMascot_speaking"
+        }
+    }
 }
 
-/// Luminous warm-cream solar sphere paired with its terracotta Mars companion planet.
+/// Handcrafted clay mascot rendered with Solar Calm depth in Light and Dark modes.
 public struct NebliiOrbMascotView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.colorScheme) private var colorScheme
@@ -23,21 +33,66 @@ public struct NebliiOrbMascotView: View {
     }
 
     public var body: some View {
-        ZStack {
-            sunSphere
-            planetSatellite
-        }
-        .frame(width: size, height: size)
-        .scaleEffect(shouldAnimate && isAnimating ? 1.03 : 1.0)
-        .onAppear { updateAnimation(active: shouldAnimate) }
-        .onChange(of: reduceMotion) { _, isReduced in
-            updateAnimation(active: !isReduced)
-        }
-        .accessibilityHidden(true)
+        Image(mood.mascotAssetName)
+            .resizable()
+            .scaledToFit()
+            .frame(width: size, height: size)
+            .scaleEffect(shouldAnimate && isAnimating ? activeScale : 1.0)
+            .rotationEffect(.degrees(shouldAnimate && isAnimating ? activeTilt : 0))
+            .shadow(
+                color: primaryShadowColor,
+                radius: colorScheme == .dark ? size * 0.16 : max(4, size * 0.12),
+                x: 0,
+                y: colorScheme == .dark ? 0 : max(2, size * 0.08)
+            )
+            .shadow(
+                color: secondaryShadowColor,
+                radius: size * 0.08,
+                x: 0,
+                y: 0
+            )
+            .animation(
+                reduceMotion ? nil : .spring(duration: 0.34, bounce: 0.2),
+                value: mood
+            )
+            .onAppear { updateAnimation(active: shouldAnimate) }
+            .onChange(of: reduceMotion) { _, isReduced in
+                updateAnimation(active: !isReduced)
+            }
+            .accessibilityHidden(true)
     }
 
     private var shouldAnimate: Bool {
         !reduceMotion
+    }
+
+    private var activeScale: CGFloat {
+        switch mood {
+        case .happy: return 1.04
+        case .thinking, .waving, .idle: return 1.025
+        }
+    }
+
+    private var activeTilt: Double {
+        switch mood {
+        case .waving: return 4.0
+        case .thinking: return -2.5
+        case .happy, .idle: return 0
+        }
+    }
+
+    private var primaryShadowColor: Color {
+        if colorScheme == .dark {
+            return NebliiColor.hex("#F9EBCF").opacity(mood == .happy ? 0.34 : 0.22)
+        }
+        return NebliiColor.hex("#111111").opacity(0.12)
+    }
+
+    private var secondaryShadowColor: Color {
+        if colorScheme == .dark {
+            return NebliiColor.hex("#E68B5C").opacity(0.24)
+        }
+        return .clear
     }
 
     private func updateAnimation(active: Bool) {
@@ -45,93 +100,31 @@ public struct NebliiOrbMascotView: View {
             isAnimating = false
             return
         }
-        let duration: Double = mood == .thinking ? 1.4 : 2.8
+        let duration: Double = mood == .thinking ? 1.8 : 2.8
         withAnimation(.easeInOut(duration: duration).repeatForever(autoreverses: true)) {
             isAnimating = true
         }
     }
+}
 
-    private var sunSphere: some View {
-        let sunSize = size * 0.72
-        let glowColor = colorScheme == .dark
-            ? NebliiColor.cosmicLatte.opacity(mood == .happy ? 0.46 : 0.30)
-            : NebliiColor.hex("#C9A978").opacity(mood == .happy ? 0.34 : 0.22)
-
-        return Circle()
-            .fill(
-                RadialGradient(
-                    colors: [
-                        NebliiColor.hex("#FFFDF6"),
-                        NebliiColor.cosmicLatte,
-                        NebliiColor.hex("#F3E5CA"),
-                        NebliiColor.hex("#E1CAA4")
-                    ],
-                    center: .topLeading,
-                    startRadius: sunSize * 0.06,
-                    endRadius: sunSize * 0.78
-                )
-            )
-            .frame(width: sunSize, height: sunSize)
-            .offset(x: -size * 0.05, y: size * 0.05)
-            .shadow(color: glowColor, radius: size * 0.17, x: 0, y: 0)
-    }
-
-    private var planetSatellite: some View {
-        let planetSize = max(7, size * 0.19)
-        let orbitOffset = size * 0.33
-        let tiltDegrees: Double = {
-            switch mood {
-            case .thinking: return isAnimating ? 24 : -12
-            case .waving: return isAnimating ? 10 : -8
-            case .happy: return isAnimating ? 5 : 0
-            case .idle: return 0
-            }
-        }()
-
-        return ZStack {
-            Circle()
-                .fill(
-                    RadialGradient(
-                        colors: [
-                            NebliiColor.hex("#F09D6B"),
-                            NebliiColor.hex("#C9613B"),
-                            NebliiColor.hex("#7D2E1B"),
-                            NebliiColor.hex("#3D140B")
-                        ],
-                        center: UnitPoint(x: 0.28, y: 0.68),
-                        startRadius: planetSize * 0.08,
-                        endRadius: planetSize * 0.82
-                    )
-                )
-
-            // Subtle sunlit atmospheric rim facing the solar sphere.
-            Circle()
-                .strokeBorder(
-                    LinearGradient(
-                        colors: [
-                            NebliiColor.hex("#FCE0BD").opacity(0.68),
-                            Color.clear,
-                            Color.clear
-                        ],
-                        startPoint: .bottomLeading,
-                        endPoint: .topTrailing
-                    ),
-                    lineWidth: max(0.75, planetSize * 0.08)
-                )
-
-            // Polar ice cap highlight at the top of the Mars companion.
-            Ellipse()
-                .fill(NebliiColor.hex("#F6EFE6").opacity(0.82))
-                .frame(width: planetSize * 0.28, height: planetSize * 0.12)
-                .offset(y: -planetSize * 0.40)
+#Preview("Clay Mascot — Light") {
+    HStack(spacing: NebliiSpacing.md) {
+        ForEach(NebliiOrbMood.allCases, id: \.self) { mood in
+            NebliiOrbMascotView(mood: mood, size: 64)
         }
-        .frame(width: planetSize, height: planetSize)
-        .clipShape(Circle())
-        .shadow(
-            color: NebliiColor.hex("#D97A4E").opacity(colorScheme == .dark ? 0.38 : 0.24),
-            radius: size * 0.07
-        )
-        .offset(x: orbitOffset, y: -orbitOffset)
-        .rotationEffect(.degrees(shouldAnimate ? tiltDegrees : 0))
     }
+    .padding()
+    .background(NebliiColor.canvas)
+    .preferredColorScheme(.light)
+}
+
+#Preview("Clay Mascot — Dark") {
+    HStack(spacing: NebliiSpacing.md) {
+        ForEach(NebliiOrbMood.allCases, id: \.self) { mood in
+            NebliiOrbMascotView(mood: mood, size: 64)
+        }
+    }
+    .padding()
+    .background(NebliiColor.canvas)
+    .preferredColorScheme(.dark)
 }

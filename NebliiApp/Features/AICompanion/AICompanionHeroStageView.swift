@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Centered celestial hero stage adapting to idle space debris, voice listening, empathy check-in, and speaking states.
+/// Centered Solar Calm hero stage adapting to idle, voice listening, empathy check-in, and speaking states.
 struct AICompanionHeroStageView: View {
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -49,14 +49,14 @@ struct AICompanionHeroStageView: View {
         case .listeningEmpathy:
             return "I’m right here with you.\nTake your time."
         case .thinking:
-            return "Bringing your thoughts\ninto a clear orbit."
+            return "Turning your thoughts\ninto a calm plan."
         case .speaking:
             return "Speaking with you.\nRelease the weight."
         case .downloading(let progress):
             let pct = Int((min(1.0, max(0.0, progress)) * 100).rounded())
             return "Preparing your private\nassistant • \(pct)%"
         case .error:
-            return "Something went off course.\nTry sending that again."
+            return "That didn’t go through.\nLet’s try once more."
         case .completed:
             return "All clear.\nYour plan is ready."
         case .idle:
@@ -172,7 +172,22 @@ struct AICompanionHeroStageView: View {
     }
 }
 
-#Preview("Hero Stage") {
+#Preview("Hero Stage — Light") {
+    AICompanionHeroStageView(
+        visualState: .idle,
+        isThinking: false,
+        isListeningVoice: false,
+        hasDraftText: false,
+        isComposerFocused: false,
+        onSelectPrompt: { _ in },
+        onStartEmpatheticVoice: {},
+        onStopEmpatheticVoice: {}
+    )
+    .background(NebliiColor.canvas)
+    .preferredColorScheme(.light)
+}
+
+#Preview("Hero Stage — Dark") {
     AICompanionHeroStageView(
         visualState: .listeningEmpathy,
         isThinking: false,
@@ -183,6 +198,6 @@ struct AICompanionHeroStageView: View {
         onStartEmpatheticVoice: {},
         onStopEmpatheticVoice: {}
     )
-    .background(NebliiColor.oledSurface)
+    .background(NebliiColor.canvas)
     .preferredColorScheme(.dark)
 }

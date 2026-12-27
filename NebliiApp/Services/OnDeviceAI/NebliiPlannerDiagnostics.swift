@@ -91,13 +91,13 @@ public enum NebliiPlannerEngineError: Error, LocalizedError, Equatable, Sendable
         case .runtimeUnavailable:
             return "Neblii isn't available on this device right now."
         case .initializationFailed:
-            return "Neblii couldn't wake up on the launchpad. Please try again."
+            return "Neblii couldn't get started just yet. Please try again."
         case .inferenceTimeout:
-            return "Neblii drifted past its response window. Please try again."
+            return "Neblii took a little too long to reply. Please try again."
         case .tokenLimitReached:
             return "Neblii's context is full for this chat. Start a new chat or shorten your message."
         case .emptyResponse:
-            return "Neblii returned an empty signal. Please try again."
+            return "Neblii didn't finish that reply. Please try again."
         case .metalBackendFailed:
             return "Neblii hit a local graphics hiccup. Please try again."
         case .memoryPressure:
@@ -107,7 +107,7 @@ public enum NebliiPlannerEngineError: Error, LocalizedError, Equatable, Sendable
         case .sessionResetFailed:
             return "Neblii couldn't reset this session cleanly. Please try again."
         case .inferenceFailed:
-            return "Neblii drifted off course mid-thought. Please try again."
+            return "Neblii lost its train of thought. Please try again."
         }
     }
 }
