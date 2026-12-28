@@ -272,7 +272,7 @@ private extension AICompanionView {
         )
     }
 
-    @VietranscriptScrollView: some View {
+    var transcriptScrollView: some View {
         ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(spacing: LiviiSpacing.md) {
