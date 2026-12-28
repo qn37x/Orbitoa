@@ -17,7 +17,7 @@ public enum SlideToUnlockLogic {
     }
 }
 
-/// Interactive lavender capsule slider with snap-back and VoiceOver tap-to-complete support.
+/// Interactive Cosmic Latte capsule slider with 1pt Grok Bot hairline border and VoiceOver support.
 public struct SlideToUnlockBar: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var dragOffset: CGFloat = 0
@@ -43,7 +43,11 @@ public struct SlideToUnlockBar: View {
 
             ZStack(alignment: .leading) {
                 Capsule()
-                    .fill(LiviiColor.lavenderSurface)
+                    .fill(LiviiColor.elevatedSurface)
+                    .overlay(
+                        Capsule()
+                            .strokeBorder(LiviiColor.controlBorder, lineWidth: 1)
+                    )
 
                 Text(title)
                     .font(LiviiTypography.ctaLabel)
@@ -54,14 +58,17 @@ public struct SlideToUnlockBar: View {
                     .lineLimit(1)
 
                 Circle()
-                    .fill(LiviiColor.periwinkleAccent)
+                    .fill(LiviiColor.cosmicLatte)
                     .frame(width: thumbSize, height: thumbSize)
+                    .overlay(
+                        Circle()
+                            .strokeBorder(LiviiColor.hairlineBorder, lineWidth: 1)
+                    )
                     .overlay(
                         Image(systemName: hasUnlocked ? "checkmark" : "arrow.right")
                             .font(.system(.body, weight: .bold))
-                            .foregroundStyle(LiviiColor.invertedInk)
+                            .foregroundStyle(LiviiColor.cosmicLatteInk)
                     )
-                    .shadow(color: LiviiColor.periwinkleAccent.opacity(0.28), radius: 6, x: 0, y: 3)
                     .offset(x: paddingInset + currentOffset)
                     .gesture(
                         DragGesture(minimumDistance: 0)

@@ -65,11 +65,18 @@ public struct TodayWeekStripView: View {
         } label: {
             VStack(spacing: 5) {
                 Text(day.weekdayLetter)
-                    .font(.system(size: 12, weight: day.isSelected ? .bold : .semibold))
+                    .font(LiviiTypography.mono(size: 11, weight: day.isSelected ? .semibold : .medium, relativeTo: .caption2))
                     .foregroundStyle(day.isSelected ? LiviiColor.invertedInk : LiviiColor.secondaryInk)
 
                 Text("\(day.dayNumber)")
-                    .font(.system(size: 20, weight: day.isSelected ? .bold : .medium).monospacedDigit())
+                    .font(
+                        LiviiTypography.display(
+                            size: 20,
+                            weight: day.isSelected ? .bold : .medium,
+                            relativeTo: .title3
+                        )
+                        .monospacedDigit()
+                    )
                     .foregroundStyle(day.isSelected ? LiviiColor.invertedInk : LiviiColor.secondaryInk)
 
                 indicatorBar(for: day)
@@ -77,8 +84,15 @@ public struct TodayWeekStripView: View {
             .frame(maxWidth: .infinity, minHeight: 68)
             .padding(.vertical, 6)
             .background(
-                RoundedRectangle(cornerRadius: 16, style: .continuous)
-                    .fill(day.isSelected ? LiviiColor.warmCream : Color.clear)
+                RoundedRectangle(cornerRadius: LiviiRadius.md, style: .continuous)
+                    .fill(day.isSelected ? LiviiColor.cosmicLatte : Color.clear)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: LiviiRadius.md, style: .continuous)
+                    .strokeBorder(
+                        !day.isSelected && day.isToday ? LiviiColor.controlBorder : Color.clear,
+                        lineWidth: 1
+                    )
             )
             .contentShape(Rectangle())
         }

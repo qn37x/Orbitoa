@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Primary 56pt capsule CTA button with left-aligned label and trailing icon.
+/// Primary 54pt Grok-Bot-styled capsule CTA in Cosmic Latte (Dark) and Charcoal + Latte Ink (Light).
 public struct LiviiPrimaryButton: View {
     public let title: String
     public let trailingSystemImage: String
@@ -35,10 +35,14 @@ public struct LiviiPrimaryButton: View {
             }
             .foregroundStyle(LiviiColor.invertedInk)
             .padding(.horizontal, LiviiSpacing.lg)
-            .frame(maxWidth: .infinity, minHeight: 56)
+            .frame(maxWidth: .infinity, minHeight: 54)
             .background(
                 Capsule()
                     .fill(isEnabled ? LiviiColor.warmCream : LiviiColor.tertiaryInk)
+            )
+            .overlay(
+                Capsule()
+                    .strokeBorder(LiviiColor.hairlineBorder, lineWidth: 1)
             )
         }
         .buttonStyle(.plain)
@@ -47,7 +51,7 @@ public struct LiviiPrimaryButton: View {
     }
 }
 
-/// Outlined secondary capsule button.
+/// Outlined secondary capsule button matching Grok Bot's crisp control border.
 public struct LiviiSecondaryButton: View {
     public let title: String
     public let leadingSystemImage: String?
@@ -76,14 +80,14 @@ public struct LiviiSecondaryButton: View {
             }
             .foregroundStyle(LiviiColor.primaryInk)
             .padding(.horizontal, LiviiSpacing.lg)
-            .frame(minHeight: 48)
+            .frame(minHeight: 46)
             .background(
                 Capsule()
                     .fill(LiviiColor.elevatedSurface)
             )
             .overlay(
                 Capsule()
-                    .strokeBorder(LiviiColor.divider, lineWidth: 1.5)
+                    .strokeBorder(LiviiColor.controlBorder, lineWidth: 1)
             )
         }
         .buttonStyle(.plain)
@@ -91,7 +95,7 @@ public struct LiviiSecondaryButton: View {
     }
 }
 
-/// Pastel rounded-square icon badge used on task rows and routines.
+/// Calm squircle icon badge used on task rows, onboarding cards, and routines.
 public struct LiviiIconBadge: View {
     public let icon: String
     public let isSystemImage: Bool
@@ -111,21 +115,22 @@ public struct LiviiIconBadge: View {
     }
 
     public var body: some View {
-        let cornerRadius = size * 0.32
+        let cornerRadius = size * 0.30
+        let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
         ZStack {
-            RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                .fill(color.fillColor)
+            shape.fill(color.fillColor)
 
             if isSystemImage {
                 Image(systemName: icon)
-                    .font(.system(size: size * 0.44, weight: .semibold))
+                    .font(.system(size: size * 0.42, weight: .semibold))
                     .foregroundStyle(color.foregroundColor)
             } else {
                 Text(icon)
-                    .font(.system(size: size * 0.5))
+                    .font(.system(size: size * 0.48))
             }
         }
         .frame(width: size, height: size)
+        .overlay(shape.strokeBorder(Color.black.opacity(0.08), lineWidth: 0.75))
         .accessibilityHidden(true)
     }
 }
@@ -189,9 +194,9 @@ public struct LiviiSectionPillHeader: View {
             }
             .padding(.horizontal, LiviiSpacing.sm)
             .padding(.vertical, LiviiSpacing.xs)
-            .frame(minHeight: 36)
+            .frame(minHeight: 34)
             .background(tintSurface, in: Capsule())
-            .overlay(Capsule().strokeBorder(LiviiColor.divider.opacity(0.65), lineWidth: 1))
+            .overlay(Capsule().strokeBorder(LiviiColor.hairlineBorder, lineWidth: 1))
         }
         .buttonStyle(.plain)
         .accessibilityLabel("\(title), \(count) items")
@@ -200,7 +205,7 @@ public struct LiviiSectionPillHeader: View {
     }
 }
 
-/// Clamped `0...1` horizontal progress bar in Livii warm cream accent.
+/// Clamped `0...1` horizontal progress bar in Grok Bot × Cosmic Latte style.
 public struct LiviiProgressTrack: View {
     public let progress: Double
 
@@ -224,7 +229,7 @@ public struct LiviiProgressTrack: View {
                     .frame(width: max(0, proxy.size.width * normalizedProgress))
             }
         }
-        .frame(height: 8)
+        .frame(height: 6)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Progress")
         .accessibilityValue("\(Int((normalizedProgress * 100).rounded())) percent")

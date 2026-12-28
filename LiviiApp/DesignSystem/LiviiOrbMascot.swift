@@ -1,13 +1,13 @@
 import SwiftUI
 
-/// Expressive states for the handcrafted clay Livii mascot.
+/// Expressive states for the Grok-Bot-inspired abstract Cosmic Latte squircle companion.
 public enum LiviiOrbMood: String, CaseIterable, Sendable {
     case idle
     case happy
     case thinking
     case waving
 
-    /// Asset catalog image name matching each mascot mood.
+    /// Asset catalog image name matching each companion expression.
     public var mascotAssetName: String {
         switch self {
         case .idle: return "LiviiMascot_idle"
@@ -18,7 +18,7 @@ public enum LiviiOrbMood: String, CaseIterable, Sendable {
     }
 }
 
-/// Handcrafted clay mascot rendered with Solar Calm depth in Light and Dark modes.
+/// Minimalist Cosmic Latte abstract squircle AI companion with calm motion in Light and OLED Dark modes.
 public struct LiviiOrbMascotView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.colorScheme) private var colorScheme
@@ -41,18 +41,12 @@ public struct LiviiOrbMascotView: View {
             .rotationEffect(.degrees(shouldAnimate && isAnimating ? activeTilt : 0))
             .shadow(
                 color: primaryShadowColor,
-                radius: colorScheme == .dark ? size * 0.16 : max(4, size * 0.12),
+                radius: colorScheme == .dark ? size * 0.14 : max(3, size * 0.08),
                 x: 0,
-                y: colorScheme == .dark ? 0 : max(2, size * 0.08)
-            )
-            .shadow(
-                color: secondaryShadowColor,
-                radius: size * 0.08,
-                x: 0,
-                y: 0
+                y: colorScheme == .dark ? 0 : max(2, size * 0.05)
             )
             .animation(
-                reduceMotion ? nil : .spring(duration: 0.34, bounce: 0.2),
+                reduceMotion ? nil : .spring(duration: 0.34, bounce: 0.18),
                 value: mood
             )
             .onAppear { updateAnimation(active: shouldAnimate) }
@@ -68,31 +62,24 @@ public struct LiviiOrbMascotView: View {
 
     private var activeScale: CGFloat {
         switch mood {
-        case .happy: return 1.04
-        case .thinking, .waving, .idle: return 1.025
+        case .happy: return 1.035
+        case .thinking, .waving, .idle: return 1.02
         }
     }
 
     private var activeTilt: Double {
         switch mood {
-        case .waving: return 4.0
-        case .thinking: return -2.5
+        case .waving: return 3.0
+        case .thinking: return -2.2
         case .happy, .idle: return 0
         }
     }
 
     private var primaryShadowColor: Color {
         if colorScheme == .dark {
-            return LiviiColor.hex("#F9EBCF").opacity(mood == .happy ? 0.34 : 0.22)
+            return LiviiColor.cosmicLatte.opacity(mood == .happy ? 0.28 : 0.18)
         }
-        return LiviiColor.hex("#111111").opacity(0.12)
-    }
-
-    private var secondaryShadowColor: Color {
-        if colorScheme == .dark {
-            return LiviiColor.hex("#E68B5C").opacity(0.24)
-        }
-        return .clear
+        return Color.black.opacity(0.08)
     }
 
     private func updateAnimation(active: Bool) {
@@ -107,7 +94,7 @@ public struct LiviiOrbMascotView: View {
     }
 }
 
-#Preview("Clay Mascot — Light") {
+#Preview("Squircle Companion — Light") {
     HStack(spacing: LiviiSpacing.md) {
         ForEach(LiviiOrbMood.allCases, id: \.self) { mood in
             LiviiOrbMascotView(mood: mood, size: 64)
@@ -118,7 +105,7 @@ public struct LiviiOrbMascotView: View {
     .preferredColorScheme(.light)
 }
 
-#Preview("Clay Mascot — Dark") {
+#Preview("Squircle Companion — Dark") {
     HStack(spacing: LiviiSpacing.md) {
         ForEach(LiviiOrbMood.allCases, id: \.self) { mood in
             LiviiOrbMascotView(mood: mood, size: 64)

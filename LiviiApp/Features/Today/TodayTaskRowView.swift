@@ -50,11 +50,7 @@ public struct TodayTaskRowView: View {
         }
         .padding(.horizontal, LiviiSpacing.md)
         .padding(.vertical, 12)
-        .background(LiviiColor.oledSurface, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .strokeBorder(LiviiColor.divider.opacity(0.65), lineWidth: 1)
-        )
+        .liviiCardStyle(cornerRadius: LiviiRadius.card)
         .opacity(task.isCompleted ? 0.62 : 1.0)
         .contextMenu {
             contextMenuItems
@@ -115,7 +111,7 @@ public struct TodayTaskRowView: View {
                     Image(systemName: "checklist")
                         .font(.system(size: 10, weight: .semibold))
                     Text("\(task.completedSubtaskCount)/\(task.subtasks.count)")
-                        .font(.system(size: 12, weight: .semibold).monospacedDigit())
+                        .font(LiviiTypography.mono(size: 12, weight: .medium, relativeTo: .caption))
                 }
                 .foregroundStyle(LiviiColor.tertiaryInk)
                 .fixedSize(horizontal: true, vertical: false)

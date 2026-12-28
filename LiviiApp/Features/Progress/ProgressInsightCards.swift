@@ -8,16 +8,15 @@ struct ProgressStreakHeroCard: View {
     var body: some View {
         HStack(spacing: LiviiSpacing.md) {
             ZStack {
-                Circle()
-                    .fill(
-                        LinearGradient(
-                            colors: [LiviiColor.hex("#FF9E7D"), LiviiColor.hex("#FFE6D4")],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        )
+                RoundedRectangle(cornerRadius: LiviiRadius.md, style: .continuous)
+                    .fill(LiviiColor.cosmicLatte)
+                    .overlay(
+                        RoundedRectangle(cornerRadius: LiviiRadius.md, style: .continuous)
+                            .strokeBorder(LiviiColor.hairlineBorder, lineWidth: 1)
                     )
-                Text("🔥")
-                    .font(.system(size: 26))
+                Image(systemName: "flame.fill")
+                    .font(.system(size: 24, weight: .semibold))
+                    .foregroundStyle(LiviiColor.cosmicLatteInk)
             }
             .frame(width: 56, height: 56)
             .accessibilityHidden(true)
@@ -83,7 +82,7 @@ struct ProgressWeeklyBarsCard: View {
 
         return VStack(spacing: LiviiSpacing.xxs) {
             Text("\(stat.completedCount)")
-                .font(LiviiTypography.caption)
+                .font(LiviiTypography.mono(size: 12, weight: .medium, relativeTo: .caption))
                 .foregroundStyle(
                     stat.completedCount > 0 ? LiviiColor.primaryInk : LiviiColor.tertiaryInk
                 )
@@ -184,7 +183,7 @@ struct ProgressMoodRowCard: View {
     }
 }
 
-/// Compact non-animated celestial badge used in Progress mood reflection rows.
+/// Compact Grok-Bot-styled Cosmic Latte squircle badge with minimalist pie-cut eyes for Progress mood rows.
 public struct CelestialMoodMiniBadge: View {
     public let mood: MoodKind
     public let size: CGFloat
@@ -196,58 +195,35 @@ public struct CelestialMoodMiniBadge: View {
 
     public var body: some View {
         let step = MoodCheckInStep.from(moodKind: mood)
-        ZStack {
-            Circle()
-                .fill(LiviiColor.hex("#141210"))
-                .overlay(
-                    Circle()
-                        .strokeBorder(LiviiColor.divider, lineWidth: 1)
-                )
+        let shape = RoundedRectangle(cornerRadius: size * 0.30, style: .continuous)
+        let fillColor = LiviiColor.moodOrbColor(for: step.rawValue)
+        let eyeColor = step.rawValue <= 2 ? LiviiColor.cosmicLatte : LiviiColor.cosmicLatteInk
+        let eyeWidth = max(3.5, size * 0.13)
+        let eyeHeight = step.rawValue <= 2 ? max(3.5, size * 0.16) : max(5.5, size * 0.25)
 
-            miniPlanet(for: step)
+        ZStack {
+            shape
+                .fill(fillColor)
+                .overlay(shape.strokeBorder(LiviiColor.hairlineBorder, lineWidth: 1))
+
+            HStack(spacing: size * 0.09) {
+                MoodPieCutPillEyeView(
+                    width: eyeWidth,
+                    height: eyeHeight,
+                    color: eyeColor,
+                    notchAngleDegrees: -26,
+                    notchSpanDegrees: 52
+                )
+                MoodPieCutPillEyeView(
+                    width: eyeWidth * 0.95,
+                    height: eyeHeight,
+                    color: eyeColor,
+                    notchAngleDegrees: -26,
+                    notchSpanDegrees: 52
+                )
+            }
         }
         .frame(width: size, height: size)
         .accessibilityHidden(true)
-    }
-
-    @ViewBuilder
-    private func miniPlanet(for step: MoodCheckInStep) -> some View {
-        let coreSize = size * 0.56
-        ZStack {
-            if step == .veryUnpleasant {
-                Circle()
-                    .fill(LiviiColor.hex("#110D0B"))
-                    .overlay(
-                        Circle()
-                            .strokeBorder(LiviiColor.hex("#E89460"), lineWidth: 1.6)
-                    )
-                    .frame(width: coreSize, height: coreSize)
-
-                Path { path in
-                    path.move(to: CGPoint(x: size * 0.14, y: size * 0.18))
-                    path.addLine(to: CGPoint(x: size * 0.30, y: size * 0.32))
-                }
-                .stroke(LiviiColor.hex("#F4A46A"), style: StrokeStyle(lineWidth: 1.6, lineCap: .round))
-            } else {
-                Circle()
-                    .fill(
-                        RadialGradient(
-                            colors: [
-                                LiviiColor.moodOrbColor(for: step.rawValue),
-                                LiviiColor.moodOrbColor(for: step.rawValue).opacity(0.65)
-                            ],
-                            center: .topLeading,
-                            startRadius: 1,
-                            endRadius: coreSize * 0.75
-                        )
-                    )
-                    .frame(width: coreSize, height: coreSize)
-            }
-
-            Circle()
-                .fill(LiviiColor.hex("#D46B42"))
-                .frame(width: size * 0.14, height: size * 0.14)
-                .offset(x: size * 0.25, y: -size * 0.22)
-        }
     }
 }

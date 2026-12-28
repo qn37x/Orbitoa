@@ -57,9 +57,9 @@ struct AppBlockingEngineTests {
 
     @Test("Celestial mood check-in steps expose phase subtitles and Light/Dark canvas stops")
     func celestialMoodMetadata() {
-        #expect(MoodCheckInStep.veryUnpleasant.phaseSubtitle == "Deep Eclipse")
-        #expect(MoodCheckInStep.neutral.phaseSubtitle == "Balanced Orbit")
-        #expect(MoodCheckInStep.veryPleasant.phaseSubtitle == "Full Solar Flare")
+        #expect(MoodCheckInStep.veryUnpleasant.phaseSubtitle == "Heavy & Low")
+        #expect(MoodCheckInStep.neutral.phaseSubtitle == "Steady & Calm")
+        #expect(MoodCheckInStep.veryPleasant.phaseSubtitle == "Radiant")
 
         for step in MoodCheckInStep.allCases {
             #expect(LiviiColor.moodCanvasColors(for: step.rawValue, colorScheme: .dark).count == 2)

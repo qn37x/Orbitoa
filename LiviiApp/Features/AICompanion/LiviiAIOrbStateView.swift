@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Visual feedback states for the handcrafted clay assistant stage.
+/// Visual feedback states for the Grok-Bot-inspired Cosmic Latte squircle AI stage.
 public enum LiviiAIOrbVisualState: Equatable, Sendable {
     case idle
     case listening
@@ -11,7 +11,7 @@ public enum LiviiAIOrbVisualState: Equatable, Sendable {
     case downloading(progress: Double)
     case error
 
-    /// Asset catalog image name for the clay mascot corresponding to this state.
+    /// Asset catalog image name for the squircle companion matching this state.
     public var mascotAssetName: String {
         switch self {
         case .idle: return "LiviiMascot_idle"
@@ -46,7 +46,7 @@ public enum LiviiAIOrbVisualState: Equatable, Sendable {
     }
 }
 
-/// State-driven handcrafted clay mascot stage adapted for Solar Calm Light and OLED Dark modes.
+/// State-driven abstract Cosmic Latte squircle stage with concentric squircle rings in Light and OLED Dark modes.
 public struct LiviiAIOrbStateView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.colorScheme) private var colorScheme
@@ -79,20 +79,14 @@ public struct LiviiAIOrbStateView: View {
                 .rotationEffect(.degrees(mascotTiltDegrees))
                 .shadow(
                     color: primaryShadowColor,
-                    radius: isDarkMode ? size * 0.18 : 12,
+                    radius: isDarkMode ? size * 0.16 : 10,
                     x: 0,
-                    y: isDarkMode ? 0 : 6
-                )
-                .shadow(
-                    color: secondaryShadowColor,
-                    radius: isDarkMode ? size * 0.10 : 0,
-                    x: 0,
-                    y: 0
+                    y: isDarkMode ? 0 : 4
                 )
         }
         .frame(width: size * 1.56, height: size * 1.56)
         .animation(
-            reduceMotion ? nil : .spring(duration: 0.38, bounce: 0.22),
+            reduceMotion ? nil : .spring(duration: 0.36, bounce: 0.18),
             value: state.mascotAssetName
         )
         .onAppear { updateBreathing(active: !reduceMotion) }
@@ -112,7 +106,7 @@ public struct LiviiAIOrbStateView: View {
     private var mascotScale: CGFloat {
         guard !reduceMotion else { return 1.0 }
         switch state {
-        case .completed: return isBreathing ? 1.04 : 0.99
+        case .completed: return isBreathing ? 1.035 : 0.99
         case .idle, .listening, .listeningEmpathy, .speaking:
             return isBreathing ? 1.02 : 0.995
         case .thinking, .downloading, .error:
@@ -123,8 +117,8 @@ public struct LiviiAIOrbStateView: View {
     private var mascotVerticalOffset: CGFloat {
         guard !reduceMotion else { return 0 }
         switch state {
-        case .idle, .listeningEmpathy: return isBreathing ? -3.0 : 2.0
-        case .completed: return isBreathing ? -2.5 : 0
+        case .idle, .listeningEmpathy: return isBreathing ? -2.5 : 1.5
+        case .completed: return isBreathing ? -2.0 : 0
         default: return 0
         }
     }
@@ -132,39 +126,34 @@ public struct LiviiAIOrbStateView: View {
     private var mascotTiltDegrees: Double {
         guard !reduceMotion else { return 0 }
         switch state {
-        case .thinking: return isBreathing ? 2.4 : -2.4
+        case .thinking: return isBreathing ? 2.2 : -2.2
         case .speaking: return isBreathing ? 1.4 : -1.4
         default: return 0
         }
     }
 
-    private var warmAccentColor: Color {
-        LiviiColor.terracotta
+    private var primaryAccentColor: Color {
+        isDarkMode ? LiviiColor.cosmicLatte : LiviiColor.primaryInk
     }
 
     private var softRingColor: Color {
-        isDarkMode ? LiviiColor.cosmicLatte : LiviiColor.terracottaPressed
+        isDarkMode ? LiviiColor.cosmicLatte.opacity(0.65) : LiviiColor.secondaryInk
     }
 
     private var primaryShadowColor: Color {
         if isDarkMode {
-            return LiviiColor.hex("#F9EBCF").opacity(darkGlowOpacity)
+            return LiviiColor.cosmicLatte.opacity(darkGlowOpacity)
         }
-        return LiviiColor.hex("#111111").opacity(0.12)
-    }
-
-    private var secondaryShadowColor: Color {
-        guard isDarkMode else { return .clear }
-        return LiviiColor.hex("#E68B5C").opacity(darkGlowOpacity * 0.55)
+        return Color.black.opacity(0.08)
     }
 
     private var darkGlowOpacity: Double {
         switch state {
-        case .listeningEmpathy: return 0.40
-        case .speaking, .completed: return 0.34
-        case .listening, .thinking: return 0.28
-        case .idle, .downloading: return 0.22
-        case .error: return 0.14
+        case .listeningEmpathy: return 0.34
+        case .speaking, .completed: return 0.28
+        case .listening, .thinking: return 0.24
+        case .idle, .downloading: return 0.18
+        case .error: return 0.10
         }
     }
 
@@ -205,10 +194,16 @@ public struct LiviiAIOrbStateView: View {
 }
 
 private extension LiviiAIOrbStateView {
-    func ringColor(alpha: Double, warmAccent: Bool = true) -> Color {
-        let base = warmAccent ? warmAccentColor : softRingColor
-        let scale = isDarkMode ? 1.0 : 0.92
+    func ringColor(alpha: Double, primary: Bool = true) -> Color {
+        let base = primary ? primaryAccentColor : softRingColor
+        let scale = isDarkMode ? 1.0 : 0.72
         return base.opacity(min(1.0, max(0.0, alpha * scale)))
+    }
+
+    func squirclePath(center: CGPoint, radius: CGFloat) -> Path {
+        let side = radius * 2
+        let rect = CGRect(x: center.x - radius, y: center.y - radius, width: side, height: side)
+        return Path(roundedRect: rect, cornerRadius: side * 0.28, style: .continuous)
     }
 
     func drawBackdrop(
@@ -217,7 +212,7 @@ private extension LiviiAIOrbStateView {
         time: Double
     ) {
         let center = CGPoint(x: canvasSize.width / 2, y: canvasSize.height / 2)
-        let baseRadius = min(canvasSize.width, canvasSize.height) * 0.34
+        let baseRadius = min(canvasSize.width, canvasSize.height) * 0.31
 
         switch state {
         case .idle:
@@ -246,11 +241,10 @@ private extension LiviiAIOrbStateView {
         time: Double
     ) {
         let breath = 0.5 + 0.5 * sin(time * 1.1)
-        let auraRadius = radius * (1.02 + breath * 0.08)
-        let rect = circleRect(center: center, radius: auraRadius)
+        let auraRadius = radius * (1.06 + breath * 0.08)
         context.fill(
-            Path(ellipseIn: rect),
-            with: .color(ringColor(alpha: 0.05 + breath * 0.04, warmAccent: true))
+            squirclePath(center: center, radius: auraRadius),
+            with: .color(ringColor(alpha: 0.05 + breath * 0.04, primary: true))
         )
     }
 
@@ -263,14 +257,14 @@ private extension LiviiAIOrbStateView {
     ) {
         for index in 0..<3 {
             let phase = (time * cadence + Double(index) * 0.33).truncatingRemainder(dividingBy: 1.0)
-            let ringRadius = radius * (0.96 + phase * 0.46)
+            let ringRadius = radius * (1.0 + phase * 0.46)
             let fadeIn = min(1.0, phase * 4.5)
             let fadeOut = max(0.0, 1.0 - phase)
-            let alpha = fadeIn * fadeOut * 0.45
+            let alpha = fadeIn * fadeOut * 0.42
             context.stroke(
-                Path(ellipseIn: circleRect(center: center, radius: ringRadius)),
-                with: .color(ringColor(alpha: alpha, warmAccent: index != 2)),
-                lineWidth: 1.8
+                squirclePath(center: center, radius: ringRadius),
+                with: .color(ringColor(alpha: alpha, primary: index != 2)),
+                lineWidth: 1.5
             )
         }
     }
@@ -282,17 +276,10 @@ private extension LiviiAIOrbStateView {
         time: Double
     ) {
         let breath = 0.5 + 0.5 * sin(time * 1.05)
-        let haloRadius = radius * (1.05 + breath * 0.16)
-        let rect = circleRect(center: center, radius: haloRadius)
-        context.fill(
-            Path(ellipseIn: rect),
-            with: .color(ringColor(alpha: 0.08 + breath * 0.08, warmAccent: true))
-        )
-        context.stroke(
-            Path(ellipseIn: rect),
-            with: .color(ringColor(alpha: 0.30 + breath * 0.18, warmAccent: true)),
-            lineWidth: 1.8
-        )
+        let haloRadius = radius * (1.08 + breath * 0.14)
+        let path = squirclePath(center: center, radius: haloRadius)
+        context.fill(path, with: .color(ringColor(alpha: 0.07 + breath * 0.06, primary: true)))
+        context.stroke(path, with: .color(ringColor(alpha: 0.28 + breath * 0.16, primary: true)), lineWidth: 1.5)
     }
 
     func drawCalmOrbitRing(
@@ -301,21 +288,19 @@ private extension LiviiAIOrbStateView {
         radius: CGFloat,
         time: Double
     ) {
-        let orbitRadius = radius * 1.16
+        let orbitRadius = radius * 1.22
         context.stroke(
-            Path(ellipseIn: circleRect(center: center, radius: orbitRadius)),
-            with: .color(ringColor(alpha: 0.18, warmAccent: false)),
-            style: StrokeStyle(lineWidth: 1.5, dash: [4, 6])
+            squirclePath(center: center, radius: orbitRadius),
+            with: .color(ringColor(alpha: 0.20, primary: false)),
+            style: StrokeStyle(lineWidth: 1.3, dash: [4, 6])
         )
-        let angle = time * 0.9
+        let angle = time * 0.95
         let dotCenter = CGPoint(
             x: center.x + cos(angle) * orbitRadius,
             y: center.y + sin(angle) * orbitRadius
         )
-        context.fill(
-            Path(ellipseIn: circleRect(center: dotCenter, radius: 3.5)),
-            with: .color(ringColor(alpha: 0.72, warmAccent: true))
-        )
+        let dotRect = CGRect(x: dotCenter.x - 3.2, y: dotCenter.y - 3.2, width: 6.4, height: 6.4)
+        context.fill(Path(ellipseIn: dotRect), with: .color(ringColor(alpha: 0.78, primary: true)))
     }
 
     func drawSpeakingCadence(
@@ -326,12 +311,12 @@ private extension LiviiAIOrbStateView {
     ) {
         for index in 0..<2 {
             let wave = sin(time * 2.4 + Double(index) * .pi * 0.6)
-            let ringRadius = radius * (1.02 + CGFloat(index) * 0.14 + wave * 0.05)
-            let alpha = 0.38 - Double(index) * 0.12 + max(0, wave) * 0.10
+            let ringRadius = radius * (1.06 + CGFloat(index) * 0.14 + wave * 0.05)
+            let alpha = 0.34 - Double(index) * 0.10 + max(0, wave) * 0.10
             context.stroke(
-                Path(ellipseIn: circleRect(center: center, radius: ringRadius)),
-                with: .color(ringColor(alpha: alpha, warmAccent: index == 0)),
-                lineWidth: index == 0 ? 2.0 : 1.4
+                squirclePath(center: center, radius: ringRadius),
+                with: .color(ringColor(alpha: alpha, primary: index == 0)),
+                lineWidth: index == 0 ? 1.8 : 1.2
             )
         }
     }
@@ -342,11 +327,11 @@ private extension LiviiAIOrbStateView {
         radius: CGFloat,
         time: Double
     ) {
-        let ringRadius = radius * (1.12 + sin(time * 1.5) * 0.04)
+        let ringRadius = radius * (1.16 + sin(time * 1.5) * 0.04)
         context.stroke(
-            Path(ellipseIn: circleRect(center: center, radius: ringRadius)),
-            with: .color(ringColor(alpha: 0.44, warmAccent: true)),
-            lineWidth: 2.0
+            squirclePath(center: center, radius: ringRadius),
+            with: .color(ringColor(alpha: 0.40, primary: true)),
+            lineWidth: 1.8
         )
     }
 
@@ -357,24 +342,13 @@ private extension LiviiAIOrbStateView {
         progress: Double
     ) {
         let clamped = min(1.0, max(0.0, progress))
-        let ringRadius = radius * 1.18
+        let ringRadius = radius * 1.22
+        let track = squirclePath(center: center, radius: ringRadius)
+        context.stroke(track, with: .color(ringColor(alpha: 0.16, primary: false)), lineWidth: 2.5)
         context.stroke(
-            Path(ellipseIn: circleRect(center: center, radius: ringRadius)),
-            with: .color(ringColor(alpha: 0.18, warmAccent: false)),
-            lineWidth: 3.0
-        )
-        var arc = Path()
-        arc.addArc(
-            center: center,
-            radius: ringRadius,
-            startAngle: .degrees(-90),
-            endAngle: .degrees(-90 + clamped * 360),
-            clockwise: false
-        )
-        context.stroke(
-            arc,
-            with: .color(ringColor(alpha: 0.90, warmAccent: true)),
-            style: StrokeStyle(lineWidth: 3.0, lineCap: .round)
+            track.trimmedPath(from: 0, to: clamped),
+            with: .color(ringColor(alpha: 0.88, primary: true)),
+            style: StrokeStyle(lineWidth: 2.5, lineCap: .round)
         )
     }
 
@@ -383,24 +357,16 @@ private extension LiviiAIOrbStateView {
         center: CGPoint,
         radius: CGFloat
     ) {
-        let rect = circleRect(center: center, radius: radius * 1.06)
-        let mutedColor = isDarkMode
-            ? LiviiColor.secondaryInk.opacity(0.16)
-            : LiviiColor.secondaryInk.opacity(0.12)
-        context.stroke(Path(ellipseIn: rect), with: .color(mutedColor), lineWidth: 1.5)
-    }
-
-    func circleRect(center: CGPoint, radius: CGFloat) -> CGRect {
-        CGRect(
-            x: center.x - radius,
-            y: center.y - radius,
-            width: radius * 2,
-            height: radius * 2
+        let mutedColor = LiviiColor.secondaryInk.opacity(isDarkMode ? 0.22 : 0.18)
+        context.stroke(
+            squirclePath(center: center, radius: radius * 1.10),
+            with: .color(mutedColor),
+            lineWidth: 1.4
         )
     }
 }
 
-#Preview("Mascot States — Light") {
+#Preview("Squircle States — Light") {
     HStack(spacing: LiviiSpacing.md) {
         LiviiAIOrbStateView(state: .idle, size: 108)
         LiviiAIOrbStateView(state: .listeningEmpathy, size: 108)
@@ -411,7 +377,7 @@ private extension LiviiAIOrbStateView {
     .preferredColorScheme(.light)
 }
 
-#Preview("Mascot States — Dark") {
+#Preview("Squircle States — Dark") {
     HStack(spacing: LiviiSpacing.md) {
         LiviiAIOrbStateView(state: .idle, size: 108)
         LiviiAIOrbStateView(state: .listeningEmpathy, size: 108)

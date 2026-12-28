@@ -131,7 +131,7 @@ private extension SettingsAppBlockingSheet {
             return "Complete \(remaining) more \(word) today to unlock \(config.blockedAppIDs.count) blocked apps."
         }()
         let statusIcon = !config.isEnabled ? "shield.slash" : (unlocked ? "lock.open.fill" : "lock.shield.fill")
-        let accent = unlocked ? LiviiColor.hex("#C9B28A") : LiviiColor.hex("#D97248")
+        let accent = unlocked ? LiviiColor.cosmicLatte : LiviiColor.destructive
 
         return VStack(alignment: .leading, spacing: LiviiSpacing.sm) {
             HStack(spacing: LiviiSpacing.sm) {
@@ -202,7 +202,7 @@ private extension SettingsAppBlockingSheet {
                         .foregroundStyle(LiviiColor.secondaryInk)
                 }
             }
-            .tint(LiviiColor.hex("#D97248"))
+            .tint(LiviiColor.cosmicLatte)
             .padding(.horizontal, LiviiSpacing.md)
             .padding(.vertical, 14)
         }
@@ -429,7 +429,7 @@ private extension SettingsAppBlockingSheet {
 
                 Image(systemName: isBlocked ? "checkmark.circle.fill" : "circle")
                     .font(.system(size: 20, weight: .semibold))
-                    .foregroundStyle(isBlocked ? LiviiColor.hex("#D97248") : LiviiColor.tertiaryInk)
+                    .foregroundStyle(isBlocked ? LiviiColor.destructive : LiviiColor.tertiaryInk)
             }
             .padding(.horizontal, LiviiSpacing.md)
             .padding(.vertical, 12)

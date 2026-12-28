@@ -53,6 +53,13 @@
 	<true/>
 	<key>UIAppFonts</key>
 	<array>
+		<string>Geist-Regular.ttf</string>
+		<string>Geist-Medium.ttf</string>
+		<string>Geist-SemiBold.ttf</string>
+		<string>Geist-Bold.ttf</string>
+		<string>GeistMono-Regular.ttf</string>
+		<string>GeistMono-Medium.ttf</string>
+		<string>GeistMono-SemiBold.ttf</string>
 		<string>Outfit-Regular.ttf</string>
 		<string>Outfit-Medium.ttf</string>
 		<string>Outfit-SemiBold.ttf</string>

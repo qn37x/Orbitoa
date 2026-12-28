@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Seven-step valence scale for the full-bleed Celestial Mood Check-In flow.
+/// Seven-step valence scale for the Grok Bot × Cosmic Latte Mood Check-In flow.
 public enum MoodCheckInStep: Int, CaseIterable, Identifiable, Sendable {
     case veryUnpleasant = 1
     case unpleasant = 2
@@ -34,19 +34,19 @@ public enum MoodCheckInStep: Int, CaseIterable, Identifiable, Sendable {
     public var phaseSubtitle: String {
         switch self {
         case .veryUnpleasant:
-            return "Deep Eclipse"
+            return "Heavy & Low"
         case .unpleasant:
-            return "Waning Shadow"
+            return "Weighed Down"
         case .slightlyUnpleasant:
-            return "Low Orbit"
+            return "A Bit Off"
         case .neutral:
-            return "Balanced Orbit"
+            return "Steady & Calm"
         case .slightlyPleasant:
-            return "Rising Glow"
+            return "Lighter"
         case .pleasant:
-            return "Radiant Orbit"
+            return "Bright & Clear"
         case .veryPleasant:
-            return "Full Solar Flare"
+            return "Radiant"
         }
     }
 
@@ -100,7 +100,7 @@ public enum MoodCheckInStep: Int, CaseIterable, Identifiable, Sendable {
     }
 }
 
-/// Full-bleed 7-step Celestial Mood Check-In modal sheet adapting smoothly to Dark and Light Mode.
+/// Full-bleed 7-step Cosmic Latte Squircle Mood Check-In modal adapting smoothly to OLED Dark and Light Mode.
 public struct ProgressMoodSheetView: View {
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.dismiss) private var dismiss
@@ -157,8 +157,8 @@ public struct ProgressMoodSheetView: View {
 
                 Spacer(minLength: LiviiSpacing.md)
 
-                CelestialMoodOrbView(step: currentStep, size: 176)
-                    .animation(reduceMotion ? nil : .spring(duration: 0.34), value: currentStep)
+                CelestialMoodOrbView(step: currentStep, size: 172)
+                    .animation(reduceMotion ? nil : .spring(duration: 0.34, bounce: 0.18), value: currentStep)
 
                 Spacer(minLength: LiviiSpacing.sm)
 
@@ -211,7 +211,7 @@ public struct ProgressMoodSheetView: View {
     }
 
     private var sliderSection: some View {
-        let accentColor = isDarkMode ? LiviiColor.cosmicLatte : LiviiColor.primaryInk
+        let accentColor = LiviiColor.warmCream
 
         return VStack(spacing: LiviiSpacing.sm) {
             Slider(value: $sliderValue, in: 1...7, step: 1)
@@ -261,18 +261,16 @@ public struct ProgressMoodSheetView: View {
     }
 
     private var doneButton: some View {
-        let fill = isDarkMode ? LiviiColor.cosmicLatte : LiviiColor.hex("#2C2824")
-        let labelInk = isDarkMode ? LiviiColor.cosmicLatteInk : LiviiColor.cosmicLatte
-
-        return Button {
+        Button {
             onSave(currentStep.mappedMoodKind, currentStep.mappedEnergyLevel, currentStep.title)
             dismiss()
         } label: {
             Text("Done")
                 .font(LiviiTypography.ctaLabel)
-                .foregroundStyle(labelInk)
+                .foregroundStyle(LiviiColor.invertedInk)
                 .frame(maxWidth: .infinity, minHeight: 54)
-                .background(fill, in: Capsule())
+                .background(LiviiColor.warmCream, in: Capsule())
+                .overlay(Capsule().strokeBorder(LiviiColor.hairlineBorder, lineWidth: 1))
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Save mood check-in")

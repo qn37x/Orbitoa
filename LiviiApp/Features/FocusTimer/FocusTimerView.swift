@@ -162,8 +162,8 @@ public struct FocusTimerView: View {
 private extension FocusTimerView {
     var ambientBackground: some View {
         let glowColor = viewModel.displayPhase == .idle
-            ? LiviiColor.cosmicLatte.opacity(0.14)
-            : LiviiColor.warmCreamSoft.opacity(0.55)
+            ? LiviiColor.cosmicLatte.opacity(0.08)
+            : LiviiColor.cosmicLatte.opacity(0.12)
 
         return ZStack {
             LiviiColor.canvas.ignoresSafeArea()

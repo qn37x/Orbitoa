@@ -72,7 +72,7 @@ private extension LiviiPaywallView {
 
     var ambientGlow: some View {
         RadialGradient(
-            colors: [Self.accentFill.opacity(0.14), Self.accentFill.opacity(0.03), .clear],
+            colors: [Self.accentFill.opacity(0.09), Self.accentFill.opacity(0.02), .clear],
             center: .top,
             startRadius: 16,
             endRadius: 380
@@ -84,8 +84,8 @@ private extension LiviiPaywallView {
     var headerBar: some View {
         HStack {
             Text("LIVII LIFETIME")
-                .font(LiviiTypography.microLabel)
-                .tracking(1.2)
+                .font(LiviiTypography.mono(size: 11, weight: .semibold, relativeTo: .caption2))
+                .tracking(1.1)
                 .foregroundStyle(Self.accentFill)
                 .padding(.horizontal, LiviiSpacing.sm)
                 .padding(.vertical, 6)
