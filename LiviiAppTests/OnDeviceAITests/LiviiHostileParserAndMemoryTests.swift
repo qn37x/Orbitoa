@@ -4,54 +4,45 @@ import XCTest
 @testable import LiviiApp
 
 private final class StubTaskStoreHandler: LiviiTaskStoreServing, @unchecked Sendable {
-    var createdTasks: [LiviiCreatedTaskSummary] = []
+    var createdTasks: [LiviiCreatedTaskResult] = []
     var proposedPlans: [LiviiProposedActionPlan] = []
     var proposedWorkspacePlans: [LiviiProposedWorkspacePlan] = []
 
-    func listTodayTasks() async throws -> [LiviiTaskSnapshot] { [] }
+    func listTodayTasks() async throws -> [LiviiTodayTaskSummary] { [] }
 
-    func createTask(_ request: LiviiCreateTaskRequest) async throws -> LiviiCreatedTaskSummary {
-        let summary = LiviiCreatedTaskSummary(
-            id: UUID(),
-            title: request.title,
-            emoji: request.emoji,
-            durationMinutes: request.durationMinutes,
-            scheduledStartISO: request.scheduledStartISO,
-            subtaskCount: request.subtasks.count
+    func createTask(_ input: LiviiCreateTaskInput) async throws -> LiviiCreatedTaskResult {
+        let result = LiviiCreatedTaskResult(
+            taskID: UUID().uuidString,
+            title: input.title,
+            emoji: input.emoji,
+            badgeColorHex: input.colorHex,
+            durationMinutes: input.durationMinutes,
+            scheduledStartISO: input.scheduledStartISO,
+            subtaskCount: input.subtasks?.count ?? 0
         )
-        createdTasks.append(summary)
-        return summary
+        createdTasks.append(result)
+        return result
     }
 
-    func addSubtasks(taskID: UUID, steps: [String]) async throws -> LiviiCreatedTaskSummary {
-        LiviiCreatedTaskSummary(
-            id: taskID,
-            title: "Updated",
-            emoji: "✅",
-            durationMinutes: 30,
-            scheduledStartISO: nil,
-            subtaskCount: steps.count
-        )
+    func addSubtasks(taskID: String, steps: [String]) async throws -> LiviiAddedSubtasksResult {
+        LiviiAddedSubtasksResult(taskID: taskID, addedCount: steps.count, totalSubtaskCount: steps.count)
     }
+
+    func recordedCreatedTasks() async -> [LiviiCreatedTaskResult] { createdTasks }
 
     func proposeActionPlan(_ plan: LiviiProposedActionPlan) async throws -> LiviiProposedActionPlan {
         proposedPlans.append(plan)
         return plan
     }
 
-    func getWorkspaceSnapshot(scope: String) async throws -> LiviiWorkspaceSnapshot {
-        _ = scope
-        return LiviiWorkspaceSnapshot(tasks: [], routines: [], focusSessions: [])
-    }
+    func recordedProposedPlans() async -> [LiviiProposedActionPlan] { proposedPlans }
 
     func proposeWorkspaceChanges(_ plan: LiviiProposedWorkspacePlan) async throws -> LiviiProposedWorkspacePlan {
         proposedWorkspacePlans.append(plan)
         return plan
     }
 
-    func snapshotCreatedTasks() async -> [LiviiCreatedTaskSummary] { createdTasks }
-    func snapshotProposedActionPlans() async -> [LiviiProposedActionPlan] { proposedPlans }
-    func snapshotProposedWorkspacePlans() async -> [LiviiProposedWorkspacePlan] { proposedWorkspacePlans }
+    func recordedWorkspacePlans() async -> [LiviiProposedWorkspacePlan] { proposedWorkspacePlans }
 }
 
 private actor ReentrantMemoryRuntime: LiviiInferenceRuntime {
@@ -90,7 +81,7 @@ final class LiviiHostileParserAndMemoryTests: XCTestCase {
     func testDispatchRejectsTruncatedJSONCleanlyWithoutCrashing() async {
         let registry = LiviiTaskToolRegistry()
         let handler = StubTaskStoreHandler()
-        await registry.register(handler)
+        await registry.setHandler(handler)
 
         let truncatedPayloads: [(String, String)] = [
             ("create_task", "{\"title\":\"Review Q1"),
@@ -131,7 +122,7 @@ final class LiviiHostileParserAndMemoryTests: XCTestCase {
     func testEmptyArraysRejectedGracefully() async {
         let registry = LiviiTaskToolRegistry()
         let handler = StubTaskStoreHandler()
-        await registry.register(handler)
+        await registry.setHandler(handler)
 
         XCTAssertTrue(LiviiDecodedActionPlanPayload.parseTasksJSON("[]").isEmpty)
         XCTAssertTrue(LiviiDecodedActionPlanPayload.parseTasksJSON("{not valid json").isEmpty)
@@ -152,7 +143,7 @@ final class LiviiHostileParserAndMemoryTests: XCTestCase {
     func testMixedSpanishEnglishAndExtraUnknownParametersSucceed() async throws {
         let registry = LiviiTaskToolRegistry()
         let handler = StubTaskStoreHandler()
-        await registry.register(handler)
+        await registry.setHandler(handler)
 
         let hostileMixedJSON = """
         {
@@ -191,7 +182,6 @@ final class LiviiHostileParserAndMemoryTests: XCTestCase {
             observeMemoryWarnings: false
         )
 
-        // 1. Idle memory warning releases loaded session immediately
         try await engine.prepare(modelURL: modelURL)
         let loadedBeforeIdleWarning = await engine.isSessionLoaded
         XCTAssertTrue(loadedBeforeIdleWarning)
@@ -204,7 +194,6 @@ final class LiviiHostileParserAndMemoryTests: XCTestCase {
         XCTAssertEqual(warningCountAfterIdle, 1)
         XCTAssertEqual(closeCountAfterIdle, 1)
 
-        // 2. Reentrant memory warning fired mid-turn defers release until turn finishes, then next turn reloads
         await runtime.setSendHook {
             await engine.handleMemoryWarning()
         }
@@ -220,7 +209,6 @@ final class LiviiHostileParserAndMemoryTests: XCTestCase {
         XCTAssertEqual(warningCountAfterTurn, 2)
         XCTAssertFalse(loadedAfterDeferredRelease)
 
-        // Subsequent turn recovers cleanly by reloading the session
         await runtime.setSendHook(nil)
         let secondReply = try await engine.sendTurn(
             parts: [.text("Plan afternoon")],
