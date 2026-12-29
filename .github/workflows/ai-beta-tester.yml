@@ -1,0 +1,151 @@
+name: AI Beta Tester (Livii)
+
+on:
+  workflow_dispatch:
+    inputs:
+      flow_path:
+        description: "Ruta al archivo o carpeta de flujos Maestro"
+        required: false
+        default: ".maestro"
+      bundle_id:
+        description: "Bundle ID de LiviiApp para Simulator"
+        required: false
+        default: "com.livii.app"
+      create_issue:
+        description: "Abrir GitHub Issue con BETA_BUG_REPORT.md"
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  beta-test-and-audit:
+    runs-on: macos-15
+    timeout-minutes: 35
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Prepare artifacts directory
+        run: |
+          mkdir -p beta_artifacts/screenshots beta_artifacts/crashes
+
+      - name: Generate Xcode project (xcodegen)
+        run: |
+          if [ -f "project.yml" ]; then
+            brew list xcodegen >/dev/null 2>&1 || brew install xcodegen
+            xcodegen generate
+          fi
+
+      - name: Select and boot iPhone Simulator
+        id: sim
+        run: |
+          SIM_UDID=$(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          data = json.load(sys.stdin)["devices"]
+          for runtime in sorted(data.keys(), reverse=True):
+              if "iOS" not in runtime:
+                  continue
+              for dev in data[runtime]:
+                  if dev.get("isAvailable") and "iPhone" in dev.get("name", ""):
+                      print(dev["udid"])
+                      sys.exit(0)
+          sys.exit(1)
+          ')
+          echo "udid=$SIM_UDID" >> "$GITHUB_OUTPUT"
+          xcrun simctl boot "$SIM_UDID" || true
+          xcrun simctl bootstatus "$SIM_UDID" -b
+
+      - name: Build LiviiApp for iOS Simulator
+        run: |
+          xcodebuild \
+            -scheme LiviiApp \
+            -configuration Debug \
+            -destination "id=${{ steps.sim.outputs.udid }}" \
+            -derivedDataPath build_sim \
+            CODE_SIGNING_ALLOWED=NO \
+            build | tail -n 80
+
+      - name: Install LiviiApp on Simulator
+        id: install
+        run: |
+          APP_PATH=$(find build_sim/Build/Products/Debug-iphonesimulator -maxdepth 2 -name "*.app" | head -n 1)
+          if [ -z "$APP_PATH" ]; then
+            echo "No se encontró el bundle .app compilado."
+            exit 1
+          fi
+          ACTUAL_BUNDLE_ID=$(/usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$APP_PATH/Info.plist" 2>/dev/null || echo "${{ inputs.bundle_id }}")
+          echo "bundle_id=$ACTUAL_BUNDLE_ID" >> "$GITHUB_OUTPUT"
+          xcrun simctl install "${{ steps.sim.outputs.udid }}" "$APP_PATH"
+
+      - name: Install Maestro CLI
+        run: |
+          curl -Ls "https://get.maestro.mobile.dev" | bash
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+
+      - name: Run Maestro beta-testing flows
+        run: |
+          export PATH="$HOME/.maestro/bin:$PATH"
+          maestro test "${{ inputs.flow_path }}" \
+            -e APP_ID="${{ steps.install.outputs.bundle_id }}" \
+            --format junit \
+            --output beta_artifacts/maestro_junit.xml \
+            --debug-output beta_artifacts/maestro_debug || true
+
+          find . -maxdepth 3 -name "*.png" \
+            -not -path "./.git/*" \
+            -not -path "./build_sim/*" \
+            -not -path "./beta_artifacts/screenshots/*" \
+            -exec cp {} beta_artifacts/screenshots/ \; 2>/dev/null || true
+
+          xcrun simctl io "${{ steps.sim.outputs.udid }}" screenshot beta_artifacts/screenshots/99_final_state.png || true
+
+      - name: Collect Simulator logs and crash reports
+        if: always()
+        run: |
+          xcrun simctl spawn "${{ steps.sim.outputs.udid }}" log show \
+            --predicate 'process == "LiviiApp"' \
+            --last 10m \
+            --style compact > beta_artifacts/sim_logs.txt 2>/dev/null || true
+
+          cp "$HOME/Library/Logs/DiagnosticReports/"*LiviiApp*.ips beta_artifacts/crashes/ 2>/dev/null || true
+          cp "$HOME/Library/Logs/DiagnosticReports/"*LiviiApp*.crash beta_artifacts/crashes/ 2>/dev/null || true
+
+      - name: Run AI Beta Tester Auditor (Gemini)
+        if: always()
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: "gemini-2.5-flash"
+        run: |
+          python3 -m pip install --quiet google-genai pillow
+          python3 scripts/ai_beta_auditor.py \
+            --artifacts-dir beta_artifacts \
+            --output beta_artifacts/BETA_BUG_REPORT.md
+
+      - name: Upload Beta Test Report & Evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: livii-beta-report-${{ github.run_number }}
+          path: |
+            beta_artifacts/BETA_BUG_REPORT.md
+            beta_artifacts/beta_report.json
+            beta_artifacts/screenshots/
+            beta_artifacts/crashes/
+            beta_artifacts/maestro_junit.xml
+          retention-days: 7
+
+      - name: Open GitHub Issue with Bug Report
+        if: always() && inputs.create_issue == true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ -f "beta_artifacts/BETA_BUG_REPORT.md" ]; then
+            gh issue create \
+              --title "AI Beta Tester Report — Run #${{ github.run_number }}" \
+              --body-file beta_artifacts/BETA_BUG_REPORT.md
+          fi
