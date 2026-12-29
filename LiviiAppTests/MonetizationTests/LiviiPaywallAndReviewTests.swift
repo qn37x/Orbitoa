@@ -34,6 +34,14 @@ private final class SpyReviewRequester: LiviiReviewRequester {
     }
 }
 
+private final class MutableClock: @unchecked Sendable {
+    var now: Date
+
+    init(_ start: Date) {
+        self.now = start
+    }
+}
+
 @MainActor
 final class LiviiPaywallAndReviewTests: XCTestCase {
     private var suiteName: String = ""
@@ -51,37 +59,87 @@ final class LiviiPaywallAndReviewTests: XCTestCase {
         super.tearDown()
     }
 
-    func testFourFreeRealTurnsAllowedThenFifthOpensPaywallUntilUnlocked() async {
+    func testSevenDayUnlimitedTrialThenPaywallAndLimitedModeUntilUnlocked() async {
+        let start = Date(timeIntervalSince1970: 1_770_000_000)
+        let clock = MutableClock(start)
         let store = LiviiEntitlementStore(userDefaults: defaults)
         let client = StubStoreClient()
-        let storeManager = LiviiStoreManager(client: client, persistence: store)
+        let storeManager = LiviiStoreManager(
+            client: client,
+            persistence: store,
+            nowProvider: { clock.now }
+        )
+        storeManager.startFreeTrialIfNeeded()
         let viewModel = AICompanionViewModel(storeManager: storeManager)
 
-        for turn in 1...4 {
+        XCTAssertTrue(storeManager.isInFreeTrial)
+        XCTAssertFalse(storeManager.hasTrialExpired)
+        XCTAssertFalse(storeManager.isLimitedModeActive)
+        XCTAssertEqual(storeManager.trialDaysRemaining, 7)
+
+        // Unlimited turns during the 7-day free trial (more than 4 turns allowed)
+        for turn in 1...6 {
             viewModel.draftText = "Plan task \(turn)"
             viewModel.sendDraft(existingTasks: [])
-            XCTAssertFalse(viewModel.isShowingPaywall, "Turn \(turn) should stay free")
-            XCTAssertEqual(storeManager.freeTurnsUsed, turn)
+            XCTAssertFalse(viewModel.isShowingPaywall, "Turn \(turn) should stay unlimited during 7-day trial")
         }
+        XCTAssertFalse(storeManager.requiresPaywallForNextTurn)
 
-        XCTAssertEqual(storeManager.remainingFreeTurns, 0)
+        // Advance clock past 7 days: trial expires, limited mode activates, paywall triggers
+        clock.now = start.addingTimeInterval(7 * 24 * 60 * 60 + 60)
+        XCTAssertFalse(storeManager.isInFreeTrial)
+        XCTAssertTrue(storeManager.hasTrialExpired)
+        XCTAssertTrue(storeManager.isLimitedModeActive)
         XCTAssertTrue(storeManager.requiresPaywallForNextTurn)
+        XCTAssertTrue(storeManager.shouldAutoPresentExpiredPaywall)
+        XCTAssertEqual(storeManager.trialDaysRemaining, 0)
 
-        let messageCountBeforeFifth = viewModel.messages.count
-        viewModel.draftText = "Fifth turn should open paywall"
+        let messageCountBeforeExpiredTurn = viewModel.messages.count
+        viewModel.draftText = "Turn after 7-day trial expired"
         viewModel.sendDraft(existingTasks: [])
 
         XCTAssertTrue(viewModel.isShowingPaywall)
-        XCTAssertEqual(viewModel.messages.count, messageCountBeforeFifth)
+        XCTAssertEqual(viewModel.messages.count, messageCountBeforeExpiredTurn)
 
-        // Purchasing unlocks turn 5 immediately
+        // Purchasing Lifetime unlocks immediately
         _ = await storeManager.purchase(.launchWeek)
         viewModel.isShowingPaywall = false
-        viewModel.draftText = "Fifth turn after lifetime unlock"
+        XCTAssertFalse(storeManager.isLimitedModeActive)
+        XCTAssertTrue(storeManager.hasFullAccess)
+
+        viewModel.draftText = "Turn after lifetime unlock"
         viewModel.sendDraft(existingTasks: [])
 
         XCTAssertFalse(viewModel.isShowingPaywall)
-        XCTAssertGreaterThan(viewModel.messages.count, messageCountBeforeFifth)
+        XCTAssertGreaterThan(viewModel.messages.count, messageCountBeforeExpiredTurn)
+    }
+
+    func testExpiredTrialAutoPresentsPaywallOnceAndAllowsLimitedModeAfterDismiss() {
+        let start = Date(timeIntervalSince1970: 1_770_000_000)
+        let clock = MutableClock(start)
+        let store = LiviiEntitlementStore(userDefaults: defaults)
+        let storeManager = LiviiStoreManager(
+            client: StubStoreClient(),
+            persistence: store,
+            nowProvider: { clock.now }
+        )
+        let coordinator = LiviiRootCoordinator(storeManager: storeManager)
+        coordinator.completeOnboardingFlow()
+
+        XCTAssertFalse(coordinator.isShowingPaywall)
+        coordinator.evaluateTrialPaywallIfNeeded()
+        XCTAssertFalse(coordinator.isShowingPaywall)
+
+        // Move past 7 days -> paywall auto-presents once
+        clock.now = start.addingTimeInterval(7 * 24 * 60 * 60 + 1)
+        coordinator.evaluateTrialPaywallIfNeeded()
+        XCTAssertTrue(coordinator.isShowingPaywall)
+        XCTAssertTrue(storeManager.hasShownTrialExpiredPaywall)
+
+        // Dismissing lets the user continue in limited mode without re-prompting on next activation
+        coordinator.isShowingPaywall = false
+        coordinator.evaluateTrialPaywallIfNeeded()
+        XCTAssertFalse(coordinator.isShowingPaywall)
     }
 
     func testFirstCompletedActionPlanTriggersReviewStrictlyOnce() throws {

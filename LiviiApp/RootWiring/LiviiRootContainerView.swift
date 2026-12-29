@@ -4,6 +4,7 @@ import SwiftUI
 private enum RootModalDestination: Identifiable {
     case appSheet(AppSheet)
     case widgetGuide
+    case paywall
 
     var id: String {
         switch self {
@@ -11,6 +12,8 @@ private enum RootModalDestination: Identifiable {
             return "sheet-\(sheet.id)"
         case .widgetGuide:
             return "widgetGuide"
+        case .paywall:
+            return "paywall"
         }
     }
 }
@@ -98,6 +101,7 @@ public struct LiviiRootContainerView: View {
             .onChange(of: scenePhase) { _, newPhase in
                 if newPhase == .active {
                     coordinator.reconcileWidgetMutations(in: modelContext)
+                    coordinator.evaluateTrialPaywallIfNeeded()
                 }
             }
             .onChange(of: activeProfile?.hapticsEnabled) { _, _ in
@@ -106,6 +110,7 @@ public struct LiviiRootContainerView: View {
             .task {
                 coordinator.bootstrapIfNeeded(in: modelContext)
                 coordinator.storeManager.start()
+                coordinator.evaluateTrialPaywallIfNeeded()
                 LiviiHaptics.sync(with: activeProfile)
             }
     }
@@ -147,6 +152,9 @@ private extension LiviiRootContainerView {
                 if coordinator.isShowingWidgetGuide {
                     return .widgetGuide
                 }
+                if coordinator.isShowingPaywall {
+                    return .paywall
+                }
                 return nil
             },
             set: { newValue in
@@ -154,10 +162,13 @@ private extension LiviiRootContainerView {
                 case .none:
                     coordinator.router.dismissSheet()
                     coordinator.isShowingWidgetGuide = false
+                    coordinator.isShowingPaywall = false
                 case .appSheet(let sheet):
                     coordinator.presentSheet(sheet)
                 case .widgetGuide:
                     coordinator.openWidgetGuide()
+                case .paywall:
+                    coordinator.isShowingPaywall = true
                 }
             }
         )
@@ -173,6 +184,10 @@ private extension LiviiRootContainerView {
             LiviiSheetDestinationView(sheet: sheet, coordinator: coordinator)
         case .widgetGuide:
             widgetGuideSheet(for: coordinator)
+        case .paywall:
+            LiviiPaywallView(storeManager: coordinator.storeManager) {
+                coordinator.isShowingPaywall = false
+            }
         }
     }
 
@@ -348,7 +363,7 @@ private extension LiviiRootContainerView {
         OnboardingFlowView(
             profile: activeProfile ?? UserProfile(hasCompletedOnboarding: false)
         ) {
-            coordinator.router.isShowingOnboarding = false
+            coordinator.completeOnboardingFlow()
         }
         .id(activeProfile?.id)
     }

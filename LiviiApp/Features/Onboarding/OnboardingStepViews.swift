@@ -1,19 +1,26 @@
 import SwiftUI
 
-/// Step 1: Grok-Bot-styled editorial welcome introducing the Cosmic Latte squircle AI companion.
+/// Step 1: Grok-Bot-styled editorial welcome introducing the Cosmic Latte squircle AI companion and 7-day free trial.
 struct OnboardingWelcomeStepView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: LiviiSpacing.lg) {
             VStack(spacing: LiviiSpacing.sm) {
                 LiviiOrbMascotView(mood: .waving, size: 108)
 
-                Text("Your calm on-device companion")
-                    .font(LiviiTypography.caption)
-                    .foregroundStyle(LiviiColor.secondaryInk)
+                Text("7-DAY UNLIMITED FREE TRIAL")
+                    .font(LiviiTypography.microLabel)
+                    .tracking(0.9)
+                    .foregroundStyle(LiviiColor.warmCream)
                     .padding(.horizontal, LiviiSpacing.sm)
                     .padding(.vertical, 5)
                     .background(LiviiColor.oledElevated, in: Capsule())
                     .overlay(Capsule().strokeBorder(LiviiColor.hairlineBorder, lineWidth: 1))
+
+                Text("Try every Livii feature unlimited for 7 days—no card needed.")
+                    .font(LiviiTypography.caption)
+                    .foregroundStyle(LiviiColor.secondaryInk)
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, LiviiSpacing.md)
             }
             .frame(maxWidth: .infinity)
             .padding(.vertical, LiviiSpacing.lg)
@@ -21,8 +28,14 @@ struct OnboardingWelcomeStepView: View {
 
             VStack(spacing: LiviiSpacing.sm) {
                 highlightRow(
-                    systemImage: "calendar.day.timeline.left",
+                    systemImage: "sparkles",
                     color: .cream,
+                    title: "7 days unlimited, then free limited mode",
+                    detail: "Explore full private AI and planning for 7 days. Keep using core planning after, or unlock Lifetime."
+                )
+                highlightRow(
+                    systemImage: "calendar.day.timeline.left",
+                    color: .butter,
                     title: "Visual day timeline",
                     detail: "See morning, day, and evening anchors without calendar clutter."
                 )
@@ -33,7 +46,7 @@ struct OnboardingWelcomeStepView: View {
                     detail: "Stay anchored with soothing soundscapes and soft progress rings."
                 )
                 highlightRow(
-                    systemImage: "sparkles",
+                    systemImage: "checklist",
                     color: .sage,
                     title: "Zero-guilt routines",
                     detail: "Flexible lists and small wins that adapt to your energy."
@@ -335,7 +348,7 @@ struct OnboardingStreakUnlockStepView: View {
     }
 }
 
-/// Step 6: Optional local display name step (zero accounts, zero cloud sync).
+/// Step 6: Optional local display name step with 7-day unlimited trial summary (zero accounts, zero cloud sync).
 struct OnboardingLocalNameStepView: View {
     @Binding var preferredName: String
 
@@ -345,12 +358,15 @@ struct OnboardingLocalNameStepView: View {
                 LiviiOrbMascotView(mood: .happy, size: 74)
 
                 VStack(alignment: .leading, spacing: LiviiSpacing.xxs) {
-                    Text("100% on-device")
+                    Text("Your 7-day unlimited trial starts today")
                         .font(LiviiTypography.cardTitle)
                         .foregroundStyle(LiviiColor.primaryInk)
-                    Text("No account, no email, and no cloud sync—just your private space.")
-                        .font(LiviiTypography.cardSubtitle)
-                        .foregroundStyle(LiviiColor.secondaryInk)
+                    Text(
+                        "Try all of Livii unlimited for 7 days, 100% on-device. "
+                            + "After 7 days, keep using core planning with limited features or unlock Lifetime."
+                    )
+                    .font(LiviiTypography.cardSubtitle)
+                    .foregroundStyle(LiviiColor.secondaryInk)
                 }
             }
             .padding(LiviiSpacing.md)

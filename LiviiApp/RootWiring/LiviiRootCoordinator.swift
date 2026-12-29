@@ -57,6 +57,7 @@ public final class LiviiRootCoordinator {
     public var router: AppRouter
     public var focusedTask: LiviiTask?
     public var isShowingWidgetGuide: Bool
+    public var isShowingPaywall: Bool
     public var isVoiceActionBarPresented: Bool
     public private(set) var hasBootstrapped: Bool
     public private(set) var bootstrapErrorMessage: String?
@@ -87,6 +88,7 @@ public final class LiviiRootCoordinator {
         self.router = router ?? AppRouter()
         self.focusedTask = focusedTask
         self.isShowingWidgetGuide = isShowingWidgetGuide
+        self.isShowingPaywall = false
         self.isVoiceActionBarPresented = false
         self.hasBootstrapped = false
         self.bootstrapErrorMessage = nil
@@ -140,6 +142,9 @@ public final class LiviiRootCoordinator {
             }
 
             router.isShowingOnboarding = !profile.hasCompletedOnboarding
+            if profile.hasCompletedOnboarding {
+                storeManager.startFreeTrialIfNeeded()
+            }
 
             applyPendingWidgetMutations(in: context, referenceDate: referenceDate)
 
@@ -148,6 +153,7 @@ public final class LiviiRootCoordinator {
             )
             syncWidgetTasks(from: tasks, referenceDate: referenceDate)
             consumePendingDeepLinkIfNeeded()
+            evaluateTrialPaywallIfNeeded()
 
             hasBootstrapped = true
             bootstrapErrorMessage = nil
@@ -181,6 +187,7 @@ public final class LiviiRootCoordinator {
         router.popToRoot()
         router.dismissSheet()
         isShowingWidgetGuide = false
+        isShowingPaywall = false
         router.isShowingOnboarding = false
     }
 
@@ -192,6 +199,7 @@ public final class LiviiRootCoordinator {
     /// Presents a modal `AppSheet` while clearing any conflicting sheets or onboarding covers.
     public func presentSheet(_ sheet: AppSheet) {
         isShowingWidgetGuide = false
+        isShowingPaywall = false
         router.isShowingOnboarding = false
         router.present(sheet)
     }
@@ -204,6 +212,7 @@ public final class LiviiRootCoordinator {
     /// Opens the interactive Widget Gallery guide while dismissing conflicting modals.
     public func openWidgetGuide() {
         router.dismissSheet()
+        isShowingPaywall = false
         router.isShowingOnboarding = false
         isShowingWidgetGuide = true
     }
@@ -212,6 +221,7 @@ public final class LiviiRootCoordinator {
     public func replayOnboarding() {
         router.dismissSheet()
         isShowingWidgetGuide = false
+        isShowingPaywall = false
         router.isShowingOnboarding = true
     }
 
@@ -285,9 +295,11 @@ public final class LiviiRootCoordinator {
         sharedDefaults.saveWidgetTasks(snapshots)
         liveActivityManager.reloadWidgets(at: referenceDate)
     }
+}
 
+private extension LiviiRootCoordinator {
     @discardableResult
-    private func applyPendingWidgetMutations(
+    func applyPendingWidgetMutations(
         in context: ModelContext,
         referenceDate: Date
     ) -> Int {
@@ -320,7 +332,7 @@ public final class LiviiRootCoordinator {
         }
     }
 
-    private func consumePendingDeepLinkIfNeeded() {
+    func consumePendingDeepLinkIfNeeded() {
         guard let urlString = sharedDefaults.consumePendingDeepLink(),
               let url = URL(string: urlString) else {
             return
@@ -328,8 +340,9 @@ public final class LiviiRootCoordinator {
         handleIncomingURL(url)
     }
 
-    private func applyCoreDeepLink(_ deepLink: LiviiDeepLink) {
+    func applyCoreDeepLink(_ deepLink: LiviiDeepLink) {
         isShowingWidgetGuide = false
+        isShowingPaywall = false
         router.isShowingOnboarding = false
 
         switch deepLink {
@@ -351,8 +364,31 @@ public final class LiviiRootCoordinator {
 }
 
 public extension LiviiRootCoordinator {
+    /// Finishes onboarding and starts the 7-day unlimited free trial clock.
+    func completeOnboardingFlow() {
+        router.isShowingOnboarding = false
+        storeManager.startFreeTrialIfNeeded()
+    }
+
+    /// Presents the paywall once automatically after the 7-day trial expires so users can unlock or stay in limited mode.
+    func evaluateTrialPaywallIfNeeded() {
+        guard !router.isShowingOnboarding,
+              router.activeSheet == nil,
+              !isShowingWidgetGuide,
+              storeManager.shouldAutoPresentExpiredPaywall else {
+            return
+        }
+        storeManager.markTrialExpiredPaywallShown()
+        isShowingPaywall = true
+    }
+
     /// Expands the global hold-to-speak voice action bar from the LLM orb icon and begins listening.
     func presentVoiceActionBar() {
+        guard storeManager.canStartRealTurn() else {
+            isShowingPaywall = true
+            LiviiHaptics.lightImpact()
+            return
+        }
         quickVoiceController.language = aiCompanionViewModel.selectedLanguage
         isVoiceActionBarPresented = true
         quickVoiceController.startListening()

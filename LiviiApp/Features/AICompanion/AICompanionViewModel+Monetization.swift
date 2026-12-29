@@ -1,7 +1,7 @@
 import Foundation
 
 public extension AICompanionViewModel {
-    /// Checks whether the user can start another real Livii turn, presenting the paywall once 4 free turns are used.
+    /// Checks whether the user is in the 7-day unlimited trial or owns Lifetime; otherwise presents the paywall.
     func allowsRealTurnOrPresentPaywall() -> Bool {
         guard let storeManager else { return true }
         if storeManager.canStartRealTurn() {
@@ -12,7 +12,7 @@ public extension AICompanionViewModel {
         return false
     }
 
-    /// Records a completed real turn with Livii toward the 4-turn offline Aha Moment limit.
+    /// Records a completed real turn with Livii and ensures the 7-day trial clock is active.
     func recordCompletedTurnIfNeeded() {
         storeManager?.recordCompletedRealTurn()
     }

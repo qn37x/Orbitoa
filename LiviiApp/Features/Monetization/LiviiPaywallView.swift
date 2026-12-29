@@ -70,6 +70,26 @@ private extension LiviiPaywallView {
         activeProducts.first { $0.id == selectedProductID } ?? activeProducts.first
     }
 
+    var heroHeadline: String {
+        storeManager.hasTrialExpired
+            ? "Your 7-day free trial has ended"
+            : "Keep planning calmly with Livii"
+    }
+
+    var heroSubtitle: String {
+        if storeManager.hasTrialExpired {
+            return "You can keep using Livii with limited features, or unlock unlimited private AI "
+                + "and full access forever with a single one-time purchase."
+        }
+        if storeManager.isInFreeTrial {
+            let days = storeManager.trialDaysRemaining
+            let unit = days == 1 ? "day" : "days"
+            return "You have \(days) \(unit) left in your unlimited free trial. "
+                + "Unlock Livii forever anytime with a single one-time purchase."
+        }
+        return "Unlock unlimited private, offline planning with Livii with a single one-time purchase."
+    }
+
     var ambientGlow: some View {
         RadialGradient(
             colors: [Self.accentFill.opacity(0.09), Self.accentFill.opacity(0.02), .clear],
@@ -114,19 +134,16 @@ private extension LiviiPaywallView {
         VStack(spacing: LiviiSpacing.sm) {
             LiviiOrbMascotView(mood: .happy, size: 84)
 
-            Text("Keep planning calmly with Livii")
+            Text(heroHeadline)
                 .font(LiviiTypography.sheetHeadline)
                 .foregroundStyle(Color.white)
                 .multilineTextAlignment(.center)
 
-            Text(
-                "You’ve experienced your 4 free turns with Livii. "
-                    + "Unlock unlimited private, offline planning with a single one-time purchase."
-            )
-            .font(LiviiTypography.bodyRegular)
-            .foregroundStyle(Color.white.opacity(0.74))
-            .multilineTextAlignment(.center)
-            .fixedSize(horizontal: false, vertical: true)
+            Text(heroSubtitle)
+                .font(LiviiTypography.bodyRegular)
+                .foregroundStyle(Color.white.opacity(0.74))
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 
@@ -325,6 +342,18 @@ private extension LiviiPaywallView {
             }
             .buttonStyle(.plain)
             .disabled(storeManager.isPurchasing || storeManager.isRestoring)
+
+            if storeManager.hasTrialExpired {
+                Button {
+                    closePaywall()
+                } label: {
+                    Text("Continue with limited features")
+                        .font(LiviiTypography.cardSubtitle)
+                        .foregroundStyle(Color.white.opacity(0.72))
+                        .frame(minHeight: 40)
+                }
+                .buttonStyle(.plain)
+            }
 
             Text("One-time non-consumable purchase billed through your Apple Account. No renewal.")
                 .font(LiviiTypography.microLabel)

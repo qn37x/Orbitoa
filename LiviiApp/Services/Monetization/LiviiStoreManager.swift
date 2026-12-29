@@ -1,16 +1,20 @@
 import Foundation
 import Observation
 
-/// Observable StoreKit 2 manager governing lifetime unlocks, offline persistence, and Livii's 4-turn free limit.
+/// Observable StoreKit 2 manager governing lifetime unlocks, offline persistence, and Livii's 7-day unlimited trial.
 @Observable
 @MainActor
 public final class LiviiStoreManager {
     public static let freeTurnLimit = 4
+    public static let freeTrialDurationDays = 7
+    public static let freeTrialDurationSeconds: TimeInterval = TimeInterval(freeTrialDurationDays * 24 * 60 * 60)
 
     public private(set) var products: [LiviiStoreProduct] = []
     public private(set) var hasLifetimeAccess: Bool
     public private(set) var purchasedProductIDs: Set<String>
     public private(set) var freeTurnsUsed: Int
+    public private(set) var trialStartedAt: Date?
+    public private(set) var hasShownTrialExpiredPaywall: Bool
     public private(set) var isLoadingProducts = false
     public private(set) var isPurchasing = false
     public private(set) var isRestoring = false
@@ -25,12 +29,45 @@ public final class LiviiStoreManager {
     @ObservationIgnored private let transactionObserverTaskBox = LiviiTaskBox<Void, Never>()
     private var hasStarted = false
 
+    public var trialEndsAt: Date? {
+        trialStartedAt?.addingTimeInterval(Self.freeTrialDurationSeconds)
+    }
+
+    public var isInFreeTrial: Bool {
+        guard !hasLifetimeAccess, let endsAt = trialEndsAt else { return false }
+        return nowProvider() < endsAt
+    }
+
+    public var hasTrialExpired: Bool {
+        guard !hasLifetimeAccess, let endsAt = trialEndsAt else { return false }
+        return nowProvider() >= endsAt
+    }
+
+    public var trialDaysRemaining: Int {
+        guard !hasLifetimeAccess, let endsAt = trialEndsAt else { return 0 }
+        let remaining = endsAt.timeIntervalSince(nowProvider())
+        guard remaining > 0 else { return 0 }
+        return min(Self.freeTrialDurationDays, max(1, Int(ceil(remaining / 86_400))))
+    }
+
+    public var hasFullAccess: Bool {
+        hasLifetimeAccess || isInFreeTrial
+    }
+
+    public var isLimitedModeActive: Bool {
+        !hasLifetimeAccess && hasTrialExpired
+    }
+
+    public var shouldAutoPresentExpiredPaywall: Bool {
+        isLimitedModeActive && !hasShownTrialExpiredPaywall
+    }
+
     public var remainingFreeTurns: Int {
-        max(0, Self.freeTurnLimit - freeTurnsUsed)
+        hasFullAccess ? Self.freeTurnLimit : 0
     }
 
     public var requiresPaywallForNextTurn: Bool {
-        !hasLifetimeAccess && freeTurnsUsed >= Self.freeTurnLimit
+        isLimitedModeActive
     }
 
     /// Ordered StoreKit 2 products active for the current launch pricing phase.
@@ -56,6 +93,8 @@ public final class LiviiStoreManager {
         self.hasLifetimeAccess = cachedEntitlement.hasLifetimeAccess
         self.purchasedProductIDs = cachedEntitlement.purchasedProductIDs
         self.freeTurnsUsed = resolvedPersistence.loadFreeAITurnsUsed()
+        self.trialStartedAt = resolvedPersistence.loadTrialStartedAt()
+        self.hasShownTrialExpiredPaywall = resolvedPersistence.loadHasShownTrialExpiredPaywall()
     }
 
     /// Starts StoreKit 2 transaction observation, hydrates verified entitlements, and loads catalog prices.
@@ -74,6 +113,21 @@ public final class LiviiStoreManager {
             await self.refreshEntitlements()
             await self.loadProducts()
         }
+    }
+
+    /// Starts the offline 7-day unlimited free trial clock once if not already recorded.
+    public func startFreeTrialIfNeeded() {
+        guard trialStartedAt == nil else { return }
+        let started = nowProvider()
+        trialStartedAt = started
+        persistence.saveTrialStartedAt(started)
+    }
+
+    /// Records that the automatic post-trial paywall was presented so users can continue in limited mode.
+    public func markTrialExpiredPaywallShown() {
+        guard !hasShownTrialExpiredPaywall else { return }
+        hasShownTrialExpiredPaywall = true
+        persistence.saveHasShownTrialExpiredPaywall(true)
     }
 
     /// Loads localized product metadata and StoreKit `displayPrice` values without hardcoding amounts.
@@ -172,14 +226,15 @@ public final class LiviiStoreManager {
         }
     }
 
-    /// Returns `true` when the user has lifetime access or remaining free Livii turns.
+    /// Returns `true` during the 7-day unlimited trial or with lifetime access; `false` once the trial expires.
     public func canStartRealTurn() -> Bool {
-        hasLifetimeAccess || freeTurnsUsed < Self.freeTurnLimit
+        hasLifetimeAccess || !hasTrialExpired
     }
 
-    /// Increments and persists the completed real-turn counter for non-unlocked users.
+    /// Ensures the 7-day trial clock is active and records completed AI turns for non-unlocked users.
     public func recordCompletedRealTurn() {
         guard !hasLifetimeAccess else { return }
+        startFreeTrialIfNeeded()
         freeTurnsUsed += 1
         persistence.saveFreeAITurnsUsed(freeTurnsUsed)
     }
