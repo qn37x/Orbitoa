@@ -79,6 +79,26 @@ enum AICompanionTaskPersistence {
         return (firstPlan.planTitle, proposals)
     }
 
+    static func makeAcceptedProposals(
+        from createdTasks: [LiviiCreatedTaskResult]
+    ) -> [AICompanionProposedTask] {
+        let isoParser = ISO8601DateFormatter()
+        return createdTasks.map { created in
+            let parsedStart = created.scheduledStartISO.flatMap { isoParser.date(from: $0) }
+            let section = TaskSection(rawValue: created.sectionRaw) ?? .anytime
+            return AICompanionProposedTask(
+                title: created.title,
+                emoji: created.emoji,
+                badgeColor: LiviiBadgeColorMapper.nearestBadgeColor(forHex: created.badgeColorHex),
+                section: section,
+                priority: .medium,
+                durationMinutes: created.durationMinutes,
+                suggestedStartTime: parsedStart,
+                isAccepted: true
+            )
+        }
+    }
+
     static func compactCategoryLabel(from planTitle: String, maxLength: Int = 28) -> String? {
         let trimmed = planTitle.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return nil }

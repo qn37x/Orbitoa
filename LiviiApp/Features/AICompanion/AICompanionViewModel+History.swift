@@ -10,10 +10,12 @@ public extension AICompanionViewModel {
         bindChatHistoryStore(ChatHistoryStore(modelContext: modelContext))
     }
 
-    /// Starts a fresh persisted chat session, resets the transcript, and resets engine context.
+    /// Starts a fresh unsaved chat draft without persisting an empty session until the first user message is sent.
     @discardableResult
     func startNewChat(at date: Date = Date()) -> LiviiChatSession? {
         sessionGeneration += 1
+        activeTurnTask?.cancel()
+        activeTurnTask = nil
         cancelVoiceCapture()
         cancelEmpatheticVoiceCapture()
         voiceResponder.stopSpeaking()
@@ -24,27 +26,23 @@ public extension AICompanionViewModel {
         isThinking = false
         orbMood = .waving
 
-        let created: LiviiChatSession?
+        activeSession = nil
+        activeSessionID = nil
         if let store = chatHistoryStore {
-            let session = store.createSession(at: date)
-            activeSession = session
-            activeSessionID = session.id
-            chatSessions = store.fetchSessions()
-            created = session
-        } else {
-            activeSession = nil
-            activeSessionID = nil
-            created = nil
+            pruneEmptySessions(in: store)
+            chatSessions = store.fetchSessions().filter { !$0.messages.isEmpty }
         }
 
         messages = [Self.makeWelcomeMessage(at: date)]
         Task { await companionService.resetConversation() }
-        return created
+        return nil
     }
 
     /// Switches the active conversation to `session`, loading its persisted messages and resetting engine context.
     func selectSession(_ session: LiviiChatSession) {
         sessionGeneration += 1
+        activeTurnTask?.cancel()
+        activeTurnTask = nil
         cancelVoiceCapture()
         cancelEmpatheticVoiceCapture()
         voiceResponder.stopSpeaking()
@@ -59,17 +57,17 @@ public extension AICompanionViewModel {
         activeSessionID = session.id
         loadMessages(from: session)
         if let store = chatHistoryStore {
-            chatSessions = store.fetchSessions()
+            chatSessions = store.fetchSessions().filter { !$0.messages.isEmpty }
         }
         Task { await companionService.resetConversation() }
     }
 
-    /// Deletes `session` from persistence, switching or creating a fresh session if it was active.
+    /// Deletes `session` from persistence, switching to the next non-empty session or a fresh unsaved draft.
     func deleteSession(_ session: LiviiChatSession, at date: Date = Date()) {
         guard let store = chatHistoryStore else { return }
         let wasActive = (session.id == activeSessionID)
         store.deleteSession(session)
-        let remaining = store.fetchSessions()
+        let remaining = store.fetchSessions().filter { !$0.messages.isEmpty }
         chatSessions = remaining
 
         guard wasActive else { return }
@@ -84,18 +82,24 @@ public extension AICompanionViewModel {
 extension AICompanionViewModel {
     func bindChatHistoryStore(_ store: ChatHistoryStore) {
         chatHistoryStore = store
-        let existing = store.fetchSessions()
+        pruneEmptySessions(in: store)
+        let existing = store.fetchSessions().filter { !$0.messages.isEmpty }
+        chatSessions = existing
         if let latest = existing.first {
             activeSession = latest
             activeSessionID = latest.id
-            chatSessions = existing
             loadMessages(from: latest)
         } else {
-            let fresh = store.createSession()
-            activeSession = fresh
-            activeSessionID = fresh.id
-            chatSessions = store.fetchSessions()
+            activeSession = nil
+            activeSessionID = nil
             messages = [Self.makeWelcomeMessage()]
+        }
+    }
+
+    func pruneEmptySessions(in store: ChatHistoryStore) {
+        let allSessions = store.fetchSessions()
+        for session in allSessions where session.messages.isEmpty {
+            store.deleteSession(session)
         }
     }
 
@@ -110,12 +114,12 @@ extension AICompanionViewModel {
         activeSession = session
         activeSessionID = session.id
         store.appendMessage(message, to: session)
-        chatSessions = store.fetchSessions()
+        chatSessions = store.fetchSessions().filter { !$0.messages.isEmpty }
     }
 
     func persistUpdatedMessage(_ message: AICompanionMessage) {
         guard let store = chatHistoryStore, let session = activeSession else { return }
         store.updateMessage(message, in: session)
-        chatSessions = store.fetchSessions()
+        chatSessions = store.fetchSessions().filter { !$0.messages.isEmpty }
     }
 }

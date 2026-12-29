@@ -58,6 +58,9 @@ final class AICompanionChatHistoryTests: XCTestCase {
         let store1 = ChatHistoryStore(modelContext: container.mainContext)
         let vm1 = AICompanionViewModel(sharedDefaults: defaults, store: store1)
 
+        XCTAssertNil(vm1.activeSessionID)
+        XCTAssertTrue(vm1.chatSessions.isEmpty)
+
         vm1.draftText = "Pay bills for 20 minutes"
         vm1.sendDraft(existingTasks: [], referenceDate: Date(timeIntervalSince1970: 1_700_000_100))
         XCTAssertEqual(vm1.messages.count, 3)
@@ -91,6 +94,8 @@ final class AICompanionChatHistoryTests: XCTestCase {
         try await Task.sleep(nanoseconds: 30_000_000)
 
         XCTAssertEqual(vm.messages.count, 1)
+        XCTAssertNil(vm.activeSessionID)
+        XCTAssertTrue(vm.chatSessions.isEmpty)
         XCTAssertEqual(try container.mainContext.fetchCount(FetchDescriptor<LiviiChatMessage>()), 0)
         let resets = await runtime.resetCount
         XCTAssertEqual(resets, 1)
@@ -113,11 +118,16 @@ final class AICompanionChatHistoryTests: XCTestCase {
         let firstSession = try XCTUnwrap(vm.chatSessions.first)
         XCTAssertEqual(firstSession.title, "First session task")
 
-        let secondSession = try XCTUnwrap(vm.startNewChat(at: t0.addingTimeInterval(60)))
-        XCTAssertEqual(vm.activeSessionID, secondSession.id)
-        XCTAssertEqual(vm.chatSessions.count, 2)
+        // Opening a new chat without sending any prompt must NOT persist an empty session.
+        let deferred = vm.startNewChat(at: t0.addingTimeInterval(60))
+        XCTAssertNil(deferred)
+        XCTAssertNil(vm.activeSessionID)
+        XCTAssertEqual(vm.chatSessions.count, 1)
+
         vm.draftText = "Second session task"
         vm.sendDraft(existingTasks: [], referenceDate: t0.addingTimeInterval(120))
+        XCTAssertEqual(vm.chatSessions.count, 2)
+        let secondSession = try XCTUnwrap(vm.chatSessions.first { $0.id != firstSession.id })
 
         vm.selectSession(firstSession)
         XCTAssertEqual(vm.activeSessionID, firstSession.id)
@@ -128,8 +138,8 @@ final class AICompanionChatHistoryTests: XCTestCase {
         XCTAssertEqual(vm.chatSessions.count, 1)
 
         vm.deleteSession(firstSession, at: t0.addingTimeInterval(240))
-        XCTAssertEqual(vm.chatSessions.count, 1)
-        XCTAssertNotEqual(vm.activeSessionID, firstSession.id)
+        XCTAssertTrue(vm.chatSessions.isEmpty)
+        XCTAssertNil(vm.activeSessionID)
         XCTAssertEqual(vm.messages.count, 1)
 
         var resets = await runtime.resetCount

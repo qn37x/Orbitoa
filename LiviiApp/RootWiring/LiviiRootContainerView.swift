@@ -75,7 +75,8 @@ public struct LiviiRootContainerView: View {
 
             if coordinator.isVoiceActionBarPresented
                 || (!coordinator.router.isShowingOnboarding
-                    && coordinator.router.activeSheet == nil) {
+                    && coordinator.router.activeSheet == nil
+                    && !coordinator.router.isAICompanionSelected) {
                 voiceBarMorphLayer(for: coordinator)
             }
         }
@@ -83,36 +84,36 @@ public struct LiviiRootContainerView: View {
             reduceMotion ? nil : .spring(duration: 0.42, bounce: 0.16),
             value: coordinator.isVoiceActionBarPresented
         )
-            .safeAreaInset(edge: .top, spacing: 0) {
-                if isUsingInMemoryFallback && !dismissedInMemoryBanner {
-                    inMemoryStorageWarningBanner
-                }
+        .safeAreaInset(edge: .top, spacing: 0) {
+            if isUsingInMemoryFallback && !dismissedInMemoryBanner {
+                inMemoryStorageWarningBanner
             }
-            .sheet(item: unifiedModalBinding(for: coordinator)) { destination in
-                modalContent(for: destination, coordinator: coordinator)
-            }
-            .fullScreenCover(isPresented: $bindableRouter.isShowingOnboarding) {
-                onboardingCover(for: coordinator)
-            }
-            .preferredColorScheme(coordinator.preferredColorScheme(for: activeProfile))
-            .onOpenURL { url in
-                coordinator.handleIncomingURL(url)
-            }
-            .onChange(of: scenePhase) { _, newPhase in
-                if newPhase == .active {
-                    coordinator.reconcileWidgetMutations(in: modelContext)
-                    coordinator.evaluateTrialPaywallIfNeeded()
-                }
-            }
-            .onChange(of: activeProfile?.hapticsEnabled) { _, _ in
-                LiviiHaptics.sync(with: activeProfile)
-            }
-            .task {
-                coordinator.bootstrapIfNeeded(in: modelContext)
-                coordinator.storeManager.start()
+        }
+        .sheet(item: unifiedModalBinding(for: coordinator)) { destination in
+            modalContent(for: destination, coordinator: coordinator)
+        }
+        .fullScreenCover(isPresented: $bindableRouter.isShowingOnboarding) {
+            onboardingCover(for: coordinator)
+        }
+        .preferredColorScheme(coordinator.preferredColorScheme(for: activeProfile))
+        .onOpenURL { url in
+            coordinator.handleIncomingURL(url)
+        }
+        .onChange(of: scenePhase) { _, newPhase in
+            if newPhase == .active {
+                coordinator.reconcileWidgetMutations(in: modelContext)
                 coordinator.evaluateTrialPaywallIfNeeded()
-                LiviiHaptics.sync(with: activeProfile)
             }
+        }
+        .onChange(of: activeProfile?.hapticsEnabled) { _, _ in
+            LiviiHaptics.sync(with: activeProfile)
+        }
+        .task {
+            coordinator.bootstrapIfNeeded(in: modelContext)
+            coordinator.storeManager.start()
+            coordinator.evaluateTrialPaywallIfNeeded()
+            LiviiHaptics.sync(with: activeProfile)
+        }
     }
 }
 
@@ -334,26 +335,30 @@ private extension LiviiRootContainerView {
     }
 
     func voiceOrbLongPressOverlay(for coordinator: LiviiRootCoordinator) -> some View {
-        HStack {
-            Spacer()
-            Color.clear
-                .frame(width: 62, height: 62)
-                .contentShape(Circle())
-                .glassEffect(.identity, in: .circle)
-                .glassEffectID("livii-voice-bar", in: voiceBarNamespace)
-                .glassEffectTransition(reduceMotion ? .identity : .matchedGeometry)
-                .onTapGesture {
+        let pressOrTap = LongPressGesture(minimumDuration: 0.35)
+            .exclusively(before: TapGesture())
+            .onEnded { result in
+                switch result {
+                case .first:
+                    presentVoiceBar(for: coordinator)
+                case .second:
                     coordinator.router.isAICompanionSelected = true
                 }
-                .onLongPressGesture(minimumDuration: 0.35) {
-                    presentVoiceBar(for: coordinator)
-                }
+            }
+        return HStack {
+            Spacer()
+            Color.clear
+                .frame(width: 64, height: 64)
+                .contentShape(Circle())
+                .glassEffectID("livii-voice-bar", in: voiceBarNamespace)
+                .glassEffectTransition(reduceMotion ? .identity : .matchedGeometry)
+                .highPriorityGesture(pressOrTap)
                 .accessibilityLabel("Livii AI")
-                .accessibilityHint("Tap to open chat, or press and hold for quick voice commands")
+                .accessibilityHint("Tap to open chat, or press and hold for persistent voice dictation")
                 .accessibilityAction(named: "Quick Voice Command") {
                     presentVoiceBar(for: coordinator)
                 }
-                .padding(.trailing, 20)
+                .padding(.trailing, 18)
                 .padding(.bottom, 18)
         }
         .frame(maxWidth: .infinity, alignment: .bottomTrailing)
