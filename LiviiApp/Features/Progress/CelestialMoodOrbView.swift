@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Animated 7-step Cosmic Latte squircle companion with minimalist pie-cut pill eyes for Mood Check-In.
+/// Animated 7-step Cosmic Latte squircle companion with minimalist pill eyes for Mood Check-In.
 public struct CelestialMoodOrbView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.colorScheme) private var colorScheme
@@ -171,95 +171,75 @@ private extension CelestialMoodOrbView {
 
         case .unpleasant:
             HStack(spacing: spacing) {
-                MoodPieCutPillEyeView(
+                MoodPillEyeView(
                     width: eyeWidth,
                     height: size * 0.155,
-                    color: eyeColor,
-                    notchAngleDegrees: -14,
-                    notchSpanDegrees: 46
+                    color: eyeColor
                 )
-                MoodPieCutPillEyeView(
+                MoodPillEyeView(
                     width: eyeWidth * 0.95,
                     height: size * 0.155,
-                    color: eyeColor,
-                    notchAngleDegrees: -14,
-                    notchSpanDegrees: 46
+                    color: eyeColor
                 )
             }
             .offset(y: squircleHeight * 0.03)
 
         case .slightlyUnpleasant:
             HStack(spacing: spacing) {
-                MoodPieCutPillEyeView(
+                MoodPillEyeView(
                     width: eyeWidth,
                     height: size * 0.195,
-                    color: eyeColor,
-                    notchAngleDegrees: -20,
-                    notchSpanDegrees: 48
+                    color: eyeColor
                 )
-                MoodPieCutPillEyeView(
+                MoodPillEyeView(
                     width: eyeWidth * 0.95,
                     height: size * 0.195,
-                    color: eyeColor,
-                    notchAngleDegrees: -20,
-                    notchSpanDegrees: 48
+                    color: eyeColor
                 )
             }
             .offset(y: squircleHeight * 0.01)
 
         case .neutral:
             HStack(spacing: spacing) {
-                MoodPieCutPillEyeView(
+                MoodPillEyeView(
                     width: eyeWidth,
                     height: size * 0.225,
-                    color: eyeColor,
-                    notchAngleDegrees: -26,
-                    notchSpanDegrees: 50
+                    color: eyeColor
                 )
-                MoodPieCutPillEyeView(
+                MoodPillEyeView(
                     width: eyeWidth * 0.95,
                     height: size * 0.225,
-                    color: eyeColor,
-                    notchAngleDegrees: -26,
-                    notchSpanDegrees: 50
+                    color: eyeColor
                 )
             }
             .offset(x: squircleWidth * 0.025, y: -squircleHeight * 0.01)
 
         case .slightlyPleasant:
             HStack(spacing: spacing) {
-                MoodPieCutPillEyeView(
+                MoodPillEyeView(
                     width: eyeWidth * 1.02,
                     height: size * 0.255,
-                    color: eyeColor,
-                    notchAngleDegrees: -28,
-                    notchSpanDegrees: 50
+                    color: eyeColor
                 )
-                MoodPieCutPillEyeView(
+                MoodPillEyeView(
                     width: eyeWidth * 0.96,
                     height: size * 0.255,
-                    color: eyeColor,
-                    notchAngleDegrees: -28,
-                    notchSpanDegrees: 50
+                    color: eyeColor
                 )
             }
             .offset(x: squircleWidth * 0.03, y: -squircleHeight * 0.025)
 
         case .pleasant:
             HStack(spacing: spacing) {
-                MoodPieCutPillEyeView(
+                MoodPillEyeView(
                     width: eyeWidth * 1.06,
                     height: size * 0.270,
-                    color: eyeColor,
-                    notchAngleDegrees: -32,
-                    notchSpanDegrees: 52
+                    color: eyeColor
                 )
-                MoodPieCutPillEyeView(
+                MoodPillEyeView(
                     width: eyeWidth * 1.00,
                     height: size * 0.270,
-                    color: eyeColor,
-                    notchAngleDegrees: -32,
-                    notchSpanDegrees: 52
+                    color: eyeColor
                 )
             }
             .offset(x: squircleWidth * 0.03, y: -squircleHeight * 0.03)
@@ -289,58 +269,16 @@ private extension CelestialMoodOrbView {
     }
 }
 
-/// Minimalist solid pill eye with a transparent triangular pie-cut notch carved directly out of it.
-struct MoodPieCutPillEyeView: View {
+/// Minimalist solid pill eye matching the Felix Colgrave Cosmic Latte companion aesthetic.
+struct MoodPillEyeView: View {
     let width: CGFloat
     let height: CGFloat
     let color: Color
-    let notchAngleDegrees: Double
-    let notchSpanDegrees: Double
 
     var body: some View {
-        ZStack {
-            Capsule(style: .continuous)
-                .fill(color)
-
-            PieCutWedgeShape(
-                notchAngleDegrees: notchAngleDegrees,
-                notchSpanDegrees: notchSpanDegrees
-            )
-            .fill(Color.black)
-            .blendMode(.destinationOut)
-        }
-        .compositingGroup()
-        .frame(width: width, height: height)
-    }
-}
-
-/// Triangular wedge anchored slightly above the eye center to punch a crisp pie-cut notch.
-struct PieCutWedgeShape: Shape {
-    let notchAngleDegrees: Double
-    let notchSpanDegrees: Double
-
-    func path(in rect: CGRect) -> Path {
-        let apex = CGPoint(x: rect.midX, y: rect.midY - rect.height * 0.05)
-        let radius = max(rect.width, rect.height) * 1.35
-        let startRadians = (notchAngleDegrees - notchSpanDegrees / 2.0) * .pi / 180.0
-        let endRadians = (notchAngleDegrees + notchSpanDegrees / 2.0) * .pi / 180.0
-
-        var path = Path()
-        path.move(to: apex)
-        path.addLine(
-            to: CGPoint(
-                x: apex.x + cos(startRadians) * radius,
-                y: apex.y + sin(startRadians) * radius
-            )
-        )
-        path.addLine(
-            to: CGPoint(
-                x: apex.x + cos(endRadians) * radius,
-                y: apex.y + sin(endRadians) * radius
-            )
-        )
-        path.closeSubpath()
-        return path
+        Capsule(style: .continuous)
+            .fill(color)
+            .frame(width: width, height: height)
     }
 }
 

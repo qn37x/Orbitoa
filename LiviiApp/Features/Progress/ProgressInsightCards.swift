@@ -207,19 +207,15 @@ public struct CelestialMoodMiniBadge: View {
                 .overlay(shape.strokeBorder(LiviiColor.hairlineBorder, lineWidth: 1))
 
             HStack(spacing: size * 0.09) {
-                MoodPieCutPillEyeView(
+                MoodPillEyeView(
                     width: eyeWidth,
                     height: eyeHeight,
-                    color: eyeColor,
-                    notchAngleDegrees: -26,
-                    notchSpanDegrees: 52
+                    color: eyeColor
                 )
-                MoodPieCutPillEyeView(
+                MoodPillEyeView(
                     width: eyeWidth * 0.95,
                     height: eyeHeight,
-                    color: eyeColor,
-                    notchAngleDegrees: -26,
-                    notchSpanDegrees: 52
+                    color: eyeColor
                 )
             }
         }
