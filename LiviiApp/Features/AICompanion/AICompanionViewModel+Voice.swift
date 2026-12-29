@@ -51,7 +51,13 @@ public extension AICompanionViewModel {
             return
         }
 
-        let baseDraft = draftText.trimmingCharacters(in: .whitespacesAndNewlines)
+        let initialPrefix = draftText.trimmingCharacters(in: .whitespacesAndNewlines)
+        voiceBasePrefix = initialPrefix
+        voiceUsedInitialCommaSeparator = !initialPrefix.isEmpty
+        voiceConsumedPrefix = ""
+        lastVoiceFullTranscript = ""
+        lastAppliedVoiceDraft = draftText
+
         let voiceSessionID = UUID()
         activeVoiceSessionID = voiceSessionID
         isListeningVoice = true
@@ -61,17 +67,12 @@ public extension AICompanionViewModel {
 
         let speechTask = makeVoiceSpeechTask(
             localeIdentifier: selectedLanguage.localeIdentifier,
-            baseDraft: baseDraft,
             voiceSessionID: voiceSessionID
         )
         activeSpeechTask = speechTask
         defer {
-            if activeSpeechTask == speechTask {
-                activeSpeechTask = nil
-            }
-            if activeVoiceSessionID == voiceSessionID {
-                activeVoiceSessionID = nil
-            }
+            if activeSpeechTask == speechTask { activeSpeechTask = nil }
+            if activeVoiceSessionID == voiceSessionID { activeVoiceSessionID = nil }
         }
 
         do {
@@ -81,14 +82,10 @@ public extension AICompanionViewModel {
                 speechTask.cancel()
             }
             try Task.checkCancellation()
-            guard activeSpeechTask == nil || activeSpeechTask == speechTask else {
-                return
-            }
-            applyCapturedTranscript(transcript, baseDraft: baseDraft)
+            guard activeSpeechTask == nil || activeSpeechTask == speechTask else { return }
+            applyCapturedTranscript(transcript)
         } catch {
-            guard activeSpeechTask == nil || activeSpeechTask == speechTask else {
-                return
-            }
+            guard activeSpeechTask == nil || activeSpeechTask == speechTask else { return }
             handleVoiceError(error, speechCancelled: speechTask.isCancelled)
         }
     }
@@ -153,6 +150,27 @@ public extension AICompanionViewModel {
         if isListeningEmpathy {
             isListeningEmpathy = false
             orbMood = .idle
+        }
+    }
+
+    /// Enqueues empathetic voice completion on the ViewModel so tab switches never cancel inference.
+    func enqueueEmpatheticVoiceCompletion(
+        existingTasks: [LiviiTask],
+        in context: ModelContext? = nil,
+        referenceDate: Date = Date()
+    ) {
+        let resolvedContext = attachedModelContext ?? context
+        activeTurnTask?.cancel()
+        activeTurnTask = Task { @MainActor [weak self] in
+            guard let self else { return }
+            await self.runProtectedInference {
+                await self.finishEmpatheticVoiceCapture(
+                    existingTasks: existingTasks,
+                    in: resolvedContext,
+                    referenceDate: referenceDate
+                )
+            }
+            self.activeTurnTask = nil
         }
     }
 
@@ -240,7 +258,6 @@ private extension AICompanionViewModel {
 
     func makeVoiceSpeechTask(
         localeIdentifier: String,
-        baseDraft: String,
         voiceSessionID: UUID
     ) -> Task<String, Error> {
         let onPartial: @Sendable (String) -> Void = { [weak self] partial in
@@ -251,7 +268,7 @@ private extension AICompanionViewModel {
                       target.activeVoiceSessionID == voiceSessionID else {
                     return
                 }
-                target.applyLivePartialTranscript(partial, baseDraft: baseDraft)
+                target.applyLivePartialTranscript(partial)
             }
         }
         return Task<String, Error> { [voiceClient] in
@@ -267,13 +284,57 @@ private extension AICompanionViewModel {
         }
     }
 
-    func applyLivePartialTranscript(_ transcript: String, baseDraft: String) {
+    func mergeIncomingVoiceTranscript(_ transcript: String) -> String? {
         let trimmed = transcript.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return }
-        draftText = baseDraft.isEmpty ? trimmed : "\(baseDraft), \(trimmed)"
+        guard !trimmed.isEmpty else { return nil }
+
+        if draftText != lastAppliedVoiceDraft {
+            voiceBasePrefix = draftText
+            voiceUsedInitialCommaSeparator = false
+            voiceConsumedPrefix = lastVoiceFullTranscript
+        }
+
+        let activeSpoken = extractDeltaSpeech(from: trimmed, consumedPrefix: voiceConsumedPrefix)
+        lastVoiceFullTranscript = trimmed
+        guard !activeSpoken.isEmpty else {
+            lastAppliedVoiceDraft = draftText
+            return draftText
+        }
+
+        let combined: String
+        if voiceBasePrefix.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            combined = activeSpoken
+        } else if voiceUsedInitialCommaSeparator {
+            combined = "\(voiceBasePrefix), \(activeSpoken)"
+        } else if voiceBasePrefix.hasSuffix(" ") || voiceBasePrefix.hasSuffix("\n") {
+            combined = "\(voiceBasePrefix)\(activeSpoken)"
+        } else {
+            combined = "\(voiceBasePrefix) \(activeSpoken)"
+        }
+        draftText = combined
+        lastAppliedVoiceDraft = combined
+        return combined
     }
 
-    func applyCapturedTranscript(_ transcript: String, baseDraft: String) {
+    func extractDeltaSpeech(from incoming: String, consumedPrefix: String) -> String {
+        guard !consumedPrefix.isEmpty else { return incoming }
+        let lowerIncoming = incoming.lowercased()
+        let lowerConsumed = consumedPrefix.lowercased()
+        if lowerIncoming.hasPrefix(lowerConsumed) {
+            let start = incoming.index(incoming.startIndex, offsetBy: consumedPrefix.count)
+            return String(incoming[start...]).trimmingCharacters(in: .whitespacesAndNewlines)
+        }
+        if lowerConsumed.hasPrefix(lowerIncoming) {
+            return ""
+        }
+        return incoming
+    }
+
+    func applyLivePartialTranscript(_ transcript: String) {
+        _ = mergeIncomingVoiceTranscript(transcript)
+    }
+
+    func applyCapturedTranscript(_ transcript: String) {
         let trimmed = transcript.trimmingCharacters(in: .whitespacesAndNewlines)
         isListeningVoice = false
         guard !trimmed.isEmpty else {
@@ -282,7 +343,7 @@ private extension AICompanionViewModel {
             return
         }
 
-        draftText = baseDraft.isEmpty ? trimmed : "\(baseDraft), \(trimmed)"
+        _ = mergeIncomingVoiceTranscript(trimmed)
         orbMood = .happy
     }
 

@@ -90,6 +90,12 @@ private extension AICompanionInputBar {
         !attachedImages.isEmpty
     }
 
+    func triggerSend() {
+        guard isSendEnabled else { return }
+        onSend()
+        isFieldFocused = false
+    }
+
     var composerContainer: some View {
         VStack(alignment: .leading, spacing: isExpanded ? LiviiSpacing.md : 0) {
             HStack(alignment: .center, spacing: LiviiSpacing.sm) {
@@ -117,13 +123,16 @@ private extension AICompanionInputBar {
             reduceTransparency ? .identity : .regular,
             in: RoundedRectangle(cornerRadius: 24, style: .continuous)
         )
-        .animation(reduceMotion ? nil : .snappy(duration: 0.18), value: hasDraftText)
     }
 
     var expandedFooterRow: some View {
         HStack(alignment: .center, spacing: LiviiSpacing.xs) {
             if !hasDraftText && !isListeningVoice {
                 languageAndToolsMenu
+            }
+
+            if isFieldFocused {
+                dismissKeyboardButton
             }
 
             Spacer(minLength: LiviiSpacing.xs)
@@ -136,6 +145,22 @@ private extension AICompanionInputBar {
 
             primaryActionPill
         }
+    }
+
+    var dismissKeyboardButton: some View {
+        Button {
+            isFieldFocused = false
+        } label: {
+            Image(systemName: "keyboard.chevron.compact.down")
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundStyle(LiviiColor.secondaryInk)
+                .frame(width: 40, height: 40)
+                .contentShape(Circle())
+                .background(LiviiColor.oledElevated, in: Circle())
+                .overlay(Circle().strokeBorder(LiviiColor.hairlineBorder, lineWidth: 1))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Dismiss keyboard")
     }
 
     var draftTextField: some View {
@@ -156,10 +181,7 @@ private extension AICompanionInputBar {
         .focused($isFieldFocused)
         .submitLabel(.send)
         .onSubmit {
-            if isSendEnabled {
-                isFieldFocused = false
-                onSend()
-            }
+            triggerSend()
         }
         .accessibilityLabel("Brain dump message")
         .accessibilityHint("Type tasks, times, or ask Livii to organize your day")
@@ -171,6 +193,7 @@ private extension AICompanionInputBar {
                 .font(.system(size: 13, weight: .bold))
                 .foregroundStyle(LiviiColor.primaryInk)
                 .frame(width: 40, height: 40)
+                .contentShape(Circle())
                 .background(LiviiColor.oledElevated, in: Circle())
                 .overlay(Circle().strokeBorder(LiviiColor.hairlineBorder, lineWidth: 1))
         }
@@ -191,6 +214,7 @@ private extension AICompanionInputBar {
             .foregroundStyle(LiviiColor.primaryInk)
             .padding(.horizontal, 14)
             .frame(height: 40)
+            .contentShape(Capsule())
             .background(LiviiColor.oledElevated, in: Capsule())
             .overlay(Capsule().strokeBorder(LiviiColor.hairlineBorder, lineWidth: 1))
         }
@@ -235,6 +259,7 @@ private extension AICompanionInputBar {
             .foregroundStyle(LiviiColor.primaryInk)
             .padding(.horizontal, 14)
             .frame(height: 36)
+            .contentShape(Capsule())
             .background(LiviiColor.oledElevated, in: Capsule())
             .overlay(Capsule().strokeBorder(LiviiColor.hairlineBorder, lineWidth: 1))
         }
@@ -253,14 +278,11 @@ private extension AICompanionInputBar {
                     .foregroundStyle(LiviiColor.cosmicLatteInk)
             }
             .padding(.horizontal, 16)
-            .frame(height: 40)
+            .frame(minWidth: 44, minHeight: 44)
             .background(LiviiColor.cosmicLatte.opacity(0.9), in: Capsule())
             .overlay(Capsule().strokeBorder(LiviiColor.hairlineBorder, lineWidth: 1))
         } else if isListeningVoice {
-            Button {
-                isFieldFocused = false
-                onSend()
-            } label: {
+            Button(action: triggerSend) {
                 HStack(spacing: 6) {
                     Image(systemName: "waveform")
                         .font(.system(size: 14, weight: .bold))
@@ -269,7 +291,8 @@ private extension AICompanionInputBar {
                 }
                 .foregroundStyle(LiviiColor.cosmicLatteInk)
                 .padding(.horizontal, 16)
-                .frame(height: 40)
+                .frame(minWidth: 44, minHeight: 44)
+                .contentShape(Capsule())
                 .background(LiviiColor.cosmicLatte, in: Capsule())
                 .overlay(Capsule().strokeBorder(LiviiColor.hairlineBorder, lineWidth: 1))
             }
@@ -277,10 +300,7 @@ private extension AICompanionInputBar {
             .disabled(!isSendEnabled)
             .accessibilityLabel("Send live voice message to Livii")
         } else if hasDraftOrMedia {
-            Button {
-                isFieldFocused = false
-                onSend()
-            } label: {
+            Button(action: triggerSend) {
                 HStack(spacing: 6) {
                     Image(systemName: "arrow.up")
                         .font(.system(size: 14, weight: .bold))
@@ -289,7 +309,8 @@ private extension AICompanionInputBar {
                 }
                 .foregroundStyle(LiviiColor.cosmicLatteInk)
                 .padding(.horizontal, 16)
-                .frame(height: 40)
+                .frame(minWidth: 44, minHeight: 44)
+                .contentShape(Capsule())
                 .background(LiviiColor.cosmicLatte, in: Capsule())
                 .overlay(Capsule().strokeBorder(LiviiColor.hairlineBorder, lineWidth: 1))
             }
@@ -306,7 +327,8 @@ private extension AICompanionInputBar {
                 }
                 .foregroundStyle(LiviiColor.cosmicLatteInk)
                 .padding(.horizontal, 16)
-                .frame(height: 40)
+                .frame(minWidth: 44, minHeight: 44)
+                .contentShape(Capsule())
                 .background(LiviiColor.cosmicLatte, in: Capsule())
                 .overlay(Capsule().strokeBorder(LiviiColor.hairlineBorder, lineWidth: 1))
             }

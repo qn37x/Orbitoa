@@ -15,7 +15,13 @@ public enum LiviiActionPlanTextExtractor: Sendable {
         " launch ", " strategy ", " waitlist ", " campaign ", " content ", " tasks ", " plan "
     ]
 
-    /// Extracts a structured `LiviiProposedActionPlan` when `rawReply` contains 2+ actionable steps.
+    private static let taskIntentKeywords: [String] = [
+        "agrega", "agregar", "añade", "añadir", "crea", "crear", "tarea", "tareas",
+        "pendiente", "pendientes", "recordatorio", "organiza", "organizar", "plan",
+        "add", "create", "task", "tasks", "todo", "to-do", "remind", "schedule", "organize"
+    ]
+
+    /// Extracts a structured `LiviiProposedActionPlan` from numbered, stepped, checkbox, or bulleted replies.
     public static func extractPlanIfStructured(
         from rawReply: String,
         userRequestText: String
@@ -23,8 +29,13 @@ public enum LiviiActionPlanTextExtractor: Sendable {
         let cleaned = sanitizeDisplayMarkdown(rawReply)
         guard !cleaned.isEmpty else { return nil }
 
-        let parsed = parseSteps(from: cleaned)
-        guard parsed.count >= 2 else { return nil }
+        let hasExplicitTaskIntent = indicatesTaskIntent(userRequestText)
+        var parsed = parseSteps(from: cleaned)
+        if parsed.isEmpty {
+            parsed = parseStandaloneBulletTasks(from: cleaned)
+        }
+        let minimumCount = hasExplicitTaskIntent ? 1 : 2
+        guard parsed.count >= minimumCount else { return nil }
 
         let limited = Array(parsed.prefix(maxExtractedTasks))
         let tasks = limited.enumerated().map { index, item in
@@ -53,7 +64,7 @@ public enum LiviiActionPlanTextExtractor: Sendable {
     public static func shouldReplaceVerbosePlanReply(_ reply: String) -> Bool {
         let trimmed = reply.trimmingCharacters(in: .whitespacesAndNewlines)
         if trimmed.count > verboseReplyThreshold { return true }
-        let markers = ["### ", "## ", "**Step ", "* **Action"]
+        let markers = ["### ", "## ", "**Step ", "**Paso ", "**Tarea ", "* **Action", "* **Acción"]
         return markers.contains { trimmed.contains($0) }
     }
 
@@ -69,11 +80,17 @@ public enum LiviiActionPlanTextExtractor: Sendable {
             : userRequestText
         if isLikelySpanish(languageSignal) {
             let taskWord = taskCount == 1 ? "tarea principal" : "tareas principales"
+            if subtaskCount == 0 {
+                return "Preparé \(taskCount) \(taskWord). Revisa las tarjetas abajo para agregarlas a tu día."
+            }
             let subWord = subtaskCount == 1 ? "subtarea" : "subtareas"
             return "Organicé tu plan en \(taskCount) \(taskWord) y \(subtaskCount) \(subWord). "
                 + "Revisa las tarjetas abajo para agregarlas a tu día."
         }
         let taskWord = taskCount == 1 ? "task" : "tasks"
+        if subtaskCount == 0 {
+            return "I prepared \(taskCount) \(taskWord). Review the cards below to add them to your day."
+        }
         let subWord = subtaskCount == 1 ? "subtask" : "subtasks"
         return "I organized your plan into \(taskCount) main \(taskWord) and \(subtaskCount) \(subWord). "
             + "Review the cards below to add them to your day."
@@ -95,7 +112,8 @@ public enum LiviiActionPlanTextExtractor: Sendable {
         if padded.contains("ñ") || padded.contains("¿") || padded.contains("¡") { return true }
         let spanishMarkers = [
             " para ", " con ", " que ", " una ", " los ", " las ", " del ", " por ",
-            " hoy ", " mañana ", " tareas ", " quiero ", " necesito ", " hacer ", " tengo ", " organizar "
+            " hoy ", " mañana ", " tareas ", " tarea ", " quiero ", " necesito ",
+            " hacer ", " tengo ", " organizar ", " agrega ", " añade ", " crea "
         ]
         let hits = spanishMarkers.reduce(0) { $0 + (padded.contains($1) ? 1 : 0) }
         return hits >= 2
@@ -137,6 +155,11 @@ private extension LiviiActionPlanTextExtractor {
         var subtasks: [String]
     }
 
+    static func indicatesTaskIntent(_ userText: String) -> Bool {
+        let lowered = userText.lowercased()
+        return taskIntentKeywords.contains { lowered.contains($0) }
+    }
+
     static func parseSteps(from text: String) -> [ParsedStep] {
         var steps: [ParsedStep] = []
         var current: ParsedStep?
@@ -162,12 +185,26 @@ private extension LiviiActionPlanTextExtractor {
         return steps.filter { !$0.title.isEmpty }
     }
 
+    static func parseStandaloneBulletTasks(from text: String) -> [ParsedStep] {
+        var steps: [ParsedStep] = []
+        for rawLine in text.components(separatedBy: "\n") {
+            let line = rawLine.trimmingCharacters(in: .whitespaces)
+            guard !line.isEmpty else { continue }
+            guard let bullet = extractSubtaskBullet(from: line), !isOutcomeOnlyBullet(line) else {
+                continue
+            }
+            steps.append(ParsedStep(title: truncate(bullet, limit: 80), subtasks: []))
+        }
+        return steps
+    }
+
     static func extractStepHeading(from line: String) -> String? {
         if isIgnoredSectionHeading(line) { return nil }
 
         let patterns = [
-            #"^\*\*Step\s*\d+[:.\-–]?\s*(.+?)\*\*$"#,
-            #"^Step\s*\d+[:.\-–]\s*(.+)$"#,
+            #"^\*\*(?:Step|Paso|Tarea|Task)\s*\d+[:.\-–]?\s*(.+?)\*\*$"#,
+            #"^(?:Step|Paso|Tarea|Task)\s*\d+[:.\-–]\s*(.+)$"#,
+            #"^[-*•]\s+\[[ xX]\]\s+(.+)$"#,
             #"^\d+[.)]\s+\*\*(.+?)\*\*(?:[:.\-–]\s*(.*))?$"#,
             #"^\d+[.)]\s+(.+)$"#
         ]
@@ -181,12 +218,18 @@ private extension LiviiActionPlanTextExtractor {
     }
 
     static func extractSubtaskBullet(from line: String) -> String? {
-        guard line.hasPrefix("* ") || line.hasPrefix("- ") || line.hasPrefix("• ") else {
+        let stripped: String
+        if line.hasPrefix("* ") || line.hasPrefix("- ") || line.hasPrefix("• ") {
+            stripped = String(line.dropFirst(2)).trimmingCharacters(in: .whitespaces)
+        } else {
             return nil
         }
-        var body = String(line.dropFirst(2)).trimmingCharacters(in: .whitespaces)
+        var body = stripped
+        if body.hasPrefix("[ ] ") || body.hasPrefix("[x] ") || body.hasPrefix("[X] ") {
+            body = String(body.dropFirst(4)).trimmingCharacters(in: .whitespaces)
+        }
         body = stripInlineMarkdown(body)
-        let prefixes = ["Action:", "Task:", "Step:"]
+        let prefixes = ["Action:", "Task:", "Step:", "Acción:", "Accion:", "Tarea:", "Paso:", "Subtarea:"]
         for prefix in prefixes where body.lowercased().hasPrefix(prefix.lowercased()) {
             body = String(body.dropFirst(prefix.count)).trimmingCharacters(in: .whitespaces)
             break
@@ -197,12 +240,12 @@ private extension LiviiActionPlanTextExtractor {
 
     static func isOutcomeOnlyBullet(_ line: String) -> Bool {
         let clean = stripInlineMarkdown(String(line.dropFirst(2))).lowercased()
-        return clean.hasPrefix("result:") || clean.hasPrefix("outcome:")
+        return clean.hasPrefix("result:") || clean.hasPrefix("outcome:") || clean.hasPrefix("resultado:")
     }
 
     static func isIgnoredSectionHeading(_ line: String) -> Bool {
         let lower = stripInlineMarkdown(line).lowercased()
-        let ignored = ["phase ", "priority summary", "summary:"]
+        let ignored = ["phase ", "fase ", "priority summary", "summary:", "resumen:"]
         return ignored.contains { lower.hasPrefix($0) }
     }
 
@@ -210,22 +253,22 @@ private extension LiviiActionPlanTextExtractor {
         let trimmed = userText.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return "Action Plan" }
         let lower = trimmed.lowercased()
-        if lower.contains("launch") {
-            return "Launch Strategy"
-        }
+        if lower.contains("launch") { return "Launch Strategy" }
+        if lower.contains("lanzamiento") { return "Plan de lanzamiento" }
         if lower.contains("kickstarter") || lower.contains("waitlist") {
             return "Waitlist & Launch Plan"
         }
-        return "Action Plan"
+        return isLikelySpanish(trimmed) ? "Plan de acción" : "Action Plan"
     }
 
     static func inferredEmoji(for title: String) -> String {
         let lower = title.lowercased()
         if lower.contains("content") || lower.contains("video") { return "🎬" }
         if lower.contains("waitlist") || lower.contains("landing") || lower.contains("payment") { return "💳" }
-        if lower.contains("kickstarter") || lower.contains("launch") { return "🚀" }
+        if lower.contains("kickstarter") || lower.contains("launch") || lower.contains("lanzamiento") { return "🚀" }
         if lower.contains("community") || lower.contains("social") { return "💬" }
         if lower.contains("value") || lower.contains("proposal") { return "✨" }
+        if lower.contains("comprar") || lower.contains("buy") || lower.contains("súper") { return "🛒" }
         return "🎯"
     }
 

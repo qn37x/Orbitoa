@@ -3,6 +3,9 @@ import PhotosUI
 #endif
 import SwiftData
 import SwiftUI
+#if canImport(UIKit)
+import UIKit
+#endif
 
 /// Warm-noir OLED conversational AI companion matching reference screens with native iOS 26 Liquid Glass.
 @MainActor
@@ -79,7 +82,6 @@ extension AICompanionView {
 }
 
 private extension AICompanionView {
-
     func handleAppear() {
         if !hasRestoredLanguage {
             activeViewModel.selectedLanguage = storedLanguage
@@ -90,6 +92,12 @@ private extension AICompanionView {
               case .notDownloaded = activeViewModel.companionService.downloadManager.state else { return }
         hasSeenModelSetupModal = true
         isShowingModelSetupModal = true
+    }
+
+    func dismissKeyboard() {
+        #if canImport(UIKit)
+        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+        #endif
     }
 
     var currentHeroVisualState: LiviiAIOrbVisualState {
@@ -109,8 +117,18 @@ private extension AICompanionView {
     }
 
     func setHistoryDrawer(open: Bool) {
+        if open { dismissKeyboard() }
         if reduceMotion { isShowingHistoryDrawer = open } else {
             withAnimation(.snappy(duration: 0.28)) { isShowingHistoryDrawer = open }
+        }
+    }
+
+    var historyDrawerSwipeGesture: some Gesture {
+        DragGesture(minimumDistance: 20, coordinateSpace: .local).onEnded { value in
+            let dx = value.translation.width
+            guard abs(dx) > abs(value.translation.height) * 1.2 else { return }
+            if !isShowingHistoryDrawer && value.startLocation.x <= 48 && dx > 52 { setHistoryDrawer(open: true) }
+            else if isShowingHistoryDrawer && dx < -48 { setHistoryDrawer(open: false) }
         }
     }
 
@@ -138,6 +156,7 @@ private extension AICompanionView {
                     .onTapGesture { setHistoryDrawer(open: false) }
             }
         }
+        .simultaneousGesture(historyDrawerSwipeGesture)
     }
 
     var mainChatStage: some View {
@@ -160,17 +179,26 @@ private extension AICompanionView {
                         onSelectPrompt: { prompt in activeViewModel.sendQuickPrompt(prompt, existingTasks: existingTasks) },
                         onStartEmpatheticVoice: { activeViewModel.beginEmpatheticVoiceCapture() },
                         onStopEmpatheticVoice: {
-                            Task {
-                                await activeViewModel.finishEmpatheticVoiceCapture(
-                                    existingTasks: existingTasks, in: modelContext
-                                )
-                            }
-                        }
+                            activeViewModel.enqueueEmpatheticVoiceCompletion(
+                                existingTasks: existingTasks, in: modelContext
+                            )
+                        },
+                        onDismissKeyboard: dismissKeyboard
                     )
-                    .padding(.top, 56)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .safeAreaInset(edge: .top, spacing: 0) {
+                VStack(spacing: 0) {
+                    topBar
+                        .padding(.horizontal, LiviiSpacing.md)
+                        .padding(.top, LiviiSpacing.xs)
+                        .padding(.bottom, LiviiSpacing.xs)
+
+                    modelStatusBanner
+                }
+                .background(topHeaderBackdrop)
+            }
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 VStack(spacing: 0) {
                     statusBannerSection
@@ -178,29 +206,14 @@ private extension AICompanionView {
                 }
                 .background(Color.clear)
             }
-            .zIndex(0)
-
-            if activeViewModel.hasUserConversation {
-                topScrollScrim
-                    .zIndex(1)
-            }
-
-            VStack(spacing: 0) {
-                topBar
-                    .padding(.horizontal, LiviiSpacing.md)
-                    .padding(.top, LiviiSpacing.xs)
-
-                modelStatusBanner
-            }
-            .zIndex(2)
         }
     }
 
-    var topScrollScrim: some View {
+    var topHeaderBackdrop: some View {
         LinearGradient(
-            colors: [LiviiColor.canvas.opacity(0.72), LiviiColor.canvas.opacity(0.28), .clear],
+            colors: [LiviiColor.canvas.opacity(0.92), LiviiColor.canvas.opacity(0.6), .clear],
             startPoint: .top, endPoint: .bottom
-        ).frame(height: 84).ignoresSafeArea(edges: .top).allowsHitTesting(false)
+        ).ignoresSafeArea(edges: .top).allowsHitTesting(false)
     }
 
     var warmNoirBackground: some View {
@@ -219,12 +232,8 @@ private extension AICompanionView {
                 setHistoryDrawer(open: !isShowingHistoryDrawer)
             } label: {
                 VStack(alignment: .leading, spacing: 5) {
-                    Capsule()
-                        .fill(LiviiColor.primaryInk)
-                        .frame(width: 16, height: 2)
-                    Capsule()
-                        .fill(LiviiColor.primaryInk)
-                        .frame(width: 10, height: 2)
+                    Capsule().fill(LiviiColor.primaryInk).frame(width: 16, height: 2)
+                    Capsule().fill(LiviiColor.primaryInk).frame(width: 10, height: 2)
                 }
                 .frame(width: 44, height: 44)
                 .contentShape(Circle())
@@ -242,7 +251,7 @@ private extension AICompanionView {
                     activeViewModel.cancelVoiceCapture()
                     activeViewModel.cancelEmpatheticVoiceCapture()
                     activeViewModel.voiceResponder.stopSpeaking()
-                            onDismiss()
+                    onDismiss()
                 } label: {
                     Image(systemName: "xmark")
                         .font(.system(size: 15, weight: .semibold))
@@ -317,7 +326,7 @@ private extension AICompanionView {
                     }
                 }
                 .padding(.horizontal, LiviiSpacing.md)
-                .padding(.top, 64)
+                .padding(.top, LiviiSpacing.sm)
                 .padding(.bottom, LiviiSpacing.md)
             }
             .scrollDismissesKeyboard(.interactively)
@@ -351,8 +360,7 @@ private extension AICompanionView {
             viewModel: activeViewModel,
             onToggleVoice: handleToggleVoice,
             onSend: {
-                if activeViewModel.isListeningVoice { activeViewModel.stopVoiceCapture() }
-                Task { await activeViewModel.submitMultimodalTurn(existingTasks: existingTasks, in: modelContext) }
+                activeViewModel.enqueueMultimodalTurn(existingTasks: existingTasks, in: modelContext)
             },
             onPickPhoto: { isShowingPhotoPicker = true },
             onCaptureCamera: cameraCaptureAction,
@@ -438,16 +446,4 @@ private extension AICompanionView {
         content
         #endif
     }
-}
-
-#Preview("AI Companion") {
-    let config = ModelConfiguration(isStoredInMemoryOnly: true, groupContainer: .none, cloudKitDatabase: .none)
-    if let container = try? ModelContainer(
-        for: LiviiTask.self, SubTask.self, UserProfile.self, LiviiChatSession.self, configurations: config
-    ) {
-        return AICompanionView()
-            .modelContainer(container)
-            .preferredColorScheme(.dark)
-    }
-    return EmptyView()
 }

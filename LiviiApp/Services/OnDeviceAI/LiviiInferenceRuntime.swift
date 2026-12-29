@@ -176,6 +176,7 @@ public actor LiveMLXInferenceRuntime: LiviiInferenceRuntime {
     var session: ChatSession?
     var activeConfiguration: LiviiRuntimeConfiguration?
     private let memoryWarningObserver = MemoryWarningObserverBox()
+    private let foregroundGate = LiviiForegroundExecutionGate()
 
     public init() {}
 
@@ -276,9 +277,10 @@ public actor LiveMLXInferenceRuntime: LiviiInferenceRuntime {
         }
         var output = ""
         output.reserveCapacity(512)
+        try await foregroundGate.waitUntilForeground()
         let stream = session.streamResponse(to: prompt, images: images, videos: [])
         for try await chunk in stream {
-            try Task.checkCancellation()
+            try await foregroundGate.waitUntilForeground()
             output.append(chunk)
         }
         return output
@@ -360,9 +362,10 @@ public actor LiveMLXInferenceRuntime: LiviiInferenceRuntime {
         )
         var output = ""
         output.reserveCapacity(256)
+        try await foregroundGate.waitUntilForeground()
         let stream = ephemeralSession.streamResponse(to: trimmedPrompt, images: [], videos: [])
         for try await chunk in stream {
-            try Task.checkCancellation()
+            try await foregroundGate.waitUntilForeground()
             output.append(chunk)
         }
         if budget.shouldClearCacheAfterTurn {

@@ -15,6 +15,7 @@ struct AICompanionHeroStageView: View {
     let onSelectPrompt: (AICompanionQuickPrompt) -> Void
     let onStartEmpatheticVoice: (() -> Void)?
     let onStopEmpatheticVoice: (() -> Void)?
+    let onDismissKeyboard: (() -> Void)?
 
     init(
         visualState: LiviiAIOrbVisualState = .idle,
@@ -25,7 +26,8 @@ struct AICompanionHeroStageView: View {
         userDisplayName: String? = nil,
         onSelectPrompt: @escaping (AICompanionQuickPrompt) -> Void,
         onStartEmpatheticVoice: (() -> Void)? = nil,
-        onStopEmpatheticVoice: (() -> Void)? = nil
+        onStopEmpatheticVoice: (() -> Void)? = nil,
+        onDismissKeyboard: (() -> Void)? = nil
     ) {
         self.visualState = visualState
         self.isThinking = isThinking
@@ -36,6 +38,7 @@ struct AICompanionHeroStageView: View {
         self.onSelectPrompt = onSelectPrompt
         self.onStartEmpatheticVoice = onStartEmpatheticVoice
         self.onStopEmpatheticVoice = onStopEmpatheticVoice
+        self.onDismissKeyboard = onDismissKeyboard
     }
 
     private var isCompactLayout: Bool {
@@ -140,6 +143,12 @@ struct AICompanionHeroStageView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .contentShape(Rectangle())
+        .onTapGesture {
+            if isComposerFocused {
+                onDismissKeyboard?()
+            }
+        }
     }
 
     private var stackedHeroPrompts: some View {

@@ -38,13 +38,22 @@ public final class AICompanionViewModel {
     @ObservationIgnored private let voiceCaptureTaskBox = LiviiTaskBox<Void, Never>()
     @ObservationIgnored private let activeSpeechTaskBox = LiviiTaskBox<String, Error>()
     @ObservationIgnored private let empatheticVoiceTaskBox = LiviiTaskBox<String, Error>()
+    @ObservationIgnored private let activeTurnTaskBox = LiviiTaskBox<Void, Never>()
     var voiceCaptureTask: Task<Void, Never>? {
         get { voiceCaptureTaskBox.current } set { voiceCaptureTaskBox.current = newValue }
     }
     var activeSpeechTask: Task<String, Error>? {
         get { activeSpeechTaskBox.current } set { activeSpeechTaskBox.current = newValue }
     }
+    var activeTurnTask: Task<Void, Never>? {
+        get { activeTurnTaskBox.current } set { activeTurnTaskBox.current = newValue }
+    }
     var activeVoiceSessionID: UUID?
+    var voiceBasePrefix: String = ""
+    var voiceConsumedPrefix: String = ""
+    var lastVoiceFullTranscript: String = ""
+    var lastAppliedVoiceDraft: String = ""
+    var voiceUsedInitialCommaSeparator: Bool = false
     var empatheticVoiceTask: Task<String, Error>? {
         get { empatheticVoiceTaskBox.current } set { empatheticVoiceTaskBox.current = newValue }
     }
@@ -53,18 +62,11 @@ public final class AICompanionViewModel {
     var activeSession: LiviiChatSession?
     var sessionGeneration: Int = 0
 
-    public var isSpeakingReply: Bool {
-        voiceResponder.isSpeaking
-    }
-
-    public var hasUserConversation: Bool {
-        messages.contains { $0.role == .user }
-    }
+    public var isSpeakingReply: Bool { voiceResponder.isSpeaking }
+    public var hasUserConversation: Bool { messages.contains { $0.role == .user } }
 
     public var conversationMessages: [AICompanionMessage] {
-        guard let firstUserIndex = messages.firstIndex(where: { $0.role == .user }) else {
-            return []
-        }
+        guard let firstUserIndex = messages.firstIndex(where: { $0.role == .user }) else { return [] }
         return Array(messages[firstUserIndex...])
     }
 
@@ -109,20 +111,14 @@ public final class AICompanionViewModel {
         self.isSpokenReplyEnabled = isSpokenReplyEnabled
         self.voiceErrorMessage = nil
         self.statusMessage = nil
-        if let store {
-            bindChatHistoryStore(store)
-        }
+        if let store { bindChatHistoryStore(store) }
     }
 
     /// Submits the current `draftText` as a brain dump or request and appends AI proposals.
     public func sendDraft(existingTasks: [LiviiTask], referenceDate: Date = Date()) {
-        if isListeningVoice {
-            stopVoiceCapture()
-        }
+        if isListeningVoice { stopVoiceCapture() }
         let trimmed = draftText.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty, !isThinking else {
-            return
-        }
+        guard !trimmed.isEmpty, !isThinking else { return }
         guard allowsRealTurnOrPresentPaywall() else { return }
         draftText = ""
         submitPromptText(trimmed, existingTasks: existingTasks, referenceDate: referenceDate)
@@ -141,11 +137,7 @@ public final class AICompanionViewModel {
 
     /// Inserts a single proposed task (and its subtasks) into SwiftData and marks it accepted.
     @discardableResult
-    public func acceptProposal(
-        messageID: UUID,
-        proposalID: UUID,
-        in context: ModelContext
-    ) -> LiviiTask? {
+    public func acceptProposal(messageID: UUID, proposalID: UUID, in context: ModelContext) -> LiviiTask? {
         guard let messageIndex = messages.firstIndex(where: { $0.id == messageID }),
               let proposalIndex = messages[messageIndex].proposals.firstIndex(where: {
                   $0.id == proposalID && !$0.isAccepted
@@ -159,9 +151,7 @@ public final class AICompanionViewModel {
         persistUpdatedMessage(messages[messageIndex])
 
         statusMessage = AICompanionTaskPersistence.persistAndSync(
-            context: context,
-            sharedDefaults: sharedDefaults,
-            calendar: calendar,
+            context: context, sharedDefaults: sharedDefaults, calendar: calendar,
             syncDay: proposal.suggestedStartTime ?? Date(),
             successText: "Added \"\(proposal.title)\" to your day"
         )
@@ -174,9 +164,7 @@ public final class AICompanionViewModel {
     /// Inserts all unaccepted proposals in `messageID` into SwiftData and returns the count added.
     @discardableResult
     public func acceptAllProposals(in messageID: UUID, in context: ModelContext) -> Int {
-        guard let messageIndex = messages.firstIndex(where: { $0.id == messageID }) else {
-            return 0
-        }
+        guard let messageIndex = messages.firstIndex(where: { $0.id == messageID }) else { return 0 }
 
         var insertedCount = 0
         var syncDay: Date?
@@ -186,25 +174,18 @@ public final class AICompanionViewModel {
             _ = AICompanionTaskPersistence.insertTask(from: proposal, calendar: calendar, in: context)
             messages[messageIndex].proposals[proposalIndex].isAccepted = true
             insertedCount += 1
-            if syncDay == nil {
-                syncDay = proposal.suggestedStartTime
-            }
+            if syncDay == nil { syncDay = proposal.suggestedStartTime }
         }
 
-        guard insertedCount > 0 else {
-            return 0
-        }
-
+        guard insertedCount > 0 else { return 0 }
         persistUpdatedMessage(messages[messageIndex])
         let noun = insertedCount == 1 ? "task" : "tasks"
-        let hasCategory = messages[messageIndex].planTitle != nil
-        let targetText = hasCategory ? "Added \(insertedCount) \(noun) to your plan" : "Added \(insertedCount) \(noun) to Today"
+        let targetText = messages[messageIndex].planTitle != nil
+            ? "Added \(insertedCount) \(noun) to your plan"
+            : "Added \(insertedCount) \(noun) to Today"
         statusMessage = AICompanionTaskPersistence.persistAndSync(
-            context: context,
-            sharedDefaults: sharedDefaults,
-            calendar: calendar,
-            syncDay: syncDay ?? Date(),
-            successText: targetText
+            context: context, sharedDefaults: sharedDefaults, calendar: calendar,
+            syncDay: syncDay ?? Date(), successText: targetText
         )
         orbMood = .happy
         LiviiHaptics.success()
@@ -224,13 +205,18 @@ public final class AICompanionViewModel {
     /// Clears persisted messages in the active session, resets the transcript, and resets engine context.
     public func clearConversation() {
         sessionGeneration += 1
+        activeTurnTask?.cancel()
+        activeTurnTask = nil
         cancelVoiceCapture()
         cancelEmpatheticVoiceCapture()
         voiceResponder.stopSpeaking()
         companionService.clearPendingMedia()
         if let store = chatHistoryStore, let session = activeSession {
             store.clearMessages(in: session)
-            chatSessions = store.fetchSessions()
+            store.deleteSession(session)
+            activeSession = nil
+            activeSessionID = nil
+            chatSessions = store.fetchSessions().filter { !$0.messages.isEmpty }
         }
         messages = [Self.makeWelcomeMessage()]
         draftText = ""
@@ -243,11 +229,41 @@ public final class AICompanionViewModel {
 }
 
 public extension AICompanionViewModel {
+    /// Launches a ViewModel-owned inference turn that survives tab switches and background transitions.
+    func enqueueMultimodalTurn(
+        existingTasks: [LiviiTask],
+        in context: ModelContext,
+        referenceDate: Date = Date()
+    ) {
+        guard !isThinking else { return }
+        let resolvedContext = attachedModelContext ?? context
+        let durationAnchor = TaskDurationEstimator.promptContextBlock(
+            for: draftText.trimmingCharacters(in: .whitespacesAndNewlines),
+            tasks: existingTasks,
+            referenceDate: referenceDate
+        )
+        activeTurnTask?.cancel()
+        let turnTask = Task { @MainActor [weak self] in
+            guard let self else { return }
+            await self.runProtectedInference {
+                await self.submitMultimodalTurn(
+                    existingTasks: existingTasks,
+                    in: resolvedContext,
+                    referenceDate: referenceDate,
+                    precomputedDurationAnchor: durationAnchor
+                )
+            }
+            self.activeTurnTask = nil
+        }
+        activeTurnTask = turnTask
+    }
+
     /// Submits text and images (stopping live voice capture first) and infers Thinking Mode automatically.
     func submitMultimodalTurn(
         existingTasks: [LiviiTask],
         in context: ModelContext,
-        referenceDate: Date = Date()
+        referenceDate: Date = Date(),
+        precomputedDurationAnchor: String? = nil
     ) async {
         guard !isThinking else { return }
         if isListeningVoice { stopVoiceCapture() }
@@ -261,9 +277,7 @@ public extension AICompanionViewModel {
 
         guard companionService.isModelReady else {
             handleOfflineMultimodalFallback(
-                hasMedia: hasMedia,
-                existingTasks: existingTasks,
-                referenceDate: referenceDate
+                hasMedia: hasMedia, existingTasks: existingTasks, referenceDate: referenceDate
             )
             return
         }
@@ -272,34 +286,21 @@ public extension AICompanionViewModel {
             trimmedText: trimmed, imageCount: snapshottedImages.count
         )
         let turnGeneration = beginMultimodalTurn(
-            userLabel: userLabel,
-            attachedImageThumbnails: snapshottedThumbnails,
-            referenceDate: referenceDate
+            userLabel: userLabel, attachedImageThumbnails: snapshottedThumbnails, referenceDate: referenceDate
         )
         let shouldThink = LiviiThinkingModeDetector.shouldEnableThinking(text: trimmed)
-
-        let basePrompt: String
-        if !trimmed.isEmpty {
-            basePrompt = trimmed
-        } else if selectedLanguage == .spanish {
-            basePrompt = "Analiza estas fotos y sugiere tareas claras y accionables basadas en lo que ves."
-        } else {
-            basePrompt = "Analyze these photos and suggest clear, actionable tasks based on what you see."
-        }
-        let durationAnchor = TaskDurationEstimator.promptContextBlock(
+        let basePrompt = resolvedMultimodalPrompt(trimmed: trimmed)
+        let durationAnchor = precomputedDurationAnchor ?? TaskDurationEstimator.promptContextBlock(
             for: basePrompt, tasks: existingTasks, referenceDate: referenceDate
         )
         let modelPrompt = durationAnchor.map { "\(basePrompt)\n\n\($0)" } ?? basePrompt
+        let resolvedContext = attachedModelContext ?? context
 
         do {
             let response = try await companionService.sendTurn(
-                text: modelPrompt,
-                modelContext: context,
-                sharedDefaults: sharedDefaults,
-                calendar: calendar,
-                referenceDate: referenceDate,
-                imagesOverride: snapshottedImages,
-                enableThinking: shouldThink
+                text: modelPrompt, modelContext: resolvedContext, sharedDefaults: sharedDefaults,
+                calendar: calendar, referenceDate: referenceDate,
+                imagesOverride: snapshottedImages, enableThinking: shouldThink
             )
             guard sessionGeneration == turnGeneration else { return }
             applyMultimodalResponse(response, referenceDate: referenceDate)
@@ -309,10 +310,24 @@ public extension AICompanionViewModel {
         }
     }
 
+    internal func runProtectedInference(_ work: () async -> Void) async {
+        await LiviiBackgroundTaskGuard.run(
+            name: "LiviiInferenceTurn",
+            onExpire: { [weak self] in self?.activeTurnTask?.cancel() },
+            operation: work
+        )
+    }
+
+    private func resolvedMultimodalPrompt(trimmed: String) -> String {
+        if !trimmed.isEmpty { return trimmed }
+        if selectedLanguage == .spanish {
+            return "Analiza estas fotos y sugiere tareas claras y accionables basadas en lo que ves."
+        }
+        return "Analyze these photos and suggest clear, actionable tasks based on what you see."
+    }
+
     private func handleOfflineMultimodalFallback(
-        hasMedia: Bool,
-        existingTasks: [LiviiTask],
-        referenceDate: Date
+        hasMedia: Bool, existingTasks: [LiviiTask], referenceDate: Date
     ) {
         if !hasMedia {
             sendDraft(existingTasks: existingTasks, referenceDate: referenceDate)
@@ -322,18 +337,14 @@ public extension AICompanionViewModel {
     }
 
     internal func beginMultimodalTurn(
-        userLabel: String,
-        attachedImageThumbnails: [Data] = [],
-        referenceDate: Date
+        userLabel: String, attachedImageThumbnails: [Data] = [], referenceDate: Date
     ) -> Int {
         draftText = ""
         companionService.clearPendingMedia()
         voiceErrorMessage = nil
         statusMessage = nil
         let userMessage = AICompanionMessage(
-            role: .user,
-            text: userLabel,
-            timestamp: referenceDate,
+            role: .user, text: userLabel, timestamp: referenceDate,
             attachedImageThumbnails: attachedImageThumbnails
         )
         messages.append(userMessage)
@@ -347,6 +358,15 @@ public extension AICompanionViewModel {
     internal func applyMultimodalResponse(_ response: LiviiInferenceResponse, referenceDate: Date) {
         let mappedPlan = AICompanionTaskPersistence.makeProposedTasks(from: response.proposedPlans)
         let workspacePlan = response.proposedWorkspacePlans.last
+        let proposals: [AICompanionProposedTask]
+        if !mappedPlan.tasks.isEmpty {
+            proposals = mappedPlan.tasks
+        } else if workspacePlan == nil && !response.createdTasks.isEmpty {
+            proposals = AICompanionTaskPersistence.makeAcceptedProposals(from: response.createdTasks)
+        } else {
+            proposals = []
+        }
+
         let cleanedReply = response.replyText.trimmingCharacters(in: .whitespacesAndNewlines)
         let fallbackText: String
         if !response.proposedWorkspacePlans.isEmpty {
@@ -357,12 +377,9 @@ public extension AICompanionViewModel {
             fallbackText = LiviiInferenceResponse.positiveConfirmationText(for: response.createdTasks)
         }
         let assistantMessage = AICompanionMessage(
-            role: .assistant,
-            text: cleanedReply.isEmpty ? fallbackText : cleanedReply,
-            timestamp: referenceDate,
-            planTitle: mappedPlan.title,
-            proposals: mappedPlan.tasks,
-            workspacePlan: workspacePlan
+            role: .assistant, text: cleanedReply.isEmpty ? fallbackText : cleanedReply,
+            timestamp: referenceDate, planTitle: mappedPlan.title,
+            proposals: proposals, workspacePlan: workspacePlan
         )
         messages.append(assistantMessage)
         persistAppendedMessage(assistantMessage)
@@ -397,28 +414,16 @@ extension AICompanionViewModel {
     static func makeWelcomeMessage(at date: Date = Date()) -> AICompanionMessage {
         let greeting = "Drop whatever is on your mind—I’ll sort the chaos into a calm plan, "
             + "break down a task, or adjust your day."
-        return AICompanionMessage(
-            role: .assistant,
-            text: greeting,
-            timestamp: date
-        )
+        return AICompanionMessage(role: .assistant, text: greeting, timestamp: date)
     }
 }
 
 private extension AICompanionViewModel {
-    func submitPromptText(
-        _ promptText: String,
-        existingTasks: [LiviiTask],
-        referenceDate: Date
-    ) {
+    func submitPromptText(_ promptText: String, existingTasks: [LiviiTask], referenceDate: Date) {
         voiceErrorMessage = nil
         statusMessage = nil
 
-        let userMessage = AICompanionMessage(
-            role: .user,
-            text: promptText,
-            timestamp: referenceDate
-        )
+        let userMessage = AICompanionMessage(role: .user, text: promptText, timestamp: referenceDate)
         messages.append(userMessage)
         persistAppendedMessage(userMessage)
 
@@ -427,18 +432,12 @@ private extension AICompanionViewModel {
         LiviiHaptics.lightImpact()
 
         let plan = AICompanionPlannerEngine.buildSchedulePlan(
-            from: promptText,
-            referenceDate: referenceDate,
-            existingTasks: existingTasks,
-            calendar: calendar
+            from: promptText, referenceDate: referenceDate,
+            existingTasks: existingTasks, calendar: calendar
         )
-
         let replyMessage = AICompanionMessage(
-            role: .assistant,
-            text: plan.replyText,
-            timestamp: referenceDate,
-            proposals: plan.proposals,
-            suggestedAction: plan.suggestedAction
+            role: .assistant, text: plan.replyText, timestamp: referenceDate,
+            proposals: plan.proposals, suggestedAction: plan.suggestedAction
         )
         messages.append(replyMessage)
         persistAppendedMessage(replyMessage)
