@@ -1,0 +1,34 @@
+appId: ${APP_ID}
+---
+- launchApp:
+    clearState: true
+- waitForAnimationToEnd
+- takeScreenshot: "01_launch"
+- tapOn:
+    text: "Continuar|Continue|Empezar|Get Started"
+    optional: true
+- waitForAnimationToEnd
+- takeScreenshot: "02_after_onboarding"
+- tapOn:
+    text: "Hoy|Today"
+    optional: true
+- waitForAnimationToEnd
+- takeScreenshot: "03_today_tab"
+- scroll
+- waitForAnimationToEnd
+- takeScreenshot: "04_today_scrolled"
+- tapOn:
+    text: "Focus|Enfoque"
+    optional: true
+- waitForAnimationToEnd
+- takeScreenshot: "05_focus_tab"
+- tapOn:
+    text: "Progreso|Progress"
+    optional: true
+- waitForAnimationToEnd
+- takeScreenshot: "06_progress_tab"
+- tapOn:
+    text: "Livii|AI|Asistente"
+    optional: true
+- waitForAnimationToEnd
+- takeScreenshot: "07_ai_companion"
