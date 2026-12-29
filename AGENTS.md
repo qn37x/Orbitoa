@@ -4,10 +4,10 @@ Guidance for contributors and coding agents working in the **Livii** iOS reposit
 
 ## 1. Project Overview & Targets
 
-Livii is a native iOS 18.0 visual daily planner built with Swift 6 strict concurrency (`SWIFT_VERSION: "6.0"`, `SWIFT_STRICT_CONCURRENCY: complete`, Xcode 16.2) using SwiftUI, SwiftData, WidgetKit, ActivityKit, AppIntents, and on-device Qwen 3.5 multimodal inference via `mlx-swift-lm` (`https://github.com/ml-explore/mlx-swift-lm`, `from: 2.31.3`, `MLXVLM` & `MLXLMCommon`).
+Livii is a native iOS 26.0 visual daily planner built with Swift 6 strict concurrency (`SWIFT_VERSION: "6.0"`, `SWIFT_STRICT_CONCURRENCY: complete`, Xcode 26) using SwiftUI, SwiftData, WidgetKit, ActivityKit, AppIntents, and on-device Qwen 3.5 multimodal inference via `mlx-swift-lm` (`https://github.com/ml-explore/mlx-swift-lm`, `from: 2.31.3`, `MLXVLM` & `MLXLMCommon`).
 
 - **`Livii`** (`project.yml` / `Package.swift`): XcodeGen project specification and SwiftPM package manifest.
-- **`LiviiApp`** (`com.livii.app`): Main iOS application target (iOS 18.0+, iPhone & iPad) embedding `LiviiWidgets`, `MLXVLM`, and `MLXLMCommon`.
+- **`LiviiApp`** (`com.livii.app`): Main iOS application target (iOS 26.0+, iPhone & iPad) embedding `LiviiWidgets`, `MLXVLM`, and `MLXLMCommon`.
 - **`LiviiWidgets`** (`com.livii.app.widgets`): WidgetKit & ActivityKit app extension (`APPLICATION_EXTENSION_API_ONLY: YES`), sharing `LiviiApp/SystemIntegrations/LiviiFocusActivityAttributes.swift`.
 - **`LiviiAppTests`** (`com.livii.app.tests`): Unit and integration `XCTest` bundle hosted by `LiviiApp`.
 - **`LiviiDesignSystem`**: SwiftPM library product in `Package.swift` backed by `LiviiApp/DesignSystem`.
@@ -96,7 +96,31 @@ xcodebuild test \
 
 - **`main` & `factory/**`** (plus PRs targeting `main`) trigger **`iOS CI`** (`.github/workflows/ios-ci.yml`):
   - `static-verification` (`ubuntu-latest`): runs `scripts/tests` and `verify_swift.py --root . --strict`.
-  - `ios-build-and-test` (`macos-15`): runs `swiftlint lint --strict`, `xcodegen generate --spec project.yml`, boots an iOS 18 iPhone Simulator, and runs `xcodebuild test`.
+  - `ios-build-and-test` (`macos-26`): runs `swiftlint lint --strict`, `xcodegen generate --spec project.yml`, boots an iOS 26 iPhone Simulator, and runs `xcodebuild test`.
 - **`ci/unsigned-ipa`** (and `workflow_dispatch`) triggers **`Build Unsigned IPA`** (`.github/workflows/build-unsigned-ipa.yml`): archives Release `LiviiApp` with code signing disabled and uploads `LiviiApp-unsigned.ipa` (artifact `LiviiApp-unsigned-ipa`).
 - Use **Conventional Commits** (`feat:`, `fix:`, `chore:`, `docs:`, etc.) with **no AI attribution trailers**.
 - **Never** include CI skip directives (e.g., `skip ci` tags) in commit messages, PR titles, PR bodies, or squash-merge messages.
+
+## 7. Graphify Knowledge Graph (Token-Saving Code Analysis)
+
+Use **Graphify** (`graphifyy`) locally for zero-API-cost AST code indexing and architecture navigation before opening large Swift files. Build artifacts, caches, fonts, images, and `.xcodeproj`/`.xcarchive` bundles are excluded via `.graphifyignore` and `.gitignore`.
+
+### Local Zero-API-Cost Workflow
+```bash
+pip install graphifyy
+graphify extract . --code-only
+graphify cluster-only . --no-label
+graphify benchmark
+```
+
+### On-Demand Queries & Incremental Updates
+```bash
+graphify query "<question or symbol>"
+graphify explain "<symbol>"
+graphify path "<source_symbol>" "<target_symbol>"
+graphify update .
+```
+
+### Best Practices for Agents
+- Prefer on-demand CLI queries (`graphify query`, `graphify explain`, `graphify path`) over unbounded `PreToolUse` hooks so context injection stays tightly scoped and avoids unnecessary token overhead.
+- Never commit `graphify-out/cache/`, `graphify-out/.graphify_*.json`, or `graphify-out/manifest.json`.

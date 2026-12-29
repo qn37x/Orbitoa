@@ -1,0 +1,17 @@
+.factory/
+.build/
+.swiftpm/
+DerivedData/
+*.xcodeproj/
+*.xcworkspace/
+graphify-out/
+__pycache__/
+*.pyc
+*.ttf
+*.otf
+*.png
+*.jpg
+*.jpeg
+*.webp
+*.ipa
+*.xcarchive/

@@ -18,6 +18,7 @@ private final class StubTaskStoreHandler: LiviiTaskStoreServing, @unchecked Send
             badgeColorHex: input.colorHex,
             durationMinutes: input.durationMinutes,
             scheduledStartISO: input.scheduledStartISO,
+            sectionRaw: "anytime",
             subtaskCount: input.subtasks?.count ?? 0
         )
         createdTasks.append(result)
@@ -106,17 +107,17 @@ final class LiviiHostileParserAndMemoryTests: XCTestCase {
 
     func testUnclosedAndMixedCaseThinkTagsStrippedAndDetected() {
         let unclosed = "<think>Analyzing user schedule and priorities without closing"
-        XCTAssertEqual(LiviiActionPlanParser.stripThinkingBlocks(from: unclosed), "")
-        XCTAssertTrue(LiviiInferenceFailureClassifier.isTruncatedReasoningReply(unclosed))
+        XCTAssertEqual(LiviiThoughtSanitizer.stripThoughtBlocks(from: unclosed), "")
+        XCTAssertTrue(LiviiInferenceFailureClassifier.isEmptyAfterStrippingThoughts(unclosed))
 
         let mixedCase = "<THINK>Internal reasoning\nstep 2</THINK>  Listo, tu plan está en calma. "
         XCTAssertEqual(
-            LiviiActionPlanParser.stripThinkingBlocks(from: mixedCase),
+            LiviiThoughtSanitizer.stripThoughtBlocks(from: mixedCase),
             "Listo, tu plan está en calma."
         )
 
         let unclosedThought = "<thought>Step 1: check calendar..."
-        XCTAssertTrue(LiviiInferenceFailureClassifier.isTruncatedReasoningReply(unclosedThought))
+        XCTAssertTrue(LiviiInferenceFailureClassifier.isEmptyAfterStrippingThoughts(unclosedThought))
     }
 
     func testEmptyArraysRejectedGracefully() async {
@@ -177,9 +178,9 @@ final class LiviiHostileParserAndMemoryTests: XCTestCase {
 
         let runtime = ReentrantMemoryRuntime()
         let engine = LiviiPlannerEngine(
-            runtimeFactory: { runtime },
-            minimumModelBytes: 64,
-            observeMemoryWarnings: false
+            runtime: runtime,
+            observeMemoryWarnings: false,
+            minimumModelBytes: 64
         )
 
         try await engine.prepare(modelURL: modelURL)
@@ -198,8 +199,8 @@ final class LiviiHostileParserAndMemoryTests: XCTestCase {
             await engine.handleMemoryWarning()
         }
         let store = StubTaskStoreHandler()
-        let firstReply = try await engine.sendTurn(
-            parts: [.text("Organize my morning")],
+        let firstReply = try await engine.send(
+            LiviiMultimodalRequest(text: "Organize my morning"),
             modelURL: modelURL,
             taskStore: store
         )
@@ -210,8 +211,8 @@ final class LiviiHostileParserAndMemoryTests: XCTestCase {
         XCTAssertFalse(loadedAfterDeferredRelease)
 
         await runtime.setSendHook(nil)
-        let secondReply = try await engine.sendTurn(
-            parts: [.text("Plan afternoon")],
+        let secondReply = try await engine.send(
+            LiviiMultimodalRequest(text: "Plan afternoon"),
             modelURL: modelURL,
             taskStore: store
         )

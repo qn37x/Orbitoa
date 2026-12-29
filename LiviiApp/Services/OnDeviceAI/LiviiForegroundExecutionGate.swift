@@ -13,7 +13,7 @@ final class LiviiBackgroundTaskGuard {
 
     static func run(
         name: String,
-        onExpire: @escaping @MainActor () -> Void,
+        onExpire: @escaping @MainActor @Sendable () -> Void,
         operation: () async -> Void
     ) async {
         let guardBox = LiviiBackgroundTaskGuard()
@@ -22,7 +22,7 @@ final class LiviiBackgroundTaskGuard {
         await operation()
     }
 
-    private func begin(name: String, onExpire: @escaping @MainActor () -> Void) {
+    private func begin(name: String, onExpire: @escaping @MainActor @Sendable () -> Void) {
         #if canImport(UIKit)
         identifier = UIApplication.shared.beginBackgroundTask(withName: name) { [weak self] in
             Task { @MainActor in
