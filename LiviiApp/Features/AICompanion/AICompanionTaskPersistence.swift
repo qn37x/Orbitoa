@@ -85,7 +85,7 @@ enum AICompanionTaskPersistence {
         let isoParser = ISO8601DateFormatter()
         return createdTasks.map { created in
             let parsedStart = created.scheduledStartISO.flatMap { isoParser.date(from: $0) }
-            let section = TaskSection(rawValue: created.sectionRaw) ?? .anytime
+            let section = TimeOfDaySection(rawValue: created.sectionRaw) ?? .anytime
             return AICompanionProposedTask(
                 title: created.title,
                 emoji: created.emoji,
