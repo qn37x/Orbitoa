@@ -127,8 +127,11 @@ private extension AICompanionView {
         DragGesture(minimumDistance: 20, coordinateSpace: .local).onEnded { value in
             let dx = value.translation.width
             guard abs(dx) > abs(value.translation.height) * 1.2 else { return }
-            if !isShowingHistoryDrawer && value.startLocation.x <= 48 && dx > 52 { setHistoryDrawer(open: true) }
-            else if isShowingHistoryDrawer && dx < -48 { setHistoryDrawer(open: false) }
+            if !isShowingHistoryDrawer && value.startLocation.x <= 48 && dx > 52 {
+                setHistoryDrawer(open: true)
+            } else if isShowingHistoryDrawer && dx < -48 {
+                setHistoryDrawer(open: false)
+            }
         }
     }
 
