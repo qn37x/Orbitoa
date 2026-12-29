@@ -67,6 +67,7 @@ jobs:
             -configuration Debug \
             -destination "id=${{ steps.sim.outputs.udid }}" \
             -derivedDataPath build_sim \
+            PRODUCT_BUNDLE_IDENTIFIER="${{ inputs.bundle_id }}" \
             CODE_SIGNING_ALLOWED=NO \
             build | tail -n 80
 
@@ -78,7 +79,12 @@ jobs:
             echo "No se encontró el bundle .app compilado."
             exit 1
           fi
-          ACTUAL_BUNDLE_ID=$(/usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$APP_PATH/Info.plist" 2>/dev/null || echo "${{ inputs.bundle_id }}")
+          ACTUAL_BUNDLE_ID=$(/usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$APP_PATH/Info.plist" 2>/dev/null | tr -d '\r\n' || true)
+          if [ -z "$ACTUAL_BUNDLE_ID" ]; then
+            ACTUAL_BUNDLE_ID="${{ inputs.bundle_id }}"
+            /usr/libexec/PlistBuddy -c "Add :CFBundleIdentifier string $ACTUAL_BUNDLE_ID" "$APP_PATH/Info.plist" 2>/dev/null \
+              || /usr/libexec/PlistBuddy -c "Set :CFBundleIdentifier $ACTUAL_BUNDLE_ID" "$APP_PATH/Info.plist"
+          fi
           echo "bundle_id=$ACTUAL_BUNDLE_ID" >> "$GITHUB_OUTPUT"
           xcrun simctl install "${{ steps.sim.outputs.udid }}" "$APP_PATH"
 
@@ -121,10 +127,14 @@ jobs:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GEMINI_MODEL: "gemini-2.5-flash"
         run: |
-          python3 -m pip install --quiet google-genai pillow
-          python3 scripts/ai_beta_auditor.py \
+          python3 -m venv .beta_venv
+          .beta_venv/bin/pip install --quiet google-genai pillow
+          .beta_venv/bin/python scripts/ai_beta_auditor.py \
             --artifacts-dir beta_artifacts \
             --output beta_artifacts/BETA_BUG_REPORT.md
+          if [ -f "beta_artifacts/BETA_BUG_REPORT.md" ]; then
+            cat beta_artifacts/BETA_BUG_REPORT.md >> "$GITHUB_STEP_SUMMARY"
+          fi
 
       - name: Upload Beta Test Report & Evidence
         if: always()
