@@ -126,6 +126,7 @@ public enum LiviiToolExecutor: Sendable {
         tasks: [LiviiProposedPlanTask],
         registry: LiviiTaskToolRegistry = .shared
     ) async throws -> [String: Any] {
+        guard !tasks.isEmpty else { throw LiviiTaskToolError.emptySteps }
         let handler = try await registry.requireHandler()
         let plan = LiviiProposedActionPlan(planTitle: planTitle, tasks: tasks)
         let saved = try await handler.proposeActionPlan(plan)
