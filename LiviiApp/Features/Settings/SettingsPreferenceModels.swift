@@ -22,7 +22,7 @@ public enum SettingsFontStyle: String, CaseIterable, Codable, Sendable, Identifi
     public var subtitle: String {
         switch self {
         case .defaultStyle:
-            return "Outfit headings with native SF Pro UI"
+            return "Geist display & Geist Mono metrics with native SF Pro UI"
         case .rounded:
             return "Soft rounded system numerals and controls"
         case .serif:

@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Interactive review card for a `LiviiProposedWorkspacePlan` showing before/after diffs, checkboxes, Apply, and Undo.
+/// Grok-Bot-styled "Needs your OK" interactive approval card for a `LiviiProposedWorkspacePlan`.
 public struct AICompanionChangePlanCard: View {
     public let plan: LiviiProposedWorkspacePlan
     public let isCompact: Bool
@@ -39,12 +39,15 @@ public struct AICompanionChangePlanCard: View {
     public var body: some View {
         let shape = RoundedRectangle(cornerRadius: LiviiRadius.card, style: .continuous)
         VStack(alignment: .leading, spacing: LiviiSpacing.sm) {
+            if !plan.isApplied {
+                approvalEyebrow
+            }
             headerRow
             operationsList
             footerRow
         }
         .padding(LiviiSpacing.md)
-        .background(shape.fill(LiviiColor.oledSurface))
+        .background(shape.fill(LiviiColor.elevatedSurface))
         .overlay(
             shape.strokeBorder(
                 hasDestructiveSelection && !plan.isApplied
@@ -53,6 +56,22 @@ public struct AICompanionChangePlanCard: View {
                 lineWidth: 1
             )
         )
+    }
+
+    private var approvalEyebrow: some View {
+        HStack(spacing: 6) {
+            Circle()
+                .fill(hasDestructiveSelection ? LiviiColor.destructive : LiviiColor.warmCream)
+                .frame(width: 6, height: 6)
+
+            Text("Needs your OK")
+                .font(LiviiTypography.microLabel)
+                .foregroundStyle(LiviiColor.secondaryInk)
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 4)
+        .background(LiviiColor.oledElevated, in: Capsule())
+        .overlay(Capsule().strokeBorder(LiviiColor.hairlineBorder, lineWidth: 1))
     }
 
     private var headerRow: some View {
@@ -119,7 +138,7 @@ public struct AICompanionChangePlanCard: View {
                     .font(.system(size: 17, weight: .semibold))
                     .foregroundStyle(
                         item.isSelected
-                            ? (item.kind.isDestructive ? LiviiColor.destructive : LiviiColor.cosmicLatte)
+                            ? (item.kind.isDestructive ? LiviiColor.destructive : LiviiColor.warmCream)
                             : LiviiColor.secondaryInk.opacity(0.6)
                     )
                     .padding(.top, 2)
@@ -132,7 +151,7 @@ public struct AICompanionChangePlanCard: View {
                             .foregroundStyle(tint)
                             .padding(.horizontal, 6)
                             .padding(.vertical, 2)
-                            .background(Capsule().fill(tint.opacity(0.16)))
+                            .background(Capsule().fill(tint.opacity(0.14)))
 
                         Text(item.displayTitle)
                             .font(.system(size: 14, weight: .semibold))
@@ -160,11 +179,15 @@ public struct AICompanionChangePlanCard: View {
                 RoundedRectangle(cornerRadius: 12, style: .continuous)
                     .fill(
                         item.kind.isDestructive && item.isSelected
-                            ? LiviiColor.destructive.opacity(0.10)
+                            ? LiviiColor.destructive.opacity(0.08)
                             : LiviiColor.oledElevated
                     )
             )
-            .opacity(item.isSelected ? 1.0 : 0.58)
+            .overlay(
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .strokeBorder(LiviiColor.hairlineBorder, lineWidth: 1)
+            )
+            .opacity(item.isSelected ? 1.0 : 0.56)
         }
         .buttonStyle(.plain)
         .disabled(plan.isApplied)
@@ -198,7 +221,7 @@ public struct AICompanionChangePlanCard: View {
                         .padding(.horizontal, LiviiSpacing.md)
                         .frame(minHeight: 44)
                         .background(Capsule().fill(LiviiColor.oledElevated))
-                        .overlay(Capsule().strokeBorder(LiviiColor.hairlineBorder, lineWidth: 1))
+                        .overlay(Capsule().strokeBorder(LiviiColor.controlBorder, lineWidth: 1))
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel("Undo applied changes")
@@ -223,6 +246,7 @@ public struct AICompanionChangePlanCard: View {
                         hasDestructiveSelection ? LiviiColor.destructive : LiviiColor.cosmicLatte
                     )
                 )
+                .overlay(Capsule().strokeBorder(LiviiColor.hairlineBorder, lineWidth: 1))
             }
             .buttonStyle(.plain)
             .disabled(selectedCount == 0)
@@ -236,13 +260,13 @@ public struct AICompanionChangePlanCard: View {
         case .deleteTask, .deleteList:
             return LiviiColor.destructive
         case .createList, .createTask, .convertToRoutine:
-            return LiviiColor.cosmicLatte
+            return LiviiColor.warmCream
         case .completeTask:
             return LiviiColor.success
         case .moveTask, .reorderTasks, .mergeTasks:
-            return LiviiColor.warmCream
-        case .updateList, .updateTask, .addSubtasks, .reopenTask:
             return LiviiColor.primaryInk
+        case .updateList, .updateTask, .addSubtasks, .reopenTask:
+            return LiviiColor.secondaryInk
         }
     }
 }

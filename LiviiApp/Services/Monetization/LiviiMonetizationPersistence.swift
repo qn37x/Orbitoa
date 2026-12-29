@@ -1,10 +1,12 @@
 import Foundation
 
-/// Offline-safe local persistence for Livii lifetime entitlements, free AI turn counts, and review state.
+/// Offline-safe local persistence for Livii lifetime entitlements, 7-day trial dates, and review state.
 public final class LiviiEntitlementStore: @unchecked Sendable {
     private enum StorageKey {
         static let entitlementSnapshot = "livii.monetization.entitlementSnapshot.v1"
         static let freeAITurnsUsed = "livii.monetization.freeAITurnsUsed.v1"
+        static let trialStartedAt = "livii.monetization.trialStartedAt.v1"
+        static let hasShownTrialExpiredPaywall = "livii.monetization.hasShownTrialExpiredPaywall.v1"
         static let hasRequestedFirstPlanReview = "livii.monetization.hasRequestedFirstPlanReview.v1"
     }
 
@@ -45,6 +47,26 @@ public final class LiviiEntitlementStore: @unchecked Sendable {
         defaultsProvider().set(max(0, count), forKey: StorageKey.freeAITurnsUsed)
     }
 
+    public func loadTrialStartedAt() -> Date? {
+        let defaults = defaultsProvider()
+        guard let raw = defaults.object(forKey: StorageKey.trialStartedAt) as? Double else {
+            return nil
+        }
+        return Date(timeIntervalSince1970: raw)
+    }
+
+    public func saveTrialStartedAt(_ date: Date) {
+        defaultsProvider().set(date.timeIntervalSince1970, forKey: StorageKey.trialStartedAt)
+    }
+
+    public func loadHasShownTrialExpiredPaywall() -> Bool {
+        defaultsProvider().bool(forKey: StorageKey.hasShownTrialExpiredPaywall)
+    }
+
+    public func saveHasShownTrialExpiredPaywall(_ shown: Bool) {
+        defaultsProvider().set(shown, forKey: StorageKey.hasShownTrialExpiredPaywall)
+    }
+
     public func loadHasRequestedFirstPlanReview() -> Bool {
         defaultsProvider().bool(forKey: StorageKey.hasRequestedFirstPlanReview)
     }
@@ -57,6 +79,8 @@ public final class LiviiEntitlementStore: @unchecked Sendable {
         let defaults = defaultsProvider()
         defaults.removeObject(forKey: StorageKey.entitlementSnapshot)
         defaults.removeObject(forKey: StorageKey.freeAITurnsUsed)
+        defaults.removeObject(forKey: StorageKey.trialStartedAt)
+        defaults.removeObject(forKey: StorageKey.hasShownTrialExpiredPaywall)
         defaults.removeObject(forKey: StorageKey.hasRequestedFirstPlanReview)
     }
 }

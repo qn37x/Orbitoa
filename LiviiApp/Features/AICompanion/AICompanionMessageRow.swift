@@ -3,7 +3,7 @@ import SwiftUI
 import UIKit
 #endif
 
-/// Renders a single assistant or user chat bubble, attached plan confirmation card, or reshuffle CTA.
+/// Renders a Grok-Bot-styled user or assistant chat row with Cosmic Latte squircle avatar and action cards.
 public struct AICompanionMessageRow: View {
     public let message: AICompanionMessage
     public let use24Hour: Bool
@@ -134,35 +134,36 @@ public struct AICompanionMessageRow: View {
     }
 
     private var bubbleRow: some View {
-        HStack(alignment: .bottom, spacing: 0) {
+        HStack(alignment: .top, spacing: LiviiSpacing.xs) {
             if message.role == .user {
-                Spacer(minLength: 56)
+                Spacer(minLength: 52)
                 messageTextBubble
             } else {
+                LiviiOrbMascotView(mood: .idle, size: 28)
+                    .padding(.top, 4)
                 messageTextBubble
-                Spacer(minLength: 56)
+                Spacer(minLength: 36)
             }
         }
     }
 
     private var messageTextBubble: some View {
-        let shape = RoundedRectangle(cornerRadius: 20, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: 18, style: .continuous)
         let isUser = message.role == .user
-        let fillColor: Color = isUser ? LiviiColor.oledSurface : LiviiColor.oledElevated
-        let borderColor: Color = isUser
-            ? LiviiColor.hairlineBorder
-            : LiviiColor.hairlineBorder
+        let fillColor: Color = isUser ? LiviiColor.userBubbleFill : LiviiColor.elevatedSurface
+        let inkColor: Color = isUser ? LiviiColor.userBubbleInk : LiviiColor.primaryInk
+        let borderColor: Color = isUser ? Color.clear : LiviiColor.hairlineBorder
 
         let cleaned = LiviiActionPlanTextExtractor.sanitizeDisplayMarkdown(message.text)
         let formattedText = Self.formattedBubbleText(cleaned)
 
         return formattedText
-            .font(.system(size: 17, weight: .regular))
+            .font(.system(size: 16, weight: .regular))
             .lineSpacing(3)
-            .foregroundStyle(LiviiColor.primaryInk)
+            .foregroundStyle(inkColor)
             .fixedSize(horizontal: false, vertical: true)
-            .padding(.horizontal, 16)
-            .padding(.vertical, 13)
+            .padding(.horizontal, 15)
+            .padding(.vertical, 12)
             .background(shape.fill(fillColor))
             .overlay(shape.strokeBorder(borderColor, lineWidth: 1))
             .accessibilityLabel("\(isUser ? "You" : "Livii AI"): \(cleaned)")
@@ -199,8 +200,9 @@ public struct AICompanionMessageRow: View {
                             .font(LiviiTypography.ctaLabel)
                     }
                     .foregroundStyle(LiviiColor.cosmicLatteInk)
-                    .frame(maxWidth: .infinity, minHeight: 48)
+                    .frame(maxWidth: .infinity, minHeight: 46)
                     .background(LiviiColor.cosmicLatte, in: Capsule())
+                    .overlay(Capsule().strokeBorder(LiviiColor.hairlineBorder, lineWidth: 1))
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Add all \(unacceptedCount) proposed tasks to Today")
@@ -247,7 +249,7 @@ public struct AICompanionMessageRow: View {
                 .background(
                     Capsule().fill(
                         action.isApplied
-                            ? LiviiColor.success.opacity(0.18)
+                            ? LiviiColor.success.opacity(0.16)
                             : LiviiColor.cosmicLatte
                     )
                 )
@@ -258,7 +260,7 @@ public struct AICompanionMessageRow: View {
             .accessibilityHint("Applies the repacked timeline slots to your tasks")
         }
         .padding(LiviiSpacing.md)
-        .background(shape.fill(LiviiColor.oledSurface))
+        .background(shape.fill(LiviiColor.elevatedSurface))
         .overlay(shape.strokeBorder(LiviiColor.hairlineBorder, lineWidth: 1))
     }
 

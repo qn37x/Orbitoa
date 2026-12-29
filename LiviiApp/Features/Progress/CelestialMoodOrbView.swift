@@ -1,20 +1,10 @@
 import SwiftUI
 
-private struct MeteoriteSpec {
-    let startX: CGFloat
-    let startY: CGFloat
-    let dx: CGFloat
-    let dy: CGFloat
-    let headSize: CGFloat
-    let tailLength: CGFloat
-    let speed: Double
-    let phaseOffset: Double
-}
-
-/// Animated celestial mood sphere with tilted orbit, terracotta Mars companion, and incoming meteorites on low states.
+/// Animated 7-step Cosmic Latte squircle companion with minimalist pill eyes for Mood Check-In.
 public struct CelestialMoodOrbView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.colorScheme) private var colorScheme
+    @State private var isBreathing = false
 
     public let step: MoodCheckInStep
     public let size: CGFloat
@@ -26,16 +16,12 @@ public struct CelestialMoodOrbView: View {
 
     public var body: some View {
         ZStack {
-            ambientCorona
-            orbitCanvas(isForeground: false)
-            mainCelestialSphere
-            marsCompanion
-            orbitCanvas(isForeground: true)
-            if step.rawValue <= 3 {
-                meteoriteLayer
-            }
+            ambientSquircleRings
+            companionBody
         }
-        .frame(width: size * 1.56, height: size * 1.32)
+        .frame(width: size * 1.48, height: size * 1.36)
+        .onAppear { startBreathingIfNeeded() }
+        .onChange(of: reduceMotion) { _, _ in startBreathingIfNeeded() }
         .accessibilityHidden(true)
     }
 }
@@ -43,438 +29,279 @@ public struct CelestialMoodOrbView: View {
 private extension CelestialMoodOrbView {
     var isDarkMode: Bool { colorScheme == .dark }
 
-    var ambientCorona: some View {
-        let coronaColor: Color = {
-            switch step {
-            case .veryUnpleasant: return LiviiColor.hex("#C45A34")
-            case .unpleasant: return LiviiColor.hex("#6D7888")
-            case .slightlyUnpleasant: return LiviiColor.hex("#A69682")
-            case .neutral: return LiviiColor.hex("#E6D5B8")
-            case .slightlyPleasant: return LiviiColor.hex("#F2DFBA")
-            case .pleasant: return LiviiColor.hex("#F9E7C2")
-            case .veryPleasant: return LiviiColor.hex("#FFF5DF")
-            }
-        }()
-        let opacity: Double = {
-            let base: Double
-            switch step {
-            case .veryUnpleasant: base = 0.24
-            case .unpleasant: base = 0.16
-            case .slightlyUnpleasant: base = 0.18
-            case .neutral: base = 0.24
-            case .slightlyPleasant: base = 0.30
-            case .pleasant: base = 0.38
-            case .veryPleasant: base = 0.48
-            }
-            return isDarkMode ? base : base * 0.65
-        }()
-
-        return Circle()
-            .fill(coronaColor.opacity(opacity))
-            .frame(width: size * 1.28, height: size * 1.28)
-            .blur(radius: size * 0.16)
+    var squircleWidth: CGFloat {
+        switch step {
+        case .veryUnpleasant: return size * 0.96
+        case .unpleasant: return size * 0.97
+        case .slightlyUnpleasant: return size * 0.98
+        case .neutral: return size * 1.00
+        case .slightlyPleasant: return size * 1.01
+        case .pleasant: return size * 1.02
+        case .veryPleasant: return size * 1.04
+        }
     }
 
-    @ViewBuilder
-    var mainCelestialSphere: some View {
+    var squircleHeight: CGFloat {
+        switch step {
+        case .veryUnpleasant: return size * 0.88
+        case .unpleasant: return size * 0.91
+        case .slightlyUnpleasant: return size * 0.94
+        case .neutral: return size * 0.96
+        case .slightlyPleasant: return size * 0.97
+        case .pleasant: return size * 0.98
+        case .veryPleasant: return size * 0.98
+        }
+    }
+
+    var bodyTiltDegrees: Double {
+        switch step {
+        case .veryUnpleasant: return -4.0
+        case .unpleasant: return -2.5
+        case .slightlyUnpleasant: return -1.5
+        case .neutral: return 0.0
+        case .slightlyPleasant: return 1.2
+        case .pleasant: return 2.2
+        case .veryPleasant: return 3.0
+        }
+    }
+
+    var bodyGradientColors: [Color] {
         switch step {
         case .veryUnpleasant:
-            eclipseSphere
+            return [LiviiColor.hex("#46433E"), LiviiColor.hex("#2E2C29")]
         case .unpleasant:
-            waningShadowSphere
-        default:
-            luminousSphere
+            return [LiviiColor.hex("#66625B"), LiviiColor.hex("#4D4A44")]
+        case .slightlyUnpleasant:
+            return [LiviiColor.hex("#A69F93"), LiviiColor.hex("#8A8378")]
+        case .neutral:
+            return [LiviiColor.hex("#EFE7D6"), LiviiColor.hex("#DDD2BC")]
+        case .slightlyPleasant:
+            return [LiviiColor.hex("#F7EFDC"), LiviiColor.hex("#E7DAC0")]
+        case .pleasant:
+            return [LiviiColor.hex("#FCF5E3"), LiviiColor.hex("#EFE2C8")]
+        case .veryPleasant:
+            return [LiviiColor.hex("#FFFCF5"), LiviiColor.cosmicLatte, LiviiColor.hex("#F0E5CC")]
         }
     }
 
-    var eclipseSphere: some View {
-        ZStack {
-            Circle()
-                .fill(
-                    RadialGradient(
-                        colors: [
-                            LiviiColor.hex("#0B0908"),
-                            LiviiColor.hex("#15100D"),
-                            LiviiColor.hex("#2A1811")
-                        ],
-                        center: .center,
-                        startRadius: size * 0.10,
-                        endRadius: size * 0.54
-                    )
-                )
+    var eyeColor: Color {
+        step.rawValue <= 2 ? LiviiColor.cosmicLatte : LiviiColor.cosmicLatteInk
+    }
 
-            Circle()
-                .strokeBorder(
-                    AngularGradient(
-                        colors: [
-                            LiviiColor.hex("#F5B076").opacity(0.92),
-                            LiviiColor.hex("#D4673C").opacity(0.68),
-                            LiviiColor.hex("#5A2414").opacity(0.32),
-                            LiviiColor.hex("#8F3B20").opacity(0.55),
-                            LiviiColor.hex("#F5B076").opacity(0.92)
-                        ],
-                        center: .center,
-                        startAngle: .degrees(-150),
-                        endAngle: .degrees(210)
-                    ),
-                    lineWidth: max(2.2, size * 0.022)
-                )
+    var rimBorderColor: Color {
+        if step.rawValue <= 2 {
+            return LiviiColor.cosmicLatte.opacity(isDarkMode ? 0.24 : 0.16)
         }
-        .frame(width: size, height: size)
-        .shadow(color: LiviiColor.hex("#D96B3E").opacity(isDarkMode ? 0.45 : 0.28), radius: size * 0.12)
+        return isDarkMode
+            ? LiviiColor.cosmicLatte.opacity(0.32)
+            : Color.black.opacity(0.12)
     }
 
-    var waningShadowSphere: some View {
-        ZStack {
-            Circle()
-                .fill(
-                    RadialGradient(
-                        colors: [
-                            LiviiColor.hex("#48505C"),
-                            LiviiColor.hex("#303640"),
-                            LiviiColor.hex("#1D2229")
-                        ],
-                        center: UnitPoint(x: 0.62, y: 0.45),
-                        startRadius: size * 0.08,
-                        endRadius: size * 0.62
-                    )
-                )
-
-            Circle()
-                .fill(
-                    LinearGradient(
-                        colors: [
-                            LiviiColor.hex("#F4E9D2"),
-                            LiviiColor.hex("#CBB99B")
-                        ],
-                        startPoint: .topLeading,
-                        endPoint: .bottomLeading
-                    )
-                )
-                .mask {
-                    ZStack {
-                        Circle()
-                        Circle()
-                            .offset(x: size * 0.22)
-                            .blendMode(.destinationOut)
-                    }
-                    .compositingGroup()
-                }
-        }
-        .frame(width: size, height: size)
-        .clipShape(Circle())
-        .shadow(color: LiviiColor.hex("#6D7888").opacity(isDarkMode ? 0.30 : 0.22), radius: size * 0.10)
-    }
-
-    var luminousSphere: some View {
-        let colors: [Color] = {
-            switch step {
-            case .slightlyUnpleasant:
-                return [LiviiColor.hex("#ADA192"), LiviiColor.hex("#857A6D"), LiviiColor.hex("#595148")]
-            case .neutral:
-                return [LiviiColor.hex("#FBF3E2"), LiviiColor.hex("#EBDAC0"), LiviiColor.hex("#C9B494")]
-            case .slightlyPleasant:
-                return [LiviiColor.hex("#FDF6E7"), LiviiColor.hex("#F2E1C3"), LiviiColor.hex("#D4BC96")]
-            case .pleasant:
-                return [LiviiColor.hex("#FFFBF0"), LiviiColor.hex("#F7E6C4"), LiviiColor.hex("#DFC496")]
-            default:
-                return [LiviiColor.hex("#FFFDF7"), LiviiColor.hex("#FAF0DA"), LiviiColor.hex("#E6CEAA")]
-            }
-        }()
-        let shadowColor: Color = isDarkMode
-            ? LiviiColor.hex("#F9EBCF").opacity(step == .veryPleasant ? 0.50 : 0.26)
-            : LiviiColor.hex("#B89E74").opacity(0.28)
-
-        return Circle()
-            .fill(
-                RadialGradient(
-                    colors: colors,
-                    center: UnitPoint(x: 0.34, y: 0.30),
-                    startRadius: size * 0.06,
-                    endRadius: size * 0.72
-                )
-            )
-            .frame(width: size, height: size)
-            .overlay {
-                if !isDarkMode {
-                    Circle().strokeBorder(LiviiColor.hex("#CBB898").opacity(0.35), lineWidth: 1)
-                }
-            }
-            .shadow(color: shadowColor, radius: size * (step == .veryPleasant ? 0.18 : 0.12))
-    }
-
-    var marsCompanion: some View {
-        let marsSize: CGFloat = {
-            switch step {
-            case .veryUnpleasant: return size * 0.18
-            case .unpleasant: return size * 0.13
-            case .slightlyUnpleasant: return size * 0.16
-            case .neutral: return size * 0.17
-            case .slightlyPleasant: return size * 0.18
-            case .pleasant: return size * 0.19
-            case .veryPleasant: return size * 0.21
-            }
-        }()
-        let brightness: Double = {
-            switch step {
-            case .veryUnpleasant: return 0.56
-            case .unpleasant: return 0.52
-            case .slightlyUnpleasant: return 0.72
-            case .neutral: return 0.86
-            case .slightlyPleasant: return 0.92
-            case .pleasant: return 0.96
-            case .veryPleasant: return 1.0
-            }
-        }()
-        let offsetX = size * (step == .unpleasant ? 0.62 : 0.54)
-        let offsetY = -size * (step == .veryPleasant ? 0.42 : 0.32)
+    var ambientSquircleRings: some View {
+        let baseShape = RoundedRectangle(cornerRadius: size * 0.34, style: .continuous)
+        let ringTint = isDarkMode ? LiviiColor.cosmicLatte : LiviiColor.primaryInk
+        let pulseScale: CGFloat = (!reduceMotion && isBreathing) ? 1.04 : 0.99
+        let outerOpacity: Double = step.rawValue >= 5 ? (isDarkMode ? 0.22 : 0.12) : (isDarkMode ? 0.10 : 0.06)
 
         return ZStack {
-            Circle()
+            if step.rawValue >= 4 {
+                baseShape
+                    .strokeBorder(ringTint.opacity(outerOpacity * 0.6), lineWidth: 1.2)
+                    .frame(width: squircleWidth * 1.28, height: squircleHeight * 1.28)
+                    .scaleEffect(pulseScale)
+            }
+
+            baseShape
+                .fill(ringTint.opacity(step.rawValue >= 6 ? (isDarkMode ? 0.08 : 0.04) : 0.02))
+                .overlay(
+                    baseShape.strokeBorder(ringTint.opacity(outerOpacity), lineWidth: 1.4)
+                )
+                .frame(width: squircleWidth * 1.14, height: squircleHeight * 1.14)
+                .scaleEffect((!reduceMotion && isBreathing) ? 1.025 : 0.995)
+        }
+        .rotationEffect(.degrees(bodyTiltDegrees * 0.5))
+    }
+
+    var companionBody: some View {
+        let shape = RoundedRectangle(cornerRadius: squircleHeight * 0.34, style: .continuous)
+        let glowColor: Color = isDarkMode
+            ? LiviiColor.cosmicLatte.opacity(step.rawValue >= 5 ? 0.28 : 0.12)
+            : Color.black.opacity(0.08)
+
+        return ZStack {
+            shape
                 .fill(
-                    RadialGradient(
-                        colors: [
-                            LiviiColor.hex("#F09D6B").opacity(brightness),
-                            LiviiColor.hex("#C9613B").opacity(brightness),
-                            LiviiColor.hex("#742A18"),
-                            LiviiColor.hex("#331109")
-                        ],
-                        center: UnitPoint(x: 0.28, y: 0.66),
-                        startRadius: marsSize * 0.06,
-                        endRadius: marsSize * 0.84
+                    LinearGradient(
+                        colors: bodyGradientColors,
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
                     )
                 )
+                .overlay(shape.strokeBorder(rimBorderColor, lineWidth: 1.25))
 
-            if step.rawValue >= 4 {
-                Ellipse()
-                    .fill(LiviiColor.hex("#F6EFE6").opacity(0.80 * brightness))
-                    .frame(width: marsSize * 0.28, height: marsSize * 0.12)
-                    .offset(y: -marsSize * 0.39)
-            }
+            moodEyesView
         }
-        .frame(width: marsSize, height: marsSize)
-        .clipShape(Circle())
+        .frame(width: squircleWidth, height: squircleHeight)
+        .rotationEffect(.degrees(bodyTiltDegrees))
+        .scaleEffect((!reduceMotion && isBreathing) ? 1.018 : 1.0)
         .shadow(
-            color: LiviiColor.hex("#D97A4E").opacity(isDarkMode ? 0.35 * brightness : 0.20 * brightness),
-            radius: size * 0.05
+            color: glowColor,
+            radius: isDarkMode ? size * 0.16 : 12,
+            x: 0,
+            y: isDarkMode ? 0 : 6
         )
-        .offset(x: offsetX, y: offsetY)
     }
 
     @ViewBuilder
-    func orbitCanvas(isForeground: Bool) -> some View {
-        if reduceMotion {
-            Canvas { context, canvasSize in
-                drawOrbit(in: &context, canvasSize: canvasSize, time: 0, isForeground: isForeground)
-            }
-        } else {
-            TimelineView(.animation(minimumInterval: 1.0 / 30.0)) { timeline in
-                let elapsed = timeline.date.timeIntervalSinceReferenceDate
-                Canvas { context, canvasSize in
-                    drawOrbit(in: &context, canvasSize: canvasSize, time: elapsed, isForeground: isForeground)
-                }
-            }
-        }
-    }
+    var moodEyesView: some View {
+        let eyeWidth = size * 0.115
+        let spacing = size * 0.085
 
-    @ViewBuilder
-    var meteoriteLayer: some View {
-        if reduceMotion {
-            Canvas { context, canvasSize in
-                drawMeteorites(in: &context, canvasSize: canvasSize, time: 0.35)
-            }
-        } else {
-            TimelineView(.animation(minimumInterval: 1.0 / 60.0)) { timeline in
-                let elapsed = timeline.date.timeIntervalSinceReferenceDate
-                Canvas { context, canvasSize in
-                    drawMeteorites(in: &context, canvasSize: canvasSize, time: elapsed)
-                }
-            }
-        }
-    }
-
-    func drawOrbit(
-        in context: inout GraphicsContext,
-        canvasSize: CGSize,
-        time: Double,
-        isForeground: Bool
-    ) {
-        let center = CGPoint(x: canvasSize.width / 2, y: canvasSize.height / 2)
-        let rx = size * 0.72
-        let ry = size * 0.25
-        let tilt = -0.34
-        let isDashed = step == .slightlyUnpleasant || step == .neutral
-        let ringColor: Color = {
-            if isDarkMode {
-                return step.rawValue >= 5
-                    ? LiviiColor.hex("#F6DFB6").opacity(step == .veryPleasant ? 0.56 : 0.42)
-                    : LiviiColor.cosmicLatte.opacity(0.28)
-            }
-            return LiviiColor.hex("#5E5242").opacity(isDashed ? 0.36 : 0.26)
-        }()
-
-        var arc = Path()
-        let startAngle = isForeground ? 0.0 : Double.pi
-        let endAngle = isForeground ? Double.pi : Double.pi * 2.0
-        let segments = 42
-        for idx in 0...segments {
-            let theta = startAngle + (endAngle - startAngle) * (Double(idx) / Double(segments))
-            let pt = tiltedOrbitPoint(center: center, rx: rx, ry: ry, angle: theta, tilt: tilt)
-            if idx == 0 { arc.move(to: pt) } else { arc.addLine(to: pt) }
-        }
-
-        let style = isDashed
-            ? StrokeStyle(lineWidth: 1.3, lineCap: .round, dash: [4, 5])
-            : StrokeStyle(lineWidth: step == .veryPleasant ? 1.5 : 1.1, lineCap: .round)
-        context.stroke(arc, with: .color(ringColor), style: style)
-
-        let dustCount = step.rawValue >= 6 ? 18 : (step == .veryUnpleasant ? 12 : 10)
-        for idx in 0..<dustCount {
-            let speed = step.rawValue <= 2 ? 0.16 : 0.28
-            let theta = (Double(idx) / Double(dustCount)) * (.pi * 2) + time * speed
-            let isFront = sin(theta) >= 0
-            if isFront != isForeground { continue }
-
-            let radialJitter = 1.0 + 0.06 * sin(Double(idx) * 2.3 + time * 0.7)
-            let pt = tiltedOrbitPoint(
-                center: center,
-                rx: rx * radialJitter,
-                ry: ry * radialJitter,
-                angle: theta,
-                tilt: tilt
-            )
-            let dotSize: CGFloat = idx.isMultiple(of: 3) ? 3.2 : 2.0
-            let isTerracotta = idx.isMultiple(of: 4) && step.rawValue >= 5
-            let dotColor: Color = isTerracotta
-                ? LiviiColor.hex("#E68B5C").opacity(isDarkMode ? 0.85 : 0.65)
-                : ringColor.opacity(isFront ? 1.5 : 0.9)
-            let rect = CGRect(x: pt.x - dotSize / 2, y: pt.y - dotSize / 2, width: dotSize, height: dotSize)
-            context.fill(Path(ellipseIn: rect), with: .color(dotColor))
-        }
-    }
-
-    private var meteoriteSpecs: [MeteoriteSpec] {
         switch step {
         case .veryUnpleasant:
-            return [
-                MeteoriteSpec(
-                    startX: 0.08, startY: 0.06, dx: 0.22, dy: 0.20,
-                    headSize: 10.5, tailLength: 62, speed: 0.42, phaseOffset: 0.0
-                ),
-                MeteoriteSpec(
-                    startX: 0.18, startY: 0.02, dx: 0.16, dy: 0.18,
-                    headSize: 6.0, tailLength: 38, speed: 0.52, phaseOffset: 0.34
-                ),
-                MeteoriteSpec(
-                    startX: 0.06, startY: 0.24, dx: 0.18, dy: 0.14,
-                    headSize: 5.5, tailLength: 34, speed: 0.46, phaseOffset: 0.68
-                ),
-                MeteoriteSpec(
-                    startX: 0.78, startY: 0.04, dx: -0.14, dy: 0.16,
-                    headSize: 6.8, tailLength: 42, speed: 0.48, phaseOffset: 0.22
-                )
-            ]
+            HStack(spacing: spacing * 1.1) {
+                Capsule(style: .continuous)
+                    .fill(eyeColor)
+                    .frame(width: size * 0.145, height: size * 0.048)
+                Capsule(style: .continuous)
+                    .fill(eyeColor)
+                    .frame(width: size * 0.145, height: size * 0.048)
+            }
+            .offset(y: squircleHeight * 0.04)
+
         case .unpleasant:
-            return [
-                MeteoriteSpec(
-                    startX: 0.10, startY: 0.08, dx: 0.18, dy: 0.16,
-                    headSize: 6.2, tailLength: 40, speed: 0.36, phaseOffset: 0.12
-                ),
-                MeteoriteSpec(
-                    startX: 0.16, startY: 0.04, dx: 0.14, dy: 0.13,
-                    headSize: 4.4, tailLength: 28, speed: 0.40, phaseOffset: 0.56
-                ),
-                MeteoriteSpec(
-                    startX: 0.08, startY: 0.24, dx: 0.14, dy: 0.11,
-                    headSize: 3.8, tailLength: 24, speed: 0.34, phaseOffset: 0.78
+            HStack(spacing: spacing) {
+                MoodPillEyeView(
+                    width: eyeWidth,
+                    height: size * 0.155,
+                    color: eyeColor
                 )
-            ]
+                MoodPillEyeView(
+                    width: eyeWidth * 0.95,
+                    height: size * 0.155,
+                    color: eyeColor
+                )
+            }
+            .offset(y: squircleHeight * 0.03)
+
         case .slightlyUnpleasant:
-            return [
-                MeteoriteSpec(
-                    startX: 0.16, startY: 0.12, dx: 0.11, dy: 0.13,
-                    headSize: 3.6, tailLength: 28, speed: 0.28, phaseOffset: 0.25
+            HStack(spacing: spacing) {
+                MoodPillEyeView(
+                    width: eyeWidth,
+                    height: size * 0.195,
+                    color: eyeColor
                 )
-            ]
-        default:
-            return []
+                MoodPillEyeView(
+                    width: eyeWidth * 0.95,
+                    height: size * 0.195,
+                    color: eyeColor
+                )
+            }
+            .offset(y: squircleHeight * 0.01)
+
+        case .neutral:
+            HStack(spacing: spacing) {
+                MoodPillEyeView(
+                    width: eyeWidth,
+                    height: size * 0.225,
+                    color: eyeColor
+                )
+                MoodPillEyeView(
+                    width: eyeWidth * 0.95,
+                    height: size * 0.225,
+                    color: eyeColor
+                )
+            }
+            .offset(x: squircleWidth * 0.025, y: -squircleHeight * 0.01)
+
+        case .slightlyPleasant:
+            HStack(spacing: spacing) {
+                MoodPillEyeView(
+                    width: eyeWidth * 1.02,
+                    height: size * 0.255,
+                    color: eyeColor
+                )
+                MoodPillEyeView(
+                    width: eyeWidth * 0.96,
+                    height: size * 0.255,
+                    color: eyeColor
+                )
+            }
+            .offset(x: squircleWidth * 0.03, y: -squircleHeight * 0.025)
+
+        case .pleasant:
+            HStack(spacing: spacing) {
+                MoodPillEyeView(
+                    width: eyeWidth * 1.06,
+                    height: size * 0.270,
+                    color: eyeColor
+                )
+                MoodPillEyeView(
+                    width: eyeWidth * 1.00,
+                    height: size * 0.270,
+                    color: eyeColor
+                )
+            }
+            .offset(x: squircleWidth * 0.03, y: -squircleHeight * 0.03)
+
+        case .veryPleasant:
+            HStack(spacing: spacing * 1.05) {
+                MoodArcEyeShape()
+                    .stroke(eyeColor, style: StrokeStyle(lineWidth: max(3, size * 0.058), lineCap: .round))
+                    .frame(width: size * 0.16, height: size * 0.105)
+                MoodArcEyeShape()
+                    .stroke(eyeColor, style: StrokeStyle(lineWidth: max(3, size * 0.058), lineCap: .round))
+                    .frame(width: size * 0.16, height: size * 0.105)
+            }
+            .offset(y: -squircleHeight * 0.02)
         }
     }
 
-    func drawMeteorites(
-        in context: inout GraphicsContext,
-        canvasSize: CGSize,
-        time: Double
-    ) {
-        let specs = meteoriteSpecs
-        let emberBright = isDarkMode ? LiviiColor.hex("#FFD6A3") : LiviiColor.hex("#D46738")
-        let emberTail = isDarkMode ? LiviiColor.hex("#D96B3B") : LiviiColor.hex("#B54B24")
-
-        for item in specs {
-            let phase = (time * item.speed + item.phaseOffset).truncatingRemainder(dividingBy: 1.0)
-            let fadeIn = min(1.0, phase * 4.0)
-            let fadeOut = max(0.0, 1.0 - max(0.0, (phase - 0.72) / 0.28))
-            let alpha = fadeIn * fadeOut
-
-            let hx = canvasSize.width * (item.startX + item.dx * phase)
-            let hy = canvasSize.height * (item.startY + item.dy * phase)
-            let dirLen = max(0.001, hypot(item.dx, item.dy))
-            let ux = item.dx / dirLen
-            let uy = item.dy / dirLen
-            let tailStart = CGPoint(x: hx - ux * item.tailLength, y: hy - uy * item.tailLength)
-            let head = CGPoint(x: hx, y: hy)
-
-            var streak = Path()
-            streak.move(to: tailStart)
-            streak.addLine(to: head)
-            context.stroke(
-                streak,
-                with: .linearGradient(
-                    Gradient(colors: [
-                        emberTail.opacity(0.0),
-                        emberTail.opacity(0.55 * alpha),
-                        emberBright.opacity(0.95 * alpha)
-                    ]),
-                    startPoint: tailStart,
-                    endPoint: head
-                ),
-                style: StrokeStyle(lineWidth: max(1.8, item.headSize * 0.42), lineCap: .round)
-            )
-
-            let rockRect = CGRect(
-                x: head.x - item.headSize / 2,
-                y: head.y - item.headSize / 2,
-                width: item.headSize,
-                height: item.headSize
-            )
-            context.fill(
-                Path(ellipseIn: rockRect),
-                with: .radialGradient(
-                    Gradient(colors: [
-                        LiviiColor.hex("#FFF3DE").opacity(alpha),
-                        emberBright.opacity(0.95 * alpha),
-                        LiviiColor.hex("#6E2D18").opacity(0.92 * alpha)
-                    ]),
-                    center: head,
-                    startRadius: 0.5,
-                    endRadius: item.headSize * 0.65
-                )
-            )
+    func startBreathingIfNeeded() {
+        guard !reduceMotion else {
+            isBreathing = false
+            return
+        }
+        isBreathing = false
+        withAnimation(.easeInOut(duration: 2.8).repeatForever(autoreverses: true)) {
+            isBreathing = true
         }
     }
+}
 
-    func tiltedOrbitPoint(
-        center: CGPoint,
-        rx: CGFloat,
-        ry: CGFloat,
-        angle: Double,
-        tilt: Double
-    ) -> CGPoint {
-        let ox = cos(angle) * rx
-        let oy = sin(angle) * ry
-        return CGPoint(
-            x: center.x + ox * cos(tilt) - oy * sin(tilt),
-            y: center.y + ox * sin(tilt) + oy * cos(tilt)
+/// Minimalist solid pill eye matching the Felix Colgrave Cosmic Latte companion aesthetic.
+struct MoodPillEyeView: View {
+    let width: CGFloat
+    let height: CGFloat
+    let color: Color
+
+    var body: some View {
+        Capsule(style: .continuous)
+            .fill(color)
+            .frame(width: width, height: height)
+    }
+}
+
+/// Upward curved eye arc matching the joyful Livii Cosmic Latte companion expression.
+private struct MoodArcEyeShape: Shape {
+    func path(in rect: CGRect) -> Path {
+        var path = Path()
+        path.move(to: CGPoint(x: rect.minX, y: rect.maxY))
+        path.addQuadCurve(
+            to: CGPoint(x: rect.maxX, y: rect.maxY),
+            control: CGPoint(x: rect.midX, y: rect.minY - rect.height * 0.28)
         )
+        return path
     }
+}
+
+#Preview("Mood Squircle — Dark") {
+    HStack(spacing: LiviiSpacing.md) {
+        CelestialMoodOrbView(step: .veryUnpleasant, size: 88)
+        CelestialMoodOrbView(step: .neutral, size: 88)
+        CelestialMoodOrbView(step: .veryPleasant, size: 88)
+    }
+    .padding()
+    .background(LiviiColor.canvas)
+    .preferredColorScheme(.dark)
 }

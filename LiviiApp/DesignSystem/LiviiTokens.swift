@@ -3,44 +3,64 @@ import SwiftUI
 import UIKit
 #endif
 
-/// Adaptive color tokens aligned with Livii's daylight and pure-black OLED dark palette.
+/// Adaptive color tokens implementing the Grok Bot design system adapted to Cosmic Latte (`#FFF8E7`)
+/// with pure-black OLED Dark Mode and warm-paper Light Mode.
 public enum LiviiColor {
-    public static let canvas = adaptive(lightHex: "#FAF7F0", darkHex: "#000000")
-    public static let elevatedSurface = adaptive(lightHex: "#FFFFFF", darkHex: "#141414")
-    public static let oledSurface = adaptive(lightHex: "#FFFFFF", darkHex: "#141414")
-    public static let oledElevated = adaptive(lightHex: "#F2EFE7", darkHex: "#1F1F1F")
-    public static let lavenderSurface = adaptive(lightHex: "#F2EFE7", darkHex: "#1F1F1F")
+    // Surfaces — Grok Bot (`--gc-bg-muted`, `--gc-bg-elevated`, `--gc-bg-secondary`) + OLED Dark Mode
+    public static let canvas = adaptive(lightHex: "#F9F8F7", darkHex: "#000000")
+    public static let elevatedSurface = adaptive(lightHex: "#FEFEFC", darkHex: "#141414")
+    public static let oledSurface = adaptive(lightHex: "#FEFEFC", darkHex: "#141414")
+    public static let oledElevated = adaptive(lightHex: "#F2EFEA", darkHex: "#1F1F1F")
+    public static let lavenderSurface = adaptive(lightHex: "#F5EFE0", darkHex: "#24211B")
+
+    // Brand Accent — Cosmic Latte (`#FFF8E7`) + High-Contrast Ink (`#111111`)
     public static let cosmicLatte = hex("#FFF8E7")
     public static let cosmicLatteInk = hex("#111111")
-    public static let terracotta = adaptive(lightHex: "#D96B43", darkHex: "#E68B5C")
-    public static let terracottaPressed = adaptive(lightHex: "#C9613B", darkHex: "#D96B43")
-    public static let terracottaSoft = adaptive(lightHex: "#F7E5DC", darkHex: "#362018")
-    public static let warmCream = adaptive(lightHex: "#111111", darkHex: "#FFF8E7")
-    public static let warmCreamSoft = adaptive(lightHex: "#EFE9D5", darkHex: "#2A2720")
-    public static let periwinkleAccent = adaptive(lightHex: "#111111", darkHex: "#FFF8E7")
-    public static let periwinkleSoft = adaptive(lightHex: "#E8E4DA", darkHex: "#2C2C2E")
-    public static let primaryInk = adaptive(lightHex: "#111111", darkHex: "#F7F6F2")
-    public static let secondaryInk = adaptive(lightHex: "#57575C", darkHex: "#A3A3A8")
-    public static let tertiaryInk = adaptive(lightHex: "#6C6C72", darkHex: "#8E8E93")
-    public static let divider = adaptive(lightHex: "#1111111A", darkHex: "#FFFFFF1A")
-    public static let hairlineBorder = adaptive(lightHex: "#1111111A", darkHex: "#FFFFFF1A")
+    public static let cosmicLatteSoft = adaptive(lightHex: "#F5EFE0", darkHex: "#24211B")
+
+    // Legacy warm-accent aliases remapped cleanly to Cosmic Latte mineral tones (zero Mars/terracotta)
+    public static let terracotta = adaptive(lightHex: "#2C2C2B", darkHex: "#FFF8E7")
+    public static let terracottaPressed = adaptive(lightHex: "#1F1F1F", darkHex: "#E8DFCE")
+    public static let terracottaSoft = adaptive(lightHex: "#F5EFE0", darkHex: "#24211B")
+
+    // Primary Interactive Accent — Grok Bot `--primary` in Light, Cosmic Latte in Dark
+    public static let warmCream = adaptive(lightHex: "#1F1F1F", darkHex: "#FFF8E7")
+    public static let warmCreamSoft = adaptive(lightHex: "#F5EFE0", darkHex: "#24211B")
+    public static let periwinkleAccent = adaptive(lightHex: "#1F1F1F", darkHex: "#FFF8E7")
+    public static let periwinkleSoft = adaptive(lightHex: "#EAE6DC", darkHex: "#26241F")
+
+    // Typography Ink Hierarchy — Grok Bot `--gc-fg-primary/secondary/tertiary`
+    public static let primaryInk = adaptive(lightHex: "#2C2C2B", darkHex: "#FCFCFC")
+    public static let secondaryInk = adaptive(lightHex: "#7E7A74", darkHex: "#9E9E9E")
+    public static let tertiaryInk = adaptive(lightHex: "#A29E98", darkHex: "#858585")
+
+    // Hairline Borders — Grok Bot `--gc-border` & `--gc-border-control`
+    public static let divider = adaptive(lightHex: "#E6E5E3", darkHex: "#FFFFFF14")
+    public static let hairlineBorder = adaptive(lightHex: "#E6E5E3", darkHex: "#FFFFFF14")
+    public static let controlBorder = adaptive(lightHex: "#D4D3CF", darkHex: "#FFFFFF24")
+
+    // Semantic Status & Canvas Helpers
     public static let destructive = adaptive(lightHex: "#D94452", darkHex: "#FF6B7B")
-    public static let success = adaptive(lightHex: "#239B56", darkHex: "#47C983")
+    public static let success = adaptive(lightHex: "#1D9A5C", darkHex: "#34C97E")
     public static let aiCanvas = adaptive(lightHex: "#FAF7F0", darkHex: "#000000")
-    public static let invertedInk = adaptive(lightHex: "#FFFFFF", darkHex: "#111111")
+    public static let invertedInk = adaptive(lightHex: "#FFF8E7", darkHex: "#111111")
+
+    // Chat Bubble Surfaces (Grok Bot high-contrast user bubble vs. calm surface assistant bubble)
+    public static let userBubbleFill = adaptive(lightHex: "#1F1F1F", darkHex: "#FFF8E7")
+    public static let userBubbleInk = adaptive(lightHex: "#FEFEFC", darkHex: "#111111")
 
     // Priority & warm monochrome time-of-day section pill surfaces
-    public static let priorityHighSurface = adaptive(lightHex: "#FDECEF", darkHex: "#47232A")
-    public static let priorityHighInk = adaptive(lightHex: "#B53045", darkHex: "#F7B7C1")
-    public static let priorityMediumSurface = adaptive(lightHex: "#FDF4DD", darkHex: "#46391C")
-    public static let priorityMediumInk = adaptive(lightHex: "#9A6B13", darkHex: "#F3D999")
-    public static let priorityLowSurface = adaptive(lightHex: "#EAF0F7", darkHex: "#27313D")
-    public static let priorityLowInk = adaptive(lightHex: "#3C5570", darkHex: "#CBD8E8")
+    public static let priorityHighSurface = adaptive(lightHex: "#F8ECEE", darkHex: "#382125")
+    public static let priorityHighInk = adaptive(lightHex: "#A83244", darkHex: "#F5B8C1")
+    public static let priorityMediumSurface = adaptive(lightHex: "#F7F0DC", darkHex: "#362E1C")
+    public static let priorityMediumInk = adaptive(lightHex: "#8C6518", darkHex: "#F2DAA0")
+    public static let priorityLowSurface = adaptive(lightHex: "#ECEFF3", darkHex: "#222830")
+    public static let priorityLowInk = adaptive(lightHex: "#44586E", darkHex: "#C7D3E2")
 
-    public static let morningPillSurface = adaptive(lightHex: "#F4E9B8", darkHex: "#6E694C")
-    public static let afternoonPillSurface = adaptive(lightHex: "#EAE6DD", darkHex: "#2B2A26")
-    public static let eveningPillSurface = adaptive(lightHex: "#E3E5E8", darkHex: "#1F2124")
-    public static let anytimePillSurface = adaptive(lightHex: "#ECEAE4", darkHex: "#1C1C1E")
+    public static let morningPillSurface = adaptive(lightHex: "#F5EFE0", darkHex: "#2A261D")
+    public static let afternoonPillSurface = adaptive(lightHex: "#EFECE6", darkHex: "#22211E")
+    public static let eveningPillSurface = adaptive(lightHex: "#EAEAE8", darkHex: "#1B1B1D")
+    public static let anytimePillSurface = adaptive(lightHex: "#F2EFEA", darkHex: "#1C1C1C")
 
     // Semantic icon badge fills paired with `#111111` ink
     public static let badgeButter = hex("#F4E9B8")
@@ -48,44 +68,44 @@ public enum LiviiColor {
     public static let badgeSky = hex("#C7E2F0")
     public static let badgeCream = hex("#FFF8E7")
 
-    /// Returns the top and bottom celestial gradient stops for a 1...7 mood check-in step in Dark Mode.
+    /// Returns the top and bottom mood check-in canvas gradient stops for a 1...7 step in Dark Mode.
     public static func moodCanvasColors(for step: Int) -> [Color] {
         moodCanvasColors(for: step, colorScheme: .dark)
     }
 
-    /// Returns adaptive Light or Dark celestial gradient stops for a 1...7 mood check-in step.
+    /// Returns adaptive Grok Bot × Cosmic Latte gradient stops for a 1...7 mood check-in step.
     public static func moodCanvasColors(for step: Int, colorScheme: ColorScheme) -> [Color] {
         if colorScheme == .light {
             switch step {
-            case 1: return [hex("#EFE6DE"), hex("#E4D8CE")]
-            case 2: return [hex("#EAEBE8"), hex("#DFDFDB")]
-            case 3: return [hex("#F0EAE1"), hex("#E7DFD3")]
-            case 4: return [hex("#F7F3EA"), hex("#EFE8DA")]
-            case 5: return [hex("#F8F3E5"), hex("#EFE6D3")]
-            case 6: return [hex("#FAF4E2"), hex("#F1E6CC")]
-            default: return [hex("#FCF6E5"), hex("#F4E7C9")]
+            case 1: return [hex("#EAE9E6"), hex("#E2E0DC")]
+            case 2: return [hex("#EFECE8"), hex("#E7E4DF")]
+            case 3: return [hex("#F3F0EA"), hex("#EBE7DF")]
+            case 4: return [hex("#F9F8F7"), hex("#F2EFEA")]
+            case 5: return [hex("#FAF6EC"), hex("#F3ECDC")]
+            case 6: return [hex("#FCF7E8"), hex("#F5ECD6")]
+            default: return [hex("#FFF8E7"), hex("#F5ECD4")]
             }
         }
         switch step {
-        case 1: return [hex("#1D120D"), hex("#070606")]
-        case 2: return [hex("#161920"), hex("#07080A")]
-        case 3: return [hex("#1D1A16"), hex("#080706")]
-        case 4: return [hex("#1B1813"), hex("#070706")]
-        case 5: return [hex("#231D14"), hex("#090806")]
-        case 6: return [hex("#2B2114"), hex("#0B0806")]
-        default: return [hex("#322315"), hex("#0B0806")]
+        case 1: return [hex("#121211"), hex("#000000")]
+        case 2: return [hex("#151514"), hex("#000000")]
+        case 3: return [hex("#181715"), hex("#000000")]
+        case 4: return [hex("#1B1916"), hex("#000000")]
+        case 5: return [hex("#201D17"), hex("#000000")]
+        case 6: return [hex("#262219"), hex("#000000")]
+        default: return [hex("#2D271B"), hex("#000000")]
         }
     }
 
-    /// Returns the celestial orb fill color for a 1...7 mood check-in step.
+    /// Returns the Cosmic Latte squircle fill color for a 1...7 mood check-in step.
     public static func moodOrbColor(for step: Int) -> Color {
         switch step {
-        case 1: return hex("#2A1B16")
-        case 2: return hex("#4B5461")
-        case 3: return hex("#9A8E7F")
-        case 4: return hex("#EFE3CC")
-        case 5: return hex("#F5E8CE")
-        case 6: return hex("#FAEAD0")
+        case 1: return hex("#3A3834")
+        case 2: return hex("#5C5852")
+        case 3: return hex("#9A9387")
+        case 4: return hex("#E5DCC9")
+        case 5: return hex("#F2E8D2")
+        case 6: return hex("#FAF1DC")
         default: return cosmicLatte
         }
     }
@@ -161,7 +181,7 @@ public enum LiviiColor {
     }
 }
 
-/// Pastel category badge palette for task icons and routines (lavender maps to Cosmic Latte).
+/// Calm low-saturation squircle icon badge palette (lavender/cream map to Cosmic Latte).
 public enum LiviiBadgeColor: String, CaseIterable, Codable, Sendable, Identifiable {
     case butter
     case sky
@@ -179,19 +199,19 @@ public enum LiviiBadgeColor: String, CaseIterable, Codable, Sendable, Identifiab
         case .butter:
             return "#F4E9B8"
         case .sky:
-            return "#C7E2F0"
+            return "#D7E4EE"
         case .sage:
-            return "#D7E7D0"
+            return "#DCE8D7"
         case .lavender:
             return "#FFF8E7"
         case .cream:
             return "#FFF8E7"
         case .blush:
-            return "#F5D6C3"
+            return "#F3DFCE"
         case .peach:
-            return "#F5D6C3"
+            return "#F3DFCE"
         case .mint:
-            return "#D7E7D0"
+            return "#DCE8D7"
         }
     }
 
@@ -236,7 +256,7 @@ public enum LiviiSpacing {
     public static let xxl: CGFloat = 32
 }
 
-/// Corner radius tokens for cards, sheets, and floating pills.
+/// Continuous squircle corner radius tokens aligned with Grok Bot surfaces.
 public enum LiviiRadius {
     public static let sm: CGFloat = 12
     public static let md: CGFloat = 16

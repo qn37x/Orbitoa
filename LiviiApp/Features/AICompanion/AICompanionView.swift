@@ -207,7 +207,7 @@ private extension AICompanionView {
         ZStack {
             LiviiColor.canvas.ignoresSafeArea()
             RadialGradient(
-                colors: [LiviiColor.cosmicLatte.opacity(0.14), LiviiColor.cosmicLatte.opacity(0.03), .clear],
+                colors: [LiviiColor.cosmicLatte.opacity(0.08), LiviiColor.cosmicLatte.opacity(0.02), .clear],
                 center: .top, startRadius: 20, endRadius: 440
             ).ignoresSafeArea()
         }

@@ -133,9 +133,13 @@ public struct TaskQuickActionSheet: View {
 
     private var heroSection: some View {
         VStack(spacing: LiviiSpacing.md) {
-            Circle()
+            RoundedRectangle(cornerRadius: 32, style: .continuous)
                 .fill(task.badgeColor.fillColor)
                 .frame(width: 112, height: 112)
+                .overlay(
+                    RoundedRectangle(cornerRadius: 32, style: .continuous)
+                        .strokeBorder(LiviiColor.hairlineBorder, lineWidth: 1)
+                )
                 .overlay {
                     Text(task.emoji)
                         .font(.system(size: 50))

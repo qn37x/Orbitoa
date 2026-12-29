@@ -1,32 +1,53 @@
 import SwiftUI
 
-/// Step 1: Editorial welcome surface introducing Livii's calm planning philosophy.
+/// Step 1: Grok-Bot-styled editorial welcome introducing the Cosmic Latte squircle AI companion and 7-day free trial.
 struct OnboardingWelcomeStepView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: LiviiSpacing.lg) {
-            HStack {
-                Spacer()
-                LiviiOrbMascotView(mood: .waving, size: 96)
-                Spacer()
+            VStack(spacing: LiviiSpacing.sm) {
+                LiviiOrbMascotView(mood: .waving, size: 108)
+
+                Text("7-DAY UNLIMITED FREE TRIAL")
+                    .font(LiviiTypography.microLabel)
+                    .tracking(0.9)
+                    .foregroundStyle(LiviiColor.warmCream)
+                    .padding(.horizontal, LiviiSpacing.sm)
+                    .padding(.vertical, 5)
+                    .background(LiviiColor.oledElevated, in: Capsule())
+                    .overlay(Capsule().strokeBorder(LiviiColor.hairlineBorder, lineWidth: 1))
+
+                Text("Try every Livii feature unlimited for 7 days—no card needed.")
+                    .font(LiviiTypography.caption)
+                    .foregroundStyle(LiviiColor.secondaryInk)
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, LiviiSpacing.md)
             }
-            .padding(.vertical, LiviiSpacing.sm)
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, LiviiSpacing.lg)
+            .liviiCardStyle()
 
             VStack(spacing: LiviiSpacing.sm) {
                 highlightRow(
-                    emoji: "🗓️",
-                    color: .lavender,
+                    systemImage: "sparkles",
+                    color: .cream,
+                    title: "7 days unlimited, then free limited mode",
+                    detail: "Explore full private AI and planning for 7 days. Keep using core planning after, or unlock Lifetime."
+                )
+                highlightRow(
+                    systemImage: "calendar.day.timeline.left",
+                    color: .butter,
                     title: "Visual day timeline",
                     detail: "See morning, day, and evening anchors without calendar clutter."
                 )
                 highlightRow(
-                    emoji: "⏱️",
+                    systemImage: "timer",
                     color: .sky,
                     title: "Gentle focus timers",
                     detail: "Stay anchored with soothing soundscapes and soft progress rings."
                 )
                 highlightRow(
-                    emoji: "✨",
-                    color: .mint,
+                    systemImage: "checklist",
+                    color: .sage,
                     title: "Zero-guilt routines",
                     detail: "Flexible lists and small wins that adapt to your energy."
                 )
@@ -35,13 +56,13 @@ struct OnboardingWelcomeStepView: View {
     }
 
     private func highlightRow(
-        emoji: String,
+        systemImage: String,
         color: LiviiBadgeColor,
         title: String,
         detail: String
     ) -> some View {
         HStack(spacing: LiviiSpacing.md) {
-            LiviiIconBadge(icon: emoji, color: color, size: 44)
+            LiviiIconBadge(icon: systemImage, isSystemImage: true, color: color, size: 44)
 
             VStack(alignment: .leading, spacing: LiviiSpacing.xxs) {
                 Text(title)
@@ -74,7 +95,7 @@ struct OnboardingPlanningStyleStepView: View {
                     HStack(spacing: LiviiSpacing.md) {
                         LiviiIconBadge(
                             icon: style.emoji,
-                            color: isSelected ? .lavender : .cream,
+                            color: isSelected ? .cream : .butter,
                             size: 46
                         )
 
@@ -93,21 +114,21 @@ struct OnboardingPlanningStyleStepView: View {
                         Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
                             .font(.system(size: 22, weight: .semibold))
                             .foregroundStyle(
-                                isSelected ? LiviiColor.periwinkleAccent : LiviiColor.tertiaryInk
+                                isSelected ? LiviiColor.warmCream : LiviiColor.tertiaryInk
                             )
                             .accessibilityHidden(true)
                     }
                     .padding(LiviiSpacing.md)
                     .frame(minHeight: 68)
                     .background(
-                        isSelected ? LiviiColor.lavenderSurface : LiviiColor.elevatedSurface,
+                        isSelected ? LiviiColor.cosmicLatteSoft : LiviiColor.elevatedSurface,
                         in: RoundedRectangle(cornerRadius: LiviiRadius.card, style: .continuous)
                     )
                     .overlay(
                         RoundedRectangle(cornerRadius: LiviiRadius.card, style: .continuous)
                             .strokeBorder(
-                                isSelected ? LiviiColor.periwinkleAccent : LiviiColor.divider,
-                                lineWidth: isSelected ? 2 : 1
+                                isSelected ? LiviiColor.warmCream : LiviiColor.hairlineBorder,
+                                lineWidth: isSelected ? 1.5 : 1
                             )
                     )
                 }
@@ -119,7 +140,7 @@ struct OnboardingPlanningStyleStepView: View {
     }
 }
 
-/// Step 3: Daytime routine chip picker with "✨ Suggest for me" helper.
+/// Step 3: Daytime routine chip picker with "Suggest for me" helper.
 struct OnboardingRoutinePickerStepView: View {
     let chips: [OnboardingRoutineChip]
     let selectedIDs: Set<String>
@@ -134,7 +155,8 @@ struct OnboardingRoutinePickerStepView: View {
         VStack(alignment: .leading, spacing: LiviiSpacing.md) {
             HStack {
                 LiviiSecondaryButton(
-                    title: "✨ Suggest for me",
+                    title: "Suggest for me",
+                    leadingSystemImage: "sparkles",
                     action: onSuggest
                 )
                 .accessibilityHint("Selects a balanced set of morning, day, and evening anchors")
@@ -167,7 +189,7 @@ struct OnboardingRoutinePickerStepView: View {
                     Image(systemName: isSelected ? "checkmark.circle.fill" : "plus.circle")
                         .font(.system(size: 18, weight: .semibold))
                         .foregroundStyle(
-                            isSelected ? LiviiColor.periwinkleAccent : LiviiColor.tertiaryInk
+                            isSelected ? LiviiColor.warmCream : LiviiColor.tertiaryInk
                         )
                         .accessibilityHidden(true)
                 }
@@ -185,14 +207,14 @@ struct OnboardingRoutinePickerStepView: View {
             .padding(LiviiSpacing.sm)
             .frame(maxWidth: .infinity, minHeight: 108, alignment: .topLeading)
             .background(
-                isSelected ? LiviiColor.lavenderSurface : LiviiColor.elevatedSurface,
+                isSelected ? LiviiColor.cosmicLatteSoft : LiviiColor.elevatedSurface,
                 in: RoundedRectangle(cornerRadius: LiviiRadius.card, style: .continuous)
             )
             .overlay(
                 RoundedRectangle(cornerRadius: LiviiRadius.card, style: .continuous)
                     .strokeBorder(
-                        isSelected ? LiviiColor.periwinkleAccent : LiviiColor.divider,
-                        lineWidth: isSelected ? 2 : 1
+                        isSelected ? LiviiColor.warmCream : LiviiColor.hairlineBorder,
+                        lineWidth: isSelected ? 1.5 : 1
                     )
             )
         }
@@ -202,7 +224,7 @@ struct OnboardingRoutinePickerStepView: View {
     }
 }
 
-/// Step 4: Notification permission step with lock-screen preview card.
+/// Step 4: Notification permission step with Grok-Bot-styled companion preview card.
 struct OnboardingNotificationStepView: View {
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     let status: OnboardingNotificationStatus
@@ -212,7 +234,7 @@ struct OnboardingNotificationStepView: View {
         VStack(alignment: .leading, spacing: LiviiSpacing.lg) {
             VStack(alignment: .leading, spacing: LiviiSpacing.sm) {
                 HStack(spacing: LiviiSpacing.sm) {
-                    LiviiIconBadge(icon: "🥗", color: .sage, size: 40)
+                    LiviiOrbMascotView(mood: .idle, size: 40)
 
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Livii")
@@ -244,6 +266,10 @@ struct OnboardingNotificationStepView: View {
                 reduceTransparency ? .identity : .regular,
                 in: RoundedRectangle(cornerRadius: LiviiRadius.card, style: .continuous)
             )
+            .overlay(
+                RoundedRectangle(cornerRadius: LiviiRadius.card, style: .continuous)
+                    .strokeBorder(LiviiColor.hairlineBorder, lineWidth: 1)
+            )
             .accessibilityElement(children: .combine)
             .accessibilityLabel("Notification preview: Lunch starts in 10 minutes")
 
@@ -260,7 +286,7 @@ struct OnboardingNotificationStepView: View {
     }
 }
 
-/// Step 5: Mascot transition and SlideToUnlockBar for unlocking First Spark (Ignition).
+/// Step 5: Squircle companion transition and SlideToUnlockBar for unlocking First Spark.
 struct OnboardingStreakUnlockStepView: View {
     let hasUnlocked: Bool
     let onUnlock: () -> Void
@@ -268,7 +294,7 @@ struct OnboardingStreakUnlockStepView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: LiviiSpacing.lg) {
             HStack(spacing: LiviiSpacing.md) {
-                LiviiOrbMascotView(mood: hasUnlocked ? .happy : .waving, size: 76)
+                LiviiOrbMascotView(mood: hasUnlocked ? .happy : .waving, size: 78)
 
                 VStack(alignment: .leading, spacing: LiviiSpacing.xxs) {
                     Text(hasUnlocked ? "First Spark unlocked!" : "Ready when you are")
@@ -291,7 +317,7 @@ struct OnboardingStreakUnlockStepView: View {
                 LiviiIconBadge(
                     icon: hasUnlocked ? "flame.fill" : "sparkles",
                     isSystemImage: true,
-                    color: hasUnlocked ? .peach : .lavender,
+                    color: hasUnlocked ? .cream : .butter,
                     size: 48
                 )
 
@@ -322,22 +348,25 @@ struct OnboardingStreakUnlockStepView: View {
     }
 }
 
-/// Step 6: Optional local display name step (zero accounts, zero cloud sync).
+/// Step 6: Optional local display name step with 7-day unlimited trial summary (zero accounts, zero cloud sync).
 struct OnboardingLocalNameStepView: View {
     @Binding var preferredName: String
 
     var body: some View {
         VStack(alignment: .leading, spacing: LiviiSpacing.lg) {
             HStack(spacing: LiviiSpacing.md) {
-                LiviiOrbMascotView(mood: .happy, size: 72)
+                LiviiOrbMascotView(mood: .happy, size: 74)
 
                 VStack(alignment: .leading, spacing: LiviiSpacing.xxs) {
-                    Text("100% on-device")
+                    Text("Your 7-day unlimited trial starts today")
                         .font(LiviiTypography.cardTitle)
                         .foregroundStyle(LiviiColor.primaryInk)
-                    Text("No account, no email, and no cloud sync—just your private space.")
-                        .font(LiviiTypography.cardSubtitle)
-                        .foregroundStyle(LiviiColor.secondaryInk)
+                    Text(
+                        "Try all of Livii unlimited for 7 days, 100% on-device. "
+                            + "After 7 days, keep using core planning with limited features or unlock Lifetime."
+                    )
+                    .font(LiviiTypography.cardSubtitle)
+                    .foregroundStyle(LiviiColor.secondaryInk)
                 }
             }
             .padding(LiviiSpacing.md)
@@ -360,7 +389,7 @@ struct OnboardingLocalNameStepView: View {
                     )
                     .overlay(
                         RoundedRectangle(cornerRadius: LiviiRadius.md, style: .continuous)
-                            .strokeBorder(LiviiColor.divider, lineWidth: 1)
+                            .strokeBorder(LiviiColor.controlBorder, lineWidth: 1)
                     )
                     .accessibilityLabel("Your name")
             }
