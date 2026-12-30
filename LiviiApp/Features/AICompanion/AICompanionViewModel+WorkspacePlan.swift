@@ -117,17 +117,28 @@ public extension AICompanionViewModel {
         }
 
         let noun = updatedCount == 1 ? "task" : "tasks"
-        statusMessage = AICompanionTaskPersistence.persistAndSync(
+        let result = AICompanionTaskPersistence.persistAndSync(
             context: context,
             sharedDefaults: sharedDefaults,
             calendar: calendar,
             syncDay: anchor,
-            successText: "Reshuffled \(updatedCount) \(noun) gently"
+            successText: "Reshuffled \(updatedCount) \(noun) gently",
+            saveContext: persistContext
         )
-        orbMood = .happy
-        LiviiHaptics.success()
-        recordSuccessfulActionPlanIfNeeded()
-        return updatedCount
+        switch result {
+        case .success(let message):
+            voiceErrorMessage = nil
+            statusMessage = message
+            orbMood = .happy
+            LiviiHaptics.success()
+            recordSuccessfulActionPlanIfNeeded()
+            return updatedCount
+        case .failure(let error):
+            statusMessage = nil
+            voiceErrorMessage = "Couldn’t save reshuffled schedule: \(error.localizedDescription)"
+            LiviiHaptics.error()
+            return 0
+        }
     }
 
     /// Applies reshuffle for a specific chat action card and marks the action applied.
@@ -139,6 +150,7 @@ public extension AICompanionViewModel {
         in context: ModelContext
     ) -> Int {
         let updatedCount = applyReshuffle(tasks: tasks, anchor: anchor, in: context)
+        guard updatedCount > 0 else { return 0 }
         if let index = messages.firstIndex(where: { $0.id == messageID }),
            case .reshuffleDay(let slots, _) = messages[index].suggestedAction {
             messages[index].suggestedAction = .reshuffleDay(slots: slots, isApplied: true)
