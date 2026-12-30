@@ -36,17 +36,26 @@ public struct OnboardingFlowView: View {
                     stepContent
                 }
                 .padding(.horizontal, LiviiSpacing.md)
-                .padding(.bottom, LiviiSpacing.xl)
+                .padding(.bottom, 44)
             }
-.overlay(alignment: .top) {
-    LinearGradient(
-        colors: [LiviiColor.canvas, LiviiColor.canvas.opacity(0)],
-        startPoint: .top,
-        endPoint: .bottom
-    )
-    .frame(height: 18)
-    .allowsHitTesting(false)
-}
+            .overlay(alignment: .top) {
+                LinearGradient(
+                    colors: [LiviiColor.canvas, LiviiColor.canvas.opacity(0)],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+                .frame(height: 18)
+                .allowsHitTesting(false)
+            }
+            .overlay(alignment: .bottom) {
+                LinearGradient(
+                    colors: [LiviiColor.canvas.opacity(0), LiviiColor.canvas],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+                .frame(height: 24)
+                .allowsHitTesting(false)
+            }
 
             bottomActionDock
                 .padding(.horizontal, LiviiSpacing.md)
@@ -107,6 +116,7 @@ public struct OnboardingFlowView: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Skip onboarding")
+                .accessibilityIdentifier("onboarding.skip")
             } else {
                 Spacer()
                     .frame(width: 44, height: 44)
@@ -184,6 +194,7 @@ public struct OnboardingFlowView: View {
             LiviiPrimaryButton(title: viewModel.currentStep.primaryActionTitle) {
                 finishOnboarding()
             }
+            .accessibilityIdentifier("onboarding.finish")
         case .welcome, .planningStyle, .routinePicker, .streakUnlock:
             LiviiPrimaryButton(
                 title: viewModel.currentStep.primaryActionTitle,
