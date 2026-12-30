@@ -133,7 +133,8 @@ jobs:
         if: always()
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          GEMINI_MODEL: "gemini-3.5-flash-lite"
+          GEMINI_MODEL: "gemini-helium"
+          GEMINI_FALLBACK_MODEL: "gemini-3.5-flash-lite"
         run: |
           python3 -m venv .beta_venv
           .beta_venv/bin/pip install --quiet google-genai pillow
