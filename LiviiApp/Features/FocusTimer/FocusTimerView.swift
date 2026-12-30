@@ -131,7 +131,7 @@ public struct FocusTimerView: View {
         )
         .onAppear {
             if !hasRestoredPreferences {
-                if viewModel.displayPhase == .idle {
+                if viewModel.displayPhase == .idle, viewModel.displaySoundscape != storedSoundscape {
                     viewModel.selectSoundscape(storedSoundscape)
                 }
                 viewModel.markTaskCompleteOnFinish = storedMarkComplete
