@@ -182,11 +182,12 @@ final class LiviiContractV41ParityTests: XCTestCase {
             nowProvider: { anchor }
         )
         let registry = LiviiTaskToolRegistry()
+        let cal = utcCalendar
 
         try await registry.withHandler(store) {
             let todayPayload = try await LiviiToolExecutor.executeListTodayTasks(
                 now: anchor,
-                calendar: utcCalendar,
+                calendar: cal,
                 registry: registry
             )
             XCTAssertEqual(Set(todayPayload.keys), Set(["date", "currentTimeISO", "taskCount", "tasks"]))
