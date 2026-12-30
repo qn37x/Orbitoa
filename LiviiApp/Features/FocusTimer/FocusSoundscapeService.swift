@@ -201,6 +201,8 @@ private final class FocusSoundscapePipeline: @unchecked Sendable {
 /// Thread-safe soundscape playback controller synthesizing gentle procedural ambient audio via AVFoundation.
 public final class FocusSoundscapeService: FocusSoundscapePlaying, @unchecked Sendable {
     private let lock = NSLock()
+    private let audioQueue = DispatchQueue(label: "com.livii.focus.soundscape", qos: .userInitiated)
+    private var requestGeneration: UInt64 = 0
     private var storedSoundscape: SoundscapeKind = .silence
     private var storedIsPlaying = false
     private var activePipeline: FocusSoundscapePipeline?
@@ -212,9 +214,14 @@ public final class FocusSoundscapeService: FocusSoundscapePlaying, @unchecked Se
             let current = activePipeline
             activePipeline = nil
             storedIsPlaying = false
+            requestGeneration &+= 1
             return current
         }
-        pipeline?.teardown()
+        if let pipeline {
+            audioQueue.async {
+                pipeline.teardown()
+            }
+        }
     }
 
     /// Most recently selected soundscape track.
@@ -229,44 +236,58 @@ public final class FocusSoundscapeService: FocusSoundscapePlaying, @unchecked Se
 
     /// Starts or switches ambient playback for `soundscape`, silencing automatically for `.silence`.
     public func start(soundscape: SoundscapeKind) {
-        let previousPipeline = lock.withLock {
+        let (previousPipeline, generation): (FocusSoundscapePipeline?, UInt64) = lock.withLock {
             let current = activePipeline
             activePipeline = nil
             storedSoundscape = soundscape
             storedIsPlaying = soundscape != .silence
-            return current
-        }
-        previousPipeline?.teardown()
-
-        guard soundscape != .silence else {
-            return
+            requestGeneration &+= 1
+            return (current, requestGeneration)
         }
 
-        guard let newPipeline = Self.makeAndStartPipeline(for: soundscape) else {
-            return
-        }
-
-        let shouldKeep = lock.withLock {
-            guard storedIsPlaying, storedSoundscape == soundscape, activePipeline == nil else {
-                return false
+        audioQueue.async { [weak self] in
+            previousPipeline?.teardown()
+            guard soundscape != .silence, let self else {
+                return
             }
-            activePipeline = newPipeline
-            return true
-        }
-        if !shouldKeep {
-            newPipeline.teardown()
+            let isStillCurrent = self.lock.withLock {
+                self.requestGeneration == generation && self.storedIsPlaying
+            }
+            guard isStillCurrent, let newPipeline = Self.makeAndStartPipeline(for: soundscape) else {
+                return
+            }
+            let shouldKeep = self.lock.withLock {
+                guard
+                    self.requestGeneration == generation,
+                    self.storedIsPlaying,
+                    self.storedSoundscape == soundscape,
+                    self.activePipeline == nil
+                else {
+                    return false
+                }
+                self.activePipeline = newPipeline
+                return true
+            }
+            if !shouldKeep {
+                newPipeline.teardown()
+            }
         }
     }
 
     /// Pauses or stops active ambient playback while preserving the selected track metadata.
     public func stop() {
-        let previousPipeline = lock.withLock {
+        let previousPipeline: FocusSoundscapePipeline? = lock.withLock {
             let current = activePipeline
             activePipeline = nil
             storedIsPlaying = false
+            requestGeneration &+= 1
             return current
         }
-        previousPipeline?.teardown()
+        if let previousPipeline {
+            audioQueue.async {
+                previousPipeline.teardown()
+            }
+        }
     }
 
     nonisolated private static func configureAudioSession() {
