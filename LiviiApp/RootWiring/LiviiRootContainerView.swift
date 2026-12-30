@@ -165,7 +165,7 @@ private extension LiviiRootContainerView {
         .padding(.vertical, LiviiSpacing.sm)
         .background(LiviiColor.priorityHighSurface)
     }
-    
+
     func unifiedModalBinding(for coordinator: LiviiRootCoordinator) -> Binding<RootModalDestination?> {
         Binding(
             get: {
