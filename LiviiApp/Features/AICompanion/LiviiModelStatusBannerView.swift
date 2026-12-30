@@ -158,10 +158,10 @@ public struct ModelSetupModalView: View {
         return Button(action: config.action) {
             Text(config.title)
                 .font(.system(.headline, weight: .semibold))
-                .foregroundStyle(LiviiColor.cosmicLatteInk)
+                .foregroundStyle(LiviiColor.invertedInk)
                 .frame(maxWidth: .infinity)
                 .frame(minHeight: 52)
-                .background(LiviiColor.cosmicLatte, in: Capsule())
+                .background(LiviiColor.warmCream, in: Capsule())
         }
         .buttonStyle(.plain)
     }
