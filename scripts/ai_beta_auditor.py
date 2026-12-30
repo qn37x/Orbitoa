@@ -34,7 +34,7 @@ Criterios estrictos de auditoría para Livii:
 1. **Crashes y estabilidad (P0):** Cualquier `.ips`, `EXC_BAD_ACCESS`, `EXC_BREAKPOINT`, fallo de SwiftData, Jetsam/OOM o paso fallido en Maestro.
 2. **Flujos rotos o estados colgados (P0/P1):** Pantallas en blanco, spinners infinitos, botones sin respuesta, teclados que tapan el input, tarjetas de IA rotas.
 3. **Regresiones visuales y de diseño (P1/P2):**
-   - Paleta oficial: OLED Dark (`#000000`, `#141414`, `#1F1F1F`) + Cosmic Latte (`#FFF8E7`) con tinta `#111111`. **CERO morados/violetas** en acentos o botones.
+   - Paleta oficial (soporta Light Mode y OLED Dark Mode): en OLED Dark usa superficies `#000000`/`#141414`/`#1F1F1F` + botones primarios Cosmic Latte (`#FFF8E7`) con tinta `#111111`; en Light Mode usa superficies claras (`#FEFEFC`/`#F8F4EC`) + botones primarios carbón (`#1F1F1F`) con texto Cosmic Latte (`#FFF8E7`). Renderizar en Light Mode NO es un bug por sí mismo; reporta solo problemas reales de contraste (<4.5:1 texto, <3:1 botones) o **morados/violetas** en acentos/botones.
    - Tipografía: texto truncado, solapado, contrastes ilegibles o elementos cortados por safe areas / Dynamic Island.
    - Branding: exclusivamente **Livii** (nunca nombres internos de modelos ni marcas antiguas).
 
