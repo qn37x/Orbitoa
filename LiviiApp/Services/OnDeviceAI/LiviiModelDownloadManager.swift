@@ -98,6 +98,8 @@ public final class LiviiModelDownloadManager {
     private let expectedSHA256: String?
     private let requiredDiskBytes: Int64
     private let availableDiskSpaceProvider: @Sendable (URL) -> Int64?
+    private let bundlePreparer: (@Sendable (URL, LiviiModelTier) async throws -> URL)?
+    @ObservationIgnored private let metadataPreparationTaskBox = LiviiTaskBox<Void, Never>()
     private var lastKnownProgress: Double = 0.0
     private var transferToken = UUID()
     private var isPausing = false
@@ -111,10 +113,12 @@ public final class LiviiModelDownloadManager {
         minimumValidModelBytes: Int64 = LiviiModelSpec.minimumValidModelBytes,
         expectedSHA256: String? = nil,
         requiredDiskBytes: Int64? = nil,
-        availableDiskSpaceProvider: (@Sendable (URL) -> Int64?)? = nil
+        availableDiskSpaceProvider: (@Sendable (URL) -> Int64?)? = nil,
+        bundlePreparer: (@Sendable (URL, LiviiModelTier) async throws -> URL)? = nil
     ) {
         let resolvedTier = tier ?? LiviiModelTierSelector.selectCurrentTier()
         let resolvedTransport = transport ?? URLSessionModelDownloadTransport.sharedBackground
+        let usesLiveTransport = (resolvedTransport as AnyObject) === URLSessionModelDownloadTransport.sharedBackground
         self.tier = resolvedTier
         self.sourceURL = sourceURL ?? LiviiModelSpec.downloadURL(for: resolvedTier)
         self.baseDirectory = baseDirectory
@@ -124,9 +128,22 @@ public final class LiviiModelDownloadManager {
         self.expectedSHA256 = expectedSHA256
         self.requiredDiskBytes = requiredDiskBytes ?? LiviiModelIntegrityVerifier.minimumRequiredDiskBytes(for: resolvedTier)
         self.availableDiskSpaceProvider = availableDiskSpaceProvider ?? LiviiModelIntegrityVerifier.availableDiskBytes
+        if let bundlePreparer {
+            self.bundlePreparer = bundlePreparer
+        } else if usesLiveTransport {
+            self.bundlePreparer = { modelURL, targetTier in
+                try await LiviiModelBundlePreparer.prepareLocalBundleDirectory(
+                    modelURL: modelURL,
+                    modelIdentifier: targetTier.huggingFaceRepo,
+                    descriptor: targetTier.descriptor
+                )
+            }
+        } else {
+            self.bundlePreparer = nil
+        }
         self.state = .notDownloaded
         self.hasResumeData = false
-        if (resolvedTransport as AnyObject) === URLSessionModelDownloadTransport.sharedBackground {
+        if usesLiveTransport {
             BackgroundDownloadSessionCoordinator.shared.registerManager(self)
         }
         refreshState()
@@ -161,8 +178,14 @@ public final class LiviiModelDownloadManager {
             if validateOrPurgeModelFile(at: destinationURL) == .valid {
                 try ModelStorageLocator.markExcludedFromBackup(destinationURL)
                 isPausing = false
-                lastKnownProgress = 1.0
-                state = .ready(modelURL: destinationURL)
+                if let bundlePreparer {
+                    let token = UUID()
+                    transferToken = token
+                    prepareBundleAndFinalize(modelURL: destinationURL, token: token, using: bundlePreparer)
+                } else {
+                    lastKnownProgress = 1.0
+                    state = .ready(modelURL: destinationURL)
+                }
                 return
             }
             if let available = availableDiskSpaceProvider(destinationURL.deletingLastPathComponent()),
@@ -223,6 +246,7 @@ public final class LiviiModelDownloadManager {
 
     public func cancelDownload() {
         transferToken = UUID()
+        metadataPreparationTaskBox.cancel()
         isPausing = false
         transport.cancelDownload()
         clearPersistedResumeData()
@@ -286,6 +310,7 @@ public final class LiviiModelDownloadManager {
 
     private func resetStoredModelState(throwingOnFailure: Bool) throws {
         transferToken = UUID()
+        metadataPreparationTaskBox.cancel()
         isPausing = false
         transport.cancelDownload()
         if throwingOnFailure {
@@ -328,16 +353,11 @@ private extension LiviiModelDownloadManager {
                 return
             }
             try? ModelStorageLocator.markExcludedFromBackup(fileURL)
-            lastKnownProgress = 1.0
-            state = .ready(modelURL: fileURL)
-            if (transport as AnyObject) === URLSessionModelDownloadTransport.sharedBackground {
-                let repoID = tier.huggingFaceRepo
-                Task.detached(priority: .utility) {
-                    _ = try? await LiviiModelBundlePreparer.prepareLocalBundleDirectory(
-                        modelURL: fileURL,
-                        modelIdentifier: repoID
-                    )
-                }
+            if let bundlePreparer {
+                prepareBundleAndFinalize(modelURL: fileURL, token: transferToken, using: bundlePreparer)
+            } else {
+                lastKnownProgress = 1.0
+                state = .ready(modelURL: fileURL)
             }
         case .paused(let resumeData):
             applyPaused(resumeData: resumeData, fallbackProgress: nil)
@@ -347,6 +367,39 @@ private extension LiviiModelDownloadManager {
             storeOrRefreshResumeData(resumeData)
             state = .failed(message)
         }
+    }
+
+    func prepareBundleAndFinalize(
+        modelURL: URL,
+        token: UUID,
+        using preparer: @escaping @Sendable (URL, LiviiModelTier) async throws -> URL
+    ) {
+        let writtenBytes = fileSize(modelURL)
+        let totalBytes = max(writtenBytes, LiviiModelSpec.expectedApproximateBytes(for: tier))
+        lastKnownProgress = 0.99
+        state = .downloading(progress: 0.99, bytesWritten: writtenBytes, totalBytes: totalBytes)
+        let targetTier = tier
+        let task = Task { @MainActor [weak self] in
+            do {
+                _ = try await preparer(modelURL, targetTier)
+                guard let self, !Task.isCancelled, self.transferToken == token else { return }
+                self.lastKnownProgress = 1.0
+                self.state = .ready(modelURL: modelURL)
+            } catch {
+                guard let self, !Task.isCancelled, self.transferToken == token else { return }
+                Self.logWarning("Model metadata preparation failed: \(error.localizedDescription)")
+                self.state = .failed(Self.metadataFailureMessage(for: error))
+            }
+        }
+        metadataPreparationTaskBox.replace(with: task)
+    }
+
+    static func metadataFailureMessage(for error: Error) -> String {
+        if let downloadError = error as? ModelDownloadError,
+           let description = downloadError.errorDescription {
+            return description
+        }
+        return "Couldn’t finish preparing setup files. Check your connection and tap Retry."
     }
 
     func applyPaused(resumeData: Data?, fallbackProgress: Double?) {
