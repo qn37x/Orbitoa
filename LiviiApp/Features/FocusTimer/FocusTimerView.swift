@@ -238,6 +238,7 @@ private extension FocusTimerView {
             HStack(spacing: 6) {
                 Image(systemName: "music.note")
                     .font(.system(size: 14, weight: .semibold))
+                    .accessibilityHidden(true)
                 Text("Tune in")
                     .font(.system(size: 15, weight: .semibold))
             }
@@ -288,6 +289,7 @@ private extension FocusTimerView {
             HStack(spacing: 6) {
                 Image(systemName: "timer")
                     .font(.system(size: 14, weight: .semibold))
+                    .accessibilityHidden(true)
                 Text("Start focus")
                     .font(.system(size: 15, weight: .semibold))
             }
