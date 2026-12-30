@@ -70,25 +70,25 @@ jobs:
 
       - name: Build LiviiApp for iOS Simulator
         run: |
+          set -o pipefail
           xcodebuild \
             -scheme LiviiApp \
             -configuration Debug \
             -destination "id=${{ steps.sim.outputs.udid }}" \
             -derivedDataPath build_sim \
-            PRODUCT_BUNDLE_IDENTIFIER="${{ inputs.bundle_id }}" \
             CODE_SIGNING_ALLOWED=NO \
             build | tail -n 80
 
       - name: Install LiviiApp on Simulator
         id: install
         run: |
-          APP_PATH=$(find build_sim/Build/Products/Debug-iphonesimulator -maxdepth 2 -name "*.app" | head -n 1)
+          APP_PATH=$(find build_sim/Build/Products -maxdepth 3 -name "LiviiApp.app" | head -n 1)
           if [ -z "$APP_PATH" ]; then
             echo "No se encontró el bundle .app compilado."
             exit 1
           fi
           ACTUAL_BUNDLE_ID=$(/usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$APP_PATH/Info.plist" 2>/dev/null | tr -d '\r\n' || true)
-          if [ -z "$ACTUAL_BUNDLE_ID" ]; then
+          if [ -z "$ACTUAL_BUNDLE_ID" ] || [[ "$ACTUAL_BUNDLE_ID" == *'$('* ]]; then
             ACTUAL_BUNDLE_ID="${{ inputs.bundle_id }}"
             /usr/libexec/PlistBuddy -c "Add :CFBundleIdentifier string $ACTUAL_BUNDLE_ID" "$APP_PATH/Info.plist" 2>/dev/null \
               || /usr/libexec/PlistBuddy -c "Set :CFBundleIdentifier $ACTUAL_BUNDLE_ID" "$APP_PATH/Info.plist"
@@ -133,7 +133,7 @@ jobs:
         if: always()
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          GEMINI_MODEL: "gemini-2.5-flash"
+          GEMINI_MODEL: "gemini-3.5-flash-lite"
         run: |
           python3 -m venv .beta_venv
           .beta_venv/bin/pip install --quiet google-genai pillow
