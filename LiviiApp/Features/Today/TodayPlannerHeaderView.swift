@@ -198,6 +198,7 @@ public struct TodayPlannerToolbarContent: ToolbarContent {
         } label: {
             Image(systemName: "ellipsis")
                 .font(.system(size: 17, weight: .semibold))
+                .accessibilityHidden(true)
         }
         .accessibilityLabel("Calendar options")
     }
