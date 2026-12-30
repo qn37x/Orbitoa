@@ -61,6 +61,7 @@ public final class AICompanionViewModel {
     var attachedModelContext: ModelContext?
     var activeSession: LiviiChatSession?
     var sessionGeneration: Int = 0
+    @ObservationIgnored var persistContext: @MainActor (ModelContext) throws -> Void = { try $0.save() }
 
     public var isSpeakingReply: Bool { voiceResponder.isSpeaking }
     public var hasUserConversation: Bool { messages.contains { $0.role == .user } }
@@ -147,18 +148,29 @@ public final class AICompanionViewModel {
 
         let proposal = messages[messageIndex].proposals[proposalIndex]
         let createdTask = AICompanionTaskPersistence.insertTask(from: proposal, calendar: calendar, in: context)
-        messages[messageIndex].proposals[proposalIndex].isAccepted = true
-        persistUpdatedMessage(messages[messageIndex])
 
-        statusMessage = AICompanionTaskPersistence.persistAndSync(
+        let result = AICompanionTaskPersistence.persistAndSync(
             context: context, sharedDefaults: sharedDefaults, calendar: calendar,
             syncDay: proposal.suggestedStartTime ?? Date(),
-            successText: "Added \"\(proposal.title)\" to your day"
+            successText: "Added \"\(proposal.title)\" to your day",
+            saveContext: persistContext
         )
-        orbMood = .happy
-        LiviiHaptics.success()
-        recordSuccessfulActionPlanIfNeeded()
-        return createdTask
+        switch result {
+        case .success(let message):
+            messages[messageIndex].proposals[proposalIndex].isAccepted = true
+            persistUpdatedMessage(messages[messageIndex])
+            voiceErrorMessage = nil
+            statusMessage = message
+            orbMood = .happy
+            LiviiHaptics.success()
+            recordSuccessfulActionPlanIfNeeded()
+            return createdTask
+        case .failure(let error):
+            statusMessage = nil
+            voiceErrorMessage = "Couldn’t save \"\(proposal.title)\": \(error.localizedDescription)"
+            LiviiHaptics.error()
+            return nil
+        }
     }
 
     /// Inserts all unaccepted proposals in `messageID` into SwiftData and returns the count added.
@@ -166,31 +178,45 @@ public final class AICompanionViewModel {
     public func acceptAllProposals(in messageID: UUID, in context: ModelContext) -> Int {
         guard let messageIndex = messages.firstIndex(where: { $0.id == messageID }) else { return 0 }
 
-        var insertedCount = 0
+        var acceptedIndices: [Int] = []
         var syncDay: Date?
         for proposalIndex in messages[messageIndex].proposals.indices {
             let proposal = messages[messageIndex].proposals[proposalIndex]
             guard !proposal.isAccepted else { continue }
             _ = AICompanionTaskPersistence.insertTask(from: proposal, calendar: calendar, in: context)
-            messages[messageIndex].proposals[proposalIndex].isAccepted = true
-            insertedCount += 1
+            acceptedIndices.append(proposalIndex)
             if syncDay == nil { syncDay = proposal.suggestedStartTime }
         }
 
+        let insertedCount = acceptedIndices.count
         guard insertedCount > 0 else { return 0 }
-        persistUpdatedMessage(messages[messageIndex])
         let noun = insertedCount == 1 ? "task" : "tasks"
         let targetText = messages[messageIndex].planTitle != nil
             ? "Added \(insertedCount) \(noun) to your plan"
             : "Added \(insertedCount) \(noun) to Today"
-        statusMessage = AICompanionTaskPersistence.persistAndSync(
+        let result = AICompanionTaskPersistence.persistAndSync(
             context: context, sharedDefaults: sharedDefaults, calendar: calendar,
-            syncDay: syncDay ?? Date(), successText: targetText
+            syncDay: syncDay ?? Date(), successText: targetText,
+            saveContext: persistContext
         )
-        orbMood = .happy
-        LiviiHaptics.success()
-        recordSuccessfulActionPlanIfNeeded()
-        return insertedCount
+        switch result {
+        case .success(let message):
+            for proposalIndex in acceptedIndices {
+                messages[messageIndex].proposals[proposalIndex].isAccepted = true
+            }
+            persistUpdatedMessage(messages[messageIndex])
+            voiceErrorMessage = nil
+            statusMessage = message
+            orbMood = .happy
+            LiviiHaptics.success()
+            recordSuccessfulActionPlanIfNeeded()
+            return insertedCount
+        case .failure(let error):
+            statusMessage = nil
+            voiceErrorMessage = "Couldn’t save tasks: \(error.localizedDescription)"
+            LiviiHaptics.error()
+            return 0
+        }
     }
 
     /// Discards an unconfirmed strategic action plan preview card from the transcript.

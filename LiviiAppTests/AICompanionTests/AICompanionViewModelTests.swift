@@ -260,6 +260,43 @@ final class AICompanionViewModelTests: XCTestCase {
         )
         XCTAssertTrue(injectedViewModel.companionService === defaultService)
     }
+
+    @MainActor
+    func testAcceptProposalFailureDoesNotMarkAcceptedAndSetsVoiceErrorMessage() throws {
+        struct SimulatedSaveFailure: LocalizedError {
+            var errorDescription: String? { "Disk full" }
+        }
+        let container = try LiviiModelContainerFactory.makeContainer(inMemory: true)
+        let context = container.mainContext
+        let defaults = LiviiSharedDefaults(suiteName: suiteName)
+        let viewModel = AICompanionViewModel(
+            voiceClient: MockTaskVoiceCaptureClient(),
+            sharedDefaults: defaults,
+            calendar: utcCalendar
+        )
+        let anchor = try makeDate(hour: 10, minute: 0)
+        viewModel.draftText = "Do laundry for 30 minutes, pay bills"
+        viewModel.sendDraft(existingTasks: [], referenceDate: anchor)
+        viewModel.orbMood = .idle
+        viewModel.persistContext = { _ in throw SimulatedSaveFailure() }
+
+        let message = try XCTUnwrap(viewModel.messages.last)
+        let firstProposal = try XCTUnwrap(message.proposals.first)
+
+        let singleResult = viewModel.acceptProposal(messageID: message.id, proposalID: firstProposal.id, in: context)
+        XCTAssertNil(singleResult)
+        XCTAssertFalse(viewModel.messages.last?.proposals.first?.isAccepted ?? true)
+        XCTAssertNil(viewModel.statusMessage)
+        XCTAssertEqual(viewModel.orbMood, .idle)
+        XCTAssertTrue(viewModel.voiceErrorMessage?.contains("Disk full") ?? false)
+
+        let allCount = viewModel.acceptAllProposals(in: message.id, in: context)
+        XCTAssertEqual(allCount, 0)
+        XCTAssertTrue(viewModel.messages.last?.proposals.allSatisfy { !$0.isAccepted } ?? false)
+        XCTAssertNil(viewModel.statusMessage)
+        XCTAssertTrue(viewModel.voiceErrorMessage?.contains("Disk full") ?? false)
+        XCTAssertTrue(try context.fetch(FetchDescriptor<LiviiTask>()).isEmpty)
+    }
 }
 
 private struct HangingVoiceCaptureClient: TaskVoiceCaptureClient {

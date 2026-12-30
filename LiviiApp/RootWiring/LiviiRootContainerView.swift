@@ -85,9 +85,14 @@ public struct LiviiRootContainerView: View {
             value: coordinator.isVoiceActionBarPresented
         )
         .safeAreaInset(edge: .top, spacing: 0) {
-            if isUsingInMemoryFallback && !dismissedInMemoryBanner {
+                VStack(spacing: 0) {
+                                    if isUsingInMemoryFallback && !dismissedInMemoryBanner {
                 inMemoryStorageWarningBanner
             }
+                    if let bootstrapError = coordinator.bootstrapErrorMessage {
+                        bootstrapErrorBanner(message: bootstrapError, coordinator: coordinator)
+                    }
+                }
         }
         .sheet(item: unifiedModalBinding(for: coordinator)) { destination in
             modalContent(for: destination, coordinator: coordinator)
@@ -139,6 +144,26 @@ private extension LiviiRootContainerView {
         .padding(.horizontal, LiviiSpacing.md)
         .padding(.vertical, LiviiSpacing.sm)
         .background(LiviiColor.elevatedSurface)
+    }
+    func bootstrapErrorBanner(message: String, coordinator: LiviiRootCoordinator) -> some View {
+        HStack(spacing: LiviiSpacing.sm) {
+            Image(systemName: "exclamationmark.octagon.fill")
+                .foregroundStyle(LiviiColor.destructive)
+            Text("Couldn't load your workspace: \(message)")
+                .font(LiviiTypography.caption)
+                .foregroundStyle(LiviiColor.primaryInk)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: LiviiSpacing.xs)
+            Button("Retry") {
+                coordinator.bootstrapIfNeeded(in: modelContext)
+            }
+            .font(LiviiTypography.caption.weight(.semibold))
+            .foregroundStyle(LiviiColor.destructive)
+            .accessibilityLabel("Retry loading workspace")
+        }
+        .padding(.horizontal, LiviiSpacing.md)
+        .padding(.vertical, LiviiSpacing.sm)
+        .background(LiviiColor.priorityHighSurface)
     }
 
     func unifiedModalBinding(for coordinator: LiviiRootCoordinator) -> Binding<RootModalDestination?> {
@@ -322,7 +347,7 @@ private extension LiviiRootContainerView {
                     controller: coordinator.quickVoiceController,
                     morphNamespace: voiceBarNamespace,
                     morphID: "livii-voice-bar",
-                    onOpenInChat: { coordinator.openVoiceExchangeInChat() },
+                    onOpenInChat: { coordinator.openVoiceExchangeInChat(in: modelContext) },
                     onDismiss: { dismissVoiceBar(for: coordinator) }
                 )
                 .padding(.bottom, 12)

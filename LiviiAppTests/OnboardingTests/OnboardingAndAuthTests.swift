@@ -228,4 +228,27 @@ final class OnboardingAndAuthTests: XCTestCase {
         XCTAssertFalse(profile.notificationsEnabled)
         XCTAssertEqual(profile.currentStreakDays, 0)
     }
+
+    @MainActor
+    func testCompleteOnboardingInsertsAndPersistsUnattachedUserProfile() throws {
+        let container = try LiviiModelContainerFactory.makeContainer(inMemory: true)
+        let context = container.mainContext
+        let uninsertedProfile = UserProfile(hasCompletedOnboarding: false, currentStreakDays: 0)
+        XCTAssertNil(uninsertedProfile.modelContext)
+
+        let viewModel = OnboardingViewModel(
+            notificationClient: MockOnboardingNotificationClient(shouldGrant: false)
+        )
+        viewModel.preferredDisplayName = "Alex"
+        viewModel.selectedPlanningStyle = .structuredRoutines
+
+        try viewModel.completeOnboarding(in: context, profile: uninsertedProfile)
+
+        let persistedProfiles = try context.fetch(FetchDescriptor<UserProfile>())
+        XCTAssertEqual(persistedProfiles.count, 1)
+        let savedProfile = try XCTUnwrap(persistedProfiles.first)
+        XCTAssertTrue(savedProfile.hasCompletedOnboarding)
+        XCTAssertEqual(savedProfile.displayName, "Alex")
+        XCTAssertEqual(savedProfile.planningStyle, .structuredRoutines)
+    }
 }

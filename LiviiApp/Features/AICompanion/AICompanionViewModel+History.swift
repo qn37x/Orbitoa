@@ -83,6 +83,17 @@ extension AICompanionViewModel {
     func bindChatHistoryStore(_ store: ChatHistoryStore) {
         chatHistoryStore = store
         pruneEmptySessions(in: store)
+            if hasUserConversation {
+            let pendingMessages = conversationMessages
+            let session = store.createSession(at: pendingMessages.first?.timestamp ?? Date())
+            activeSession = session
+            activeSessionID = session.id
+            for message in pendingMessages {
+                store.appendMessage(message, to: session)
+            }
+            chatSessions = store.fetchSessions().filter { !$0.messages.isEmpty }
+            return
+            }
         let existing = store.fetchSessions().filter { !$0.messages.isEmpty }
         chatSessions = existing
         if let latest = existing.first {
