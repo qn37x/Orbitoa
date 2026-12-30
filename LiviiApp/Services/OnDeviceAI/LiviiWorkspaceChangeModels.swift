@@ -65,13 +65,13 @@ public struct LiviiWorkspaceTaskSnapshot: Identifiable, Codable, Equatable, Send
 
     public var dictionaryRepresentation: [String: Any] {
         var dict: [String: Any] = [
-            "ref": ref, "title": title, "priority": priorityRaw,
-            "durationMinutes": durationMinutes, "section": sectionRaw,
-            "isScheduled": isScheduled, "isCompleted": isCompleted,
-            "subtaskCount": subtaskCount
+            "ref": ref,
+            "title": title,
+            "durationMinutes": durationMinutes,
+            "sectionRaw": sectionRaw,
+            "isCompleted": isCompleted
         ]
         if let listRef { dict["listRef"] = listRef }
-        if let listName { dict["listName"] = listName }
         return dict
     }
 }

@@ -351,9 +351,7 @@ public actor LiveMLXInferenceRuntime: LiviiInferenceRuntime {
         #endif
         let tokenCap = max(64, min(maxTokens, budget.maxTokens))
         let descriptor = activeConfiguration.modelDescriptor
-        let additionalContext: [String: any Sendable]? = descriptor.supportsThinkingToggle
-            ? ["enable_thinking": false]
-            : nil
+        let additionalContext = LiviiToolCatalog.makeMLXAdditionalContext(for: descriptor)
         let ephemeralSession = ChatSession(
             container,
             instructions: systemPrompt,
@@ -439,9 +437,7 @@ public actor LiveMLXInferenceRuntime: LiviiInferenceRuntime {
         maxTokens: Int
     ) -> ChatSession {
         let descriptor = configuration.modelDescriptor
-        let additionalContext: [String: any Sendable]? = descriptor.supportsThinkingToggle
-            ? ["enable_thinking": configuration.enableThinking]
-            : nil
+        let additionalContext = LiviiToolCatalog.makeMLXAdditionalContext(for: descriptor)
         if descriptor.supportsNativeToolCalling {
             return ChatSession(
                 container,

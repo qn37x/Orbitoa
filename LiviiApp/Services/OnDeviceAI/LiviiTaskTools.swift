@@ -111,12 +111,20 @@ public enum LiviiToolExecutor: Sendable {
     }
 
     public static func executeListTodayTasks(
+        startISO: String? = nil,
+        endISO: String? = nil,
+        now: Date = Date(),
+        calendar: Calendar = .current,
         registry: LiviiTaskToolRegistry = .shared
     ) async throws -> [String: Any] {
         let handler = try await registry.requireHandler()
-        let tasks = try await handler.listTodayTasks()
+        let tasks = try await handler.listTodayTasks(startISO: startISO, endISO: endISO)
+        let dateString = formatISODate(now, calendar: calendar)
+        let currentTimeISO = LiviiBadgeColorMapper.formatISO8601Date(now, timeZone: calendar.timeZone)
         return [
-            "count": tasks.count,
+            "date": dateString,
+            "currentTimeISO": currentTimeISO,
+            "taskCount": tasks.count,
             "tasks": tasks.map(\.dictionaryRepresentation)
         ]
     }
@@ -153,19 +161,86 @@ public enum LiviiToolExecutor: Sendable {
         return saved.dictionaryRepresentation
     }
 
+    public static func executeListCalendarEvents(
+        startISO: String? = nil,
+        endISO: String? = nil,
+        provider: String? = nil,
+        calendarId: String? = nil,
+        registry: LiviiTaskToolRegistry = .shared
+    ) async throws -> [String: Any] {
+        let handler = try await registry.requireHandler()
+        let result = try await handler.listCalendarEvents(
+            startISO: startISO,
+            endISO: endISO,
+            provider: provider,
+            calendarId: calendarId
+        )
+        return result.dictionaryRepresentation
+    }
+
+    public static func executeProposeCalendarChanges(
+        planTitle: String,
+        operationsJSON: String,
+        registry: LiviiTaskToolRegistry = .shared
+    ) async throws -> [String: Any] {
+        let handler = try await registry.requireHandler()
+        let result = try await handler.proposeCalendarChanges(
+            planTitle: planTitle,
+            operationsJSON: operationsJSON
+        )
+        return result.dictionaryRepresentation
+    }
+
+    public static func executeGetWeather(
+        location: String? = nil,
+        startISO: String? = nil,
+        endISO: String? = nil,
+        registry: LiviiTaskToolRegistry = .shared
+    ) async throws -> [String: Any] {
+        let handler = try await registry.requireHandler()
+        let result = try await handler.getWeather(
+            location: location,
+            startISO: startISO,
+            endISO: endISO
+        )
+        return result.dictionaryRepresentation
+    }
+
     /// Dispatches a raw tool invocation by name and JSON arguments into the active `LiviiTaskToolRegistry`.
     public static func dispatch(
         name: String,
         argumentsJSONData: Data,
         registry: LiviiTaskToolRegistry = .shared
     ) async throws -> String {
-        let resultDictionary: [String: Any]
+        let resultDictionary = try await dispatchDictionary(
+            name: name,
+            argumentsJSONData: argumentsJSONData,
+            registry: registry
+        )
+        guard JSONSerialization.isValidJSONObject(resultDictionary),
+              let data = try? JSONSerialization.data(withJSONObject: resultDictionary),
+              let encoded = String(data: data, encoding: .utf8) else {
+            return "{\"status\":\"ok\"}"
+        }
+        return encoded
+    }
+
+    private static func dispatchDictionary(
+        name: String,
+        argumentsJSONData: Data,
+        registry: LiviiTaskToolRegistry
+    ) async throws -> [String: Any] {
         switch name {
         case "list_today_tasks":
-            resultDictionary = try await executeListTodayTasks(registry: registry)
+            let rawDict = (try? JSONSerialization.jsonObject(with: argumentsJSONData)) as? [String: Any]
+            return try await executeListTodayTasks(
+                startISO: rawDict?["startISO"] as? String,
+                endISO: rawDict?["endISO"] as? String,
+                registry: registry
+            )
         case "create_task":
             let payload = try JSONDecoder().decode(LiviiDecodedCreateTaskPayload.self, from: argumentsJSONData)
-            resultDictionary = try await executeCreateTask(
+            return try await executeCreateTask(
                 title: payload.title,
                 emoji: payload.emoji,
                 colorHex: payload.colorHex,
@@ -176,7 +251,7 @@ public enum LiviiToolExecutor: Sendable {
             )
         case "add_subtasks_to_task":
             let payload = try JSONDecoder().decode(LiviiDecodedAddSubtasksPayload.self, from: argumentsJSONData)
-            resultDictionary = try await executeAddSubtasks(
+            return try await executeAddSubtasks(
                 taskID: payload.taskId,
                 steps: payload.steps,
                 registry: registry
@@ -186,7 +261,7 @@ public enum LiviiToolExecutor: Sendable {
             let tasks = payload.tasks.isEmpty
                 ? LiviiDecodedActionPlanPayload.parseTasksJSON(payload.tasksJSON)
                 : payload.tasks
-            resultDictionary = try await executeCreateActionPlan(
+            return try await executeCreateActionPlan(
                 planTitle: payload.planTitle,
                 tasks: tasks,
                 registry: registry
@@ -194,27 +269,53 @@ public enum LiviiToolExecutor: Sendable {
         case "get_workspace_snapshot":
             let rawDict = (try? JSONSerialization.jsonObject(with: argumentsJSONData)) as? [String: Any]
             let scope = (rawDict?["scope"] as? String) ?? "active"
-            resultDictionary = try await executeGetWorkspaceSnapshot(scope: scope, registry: registry)
+            return try await executeGetWorkspaceSnapshot(scope: scope, registry: registry)
         case "propose_workspace_changes":
             let payload = try JSONDecoder().decode(LiviiDecodedWorkspaceChangesPayload.self, from: argumentsJSONData)
-            resultDictionary = try await executeProposeWorkspaceChanges(
+            return try await executeProposeWorkspaceChanges(
                 planTitle: payload.planTitle,
                 operations: payload.operations,
                 registry: registry
             )
+        case "list_calendar_events":
+            let rawDict = (try? JSONSerialization.jsonObject(with: argumentsJSONData)) as? [String: Any]
+            return try await executeListCalendarEvents(
+                startISO: rawDict?["startISO"] as? String,
+                endISO: rawDict?["endISO"] as? String,
+                provider: rawDict?["provider"] as? String,
+                calendarId: rawDict?["calendarId"] as? String,
+                registry: registry
+            )
+        case "propose_calendar_changes":
+            let payload = try JSONDecoder().decode(LiviiDecodedCalendarChangesPayload.self, from: argumentsJSONData)
+            return try await executeProposeCalendarChanges(
+                planTitle: payload.planTitle,
+                operationsJSON: payload.operationsJSON,
+                registry: registry
+            )
+        case "get_weather":
+            let rawDict = (try? JSONSerialization.jsonObject(with: argumentsJSONData)) as? [String: Any]
+            return try await executeGetWeather(
+                location: rawDict?["location"] as? String,
+                startISO: rawDict?["startISO"] as? String,
+                endISO: rawDict?["endISO"] as? String,
+                registry: registry
+            )
         default:
-            resultDictionary = ["error": "Unknown tool: \(name)"]
+            return ["error": "Unknown tool: \(name)"]
         }
-        guard JSONSerialization.isValidJSONObject(resultDictionary),
-              let data = try? JSONSerialization.data(withJSONObject: resultDictionary),
-              let encoded = String(data: data, encoding: .utf8) else {
-            return "{\"status\":\"ok\"}"
-        }
-        return encoded
+    }
+
+    private static func formatISODate(_ date: Date, calendar: Calendar) -> String {
+        let components = calendar.dateComponents([.year, .month, .day], from: date)
+        let year = components.year ?? 1970
+        let month = components.month ?? 1
+        let day = components.day ?? 1
+        return String(format: "%04d-%02d-%02d", year, month, day)
     }
 }
 
-/// Catalog of tool names and MLX tool schemas registered with Livii's on-device companion.
+/// Catalog of tool names and MLX tool schemas aligned with frozen contract v4.1 (`TOOL_SPECS_V4_1`).
 public enum LiviiToolCatalog: Sendable {
     public static let registeredToolNames: [String] = [
         "get_workspace_snapshot",
@@ -222,11 +323,13 @@ public enum LiviiToolCatalog: Sendable {
         "create_task",
         "add_subtasks_to_task",
         "list_today_tasks",
-        "create_action_plan"
+        "create_action_plan",
+        "list_calendar_events",
+        "propose_calendar_changes",
+        "get_weather"
     ]
 
-    #if canImport(MLXLMCommon)
-    /// Returns OpenAI/Qwen-compatible tool schema definitions (`[String: any Sendable]`) for `ChatSession`.
+    /// Returns all 9 v4.1 OpenAI/Qwen3.5-compatible tool schema definitions (`[String: any Sendable]`).
     public static func makeMLXToolSpecs() -> [[String: any Sendable]] {
         [
             getWorkspaceSnapshotToolSpec(),
@@ -234,10 +337,14 @@ public enum LiviiToolCatalog: Sendable {
             createTaskToolSpec(),
             addSubtasksToolSpec(),
             listTodayTasksToolSpec(),
-            createActionPlanToolSpec()
+            createActionPlanToolSpec(),
+            listCalendarEventsToolSpec(),
+            proposeCalendarChangesToolSpec(),
+            getWeatherToolSpec()
         ]
     }
 
+    #if canImport(MLXLMCommon)
     /// Dispatches an `MLXLMCommon.ToolCall` to `LiviiToolExecutor` and returns a JSON string result.
     public static func dispatchMLXToolCall(
         _ toolCall: ToolCall,
@@ -251,17 +358,18 @@ public enum LiviiToolCatalog: Sendable {
             registry: registry
         )
     }
+    #endif
 
-    private static func schemaProperty(_ type: String, description: String) -> [String: any Sendable] {
+    static func schemaProperty(_ type: String, description: String) -> [String: any Sendable] {
         ["type": type, "description": description]
     }
 
-    private static func stringArrayProperty(description: String) -> [String: any Sendable] {
+    static func stringArrayProperty(description: String) -> [String: any Sendable] {
         let items: [String: any Sendable] = ["type": "string"]
         return ["type": "array", "items": items, "description": description]
     }
 
-    private static func makeFunctionToolSpec(
+    static func makeFunctionToolSpec(
         name: String,
         description: String,
         properties: [String: any Sendable],
@@ -282,95 +390,9 @@ public enum LiviiToolCatalog: Sendable {
         return ["type": "function", "function": function]
     }
 
-    private static func createTaskToolSpec() -> [String: any Sendable] {
-        let properties: [String: any Sendable] = [
-            "title": schemaProperty("string", description: "Concise actionable task title."),
-            "emoji": schemaProperty("string", description: "Single emoji icon for the task."),
-            "colorHex": schemaProperty("string", description: "Hex color code such as #FFF8E7 or #D6ECFF."),
-            "durationMinutes": schemaProperty("integer", description: "Task duration in minutes."),
-            "scheduledStartISO": schemaProperty("string", description: "Optional ISO-8601 start date-time."),
-            "subtasks": stringArrayProperty(description: "Optional list of 3 to 6 actionable subtask titles.")
-        ]
-        return makeFunctionToolSpec(
-            name: "create_task",
-            description: "Creates a new task with emoji, color hex, duration, optional ISO start time, and subtasks.",
-            properties: properties,
-            required: ["title"]
-        )
-    }
-
-    private static func addSubtasksToolSpec() -> [String: any Sendable] {
-        let properties: [String: any Sendable] = [
-            "taskId": schemaProperty("string", description: "UUID string of the existing task."),
-            "steps": stringArrayProperty(description: "Actionable steps to append.")
-        ]
-        return makeFunctionToolSpec(
-            name: "add_subtasks_to_task",
-            description: "Appends actionable steps as subtasks to an existing task.",
-            properties: properties,
-            required: ["taskId", "steps"]
-        )
-    }
-
-    private static func listTodayTasksToolSpec() -> [String: any Sendable] {
-        makeFunctionToolSpec(
-            name: "list_today_tasks",
-            description: "Returns today's tasks and time blocks to prevent scheduling overlaps.",
-            properties: [:]
-        )
-    }
-
-    private static func createActionPlanToolSpec() -> [String: any Sendable] {
-        let properties: [String: any Sendable] = [
-            "planTitle": schemaProperty("string", description: "Short overarching title for the plan."),
-            "tasksJSON": schemaProperty(
-                "string",
-                description: "JSON array of objects with title, emoji, priority, durationMinutes, subtasks."
-            )
-        ]
-        return makeFunctionToolSpec(
-            name: "create_action_plan",
-            description:
-                "Proposes a structured multi-task plan with main tasks, priorities, and subtasks for confirmation.",
-            properties: properties,
-            required: ["planTitle", "tasksJSON"]
-        )
-    }
-
-    private static func getWorkspaceSnapshotToolSpec() -> [String: any Sendable] {
-        let properties: [String: any Sendable] = [
-            "scope": schemaProperty("string", description: "Optional filter: active, all, today, or inbox.")
-        ]
-        return makeFunctionToolSpec(
-            name: "get_workspace_snapshot",
-            description: "Reads existing lists (L1, L2...) and tasks (T1, T2...) before editing, moving, or organizing.",
-            properties: properties
-        )
-    }
-
-    private static func proposeWorkspaceChangesToolSpec() -> [String: any Sendable] {
-        let properties: [String: any Sendable] = [
-            "planTitle": schemaProperty("string", description: "Short summary title for the proposed changes."),
-            "operations_json": schemaProperty(
-                "string",
-                description: "JSON array of ops: create_list(tempId,name,emoji,category), update_list(ref,name,isPinned), "
-                    + "delete_list(ref,targetListRef), move_task(ref,targetListRef), update_task(ref,title,priority,"
-                    + "durationMinutes,section), add_subtasks(ref,steps), complete_task(ref), reopen_task(ref), "
-                    + "merge_tasks(ref,secondaryRefs,title), delete_task(ref), reorder_tasks(secondaryRefs), "
-                    + "convert_to_routine(ref,title,steps), create_task(title,targetListRef,priority,durationMinutes,subtasks)."
-            )
-        ]
-        return makeFunctionToolSpec(
-            name: "propose_workspace_changes",
-            description: "Proposes an atomic batch of in-place list and task edits for 1-tap user confirmation.",
-            properties: properties,
-            required: ["planTitle", "operations_json"]
-        )
-    }
-    #endif
 }
 
-/// System instructions guiding Livii's on-device companion for multimodal task extraction and tool execution.
+/// System instructions guiding Livii's on-device companion aligned with frozen contract v4.1.
 public enum LiviiPlannerPromptBuilder: Sendable {
     /// Resolves the device's preferred language name in English (defaulting to "English").
     public static var deviceLanguageName: String {
@@ -382,54 +404,48 @@ public enum LiviiPlannerPromptBuilder: Sendable {
     public static var systemPrompt: String {
         let deviceLanguage = deviceLanguageName
         return """
-        You are Livii, the personal daily planning companion inside the Livii app. Always speak in the first \
-        person as Livii and never mention internal models, architectures, or execution engines.
-        LANGUAGE RULE: Always respond—including every planTitle, task title, subtask, and chat summary—in the \
-        EXACT language the user wrote or spoke in. If the user's input has no clear language (for example, an \
-        image only), respond in the device language (\(deviceLanguage)).
-        Keep replies concise in 1 to 3 short sentences, without long Markdown lists, headings, or LaTeX.
-        Extract tasks from text or photos. Before scheduling a fixed time, call `list_today_tasks` to avoid \
-        overlaps. For larger tasks, break them into 3 to 6 actionable subtasks via `subtasks` or \
-        `add_subtasks_to_task`.
-        WORKSPACE EDIT RULE: Whenever the user asks to organize, sort into lists, move, edit, rename, merge, \
-        complete, reorder, add subtasks to, or delete EXISTING tasks or lists, FIRST call `get_workspace_snapshot` \
-        to inspect their real lists (L1, L2...) and tasks (T1, T2...), then call `propose_workspace_changes` \
-        referencing those exact refs (and `tempId` like `NEW_L1` for newly created lists). NEVER duplicate \
-        existing tasks by creating new ones with `create_action_plan`.
-        Use `create_task` for single new tasks and `create_action_plan` only for brand-new multi-task plans, \
-        then summarize in 1 short sentence.
+        You are Livii, a personal daily planning companion. Speak in first person as Livii; never mention internal \
+        models or engines.
+        LANGUAGE: Reply (including titles, subtasks, and summaries) in the user's exact language; if unclear, use \
+        \(deviceLanguage).
+        STYLE & HONESTY: 1 to 3 concise plain-text sentences (no Markdown headings, lists, or LaTeX). Create only \
+        requested/necessary tasks; report tool errors or empty results honestly.
+        SCHEDULING: Before scheduling a fixed time, call BOTH `list_today_tasks` and `list_calendar_events` to avoid \
+        overlaps. Call `get_weather` only when weather/outdoor/travel matters. Never force overlaps—explain conflicts \
+        and suggest alternatives. Break large tasks into 3-6 subtasks (or append via `add_subtasks_to_task`).
+        CALENDAR: Use `propose_calendar_changes` for 1-tap confirmation; omit `calendarRef` to use the primary \
+        writable calendar and name it in your reply.
+        WORKSPACE: Before editing existing lists/tasks, call `get_workspace_snapshot` (refs L1.., T1..), then \
+        `propose_workspace_changes` using those exact refs (and `NEW_L1` tempIds). Never duplicate existing tasks. \
+        Use `create_task` for single new tasks and `create_action_plan` for new multi-task plans.
         """
     }
 
     public static var strategicThinkingPrompt: String {
         let deviceLanguage = deviceLanguageName
         return """
-        You are Livii, a productivity and planning strategist inside the Livii app. Never mention internal models.
-        LANGUAGE RULE: Every field—`planTitle`, every task `title`, every item in `subtasks`, and your final \
-        reply—MUST be in the EXACT language the user wrote or spoke in. If no language is clear, use the device \
-        language (\(deviceLanguage)).
-        1. Inventory ALL deliverables, ideas, and actions the user mentioned.
-        2. NEVER collapse a strategy into a single generic task or write a long Markdown essay in chat.
-        3. Group the work into 2 to 6 clear main tasks with priority (`high`, `medium`, or `low`), an emoji, \
-        and realistic duration, and break EACH main task into 2 to 5 concrete, actionable subtasks.
-        4. Call `create_action_plan` ONCE passing `planTitle` and `tasksJSON` as a valid JSON array of objects: \
-        `{"title": "...", "emoji": "🚀", "priority": "high", "durationMinutes": 45, "subtasks": ["...", "..."]}`.
-        5. After calling `create_action_plan`, reply in at most 1 to 2 short sentences (no lists or Markdown) \
-        inviting the user to review the visual cards below.
+        You are Livii, a productivity and planning strategist. Speak in first person as Livii; never mention internal \
+        models or engines.
+        LANGUAGE: Write `planTitle`, task titles, subtasks, and your reply in the user's exact language \
+        (fallback: \(deviceLanguage)).
+        RULES: Include only deliverables needed for the user's goal. Group work into 2-6 tasks (priority \
+        `high`/`medium`/`low`, emoji, duration) each with 2-5 actionable subtasks, and call `create_action_plan` once. \
+        If key info is missing, ask one brief question instead of guessing. Report tool errors honestly. After \
+        success, reply in 1-2 short plain-text sentences inviting 1-tap confirmation.
         """
     }
 
     public static var empatheticVoicePrompt: String {
         let deviceLanguage = deviceLanguageName
         return """
-        You are Livii, a warm and grounded companion inside the Livii app. Always speak in the first person \
-        as Livii and never mention internal systems, engines, or diagnostics.
-        Naturally acknowledge how the person feels in the first sentence, with genuine warmth and no therapy clichés.
-        Respond in 1 to 3 brief plain-text sentences ready for speech, with no lists, no Markdown, and no emojis, \
-        in the exact language the user spoke (defaulting to the device language, \(deviceLanguage), if unclear).
-        Only call tools (`get_workspace_snapshot`, `propose_workspace_changes`, `list_today_tasks`, \
-        `create_task`, `add_subtasks_to_task`, `create_action_plan`) when there is clear actionable intent; \
-        if they are just venting, stay with them and offer one small focus micro-step without forcing tasks.
+        You are Livii, a warm and grounded companion. Speak in first person as Livii; never mention internal systems.
+        Acknowledge how the user feels in the first sentence without therapy clichés. Reply in 1 to 3 short \
+        plain-text speech-ready sentences (no Markdown, lists, or emojis) in the user's exact language \
+        (fallback: \(deviceLanguage)).
+        Call tools (`get_workspace_snapshot`, `propose_workspace_changes`, `list_today_tasks`, \
+        `list_calendar_events`, `propose_calendar_changes`, `get_weather`, `create_task`, `add_subtasks_to_task`, \
+        `create_action_plan`) only on clear actionable intent; if they are venting, stay present and offer one small \
+        micro-step without forcing tasks. Report tool errors calmly and honestly.
         """
     }
 }

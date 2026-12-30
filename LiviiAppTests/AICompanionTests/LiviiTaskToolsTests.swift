@@ -285,7 +285,10 @@ final class LiviiTaskToolCatalogTests: XCTestCase {
                 "create_task",
                 "add_subtasks_to_task",
                 "list_today_tasks",
-                "create_action_plan"
+                "create_action_plan",
+                "list_calendar_events",
+                "propose_calendar_changes",
+                "get_weather"
             ]
         )
 
@@ -336,9 +339,14 @@ final class LiviiTaskToolCatalogTests: XCTestCase {
             XCTAssertEqual(updated["addedCount"] as? Int, 2)
             XCTAssertEqual(updated["totalSubtaskCount"] as? Int, 3)
 
-            let listed = try await LiviiToolExecutor.executeListTodayTasks(registry: registry)
-            XCTAssertEqual(listed["count"] as? Int, 1)
+            let listed = try await LiviiToolExecutor.executeListTodayTasks(
+                now: anchor, calendar: utcCalendar, registry: registry
+            )
+            XCTAssertEqual(listed["taskCount"] as? Int, 1)
+            XCTAssertEqual(listed["date"] as? String, "2026-05-12")
+            XCTAssertNotNil(listed["currentTimeISO"] as? String)
             let items = try XCTUnwrap(listed["tasks"] as? [[String: Any]])
+            XCTAssertEqual(items.first?["ref"] as? String, "T1")
             XCTAssertEqual(items.first?["title"] as? String, "Write report")
 
             let planResult = try await LiviiToolExecutor.executeCreateActionPlan(

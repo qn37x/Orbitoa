@@ -160,9 +160,7 @@ extension LiveMLXInferenceRuntime {
         guard !batchImages.isEmpty else { return "" }
 
         let descriptor = context.configuration.modelDescriptor
-        let additionalContext: [String: any Sendable]? = descriptor.supportsThinkingToggle
-            ? ["enable_thinking": false]
-            : nil
+        let additionalContext = LiviiToolCatalog.makeMLXAdditionalContext(for: descriptor)
         let ephemeral = ChatSession(
             context.container,
             instructions: "You extract accurate, concise visual observations from photos.",

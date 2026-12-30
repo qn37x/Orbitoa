@@ -81,6 +81,7 @@ public struct LiviiAddedSubtasksResult: Equatable, Sendable {
 
 /// Summary of an existing task on today's schedule returned by `list_today_tasks`.
 public struct LiviiTodayTaskSummary: Equatable, Sendable {
+    public let ref: String
     public let taskID: String
     public let title: String
     public let emoji: String
@@ -92,10 +93,12 @@ public struct LiviiTodayTaskSummary: Equatable, Sendable {
     public let subtaskCount: Int
 
     public init(
+        ref: String? = nil,
         taskID: String, title: String, emoji: String, durationMinutes: Int,
         scheduledStartISO: String?, scheduledEndISO: String?, sectionRaw: String,
         isCompleted: Bool, subtaskCount: Int
     ) {
+        self.ref = ref ?? taskID
         self.taskID = taskID
         self.title = title
         self.emoji = emoji
@@ -109,12 +112,13 @@ public struct LiviiTodayTaskSummary: Equatable, Sendable {
 
     public var dictionaryRepresentation: [String: Any] {
         var dict: [String: Any] = [
-            "taskID": taskID, "title": title, "emoji": emoji,
-            "durationMinutes": durationMinutes, "sectionRaw": sectionRaw,
-            "isCompleted": isCompleted, "subtaskCount": subtaskCount
+            "ref": ref,
+            "title": title,
+            "durationMinutes": durationMinutes,
+            "sectionRaw": sectionRaw,
+            "isCompleted": isCompleted
         ]
         if let scheduledStartISO { dict["scheduledStartISO"] = scheduledStartISO }
-        if let scheduledEndISO { dict["scheduledEndISO"] = scheduledEndISO }
         return dict
     }
 }
@@ -151,15 +155,35 @@ public protocol LiviiTaskStoreServing: Sendable {
     func createTask(_ input: LiviiCreateTaskInput) async throws -> LiviiCreatedTaskResult
     func addSubtasks(taskID: String, steps: [String]) async throws -> LiviiAddedSubtasksResult
     func listTodayTasks() async throws -> [LiviiTodayTaskSummary]
+    func listTodayTasks(startISO: String?, endISO: String?) async throws -> [LiviiTodayTaskSummary]
     func recordedCreatedTasks() async -> [LiviiCreatedTaskResult]
     func proposeActionPlan(_ plan: LiviiProposedActionPlan) async throws -> LiviiProposedActionPlan
     func recordedProposedPlans() async -> [LiviiProposedActionPlan]
     func fetchWorkspaceSnapshot(scope: String) async throws -> LiviiWorkspaceSnapshot
     func proposeWorkspaceChanges(_ plan: LiviiProposedWorkspacePlan) async throws -> LiviiProposedWorkspacePlan
     func recordedWorkspacePlans() async -> [LiviiProposedWorkspacePlan]
+    func listCalendarEvents(
+        startISO: String?,
+        endISO: String?,
+        provider: String?,
+        calendarId: String?
+    ) async throws -> LiviiCalendarEventsResult
+    func proposeCalendarChanges(
+        planTitle: String,
+        operationsJSON: String
+    ) async throws -> LiviiProposedCalendarPlan
+    func getWeather(
+        location: String?,
+        startISO: String?,
+        endISO: String?
+    ) async throws -> LiviiWeatherResult
 }
 
 public extension LiviiTaskStoreServing {
+    func listTodayTasks(startISO: String?, endISO: String?) async throws -> [LiviiTodayTaskSummary] {
+        _ = (startISO, endISO)
+        return try await listTodayTasks()
+    }
     func recordedCreatedTasks() async -> [LiviiCreatedTaskResult] { [] }
     func proposeActionPlan(_ plan: LiviiProposedActionPlan) async throws -> LiviiProposedActionPlan { plan }
     func recordedProposedPlans() async -> [LiviiProposedActionPlan] { [] }
@@ -400,22 +424,6 @@ public final class SwiftDataLiviiTaskStore: LiviiTaskStoreServing {
         )
     }
 
-    public func listTodayTasks() async throws -> [LiviiTodayTaskSummary] {
-        let allTasks = try fetchAllTasks()
-        let filtered = TodayReshuffleEngine.filterTasks(
-            allTasks, forDay: nowProvider(), includeAnytime: true, calendar: calendar
-        )
-        return TodayReshuffleEngine.sortTasks(filtered, by: .chronological).map { task in
-            LiviiTodayTaskSummary(
-                taskID: task.id.uuidString, title: task.title, emoji: task.emoji,
-                durationMinutes: task.durationMinutes,
-                scheduledStartISO: task.startTime.map { LiviiBadgeColorMapper.formatISO8601Date($0) },
-                scheduledEndISO: task.endTime.map { LiviiBadgeColorMapper.formatISO8601Date($0) },
-                sectionRaw: task.sectionRaw, isCompleted: task.isCompleted,
-                subtaskCount: task.subtasks.count
-            )
-        }
-    }
 
     private func cleanedSteps(from rawSteps: [String]) -> [String] {
         rawSteps.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }

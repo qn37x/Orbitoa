@@ -329,9 +329,13 @@ private extension LiviiPlannerEngine {
     func performSend(context: SendContext) async throws -> String {
         let parts = context.parts
         let runtime = context.runtime
-        return try await taskToolRegistry.withHandler(context.taskStore) {
+        let registry = taskToolRegistry
+        return try await registry.withHandler(context.taskStore) {
             try Task.checkCancellation()
-            return try await runtime.send(parts: parts)
+            let reply = try await runtime.send(parts: parts)
+            return try await LiviiToolCallParser.resolveUnparsedToolCalls(
+                in: reply, runtime: runtime, registry: registry
+            )
         }
     }
 
