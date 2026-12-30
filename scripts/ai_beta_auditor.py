@@ -181,7 +181,8 @@ def main() -> int:
         print("Error: falta la variable de entorno GEMINI_API_KEY.", file=sys.stderr)
         return 1
 
-    model_name = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash")
+    model_name = os.environ.get("GEMINI_MODEL", "gemini-helium")
+    fallback_model = os.environ.get("GEMINI_FALLBACK_MODEL", "gemini-3.5-flash-lite")
     screenshots = prepare_screenshots(args.artifacts_dir / "screenshots")
     filtered_logs = load_filtered_logs(args.artifacts_dir / "sim_logs.txt")
     crashes = load_crashes(args.artifacts_dir / "crashes")
@@ -200,16 +201,37 @@ def main() -> int:
         parts.append(types.Part.from_bytes(data=img_bytes, mime_type="image/jpeg"))
 
     client = genai.Client(api_key=api_key)
-    response = client.models.generate_content(
-        model=model_name,
-        contents=parts,
-        config=types.GenerateContentConfig(
-            system_instruction=SYSTEM_PROMPT,
-            response_mime_type="application/json",
-            response_schema=REPORT_SCHEMA,
-            temperature=0.1,
-        ),
-    )
+    used_model = model_name
+    try:
+        response = client.models.generate_content(
+            model=model_name,
+            contents=parts,
+            config=types.GenerateContentConfig(
+                system_instruction=SYSTEM_PROMPT,
+                response_mime_type="application/json",
+                response_schema=REPORT_SCHEMA,
+                temperature=0.1,
+            ),
+        )
+    except Exception as exc:
+        if fallback_model and fallback_model != model_name:
+            print(
+                f"[warn] {model_name} falló ({exc}); reintentando con {fallback_model}",
+                file=sys.stderr,
+            )
+            used_model = fallback_model
+            response = client.models.generate_content(
+                model=fallback_model,
+                contents=parts,
+                config=types.GenerateContentConfig(
+                    system_instruction=SYSTEM_PROMPT,
+                    response_mime_type="application/json",
+                    response_schema=REPORT_SCHEMA,
+                    temperature=0.1,
+                ),
+            )
+        else:
+            raise
 
     report_data = json.loads(response.text)
     (args.artifacts_dir / "beta_report.json").write_text(
@@ -217,7 +239,7 @@ def main() -> int:
     )
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(render_markdown(report_data), encoding="utf-8")
-    print(f"[ok] Reporte generado en {args.output} (estado={report_data.get('overall_status')}, bugs={len(report_data.get('bugs', []))})")
+    print(f"[ok] Reporte generado en {args.output} (modelo={used_model}, estado={report_data.get('overall_status')}, bugs={len(report_data.get('bugs', []))})")
     return 0
 
 
