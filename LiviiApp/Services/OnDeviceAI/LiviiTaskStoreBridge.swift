@@ -424,7 +424,6 @@ public final class SwiftDataLiviiTaskStore: LiviiTaskStoreServing {
         )
     }
 
-
     private func cleanedSteps(from rawSteps: [String]) -> [String] {
         rawSteps.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
     }

@@ -121,7 +121,8 @@ public enum LiviiToolCallParser: Sendable {
         if isIntegerLiteral(rawValue), let intValue = Int(rawValue) {
             return intValue
         }
-        if (rawValue.hasPrefix("[") || rawValue.hasPrefix("{")),
+        let isJSONContainer = rawValue.hasPrefix("[") || rawValue.hasPrefix("{")
+        if isJSONContainer,
            let data = rawValue.data(using: .utf8),
            let parsed = try? JSONSerialization.jsonObject(with: data) {
             return parsed
