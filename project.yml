@@ -16,6 +16,7 @@ settings:
     SWIFT_VERSION: "6.0"
     SWIFT_STRICT_CONCURRENCY: complete
     IPHONEOS_DEPLOYMENT_TARGET: "26.0"
+    CURRENT_PROJECT_VERSION: "1"
 
 packages:
   mlx-swift-lm:
@@ -53,6 +54,9 @@ targets:
         AppStore:
           CODE_SIGN_ENTITLEMENTS: LiviiApp/App/LiviiApp.AppStore.entitlements
           ENABLE_IN_APP_PURCHASE: YES
+          CODE_SIGN_STYLE: Manual
+          CODE_SIGN_IDENTITY: "Apple Distribution"
+          PROVISIONING_PROFILE_SPECIFIER: "$(LIVII_APP_PROVISIONING_PROFILE)"
 
   LiviiWidgets:
     type: app-extension
@@ -73,6 +77,11 @@ targets:
         SKIP_INSTALL: YES
         APPLICATION_EXTENSION_API_ONLY: YES
         LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks"
+      configs:
+        AppStore:
+          CODE_SIGN_STYLE: Manual
+          CODE_SIGN_IDENTITY: "Apple Distribution"
+          PROVISIONING_PROFILE_SPECIFIER: "$(LIVII_WIDGETS_PROVISIONING_PROFILE)"
 
   LiviiAppTests:
     type: bundle.unit-test
