@@ -3,32 +3,37 @@ appId: ${APP_ID}
 - launchApp:
     clearState: true
 - waitForAnimationToEnd
-- takeScreenshot: "01_launch"
+- takeScreenshot: "01_onboarding_welcome"
 - tapOn:
-    text: "Continuar|Continue|Empezar|Get Started"
+    text: "SKIP"
     optional: true
 - waitForAnimationToEnd
-- takeScreenshot: "02_after_onboarding"
-- tapOn:
-    text: "Hoy|Today"
-    optional: true
-- waitForAnimationToEnd
-- takeScreenshot: "03_today_tab"
+- takeScreenshot: "02_main_initial"
 - scroll
 - waitForAnimationToEnd
-- takeScreenshot: "04_today_scrolled"
+- takeScreenshot: "03_main_scrolled"
 - tapOn:
-    text: "Focus|Enfoque"
+    text: "To-do"
     optional: true
 - waitForAnimationToEnd
-- takeScreenshot: "05_focus_tab"
+- takeScreenshot: "04_todo_tab"
 - tapOn:
-    text: "Progreso|Progress"
+    text: "Today"
     optional: true
 - waitForAnimationToEnd
-- takeScreenshot: "06_progress_tab"
+- takeScreenshot: "05_today_tab"
 - tapOn:
-    text: "Livii|AI|Asistente"
+    text: "Focus"
     optional: true
 - waitForAnimationToEnd
-- takeScreenshot: "07_ai_companion"
+- takeScreenshot: "06_focus_tab"
+- tapOn:
+    text: "Progress"
+    optional: true
+- waitForAnimationToEnd
+- takeScreenshot: "07_progress_tab"
+- tapOn:
+    text: "Livii AI"
+    optional: true
+- waitForAnimationToEnd
+- takeScreenshot: "08_ai_companion"
