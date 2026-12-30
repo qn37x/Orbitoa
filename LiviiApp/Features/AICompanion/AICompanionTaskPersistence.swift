@@ -38,14 +38,17 @@ enum AICompanionTaskPersistence {
         sharedDefaults: LiviiSharedDefaults,
         calendar: Calendar,
         syncDay: Date,
-        successText: String
-    ) -> String {
+        successText: String,
+        saveContext: (ModelContext) throws -> Void = { try $0.save() }
+    ) -> Result<String, Error> {
         do {
-            try context.save()
+            try saveContext(context)
             sharedDefaults.syncWidgetSnapshots(in: context, forDay: syncDay, calendar: calendar)
-            return successText
+            return .success(successText)
         } catch {
-            return error.localizedDescription
+            LiviiPersistenceLog.error("AI companion task save failed: \(error.localizedDescription)")
+            context.rollback()
+            return .failure(error)
         }
     }
 
