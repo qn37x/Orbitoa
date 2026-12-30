@@ -132,16 +132,29 @@ public final class OnboardingViewModel {
         profile: UserProfile,
         referenceDate: Date = Date()
     ) throws {
+            let targetProfile: UserProfile
+      if profile.modelContext != nil {
+            targetProfile = profile
+        } else if let existing = try context.fetch(FetchDescriptor<UserProfile>()).first {
+            targetProfile = existing
+        } else {
+            context.insert(profile)
+            targetProfile = profile
+        }
+
         let trimmedName = preferredDisplayName.trimmingCharacters(in: .whitespacesAndNewlines)
         if !trimmedName.isEmpty {
-            profile.displayName = String(trimmedName.prefix(60))
+            targetProfile.displayName = String(trimmedName.prefix(60))
         }
-        profile.planningStyle = selectedPlanningStyle
-        profile.notificationsEnabled = (notificationStatus == .authorized)
-        profile.hasCompletedOnboarding = true
+        targetProfile.planningStyle = selectedPlanningStyle
+        targetProfile.notificationsEnabled = (notificationStatus == .authorized)
+        targetProfile.hasCompletedOnboarding = true
+        if targetProfile !== profile {
+            profile.hasCompletedOnboarding = true
+        }
 
         if hasUnlockedFirstStreak {
-            applyStreakReward(profile: profile)
+            applyStreakReward(profile: targetProfile)
         }
 
         try persistSelectedRoutineTasks(in: context, referenceDate: referenceDate)
