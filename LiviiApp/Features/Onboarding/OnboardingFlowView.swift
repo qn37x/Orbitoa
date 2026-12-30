@@ -38,6 +38,15 @@ public struct OnboardingFlowView: View {
                 .padding(.horizontal, LiviiSpacing.md)
                 .padding(.bottom, LiviiSpacing.xl)
             }
+.overlay(alignment: .top) {
+    LinearGradient(
+        colors: [LiviiColor.canvas, LiviiColor.canvas.opacity(0)],
+        startPoint: .top,
+        endPoint: .bottom
+    )
+    .frame(height: 18)
+    .allowsHitTesting(false)
+}
 
             bottomActionDock
                 .padding(.horizontal, LiviiSpacing.md)
