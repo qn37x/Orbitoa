@@ -125,7 +125,7 @@ public final class LiviiRootCoordinator {
             return
         }
         aiCompanionViewModel.attachModelContextIfNeeded(context)
-        
+
         do {
             if seedDemoData {
                 try LiviiSeedStore.seedIfNeeded(in: context, referenceDate: referenceDate)
