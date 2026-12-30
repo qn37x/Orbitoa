@@ -324,6 +324,7 @@ final class LiviiTaskToolCatalogTests: XCTestCase {
             nowProvider: { anchor }
         )
         let registry = LiviiTaskToolRegistry()
+        let cal = utcCalendar
 
         try await registry.withHandler(store) {
             let created = try await LiviiToolExecutor.executeCreateTask(
@@ -340,7 +341,7 @@ final class LiviiTaskToolCatalogTests: XCTestCase {
             XCTAssertEqual(updated["totalSubtaskCount"] as? Int, 3)
 
             let listed = try await LiviiToolExecutor.executeListTodayTasks(
-                now: anchor, calendar: utcCalendar, registry: registry
+                now: anchor, calendar: cal, registry: registry
             )
             XCTAssertEqual(listed["taskCount"] as? Int, 1)
             XCTAssertEqual(listed["date"] as? String, "2026-05-12")
