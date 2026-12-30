@@ -155,4 +155,43 @@ final class AICompanionChatHistoryTests: XCTestCase {
         )
         XCTAssertNotNil(drawer.body)
     }
+
+    @MainActor
+    func testQuickVoiceExchangeBeforeAttachModelContextIsPreservedAndPersisted() throws {
+        let container = try LiviiModelContainerFactory.makeContainer(inMemory: true)
+        let defaults = LiviiSharedDefaults(suiteName: "group.livii.quickvoicepersist.\(UUID().uuidString)")
+        let anchor = Date(timeIntervalSince1970: 1_700_000_500)
+        let vm = AICompanionViewModel(sharedDefaults: defaults)
+
+        let response = LiviiInferenceResponse(
+            replyText: "I added a quick reminder for you.",
+            createdTasks: [],
+            proposedPlans: [],
+            proposedWorkspacePlans: []
+        )
+        vm.appendQuickVoiceExchange(
+            userTranscript: "Remind me to stretch at 3pm",
+            response: response,
+            referenceDate: anchor
+        )
+        XCTAssertTrue(vm.hasUserConversation)
+        XCTAssertNil(vm.activeSessionID)
+
+        vm.attachModelContextIfNeeded(container.mainContext)
+
+        XCTAssertNotNil(vm.activeSessionID)
+        XCTAssertEqual(vm.chatSessions.count, 1)
+        XCTAssertTrue(vm.messages.contains { $0.text == "Remind me to stretch at 3pm" })
+        XCTAssertTrue(vm.messages.contains { $0.text == "I added a quick reminder for you." })
+
+        let persistedMessages = try container.mainContext.fetch(FetchDescriptor<LiviiChatMessage>())
+        XCTAssertEqual(persistedMessages.count, 2)
+
+        let reloadedVM = AICompanionViewModel(
+            sharedDefaults: defaults,
+            store: ChatHistoryStore(modelContext: container.mainContext)
+        )
+        XCTAssertEqual(reloadedVM.messages.count, 2)
+        XCTAssertEqual(reloadedVM.messages.first?.text, "Remind me to stretch at 3pm")
+    }
 }
