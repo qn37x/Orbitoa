@@ -124,7 +124,8 @@ public final class LiviiRootCoordinator {
         guard !hasBootstrapped else {
             return
         }
-
+        aiCompanionViewModel.attachModelContextIfNeeded(context)
+        
         do {
             if seedDemoData {
                 try LiviiSeedStore.seedIfNeeded(in: context, referenceDate: referenceDate)
@@ -158,6 +159,7 @@ public final class LiviiRootCoordinator {
             hasBootstrapped = true
             bootstrapErrorMessage = nil
         } catch {
+            LiviiPersistenceLog.error("Root bootstrap failed: \(error.localizedDescription)")
             bootstrapErrorMessage = error.localizedDescription
         }
     }
@@ -401,8 +403,11 @@ public extension LiviiRootCoordinator {
     }
 
     /// Transfers the quick voice command exchange into the full AI Companion tab and opens it.
-    func openVoiceExchangeInChat() {
-        if let response = quickVoiceController.lastInferenceResponse,
+    func openVoiceExchangeInChat(in context: ModelContext? = nil) {
+             if let context {
+                            aiCompanionViewModel.attachModelContextIfNeeded(context)
+             }
+                if let response = quickVoiceController.lastInferenceResponse,
            !quickVoiceController.transcript.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             aiCompanionViewModel.appendQuickVoiceExchange(
                 userTranscript: quickVoiceController.transcript,
