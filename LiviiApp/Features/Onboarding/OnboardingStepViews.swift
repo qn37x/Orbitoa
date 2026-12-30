@@ -3,9 +3,9 @@ import SwiftUI
 /// Step 1: Grok-Bot-styled editorial welcome introducing the Cosmic Latte squircle AI companion and 7-day free trial.
 struct OnboardingWelcomeStepView: View {
     var body: some View {
-        VStack(alignment: .leading, spacing: LiviiSpacing.lg) {
+        VStack(alignment: .leading, spacing: LiviiSpacing.md) {
             VStack(spacing: LiviiSpacing.sm) {
-                LiviiOrbMascotView(mood: .waving, size: 108)
+                LiviiOrbMascotView(mood: .waving, size: 88)
 
                 Text("7-DAY UNLIMITED FREE TRIAL")
                     .font(LiviiTypography.microLabel)
@@ -23,7 +23,7 @@ struct OnboardingWelcomeStepView: View {
                     .padding(.horizontal, LiviiSpacing.md)
             }
             .frame(maxWidth: .infinity)
-            .padding(.vertical, LiviiSpacing.lg)
+            .padding(.vertical, LiviiSpacing.md)
             .liviiCardStyle()
 
             VStack(spacing: LiviiSpacing.sm) {
@@ -75,7 +75,8 @@ struct OnboardingWelcomeStepView: View {
 
             Spacer(minLength: 0)
         }
-        .padding(LiviiSpacing.md)
+        .padding(.horizontal, LiviiSpacing.md)
+        .padding(.vertical, LiviiSpacing.sm)
         .liviiCardStyle()
         .accessibilityElement(children: .combine)
     }
