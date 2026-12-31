@@ -36,6 +36,7 @@ public struct OnboardingFlowView: View {
                     stepContent
                 }
                 .padding(.horizontal, LiviiSpacing.md)
+                .padding(.top, 18)
                 .padding(.bottom, 44)
             }
             .overlay(alignment: .top) {
