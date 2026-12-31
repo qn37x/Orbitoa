@@ -1,7 +1,7 @@
 import SwiftData
 import SwiftUI
 
-/// Primary Progress tab dashboard uniting streaks, weekly analytics, and mood reflections.
+/// Primary Progress tab dashboard uniting weekly analytics and mood reflections.
 public struct ProgressHubView: View {
     @Environment(\.modelContext) private var modelContext
     @Query(sort: \LiviiTask.createdAt, order: .reverse) private var tasks: [LiviiTask]
@@ -33,12 +33,10 @@ public struct ProgressHubView: View {
 
     private var progressShareSummary: String {
         let name = activeProfile?.displayName ?? "Livii"
-        let streak = activeViewModel.summary.currentStreakDays
         let completed = activeViewModel.summary.completedTasksCount
         let total = activeViewModel.summary.totalTasksCount
         let focusMinutes = activeViewModel.summary.totalFocusMinutes
-        return "\(name)'s Livii Progress: \(streak)-day streak, "
-            + "\(completed)/\(total) tasks completed, \(focusMinutes)m focused."
+        return "\(name)'s Livii Progress: \(completed)/\(total) tasks completed, \(focusMinutes)m focused."
     }
 
     private var refreshSignature: String {
@@ -49,8 +47,7 @@ public struct ProgressHubView: View {
         }.joined()
         let sessionKey = sessions.map { "\($0.id.uuidString):\($0.elapsedSeconds):\($0.didComplete)" }.joined()
         let moodKey = reflections.map { "\($0.id.uuidString):\($0.moodRaw):\($0.energyLevel)" }.joined()
-        let streak = activeProfile?.currentStreakDays ?? 0
-        return "\(taskKey)|\(sessionKey)|\(moodKey)|\(streak)"
+        return "\(taskKey)|\(sessionKey)|\(moodKey)"
     }
 
     public var body: some View {
@@ -78,11 +75,6 @@ public struct ProgressHubView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: LiviiSpacing.lg) {
                 headerSection
-
-                ProgressStreakHeroCard(
-                    currentStreakDays: activeViewModel.summary.currentStreakDays,
-                    longestStreakDays: activeProfile?.longestStreakDays ?? activeViewModel.summary.currentStreakDays
-                )
 
                 ProgressWeeklyBarsCard(
                     stats: activeViewModel.weeklyStats,

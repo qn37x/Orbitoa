@@ -159,7 +159,7 @@ final class LiviiPersistenceTests: XCTestCase {
         ]
         XCTAssertEqual(Set(tasks.map(\.title)), expectedTitles)
 
-        XCTAssertEqual(profiles.first?.currentStreakDays, 4)
+        XCTAssertEqual(profiles.first?.displayName, "Alex")
         XCTAssertTrue(routines.allSatisfy { !$0.steps.isEmpty })
 
         try LiviiSeedStore.seedIfNeeded(in: context, referenceDate: referenceDate)

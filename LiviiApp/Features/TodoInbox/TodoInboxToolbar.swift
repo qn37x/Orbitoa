@@ -2,7 +2,6 @@ import SwiftUI
 
 /// Native iOS 26 navigation bar toolbar items for the To-Do screen matching Screens 01, 02, 04, 05, and 06.
 struct TodoInboxToolbarContent: ToolbarContent {
-    let streakDays: Int
     let completedCount: Int
     @Binding var groupOption: TodoGroupingOption
     @Binding var sortOption: TodoSortOption

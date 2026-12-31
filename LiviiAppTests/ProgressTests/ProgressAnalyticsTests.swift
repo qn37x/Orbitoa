@@ -11,22 +11,19 @@ final class ProgressAnalyticsTests: XCTestCase {
         XCTAssertEqual(defaultMetrics.completionRate, 0.0, accuracy: 0.0001)
         XCTAssertEqual(defaultMetrics.totalFocusMinutes, 0)
         XCTAssertEqual(defaultMetrics.averageEnergyLevel, 0.0, accuracy: 0.0001)
-        XCTAssertEqual(defaultMetrics.currentStreakDays, 0)
 
         let clampedLow = ProgressSummaryMetrics(
             completedTasksCount: -2,
             totalTasksCount: -5,
             completionRate: -0.5,
             totalFocusMinutes: -10,
-            averageEnergyLevel: -1.5,
-            currentStreakDays: -4
+            averageEnergyLevel: -1.5
         )
         XCTAssertEqual(clampedLow.completedTasksCount, 0)
         XCTAssertEqual(clampedLow.totalTasksCount, 0)
         XCTAssertEqual(clampedLow.completionRate, 0.0, accuracy: 0.0001)
         XCTAssertEqual(clampedLow.totalFocusMinutes, 0)
         XCTAssertEqual(clampedLow.averageEnergyLevel, 0.0, accuracy: 0.0001)
-        XCTAssertEqual(clampedLow.currentStreakDays, 0)
 
         let clampedHigh = ProgressSummaryMetrics(completionRate: 1.8)
         XCTAssertEqual(clampedHigh.completionRate, 1.0, accuracy: 0.0001)
@@ -65,17 +62,14 @@ final class ProgressAnalyticsTests: XCTestCase {
             tasks: zeroDoneTasks,
             sessions: [FocusSessionRecord(taskTitle: "Sub-min", elapsedSeconds: 59, didComplete: true)],
             reflections: [MoodReflection(mood: .overwhelmed, energyLevel: 2, createdAt: referenceDate)],
-            profile: UserProfile(currentStreakDays: 0)
+            profile: UserProfile()
         )
         XCTAssertEqual(zeroDoneMetrics.completedTasksCount, 0)
         XCTAssertEqual(zeroDoneMetrics.totalTasksCount, 2)
         XCTAssertEqual(zeroDoneMetrics.completionRate, 0.0, accuracy: 0.0001)
         XCTAssertEqual(zeroDoneMetrics.totalFocusMinutes, 0)
         XCTAssertEqual(zeroDoneMetrics.averageEnergyLevel, 2.0, accuracy: 0.0001)
-        XCTAssertEqual(zeroDoneMetrics.currentStreakDays, 0)
 
-        let negativeStreakProfile = UserProfile(currentStreakDays: 1)
-        negativeStreakProfile.currentStreakDays = -4
         let negativeSession = FocusSessionRecord(taskTitle: "Neg", elapsedSeconds: 60, didComplete: false)
         negativeSession.elapsedSeconds = -120
         let lowEnergy = MoodReflection(mood: .tired, energyLevel: 1, createdAt: referenceDate)
@@ -95,14 +89,13 @@ final class ProgressAnalyticsTests: XCTestCase {
                 FocusSessionRecord(taskTitle: "Deep", elapsedSeconds: 1500, didComplete: true)
             ],
             reflections: [lowEnergy, highEnergy],
-            profile: negativeStreakProfile
+            profile: UserProfile()
         )
         XCTAssertEqual(fullMetrics.completedTasksCount, 2)
         XCTAssertEqual(fullMetrics.totalTasksCount, 2)
         XCTAssertEqual(fullMetrics.completionRate, 1.0, accuracy: 0.0001)
         XCTAssertEqual(fullMetrics.totalFocusMinutes, 26)
         XCTAssertEqual(fullMetrics.averageEnergyLevel, 3.0, accuracy: 0.0001)
-        XCTAssertEqual(fullMetrics.currentStreakDays, 0)
     }
 
     func testAnalyticsEngineComputeSummaryPartialAndMixedCollections() {
@@ -126,14 +119,13 @@ final class ProgressAnalyticsTests: XCTestCase {
             tasks: tasks,
             sessions: sessions,
             reflections: reflections,
-            profile: UserProfile(displayName: "Alex", currentStreakDays: 6, longestStreakDays: 10)
+            profile: UserProfile(displayName: "Alex")
         )
         XCTAssertEqual(partialMetrics.completedTasksCount, 3)
         XCTAssertEqual(partialMetrics.totalTasksCount, 4)
         XCTAssertEqual(partialMetrics.completionRate, 0.75, accuracy: 0.0001)
         XCTAssertEqual(partialMetrics.totalFocusMinutes, 28)
         XCTAssertEqual(partialMetrics.averageEnergyLevel, 3.5, accuracy: 0.0001)
-        XCTAssertEqual(partialMetrics.currentStreakDays, 6)
     }
 
     func testWeeklyCompletionCountsWindowBoundariesAndFallbackDates() {

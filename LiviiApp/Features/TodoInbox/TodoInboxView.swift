@@ -77,7 +77,6 @@ public struct TodoInboxView: View {
             }
             .toolbar {
                 TodoInboxToolbarContent(
-                    streakDays: profiles.first?.currentStreakDays ?? 0,
                     completedCount: tasks.filter(\.isCompleted).count,
                     groupOption: $groupOption,
                     sortOption: $todoSortOption,

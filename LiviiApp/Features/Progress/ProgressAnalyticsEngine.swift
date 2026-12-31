@@ -7,22 +7,19 @@ public struct ProgressSummaryMetrics: Equatable, Sendable {
     public let completionRate: Double
     public let totalFocusMinutes: Int
     public let averageEnergyLevel: Double
-    public let currentStreakDays: Int
 
     public init(
         completedTasksCount: Int = 0,
         totalTasksCount: Int = 0,
         completionRate: Double = 0.0,
         totalFocusMinutes: Int = 0,
-        averageEnergyLevel: Double = 0.0,
-        currentStreakDays: Int = 0
+        averageEnergyLevel: Double = 0.0
     ) {
         self.completedTasksCount = max(0, completedTasksCount)
         self.totalTasksCount = max(0, totalTasksCount)
         self.completionRate = min(max(completionRate, 0.0), 1.0)
         self.totalFocusMinutes = max(0, totalFocusMinutes)
         self.averageEnergyLevel = max(0.0, averageEnergyLevel)
-        self.currentStreakDays = max(0, currentStreakDays)
     }
 }
 
@@ -71,15 +68,14 @@ public enum ProgressAnalyticsEngine {
             averageEnergy = Double(energySum) / Double(reflections.count)
         }
 
-        let streakDays = max(0, profile?.currentStreakDays ?? 0)
+        _ = profile
 
         return ProgressSummaryMetrics(
             completedTasksCount: completedTasks,
             totalTasksCount: totalTasks,
             completionRate: completionRate,
             totalFocusMinutes: totalFocusMinutes,
-            averageEnergyLevel: averageEnergy,
-            currentStreakDays: streakDays
+            averageEnergyLevel: averageEnergy
         )
     }
 

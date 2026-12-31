@@ -8,8 +8,6 @@ public struct LocalWorkspaceSummaryExport: Codable, Equatable, Sendable {
     public let displayName: String
     public let planningStyle: String
     public let appearance: String
-    public let currentStreakDays: Int
-    public let longestStreakDays: Int
     public let totalTasks: Int
     public let completedTasks: Int
     public let totalRoutines: Int
@@ -20,8 +18,6 @@ public struct LocalWorkspaceSummaryExport: Codable, Equatable, Sendable {
         displayName: String,
         planningStyle: String,
         appearance: String,
-        currentStreakDays: Int,
-        longestStreakDays: Int,
         totalTasks: Int,
         completedTasks: Int,
         totalRoutines: Int,
@@ -31,8 +27,6 @@ public struct LocalWorkspaceSummaryExport: Codable, Equatable, Sendable {
         self.displayName = displayName
         self.planningStyle = planningStyle
         self.appearance = appearance
-        self.currentStreakDays = currentStreakDays
-        self.longestStreakDays = longestStreakDays
         self.totalTasks = totalTasks
         self.completedTasks = completedTasks
         self.totalRoutines = totalRoutines
@@ -134,7 +128,7 @@ public final class SettingsViewModel {
         persistChanges(in: context, status: "Default soundscape set to \(soundscape.displayName).")
     }
 
-    /// Produces a deterministic, non-secret JSON summary of counts, planning style, and streak.
+    /// Produces a deterministic, non-secret JSON summary of counts and planning style.
     public func exportLocalSummaryJSON(
         profile: UserProfile?,
         tasks: [LiviiTask],
@@ -146,8 +140,6 @@ public final class SettingsViewModel {
             appearance: AppAppearancePreference(
                 rawPreference: profile?.preferredAppearanceRaw ?? "system"
             ).rawValue,
-            currentStreakDays: profile?.currentStreakDays ?? 0,
-            longestStreakDays: profile?.longestStreakDays ?? 0,
             totalTasks: tasks.count,
             completedTasks: tasks.filter(\.isCompleted).count,
             totalRoutines: routines.count,

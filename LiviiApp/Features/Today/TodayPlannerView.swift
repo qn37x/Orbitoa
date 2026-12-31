@@ -69,7 +69,6 @@ public struct TodayPlannerView: View {
         self.onLogMood = onLogMood
     }
 
-    private var streakDays: Int { profiles.first?.currentStreakDays ?? 0 }
     private var completedCount: Int { allTasks.filter(\.isCompleted).count }
     private var use24Hour: Bool { profiles.first?.use24HourClock ?? false }
     private var calendarSections: [TodaySectionGroup] { viewModel.calendarSections(from: allTasks) }
@@ -104,7 +103,6 @@ public struct TodayPlannerView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             TodayPlannerToolbarContent(
-                streakDays: streakDays,
                 completedCount: completedCount,
                 sortOption: viewModel.sortOption,
                 groupingMode: viewModel.groupingMode,

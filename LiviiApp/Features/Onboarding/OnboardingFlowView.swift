@@ -160,11 +160,6 @@ public struct OnboardingFlowView: View {
                 status: viewModel.notificationStatus,
                 errorMessage: viewModel.notificationErrorMessage
             )
-        case .streakUnlock:
-            OnboardingStreakUnlockStepView(
-                hasUnlocked: viewModel.hasUnlockedFirstStreak,
-                onUnlock: { viewModel.unlockFirstStreak() }
-            )
         case .localName:
             OnboardingLocalNameStepView(preferredName: $viewModel.preferredDisplayName)
         }
@@ -196,7 +191,7 @@ public struct OnboardingFlowView: View {
                 finishOnboarding()
             }
             .accessibilityIdentifier("onboarding.finish")
-        case .welcome, .planningStyle, .routinePicker, .streakUnlock:
+        case .welcome, .planningStyle, .routinePicker:
             LiviiPrimaryButton(
                 title: viewModel.currentStep.primaryActionTitle,
                 isEnabled: viewModel.canAdvanceFromCurrentStep

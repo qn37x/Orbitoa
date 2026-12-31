@@ -74,6 +74,7 @@ public struct LiviiVoiceActionBarView: View {
     public let morphNamespace: Namespace.ID?
     public let morphID: String
     public let onOpenInChat: () -> Void
+    public let onSubmitToNewChat: (() -> Void)?
     public let onDismiss: () -> Void
 
     public init(
@@ -81,12 +82,14 @@ public struct LiviiVoiceActionBarView: View {
         morphNamespace: Namespace.ID? = nil,
         morphID: String = "livii-voice-bar",
         onOpenInChat: @escaping () -> Void = {},
+        onSubmitToNewChat: (() -> Void)? = nil,
         onDismiss: @escaping () -> Void = {}
     ) {
         self.controller = controller
         self.morphNamespace = morphNamespace
         self.morphID = morphID
         self.onOpenInChat = onOpenInChat
+        self.onSubmitToNewChat = onSubmitToNewChat
         self.onDismiss = onDismiss
     }
 
@@ -262,7 +265,11 @@ public struct LiviiVoiceActionBarView: View {
     private var trailingActionButton: some View {
         if controller.isListening {
             Button {
-                controller.stopAndSubmit(in: modelContext)
+                if let onSubmitToNewChat {
+                    onSubmitToNewChat()
+                } else {
+                    controller.stopAndSubmit(in: modelContext)
+                }
             } label: {
                 Image(systemName: "arrow.up")
                     .font(.system(size: 16, weight: .bold))

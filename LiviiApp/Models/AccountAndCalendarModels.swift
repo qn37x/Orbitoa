@@ -42,7 +42,7 @@ public final class CalendarConnection {
     }
 }
 
-/// Local user preferences and gentle streak state.
+/// Local user preferences and profile state.
 @Model
 public final class UserProfile {
     public var id: UUID
@@ -52,8 +52,6 @@ public final class UserProfile {
     public var authProvider: String
     public var hasCompletedOnboarding: Bool
     public var planningStyleRaw: String
-    public var currentStreakDays: Int
-    public var longestStreakDays: Int
     public var notificationsEnabled: Bool
     public var hapticsEnabled: Bool
     public var use24HourClock: Bool
@@ -84,8 +82,6 @@ public final class UserProfile {
         authProvider: String = "local",
         hasCompletedOnboarding: Bool = false,
         planningStyle: PlanningStyle = .hybridVisual,
-        currentStreakDays: Int = 0,
-        longestStreakDays: Int = 0,
         notificationsEnabled: Bool = true,
         hapticsEnabled: Bool = true,
         use24HourClock: Bool = false,
@@ -98,7 +94,6 @@ public final class UserProfile {
         firstDayOfWeekRaw: String = "automatic",
         createdAt: Date = Date()
     ) {
-        let clampedCurrent = max(0, currentStreakDays)
         self.id = id
         self.displayName = displayName
         self.email = email
@@ -106,8 +101,6 @@ public final class UserProfile {
         self.authProvider = authProvider
         self.hasCompletedOnboarding = hasCompletedOnboarding
         self.planningStyleRaw = planningStyle.rawValue
-        self.currentStreakDays = clampedCurrent
-        self.longestStreakDays = max(clampedCurrent, longestStreakDays)
         self.notificationsEnabled = notificationsEnabled
         self.hapticsEnabled = hapticsEnabled
         self.use24HourClock = use24HourClock
@@ -121,9 +114,4 @@ public final class UserProfile {
         self.createdAt = createdAt
     }
 
-    /// Increments the active streak counter and updates the longest streak record.
-    public func recordStreakDay() {
-        currentStreakDays = max(0, currentStreakDays) + 1
-        longestStreakDays = max(longestStreakDays, currentStreakDays)
-    }
 }

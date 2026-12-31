@@ -50,8 +50,6 @@ final class SettingsViewModelTests: XCTestCase {
             displayName: "Alex",
             email: "alex@private.example",
             planningStyle: .flexibleTodos,
-            currentStreakDays: 6,
-            longestStreakDays: 11,
             preferredAppearanceRaw: "light"
         )
         let tasks = [
@@ -80,8 +78,6 @@ final class SettingsViewModelTests: XCTestCase {
         XCTAssertEqual(decoded.displayName, "Alex")
         XCTAssertEqual(decoded.planningStyle, "flexibleTodos")
         XCTAssertEqual(decoded.appearance, "light")
-        XCTAssertEqual(decoded.currentStreakDays, 6)
-        XCTAssertEqual(decoded.longestStreakDays, 11)
         XCTAssertEqual(decoded.totalTasks, 3)
         XCTAssertEqual(decoded.completedTasks, 2)
         XCTAssertEqual(decoded.totalRoutines, 2)

@@ -377,7 +377,6 @@ final class TodayPlannerActionsTests: XCTestCase {
             onNextWeek: {}
         )
         let toolbar = TodayPlannerToolbarContent(
-            streakDays: 3,
             sortOption: .chronological,
             showCompleted: true,
             onJumpToToday: {},
@@ -389,7 +388,7 @@ final class TodayPlannerActionsTests: XCTestCase {
         )
         let plannerView = TodayPlannerView(viewModel: viewModel)
         XCTAssertEqual(header.dayTitle, "Monday")
-        XCTAssertEqual(toolbar.streakDays, 3)
+        XCTAssertEqual(toolbar.sortOption, .chronological)
         _ = header.body
         _ = toolbar.body
         _ = plannerView.body

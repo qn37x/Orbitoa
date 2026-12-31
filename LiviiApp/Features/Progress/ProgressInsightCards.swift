@@ -1,43 +1,5 @@
 import SwiftUI
 
-/// Hero card showcasing gentle streak momentum without streak shame.
-struct ProgressStreakHeroCard: View {
-    let currentStreakDays: Int
-    let longestStreakDays: Int
-
-    var body: some View {
-        HStack(spacing: LiviiSpacing.md) {
-            ZStack {
-                RoundedRectangle(cornerRadius: LiviiRadius.md, style: .continuous)
-                    .fill(LiviiColor.cosmicLatte)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: LiviiRadius.md, style: .continuous)
-                            .strokeBorder(LiviiColor.hairlineBorder, lineWidth: 1)
-                    )
-                Image(systemName: "flame.fill")
-                    .font(.system(size: 24, weight: .semibold))
-                    .foregroundStyle(LiviiColor.cosmicLatteInk)
-            }
-            .frame(width: 56, height: 56)
-            .accessibilityHidden(true)
-
-            VStack(alignment: .leading, spacing: LiviiSpacing.xxs) {
-                Text("\(currentStreakDays)-day gentle streak")
-                    .font(LiviiTypography.editorialHeadline)
-                    .foregroundStyle(LiviiColor.primaryInk)
-
-                Text("Best run: \(max(currentStreakDays, longestStreakDays)) days • Show up at your pace")
-                    .font(LiviiTypography.caption)
-                    .foregroundStyle(LiviiColor.secondaryInk)
-            }
-
-            Spacer(minLength: LiviiSpacing.xs)
-        }
-        .padding(LiviiSpacing.md)
-        .liviiCardStyle()
-    }
-}
-
 /// 7-day completion bar chart built from `ProgressDayStat` buckets.
 struct ProgressWeeklyBarsCard: View {
     let stats: [ProgressDayStat]

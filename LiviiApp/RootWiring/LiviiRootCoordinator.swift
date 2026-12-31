@@ -402,6 +402,31 @@ public extension LiviiRootCoordinator {
         isVoiceActionBarPresented = false
     }
 
+    /// Stops quick voice dictation, starts a brand-new AI chat, and sends the dictated prompt to the LLM.
+    func submitQuickVoiceIntoNewChat(
+        in context: ModelContext,
+        referenceDate: Date = Date()
+    ) {
+        let trimmed = quickVoiceController.finishListeningAndCaptureTranscript()
+        guard !trimmed.isEmpty else {
+            quickVoiceController.reportEmptyTranscript()
+            return
+        }
+        dismissVoiceActionBar()
+        aiCompanionViewModel.attachModelContextIfNeeded(context)
+        _ = aiCompanionViewModel.startNewChat(at: referenceDate)
+        aiCompanionViewModel.draftText = trimmed
+        router.isAICompanionSelected = true
+        let existingTasks = (try? context.fetch(
+            FetchDescriptor<LiviiTask>(sortBy: [SortDescriptor(\.sortOrder)])
+        )) ?? []
+        aiCompanionViewModel.enqueueMultimodalTurn(
+            existingTasks: existingTasks,
+            in: context,
+            referenceDate: referenceDate
+        )
+    }
+
     /// Transfers the quick voice command exchange into the full AI Companion tab and opens it.
     func openVoiceExchangeInChat(in context: ModelContext? = nil) {
              if let context {

@@ -29,6 +29,7 @@ public struct LiviiRootContainerView: View {
 
     @State private var fallbackCoordinator: LiviiRootCoordinator?
     @State private var dismissedInMemoryBanner = false
+    @State private var isHoldingVoiceOrb = false
     private let injectedCoordinator: LiviiRootCoordinator?
     private let isUsingInMemoryFallback: Bool
 
@@ -342,17 +343,25 @@ private extension LiviiRootContainerView {
 
     func voiceBarMorphLayer(for coordinator: LiviiRootCoordinator) -> some View {
         GlassEffectContainer(spacing: 12) {
-            if coordinator.isVoiceActionBarPresented {
-                LiviiVoiceActionBarView(
-                    controller: coordinator.quickVoiceController,
-                    morphNamespace: voiceBarNamespace,
-                    morphID: "livii-voice-bar",
-                    onOpenInChat: { coordinator.openVoiceExchangeInChat(in: modelContext) },
-                    onDismiss: { dismissVoiceBar(for: coordinator) }
-                )
-                .padding(.bottom, 12)
-            } else {
-                voiceOrbLongPressOverlay(for: coordinator)
+            ZStack(alignment: .bottomTrailing) {
+                if coordinator.isVoiceActionBarPresented {
+                    LiviiVoiceActionBarView(
+                        controller: coordinator.quickVoiceController,
+                        morphNamespace: voiceBarNamespace,
+                        morphID: "livii-voice-bar",
+                        onOpenInChat: { coordinator.openVoiceExchangeInChat(in: modelContext) },
+                        onSubmitToNewChat: { coordinator.submitQuickVoiceIntoNewChat(in: modelContext) },
+                        onDismiss: {
+                            isHoldingVoiceOrb = false
+                            dismissVoiceBar(for: coordinator)
+                        }
+                    )
+                    .padding(.bottom, 12)
+                }
+
+                if !coordinator.isVoiceActionBarPresented || isHoldingVoiceOrb {
+                    voiceOrbLongPressOverlay(for: coordinator)
+                }
             }
         }
         .frame(maxWidth: .infinity, alignment: .bottomTrailing)
@@ -360,16 +369,28 @@ private extension LiviiRootContainerView {
     }
 
     func voiceOrbLongPressOverlay(for coordinator: LiviiRootCoordinator) -> some View {
-        let pressOrTap = LongPressGesture(minimumDuration: 0.35)
-            .exclusively(before: TapGesture())
-            .onEnded { result in
-                switch result {
-                case .first:
+        let holdAndRelease = LongPressGesture(minimumDuration: 0.35)
+            .sequenced(before: DragGesture(minimumDistance: 0))
+            .onChanged { value in
+                if case .second(true, _) = value, !isHoldingVoiceOrb {
+                    isHoldingVoiceOrb = true
                     presentVoiceBar(for: coordinator)
-                case .second:
-                    coordinator.router.isAICompanionSelected = true
                 }
             }
+            .onEnded { value in
+                let wasHolding = isHoldingVoiceOrb
+                isHoldingVoiceOrb = false
+                if case .second(true, _) = value, wasHolding {
+                    let captured = coordinator.quickVoiceController.transcript
+                        .trimmingCharacters(in: .whitespacesAndNewlines)
+                    if !captured.isEmpty {
+                        coordinator.submitQuickVoiceIntoNewChat(in: modelContext)
+                    }
+                }
+            }
+        let pressOrTap = holdAndRelease.exclusively(before: TapGesture().onEnded {
+            coordinator.router.isAICompanionSelected = true
+        })
         return HStack {
             Spacer()
             Color.clear
@@ -379,7 +400,7 @@ private extension LiviiRootContainerView {
                 .glassEffectTransition(reduceMotion ? .identity : .matchedGeometry)
                 .highPriorityGesture(pressOrTap)
                 .accessibilityLabel("Livii AI")
-                .accessibilityHint("Tap to open chat, or press and hold for persistent voice dictation")
+                .accessibilityHint("Tap to open chat, or press and hold to dictate a new AI chat")
                 .accessibilityAction(named: "Quick Voice Command") {
                     presentVoiceBar(for: coordinator)
                 }

@@ -441,8 +441,6 @@ private extension LiviiSeedStore {
             email: "alex@livii.demo",
             hasCompletedOnboarding: true,
             planningStyle: .hybridVisual,
-            currentStreakDays: 4,
-            longestStreakDays: 4,
             preferredSoundscape: .lofiBeats,
             createdAt: referenceDate
         )

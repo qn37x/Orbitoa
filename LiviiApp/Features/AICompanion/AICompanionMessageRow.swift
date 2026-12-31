@@ -199,10 +199,9 @@ public struct AICompanionMessageRow: View {
                         Text("Add all to Today (\(unacceptedCount))")
                             .font(LiviiTypography.ctaLabel)
                     }
-                    .foregroundStyle(LiviiColor.cosmicLatteInk)
-                    .frame(maxWidth: .infinity, minHeight: 46)
-                    .background(LiviiColor.cosmicLatte, in: Capsule())
-                    .overlay(Capsule().strokeBorder(LiviiColor.hairlineBorder, lineWidth: 1))
+                    .foregroundStyle(LiviiColor.invertedInk)
+                    .frame(maxWidth: .infinity, minHeight: 42)
+                    .background(LiviiColor.warmCream, in: Capsule())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Add all \(unacceptedCount) proposed tasks to Today")

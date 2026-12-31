@@ -11,29 +11,27 @@ final class OnboardingAndAuthTests: XCTestCase {
             .planningStyle,
             .routinePicker,
             .notifications,
-            .streakUnlock,
             .localName
         ]
         XCTAssertEqual(OnboardingStep.allCases, expected)
-        XCTAssertEqual(OnboardingStep.allCases.count, 6)
+        XCTAssertEqual(OnboardingStep.allCases.count, 5)
 
         for (index, step) in OnboardingStep.allCases.enumerated() {
             XCTAssertEqual(step.id, index)
             XCTAssertEqual(step.stepIndex, index)
-            XCTAssertEqual(step.progressFraction, Double(index + 1) / 6.0, accuracy: 0.0001)
+            XCTAssertEqual(step.progressFraction, Double(index + 1) / 5.0, accuracy: 0.0001)
             XCTAssertFalse(step.headline.isEmpty)
             XCTAssertFalse(step.subtitle.isEmpty)
             XCTAssertFalse(step.primaryActionTitle.isEmpty)
             XCTAssertEqual(step.allowsSkip, step != .localName)
         }
 
-        XCTAssertEqual(Set(OnboardingStep.allCases.map(\.headline)).count, 6)
-        XCTAssertEqual(Set(OnboardingStep.allCases.map(\.subtitle)).count, 6)
+        XCTAssertEqual(Set(OnboardingStep.allCases.map(\.headline)).count, 5)
+        XCTAssertEqual(Set(OnboardingStep.allCases.map(\.subtitle)).count, 5)
         XCTAssertEqual(OnboardingStep.welcome.primaryActionTitle, "Let's personalize")
         XCTAssertEqual(OnboardingStep.planningStyle.primaryActionTitle, "Continue")
         XCTAssertEqual(OnboardingStep.routinePicker.primaryActionTitle, "Continue")
         XCTAssertEqual(OnboardingStep.notifications.primaryActionTitle, "Turn on notifications")
-        XCTAssertEqual(OnboardingStep.streakUnlock.primaryActionTitle, "Continue")
         XCTAssertEqual(OnboardingStep.localName.primaryActionTitle, "Start planning")
 
         XCTAssertNil(OnboardingStep.welcome.previous)
@@ -43,10 +41,8 @@ final class OnboardingAndAuthTests: XCTestCase {
         XCTAssertEqual(OnboardingStep.routinePicker.previous, .planningStyle)
         XCTAssertEqual(OnboardingStep.routinePicker.next, .notifications)
         XCTAssertEqual(OnboardingStep.notifications.previous, .routinePicker)
-        XCTAssertEqual(OnboardingStep.notifications.next, .streakUnlock)
-        XCTAssertEqual(OnboardingStep.streakUnlock.previous, .notifications)
-        XCTAssertEqual(OnboardingStep.streakUnlock.next, .localName)
-        XCTAssertEqual(OnboardingStep.localName.previous, .streakUnlock)
+        XCTAssertEqual(OnboardingStep.notifications.next, .localName)
+        XCTAssertEqual(OnboardingStep.localName.previous, .notifications)
         XCTAssertNil(OnboardingStep.localName.next)
     }
 
@@ -97,7 +93,7 @@ final class OnboardingAndAuthTests: XCTestCase {
 
         XCTAssertEqual(viewModel.currentStep, .welcome)
         XCTAssertTrue(viewModel.canAdvanceFromCurrentStep)
-        XCTAssertEqual(viewModel.progressFraction, 1.0 / 6.0, accuracy: 0.0001)
+        XCTAssertEqual(viewModel.progressFraction, 1.0 / 5.0, accuracy: 0.0001)
 
         viewModel.advance()
         XCTAssertEqual(viewModel.currentStep, .planningStyle)
@@ -170,10 +166,10 @@ final class OnboardingAndAuthTests: XCTestCase {
     }
 
     @MainActor
-    func testSkipAndStreakUnlockPersistence() async throws {
+    func testCompleteOnboardingPersistenceAndIdempotency() async throws {
         let container = try LiviiModelContainerFactory.makeContainer(inMemory: true)
         let context = container.mainContext
-        let profile = UserProfile(hasCompletedOnboarding: false, currentStreakDays: 0)
+        let profile = UserProfile(hasCompletedOnboarding: false)
         context.insert(profile)
         try context.save()
 
@@ -183,12 +179,7 @@ final class OnboardingAndAuthTests: XCTestCase {
         viewModel.suggestRecommendedRoutines()
         await viewModel.requestNotifications()
 
-        viewModel.jumpToStep(.streakUnlock)
-        XCTAssertFalse(viewModel.canAdvanceFromCurrentStep)
-        viewModel.unlockFirstStreak()
-        XCTAssertTrue(viewModel.hasUnlockedFirstStreak)
-        XCTAssertTrue(viewModel.canAdvanceFromCurrentStep)
-
+        viewModel.jumpToStep(.notifications)
         viewModel.advance()
         XCTAssertEqual(viewModel.currentStep, .localName)
 
@@ -196,23 +187,20 @@ final class OnboardingAndAuthTests: XCTestCase {
         XCTAssertTrue(profile.hasCompletedOnboarding)
         XCTAssertEqual(profile.planningStyle, .flexibleTodos)
         XCTAssertTrue(profile.notificationsEnabled)
-        XCTAssertEqual(profile.currentStreakDays, 1)
-        XCTAssertEqual(profile.longestStreakDays, 1)
 
         let createdTasks = try context.fetch(FetchDescriptor<LiviiTask>())
         XCTAssertEqual(createdTasks.count, viewModel.selectedChipIDs.count)
 
-        // Calling completeOnboarding again does not duplicate tasks or double-increment streak
+        // Calling completeOnboarding again does not duplicate tasks
         try viewModel.completeOnboarding(in: context, profile: profile)
-        XCTAssertEqual(profile.currentStreakDays, 1)
         XCTAssertEqual(try context.fetchCount(FetchDescriptor<LiviiTask>()), createdTasks.count)
     }
 
     @MainActor
-    func testSkipAdvancesToAccountWithoutUnlockingStreak() async throws {
+    func testSkipAdvancesToLocalNameAndCompletesOnboarding() async throws {
         let container = try LiviiModelContainerFactory.makeContainer(inMemory: true)
         let context = container.mainContext
-        let profile = UserProfile(hasCompletedOnboarding: false, currentStreakDays: 0)
+        let profile = UserProfile(hasCompletedOnboarding: false)
         context.insert(profile)
         try context.save()
 
@@ -221,19 +209,17 @@ final class OnboardingAndAuthTests: XCTestCase {
         )
         viewModel.skip()
         XCTAssertEqual(viewModel.currentStep, .localName)
-        XCTAssertFalse(viewModel.hasUnlockedFirstStreak)
 
         try viewModel.completeOnboarding(in: context, profile: profile)
         XCTAssertTrue(profile.hasCompletedOnboarding)
         XCTAssertFalse(profile.notificationsEnabled)
-        XCTAssertEqual(profile.currentStreakDays, 0)
     }
 
     @MainActor
     func testCompleteOnboardingInsertsAndPersistsUnattachedUserProfile() throws {
         let container = try LiviiModelContainerFactory.makeContainer(inMemory: true)
         let context = container.mainContext
-        let uninsertedProfile = UserProfile(hasCompletedOnboarding: false, currentStreakDays: 0)
+        let uninsertedProfile = UserProfile(hasCompletedOnboarding: false)
         XCTAssertNil(uninsertedProfile.modelContext)
 
         let viewModel = OnboardingViewModel(

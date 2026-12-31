@@ -19,7 +19,7 @@ final class ProgressViewModelTests: XCTestCase {
         let task = LiviiTask(title: "Done", isCompleted: true, completedAt: referenceDate)
         let session = FocusSessionRecord(taskTitle: "Focus", elapsedSeconds: 300, didComplete: true)
         let reflection = MoodReflection(mood: .focused, energyLevel: 4, createdAt: referenceDate)
-        let profile = UserProfile(currentStreakDays: 3)
+        let profile = UserProfile()
 
         viewModel.refresh(
             tasks: [task],
@@ -30,7 +30,6 @@ final class ProgressViewModelTests: XCTestCase {
         )
         XCTAssertEqual(viewModel.summary.completedTasksCount, 1)
         XCTAssertEqual(viewModel.summary.totalFocusMinutes, 5)
-        XCTAssertEqual(viewModel.summary.currentStreakDays, 3)
         XCTAssertEqual(viewModel.weeklyStats.count, 7)
         XCTAssertEqual(viewModel.weeklyStats.last?.completedCount, 1)
         XCTAssertEqual(viewModel.dominantMood, .focused)
@@ -90,7 +89,6 @@ final class ProgressViewModelTests: XCTestCase {
     func testProgressViewsInstantiateCleanly() async {
         let viewModel = ProgressViewModel()
         let hub = ProgressHubView(viewModel: viewModel, onOpenSettings: {})
-        let hero = ProgressStreakHeroCard(currentStreakDays: 4, longestStreakDays: 7)
         let stat = ProgressDayStat(id: "mon", label: "Mon", completedCount: 2, date: Date(timeIntervalSince1970: 1_700_000_000))
         let bars = ProgressWeeklyBarsCard(stats: [stat], completedCount: 2, totalCount: 3, completionRate: 0.67)
         let tile = ProgressSummaryTileCard(
@@ -103,7 +101,6 @@ final class ProgressViewModelTests: XCTestCase {
         let moodSheet = ProgressMoodSheetView(initialMood: .focused, onSave: { _, _, _ in })
 
         XCTAssertNotNil(hub.body)
-        XCTAssertNotNil(hero.body)
         XCTAssertNotNil(bars.body)
         XCTAssertNotNil(tile.body)
         XCTAssertNotNil(moodSheet.body)

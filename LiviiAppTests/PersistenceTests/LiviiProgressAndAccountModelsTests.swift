@@ -36,7 +36,6 @@ final class LiviiProgressAndAccountModelsTests: XCTestCase {
         XCTAssertEqual(lowMood.energyLevel, 1)
         let highMood = MoodReflection(mood: .calm, energyLevel: 99)
         XCTAssertEqual(highMood.energyLevel, 5)
-
     }
 
     func testCalendarAndUserProfileModels() {
@@ -50,16 +49,7 @@ final class LiviiProgressAndAccountModelsTests: XCTestCase {
         calendarConn.providerRaw = "unknown"
         XCTAssertEqual(calendarConn.provider, .appleEventKit)
 
-        let profile = UserProfile(currentStreakDays: -2, longestStreakDays: 1)
-        XCTAssertEqual(profile.currentStreakDays, 0)
-        XCTAssertEqual(profile.longestStreakDays, 1)
-        profile.recordStreakDay()
-        XCTAssertEqual(profile.currentStreakDays, 1)
-        XCTAssertEqual(profile.longestStreakDays, 1)
-        profile.recordStreakDay()
-        XCTAssertEqual(profile.currentStreakDays, 2)
-        XCTAssertEqual(profile.longestStreakDays, 2)
-
+        let profile = UserProfile(displayName: "Alex")
         profile.planningStyle = .structuredRoutines
         profile.preferredSoundscape = .softPiano
         XCTAssertEqual(profile.planningStyleRaw, PlanningStyle.structuredRoutines.rawValue)
@@ -113,27 +103,10 @@ final class LiviiProgressAndAccountModelsTests: XCTestCase {
     }
 
     func testUserProfileBoundaryTransitions() {
-        let profile = UserProfile(currentStreakDays: 5, longestStreakDays: 2)
-        XCTAssertEqual(profile.currentStreakDays, 5)
-        XCTAssertEqual(profile.longestStreakDays, 5)
-
-        let lagging = UserProfile(currentStreakDays: 1, longestStreakDays: 5)
-        lagging.recordStreakDay()
-        XCTAssertEqual(lagging.currentStreakDays, 2)
-        XCTAssertEqual(lagging.longestStreakDays, 5)
-
-        let tied = UserProfile(currentStreakDays: 3, longestStreakDays: 3)
-        tied.recordStreakDay()
-        XCTAssertEqual(tied.currentStreakDays, 4)
-        XCTAssertEqual(tied.longestStreakDays, 4)
-
-        tied.currentStreakDays = -3
-        tied.recordStreakDay()
-        XCTAssertEqual(tied.currentStreakDays, 1)
-
-        tied.planningStyleRaw = "unknown"
-        tied.preferredSoundscapeRaw = "unknown"
-        XCTAssertEqual(tied.planningStyle, .hybridVisual)
-        XCTAssertEqual(tied.preferredSoundscape, .lofiBeats)
+        let profile = UserProfile()
+        profile.planningStyleRaw = "unknown"
+        profile.preferredSoundscapeRaw = "unknown"
+        XCTAssertEqual(profile.planningStyle, .hybridVisual)
+        XCTAssertEqual(profile.preferredSoundscape, .lofiBeats)
     }
 }

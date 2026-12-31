@@ -287,68 +287,6 @@ struct OnboardingNotificationStepView: View {
     }
 }
 
-/// Step 5: Squircle companion transition and SlideToUnlockBar for unlocking First Spark.
-struct OnboardingStreakUnlockStepView: View {
-    let hasUnlocked: Bool
-    let onUnlock: () -> Void
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: LiviiSpacing.lg) {
-            HStack(spacing: LiviiSpacing.md) {
-                LiviiOrbMascotView(mood: hasUnlocked ? .happy : .waving, size: 78)
-
-                VStack(alignment: .leading, spacing: LiviiSpacing.xxs) {
-                    Text(hasUnlocked ? "First Spark unlocked!" : "Ready when you are")
-                        .font(LiviiTypography.cardTitle)
-                        .foregroundStyle(LiviiColor.primaryInk)
-                    Text(
-                        hasUnlocked
-                            ? "Your streak has started—day 1 is lit."
-                            : "Slide the pill below to start your gentle streak."
-                    )
-                    .font(LiviiTypography.cardSubtitle)
-                    .foregroundStyle(LiviiColor.secondaryInk)
-                }
-            }
-            .padding(LiviiSpacing.md)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .liviiCardStyle()
-
-            HStack(spacing: LiviiSpacing.md) {
-                LiviiIconBadge(
-                    icon: hasUnlocked ? "flame.fill" : "sparkles",
-                    isSystemImage: true,
-                    color: hasUnlocked ? .cream : .butter,
-                    size: 48
-                )
-
-                VStack(alignment: .leading, spacing: LiviiSpacing.xxs) {
-                    Text("First Spark")
-                        .font(LiviiTypography.cardTitle)
-                        .foregroundStyle(LiviiColor.primaryInk)
-                    Text("Complete your very first planned task")
-                        .font(LiviiTypography.caption)
-                        .foregroundStyle(LiviiColor.secondaryInk)
-                }
-
-                Spacer()
-
-                Text(hasUnlocked ? "Unlocked" : "Locked")
-                    .font(LiviiTypography.caption)
-                    .fontWeight(.bold)
-                    .foregroundStyle(hasUnlocked ? LiviiColor.success : LiviiColor.tertiaryInk)
-            }
-            .padding(LiviiSpacing.md)
-            .liviiCardStyle()
-
-            SlideToUnlockBar(
-                title: hasUnlocked ? "Streak started!" : "Start my streak",
-                onUnlock: onUnlock
-            )
-        }
-    }
-}
-
 /// Step 6: Optional local display name step with 7-day unlimited trial summary (zero accounts, zero cloud sync).
 struct OnboardingLocalNameStepView: View {
     @Binding var preferredName: String

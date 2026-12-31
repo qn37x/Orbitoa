@@ -14,11 +14,9 @@ public final class OnboardingViewModel {
     public private(set) var notificationStatus: OnboardingNotificationStatus = .notDetermined
     public private(set) var isRequestingNotifications: Bool = false
     public private(set) var notificationErrorMessage: String?
-    public private(set) var hasUnlockedFirstStreak: Bool = false
     public var preferredDisplayName: String = ""
 
     private let notificationClient: any OnboardingNotificationClient
-    private var didApplyStreakReward: Bool = false
 
     public var progressFraction: Double {
         currentStep.progressFraction
@@ -30,8 +28,6 @@ public final class OnboardingViewModel {
             return true
         case .routinePicker:
             return !selectedChipIDs.isEmpty
-        case .streakUnlock:
-            return hasUnlockedFirstStreak
         }
     }
 
@@ -121,12 +117,7 @@ public final class OnboardingViewModel {
         }
     }
 
-    /// Marks the First Spark (Ignition) streak milestone as unlocked.
-    public func unlockFirstStreak() {
-        hasUnlockedFirstStreak = true
-    }
-
-    /// Persists onboarding preferences, selected routine tasks, and initial streak state.
+    /// Persists onboarding preferences and selected routine tasks.
     public func completeOnboarding(
         in context: ModelContext,
         profile: UserProfile,
@@ -153,21 +144,8 @@ public final class OnboardingViewModel {
             profile.hasCompletedOnboarding = true
         }
 
-        if hasUnlockedFirstStreak {
-            applyStreakReward(profile: targetProfile)
-        }
-
         try persistSelectedRoutineTasks(in: context, referenceDate: referenceDate)
         try context.save()
-    }
-
-    private func applyStreakReward(profile: UserProfile) {
-        if !didApplyStreakReward {
-            if profile.currentStreakDays == 0 {
-                profile.recordStreakDay()
-            }
-            didApplyStreakReward = true
-        }
     }
 
     private func persistSelectedRoutineTasks(in context: ModelContext, referenceDate: Date) throws {

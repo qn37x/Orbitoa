@@ -155,7 +155,35 @@ final class LiviiRootWiringEdgeCaseTests: XCTestCase {
         let coordinator = LiviiRootCoordinator(sharedDefaults: LiviiSharedDefaults(suiteName: suiteName))
         coordinator.bootstrapIfNeeded(in: container.mainContext)
 
-        #if canImport(UIKit)
+
+    @MainActor
+    func testSubmitQuickVoiceIntoNewChatCreatesSessionAndRoutesToAICompanion() throws {
+        let container = try LiviiModelContainerFactory.makeContainer(inMemory: true)
+        let coordinator = LiviiRootCoordinator(sharedDefaults: LiviiSharedDefaults(suiteName: suiteName))
+        let anchor = Date(timeIntervalSince1970: 1_750_000_000)
+
+        coordinator.isVoiceActionBarPresented = true
+        coordinator.quickVoiceController.transcript = "   "
+        coordinator.submitQuickVoiceIntoNewChat(in: container.mainContext, referenceDate: anchor)
+        XCTAssertTrue(coordinator.isVoiceActionBarPresented)
+        XCTAssertFalse(coordinator.router.isAICompanionSelected)
+        XCTAssertNotNil(coordinator.quickVoiceController.errorMessage)
+
+        let dictatedPrompt = "Plan my afternoon: review slides and buy groceries"
+        coordinator.quickVoiceController.transcript = dictatedPrompt
+        coordinator.submitQuickVoiceIntoNewChat(in: container.mainContext, referenceDate: anchor)
+
+        XCTAssertFalse(coordinator.isVoiceActionBarPresented)
+        XCTAssertTrue(coordinator.router.isAICompanionSelected)
+        XCTAssertNotNil(coordinator.aiCompanionViewModel.activeSession)
+        XCTAssertTrue(
+            coordinator.aiCompanionViewModel.messages.contains {
+                $0.role == .user && $0.content == dictatedPrompt
+            }
+        )
+    }
+
+    #if canImport(UIKit)
         hostAndLayout(LiviiRootContainerView(coordinator: coordinator).modelContainer(container))
 
         let fallbackRoutes: [AppRoute] = [

@@ -7,8 +7,7 @@ public enum OnboardingStep: Int, CaseIterable, Codable, Sendable, Identifiable {
     case planningStyle = 1
     case routinePicker = 2
     case notifications = 3
-    case streakUnlock = 4
-    case localName = 5
+    case localName = 4
 
     public var id: Int { rawValue }
 
@@ -32,8 +31,6 @@ public enum OnboardingStep: Int, CaseIterable, Codable, Sendable, Identifiable {
             return "Pick a few daily anchors"
         case .notifications:
             return "Never miss a task! Turn on notifications"
-        case .streakUnlock:
-            return "Routines sorted! Let's have some fun for a bit."
         case .localName:
             return "What should Livii call you?"
         }
@@ -50,8 +47,6 @@ public enum OnboardingStep: Int, CaseIterable, Codable, Sendable, Identifiable {
             return "Choose at least one to begin"
         case .notifications:
             return "Gentle nudges before transitions help you shift gears calmly."
-        case .streakUnlock:
-            return "Slide below to light your first spark and begin your gentle streak."
         case .localName:
             return "Optional and stored only on this device—used solely so Livii knows how to address you."
         }
@@ -62,7 +57,7 @@ public enum OnboardingStep: Int, CaseIterable, Codable, Sendable, Identifiable {
         switch self {
         case .welcome:
             return "Let's personalize"
-        case .planningStyle, .routinePicker, .streakUnlock:
+        case .planningStyle, .routinePicker:
             return "Continue"
         case .notifications:
             return "Turn on notifications"

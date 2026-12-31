@@ -25,15 +25,7 @@ final class OnboardingBoundaryTests: XCTestCase {
         vm.advance()
         XCTAssertEqual(vm.currentStep, .notifications)
         XCTAssertTrue(vm.canAdvanceFromCurrentStep)
-        vm.advance()
-        XCTAssertEqual(vm.currentStep, .streakUnlock)
-        XCTAssertFalse(vm.canAdvanceFromCurrentStep)
 
-        vm.advance()
-        XCTAssertEqual(vm.currentStep, .streakUnlock)
-
-        vm.unlockFirstStreak()
-        XCTAssertTrue(vm.canAdvanceFromCurrentStep)
         vm.advance()
         XCTAssertEqual(vm.currentStep, .localName)
         XCTAssertTrue(vm.canAdvanceFromCurrentStep)
@@ -112,34 +104,19 @@ final class OnboardingBoundaryTests: XCTestCase {
     }
 
     @MainActor
-    func testCompleteOnboardingPreservesExistingStreakAndAppliesInitialStreak() async throws {
+    func testCompleteOnboardingUpdatesProfileFlags() async throws {
         let container = try LiviiModelContainerFactory.makeContainer(inMemory: true)
         let context = container.mainContext
-        let profile = UserProfile(hasCompletedOnboarding: false, currentStreakDays: 3, longestStreakDays: 3)
+        let profile = UserProfile(hasCompletedOnboarding: false)
         context.insert(profile)
         try context.save()
 
         let refDate = Date(timeIntervalSince1970: 1_750_000_000)
         let vm = OnboardingViewModel(notificationClient: MockOnboardingNotificationClient())
-        vm.unlockFirstStreak()
         try vm.completeOnboarding(in: context, profile: profile, referenceDate: refDate)
 
         XCTAssertTrue(profile.hasCompletedOnboarding)
         XCTAssertFalse(profile.notificationsEnabled)
-        XCTAssertEqual(profile.currentStreakDays, 3)
-
-        let profileZero = UserProfile(hasCompletedOnboarding: false, currentStreakDays: 0)
-        context.insert(profileZero)
-        try context.save()
-
-        let noUnlockVM = OnboardingViewModel(notificationClient: MockOnboardingNotificationClient())
-        try noUnlockVM.completeOnboarding(in: context, profile: profileZero, referenceDate: refDate)
-        XCTAssertEqual(profileZero.currentStreakDays, 0)
-
-        let unlockVM = OnboardingViewModel(notificationClient: MockOnboardingNotificationClient())
-        unlockVM.unlockFirstStreak()
-        try unlockVM.completeOnboarding(in: context, profile: profileZero, referenceDate: refDate)
-        XCTAssertEqual(profileZero.currentStreakDays, 1)
     }
 
     @MainActor

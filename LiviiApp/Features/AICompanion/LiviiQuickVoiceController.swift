@@ -120,13 +120,23 @@ public final class LiviiQuickVoiceController {
         }
     }
 
+    /// Stops live speech capture and returns the trimmed transcript captured so far.
+    public func finishListeningAndCaptureTranscript() -> String {
+        stopSpeechCaptureOnly()
+        return transcript.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    /// Surfaces an empty-transcript error state on the voice bar.
+    public func reportEmptyTranscript() {
+        phase = .error(TaskVoiceCaptureError.emptyTranscript.localizedDescription)
+        LiviiHaptics.error()
+    }
+
     /// Stops listening and routes the captured transcript through `LiviiCompanionService`.
     public func stopAndSubmit(in context: ModelContext, referenceDate: Date = Date()) {
-        stopSpeechCaptureOnly()
-        let trimmed = transcript.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmed = finishListeningAndCaptureTranscript()
         guard !trimmed.isEmpty else {
-            phase = .error(TaskVoiceCaptureError.emptyTranscript.localizedDescription)
-            LiviiHaptics.error()
+            reportEmptyTranscript()
             return
         }
         submitTranscript(trimmed, in: context, referenceDate: referenceDate)

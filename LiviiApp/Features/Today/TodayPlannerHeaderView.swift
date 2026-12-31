@@ -96,9 +96,8 @@ public struct TodayPlannerHeaderView: View {
     }
 }
 
-/// Native iOS 26 navigation bar toolbar items for Calendar (streak + completed badges, `...` menu, and `+`).
+/// Native iOS 26 navigation bar toolbar items for Calendar (`...` menu and `+`).
 public struct TodayPlannerToolbarContent: ToolbarContent {
-    public let streakDays: Int
     public let completedCount: Int
     public let sortOption: TaskSortOption
     public let groupingMode: TodayGroupingMode
@@ -115,7 +114,6 @@ public struct TodayPlannerToolbarContent: ToolbarContent {
     public let onOpenSettings: () -> Void
 
     public init(
-        streakDays: Int,
         completedCount: Int = 0,
         sortOption: TaskSortOption = .chronological,
         groupingMode: TodayGroupingMode = .list,
@@ -131,7 +129,6 @@ public struct TodayPlannerToolbarContent: ToolbarContent {
         onToggleShowCompleted: @escaping () -> Void = {},
         onOpenSettings: @escaping () -> Void = {}
     ) {
-        self.streakDays = streakDays
         self.completedCount = completedCount
         self.sortOption = sortOption
         self.groupingMode = groupingMode
