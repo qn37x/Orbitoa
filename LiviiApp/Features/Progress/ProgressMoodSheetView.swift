@@ -82,6 +82,25 @@ public enum MoodCheckInStep: Int, CaseIterable, Identifiable, Sendable {
         }
     }
 
+    public var mascotAssetName: String {
+        switch self {
+        case .veryUnpleasant:
+            return "LiviiMood_veryUnpleasant"
+        case .unpleasant:
+            return "LiviiMood_unpleasant"
+        case .slightlyUnpleasant:
+            return "LiviiMood_slightlyUnpleasant"
+        case .neutral:
+            return "LiviiMascot_idle"
+        case .slightlyPleasant:
+            return "LiviiMood_slightlyPleasant"
+        case .pleasant:
+            return "LiviiMood_pleasant"
+        case .veryPleasant:
+            return "LiviiMood_veryPleasant"
+        }
+    }
+
     public static func from(moodKind: MoodKind) -> MoodCheckInStep {
         switch moodKind {
         case .overwhelmed:

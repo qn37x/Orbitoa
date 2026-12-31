@@ -145,7 +145,7 @@ struct ProgressMoodRowCard: View {
     }
 }
 
-/// Compact Grok-Bot-styled Cosmic Latte squircle badge with minimalist pie-cut eyes for Progress mood rows.
+/// Compact hand-drawn Livii AI mascot badge for Progress mood reflection rows.
 public struct CelestialMoodMiniBadge: View {
     public let mood: MoodKind
     public let size: CGFloat
@@ -158,30 +158,19 @@ public struct CelestialMoodMiniBadge: View {
     public var body: some View {
         let step = MoodCheckInStep.from(moodKind: mood)
         let shape = RoundedRectangle(cornerRadius: size * 0.30, style: .continuous)
-        let fillColor = LiviiColor.moodOrbColor(for: step.rawValue)
-        let eyeColor = step.rawValue <= 2 ? LiviiColor.cosmicLatte : LiviiColor.cosmicLatteInk
-        let eyeWidth = max(3.5, size * 0.13)
-        let eyeHeight = step.rawValue <= 2 ? max(3.5, size * 0.16) : max(5.5, size * 0.25)
 
         ZStack {
             shape
-                .fill(fillColor)
+                .fill(LiviiColor.elevatedSurface)
                 .overlay(shape.strokeBorder(LiviiColor.hairlineBorder, lineWidth: 1))
 
-            HStack(spacing: size * 0.09) {
-                MoodPillEyeView(
-                    width: eyeWidth,
-                    height: eyeHeight,
-                    color: eyeColor
-                )
-                MoodPillEyeView(
-                    width: eyeWidth * 0.95,
-                    height: eyeHeight,
-                    color: eyeColor
-                )
-            }
+            Image(step.mascotAssetName)
+                .resizable()
+                .scaledToFit()
+                .frame(width: size * 1.18, height: size * 1.18)
         }
         .frame(width: size, height: size)
+        .clipShape(shape)
         .accessibilityHidden(true)
     }
 }

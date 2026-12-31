@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Animated 7-step Cosmic Latte squircle companion with minimalist pill eyes for Mood Check-In.
+/// Animated 7-step hand-drawn Livii AI mascot companion for Mood Check-In.
 public struct CelestialMoodOrbView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.colorScheme) private var colorScheme
@@ -16,12 +16,13 @@ public struct CelestialMoodOrbView: View {
 
     public var body: some View {
         ZStack {
-            ambientSquircleRings
-            companionBody
+            ambientAura
+            mascotIllustration
         }
-        .frame(width: size * 1.48, height: size * 1.36)
+        .frame(width: size * 1.52, height: size * 1.52)
         .onAppear { startBreathingIfNeeded() }
         .onChange(of: reduceMotion) { _, _ in startBreathingIfNeeded() }
+        .onChange(of: step) { _, _ in startBreathingIfNeeded() }
         .accessibilityHidden(true)
     }
 }
@@ -29,232 +30,149 @@ public struct CelestialMoodOrbView: View {
 private extension CelestialMoodOrbView {
     var isDarkMode: Bool { colorScheme == .dark }
 
-    var squircleWidth: CGFloat {
-        switch step {
-        case .veryUnpleasant: return size * 0.96
-        case .unpleasant: return size * 0.97
-        case .slightlyUnpleasant: return size * 0.98
-        case .neutral: return size * 1.00
-        case .slightlyPleasant: return size * 1.01
-        case .pleasant: return size * 1.02
-        case .veryPleasant: return size * 1.04
-        }
-    }
-
-    var squircleHeight: CGFloat {
-        switch step {
-        case .veryUnpleasant: return size * 0.88
-        case .unpleasant: return size * 0.91
-        case .slightlyUnpleasant: return size * 0.94
-        case .neutral: return size * 0.96
-        case .slightlyPleasant: return size * 0.97
-        case .pleasant: return size * 0.98
-        case .veryPleasant: return size * 0.98
-        }
-    }
-
     var bodyTiltDegrees: Double {
         switch step {
-        case .veryUnpleasant: return -4.0
-        case .unpleasant: return -2.5
-        case .slightlyUnpleasant: return -1.5
+        case .veryUnpleasant: return -3.5
+        case .unpleasant: return -2.2
+        case .slightlyUnpleasant: return -1.2
         case .neutral: return 0.0
         case .slightlyPleasant: return 1.2
         case .pleasant: return 2.2
-        case .veryPleasant: return 3.0
+        case .veryPleasant: return 3.2
         }
     }
 
-    var bodyGradientColors: [Color] {
+    var verticalPostureOffset: CGFloat {
+        switch step {
+        case .veryUnpleasant: return size * 0.04
+        case .unpleasant: return size * 0.025
+        case .slightlyUnpleasant: return size * 0.012
+        case .neutral: return 0
+        case .slightlyPleasant: return -size * 0.01
+        case .pleasant: return -size * 0.02
+        case .veryPleasant: return -size * 0.035
+        }
+    }
+
+    var breathingScale: CGFloat {
+        guard !reduceMotion, isBreathing else { return 1.0 }
+        switch step {
+        case .veryUnpleasant, .unpleasant:
+            return 1.012
+        case .slightlyUnpleasant, .neutral:
+            return 1.022
+        case .slightlyPleasant, .pleasant:
+            return 1.032
+        case .veryPleasant:
+            return 1.045
+        }
+    }
+
+    var breathingDuration: Double {
+        switch step {
+        case .veryUnpleasant, .unpleasant: return 3.4
+        case .slightlyUnpleasant, .neutral: return 2.8
+        case .slightlyPleasant, .pleasant: return 2.3
+        case .veryPleasant: return 1.9
+        }
+    }
+
+    var auraColor: Color {
         switch step {
         case .veryUnpleasant:
-            return [LiviiColor.hex("#46433E"), LiviiColor.hex("#2E2C29")]
+            return isDarkMode ? LiviiColor.hex("#7D786E") : LiviiColor.hex("#8A8479")
         case .unpleasant:
-            return [LiviiColor.hex("#66625B"), LiviiColor.hex("#4D4A44")]
+            return isDarkMode ? LiviiColor.hex("#9A9386") : LiviiColor.hex("#A69F93")
         case .slightlyUnpleasant:
-            return [LiviiColor.hex("#A69F93"), LiviiColor.hex("#8A8378")]
+            return isDarkMode ? LiviiColor.hex("#BEB6A5") : LiviiColor.hex("#BFB8A8")
         case .neutral:
-            return [LiviiColor.hex("#EFE7D6"), LiviiColor.hex("#DDD2BC")]
+            return LiviiColor.cosmicLatte
         case .slightlyPleasant:
-            return [LiviiColor.hex("#F7EFDC"), LiviiColor.hex("#E7DAC0")]
+            return LiviiColor.hex("#FFF3D4")
         case .pleasant:
-            return [LiviiColor.hex("#FCF5E3"), LiviiColor.hex("#EFE2C8")]
+            return LiviiColor.hex("#FFEAB8")
         case .veryPleasant:
-            return [LiviiColor.hex("#FFFCF5"), LiviiColor.cosmicLatte, LiviiColor.hex("#F0E5CC")]
+            return LiviiColor.hex("#FFE299")
         }
     }
 
-    var eyeColor: Color {
-        step.rawValue <= 2 ? LiviiColor.cosmicLatte : LiviiColor.cosmicLatteInk
-    }
-
-    var rimBorderColor: Color {
-        if step.rawValue <= 2 {
-            return LiviiColor.cosmicLatte.opacity(isDarkMode ? 0.24 : 0.16)
-        }
-        return isDarkMode
-            ? LiviiColor.cosmicLatte.opacity(0.32)
-            : Color.black.opacity(0.12)
-    }
-
-    var ambientSquircleRings: some View {
-        let baseShape = RoundedRectangle(cornerRadius: size * 0.34, style: .continuous)
-        let ringTint = isDarkMode ? LiviiColor.cosmicLatte : LiviiColor.primaryInk
-        let pulseScale: CGFloat = (!reduceMotion && isBreathing) ? 1.04 : 0.99
-        let outerOpacity: Double = step.rawValue >= 5 ? (isDarkMode ? 0.22 : 0.12) : (isDarkMode ? 0.10 : 0.06)
-
-        return ZStack {
-            if step.rawValue >= 4 {
-                baseShape
-                    .strokeBorder(ringTint.opacity(outerOpacity * 0.6), lineWidth: 1.2)
-                    .frame(width: squircleWidth * 1.28, height: squircleHeight * 1.28)
-                    .scaleEffect(pulseScale)
+    var auraOpacity: Double {
+        if isDarkMode {
+            switch step {
+            case .veryUnpleasant: return 0.24
+            case .unpleasant: return 0.22
+            case .slightlyUnpleasant: return 0.24
+            case .neutral: return 0.28
+            case .slightlyPleasant: return 0.34
+            case .pleasant: return 0.42
+            case .veryPleasant: return 0.52
             }
-
-            baseShape
-                .fill(ringTint.opacity(step.rawValue >= 6 ? (isDarkMode ? 0.08 : 0.04) : 0.02))
-                .overlay(
-                    baseShape.strokeBorder(ringTint.opacity(outerOpacity), lineWidth: 1.4)
-                )
-                .frame(width: squircleWidth * 1.14, height: squircleHeight * 1.14)
-                .scaleEffect((!reduceMotion && isBreathing) ? 1.025 : 0.995)
         }
-        .rotationEffect(.degrees(bodyTiltDegrees * 0.5))
+        switch step {
+        case .veryUnpleasant, .unpleasant: return 0.20
+        case .slightlyUnpleasant, .neutral: return 0.16
+        case .slightlyPleasant: return 0.26
+        case .pleasant: return 0.34
+        case .veryPleasant: return 0.46
+        }
     }
 
-    var companionBody: some View {
-        let shape = RoundedRectangle(cornerRadius: squircleHeight * 0.34, style: .continuous)
-        let glowColor: Color = isDarkMode
-            ? LiviiColor.cosmicLatte.opacity(step.rawValue >= 5 ? 0.28 : 0.12)
-            : Color.black.opacity(0.08)
+    var ambientAura: some View {
+        let pulseScale: CGFloat = (!reduceMotion && isBreathing) ? 1.05 : 0.97
 
         return ZStack {
-            shape
+            Circle()
                 .fill(
-                    LinearGradient(
-                        colors: bodyGradientColors,
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
+                    RadialGradient(
+                        colors: [
+                            auraColor.opacity(auraOpacity),
+                            auraColor.opacity(auraOpacity * 0.35),
+                            .clear
+                        ],
+                        center: .center,
+                        startRadius: size * 0.12,
+                        endRadius: size * 0.76
                     )
                 )
-                .overlay(shape.strokeBorder(rimBorderColor, lineWidth: 1.25))
+                .frame(width: size * 1.52, height: size * 1.52)
+                .scaleEffect(pulseScale)
 
-            moodEyesView
+            if step.rawValue >= 6 {
+                Circle()
+                    .strokeBorder(
+                        auraColor.opacity(isDarkMode ? 0.30 : 0.38),
+                        lineWidth: 1.25
+                    )
+                    .frame(width: size * 1.32, height: size * 1.32)
+                    .scaleEffect(pulseScale)
+            }
         }
-        .frame(width: squircleWidth, height: squircleHeight)
-        .rotationEffect(.degrees(bodyTiltDegrees))
-        .scaleEffect((!reduceMotion && isBreathing) ? 1.018 : 1.0)
-        .shadow(
-            color: glowColor,
-            radius: isDarkMode ? size * 0.16 : 12,
-            x: 0,
-            y: isDarkMode ? 0 : 6
-        )
     }
 
-    @ViewBuilder
-    var moodEyesView: some View {
-        let eyeWidth = size * 0.115
-        let spacing = size * 0.085
+    var mascotIllustration: some View {
+        let shadowColor: Color = isDarkMode
+            ? auraColor.opacity(step.rawValue >= 5 ? 0.34 : 0.18)
+            : Color.black.opacity(0.10)
 
-        switch step {
-        case .veryUnpleasant:
-            HStack(spacing: spacing * 1.1) {
-                Capsule(style: .continuous)
-                    .fill(eyeColor)
-                    .frame(width: size * 0.145, height: size * 0.048)
-                Capsule(style: .continuous)
-                    .fill(eyeColor)
-                    .frame(width: size * 0.145, height: size * 0.048)
-            }
-            .offset(y: squircleHeight * 0.04)
-
-        case .unpleasant:
-            HStack(spacing: spacing) {
-                MoodPillEyeView(
-                    width: eyeWidth,
-                    height: size * 0.155,
-                    color: eyeColor
-                )
-                MoodPillEyeView(
-                    width: eyeWidth * 0.95,
-                    height: size * 0.155,
-                    color: eyeColor
-                )
-            }
-            .offset(y: squircleHeight * 0.03)
-
-        case .slightlyUnpleasant:
-            HStack(spacing: spacing) {
-                MoodPillEyeView(
-                    width: eyeWidth,
-                    height: size * 0.195,
-                    color: eyeColor
-                )
-                MoodPillEyeView(
-                    width: eyeWidth * 0.95,
-                    height: size * 0.195,
-                    color: eyeColor
-                )
-            }
-            .offset(y: squircleHeight * 0.01)
-
-        case .neutral:
-            HStack(spacing: spacing) {
-                MoodPillEyeView(
-                    width: eyeWidth,
-                    height: size * 0.225,
-                    color: eyeColor
-                )
-                MoodPillEyeView(
-                    width: eyeWidth * 0.95,
-                    height: size * 0.225,
-                    color: eyeColor
-                )
-            }
-            .offset(x: squircleWidth * 0.025, y: -squircleHeight * 0.01)
-
-        case .slightlyPleasant:
-            HStack(spacing: spacing) {
-                MoodPillEyeView(
-                    width: eyeWidth * 1.02,
-                    height: size * 0.255,
-                    color: eyeColor
-                )
-                MoodPillEyeView(
-                    width: eyeWidth * 0.96,
-                    height: size * 0.255,
-                    color: eyeColor
-                )
-            }
-            .offset(x: squircleWidth * 0.03, y: -squircleHeight * 0.025)
-
-        case .pleasant:
-            HStack(spacing: spacing) {
-                MoodPillEyeView(
-                    width: eyeWidth * 1.06,
-                    height: size * 0.270,
-                    color: eyeColor
-                )
-                MoodPillEyeView(
-                    width: eyeWidth * 1.00,
-                    height: size * 0.270,
-                    color: eyeColor
-                )
-            }
-            .offset(x: squircleWidth * 0.03, y: -squircleHeight * 0.03)
-
-        case .veryPleasant:
-            HStack(spacing: spacing * 1.05) {
-                MoodArcEyeShape()
-                    .stroke(eyeColor, style: StrokeStyle(lineWidth: max(3, size * 0.058), lineCap: .round))
-                    .frame(width: size * 0.16, height: size * 0.105)
-                MoodArcEyeShape()
-                    .stroke(eyeColor, style: StrokeStyle(lineWidth: max(3, size * 0.058), lineCap: .round))
-                    .frame(width: size * 0.16, height: size * 0.105)
-            }
-            .offset(y: -squircleHeight * 0.02)
-        }
+        return Image(step.mascotAssetName)
+            .resizable()
+            .scaledToFit()
+            .frame(width: size * 1.44, height: size * 1.44)
+            .id(step.mascotAssetName)
+            .transition(
+                reduceMotion
+                    ? .identity
+                    : .opacity.combined(with: .scale(scale: 0.94))
+            )
+            .rotationEffect(.degrees(bodyTiltDegrees))
+            .offset(y: verticalPostureOffset)
+            .scaleEffect(breathingScale)
+            .shadow(
+                color: shadowColor,
+                radius: isDarkMode ? size * 0.14 : 10,
+                x: 0,
+                y: isDarkMode ? 0 : 6
+            )
     }
 
     func startBreathingIfNeeded() {
@@ -263,43 +181,17 @@ private extension CelestialMoodOrbView {
             return
         }
         isBreathing = false
-        withAnimation(.easeInOut(duration: 2.8).repeatForever(autoreverses: true)) {
+        withAnimation(.easeInOut(duration: breathingDuration).repeatForever(autoreverses: true)) {
             isBreathing = true
         }
     }
 }
 
-/// Minimalist solid pill eye matching the Felix Colgrave Cosmic Latte companion aesthetic.
-struct MoodPillEyeView: View {
-    let width: CGFloat
-    let height: CGFloat
-    let color: Color
-
-    var body: some View {
-        Capsule(style: .continuous)
-            .fill(color)
-            .frame(width: width, height: height)
-    }
-}
-
-/// Upward curved eye arc matching the joyful Livii Cosmic Latte companion expression.
-private struct MoodArcEyeShape: Shape {
-    func path(in rect: CGRect) -> Path {
-        var path = Path()
-        path.move(to: CGPoint(x: rect.minX, y: rect.maxY))
-        path.addQuadCurve(
-            to: CGPoint(x: rect.maxX, y: rect.maxY),
-            control: CGPoint(x: rect.midX, y: rect.minY - rect.height * 0.28)
-        )
-        return path
-    }
-}
-
-#Preview("Mood Squircle — Dark") {
+#Preview("Mood Mascot — Dark") {
     HStack(spacing: LiviiSpacing.md) {
-        CelestialMoodOrbView(step: .veryUnpleasant, size: 88)
-        CelestialMoodOrbView(step: .neutral, size: 88)
-        CelestialMoodOrbView(step: .veryPleasant, size: 88)
+        CelestialMoodOrbView(step: .veryUnpleasant, size: 96)
+        CelestialMoodOrbView(step: .neutral, size: 96)
+        CelestialMoodOrbView(step: .veryPleasant, size: 96)
     }
     .padding()
     .background(LiviiColor.canvas)

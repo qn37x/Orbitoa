@@ -60,6 +60,11 @@ final class TodayOverhaulFlowsTests: XCTestCase {
         XCTAssertEqual(MoodCheckInStep.neutral.mappedEnergyLevel, 3)
         XCTAssertEqual(MoodCheckInStep.veryPleasant.mappedEnergyLevel, 5)
         XCTAssertEqual(MoodCheckInStep.from(moodKind: .calm), .neutral)
+        let assetNames = MoodCheckInStep.allCases.map(\.mascotAssetName)
+        XCTAssertEqual(Set(assetNames).count, 7)
+        XCTAssertEqual(MoodCheckInStep.veryUnpleasant.mascotAssetName, "LiviiMood_veryUnpleasant")
+        XCTAssertEqual(MoodCheckInStep.neutral.mascotAssetName, "LiviiMascot_idle")
+        XCTAssertEqual(MoodCheckInStep.veryPleasant.mascotAssetName, "LiviiMood_veryPleasant")
     }
 
     func testRepeatRulesAndNoonSectionParity() {
