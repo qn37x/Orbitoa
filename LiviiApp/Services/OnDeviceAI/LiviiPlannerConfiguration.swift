@@ -301,9 +301,10 @@ public struct LiviiInferenceResponse: Equatable, Sendable {
         if trimmed.isEmpty { return true }
         let lowered = trimmed.lowercased()
         let rawPrefixes = [
-            "{", "[", "```json", "<tool_call", "<|call:", "call:default_api",
+            "{", "[", "```json", "<tool_call", "<function=", "<|call:", "call:default_api",
             "call:create_task", "call:add_subtasks_to_task", "call:list_today_tasks", "call:create_action_plan",
-            "call:get_workspace_snapshot", "call:propose_workspace_changes"
+            "call:get_workspace_snapshot", "call:propose_workspace_changes",
+            "call:list_calendar_events", "call:propose_calendar_changes", "call:get_weather"
         ]
         return rawPrefixes.contains { lowered.hasPrefix($0) }
     }

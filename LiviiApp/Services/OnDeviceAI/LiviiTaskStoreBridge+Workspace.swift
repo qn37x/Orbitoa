@@ -2,6 +2,43 @@ import Foundation
 import SwiftData
 
 public extension SwiftDataLiviiTaskStore {
+    func listTodayTasks() async throws -> [LiviiTodayTaskSummary] {
+        try await listTodayTasks(startISO: nil, endISO: nil)
+    }
+
+    func listTodayTasks(startISO: String?, endISO: String?) async throws -> [LiviiTodayTaskSummary] {
+        let allTasks = try fetchAllTasks()
+        let startBound = LiviiBadgeColorMapper.parseISO8601Date(startISO, calendar: calendar)
+        let endBound = LiviiBadgeColorMapper.parseISO8601Date(endISO, calendar: calendar)
+        let filtered: [LiviiTask]
+        if startBound != nil || endBound != nil {
+            filtered = allTasks.filter { task in
+                guard let anchor = task.startTime ?? task.scheduledDate else { return false }
+                if let startBound, anchor < startBound { return false }
+                if let endBound, anchor > endBound { return false }
+                return true
+            }
+        } else {
+            filtered = TodayReshuffleEngine.filterTasks(
+                allTasks, forDay: nowProvider(), includeAnytime: true, calendar: calendar
+            )
+        }
+        let sorted = TodayReshuffleEngine.sortTasks(filtered, by: .chronological)
+        return sorted.enumerated().map { idx, task in
+            let ref = "T\(idx + 1)"
+            taskAliasToID[ref] = task.id
+            return LiviiTodayTaskSummary(
+                ref: ref,
+                taskID: task.id.uuidString, title: task.title, emoji: task.emoji,
+                durationMinutes: task.durationMinutes,
+                scheduledStartISO: task.startTime.map { LiviiBadgeColorMapper.formatISO8601Date($0) },
+                scheduledEndISO: task.endTime.map { LiviiBadgeColorMapper.formatISO8601Date($0) },
+                sectionRaw: task.sectionRaw, isCompleted: task.isCompleted,
+                subtaskCount: task.subtasks.count
+            )
+        }
+    }
+
     /// Captures a compact alias-addressed snapshot (`L1`… for lists, `T1`… for tasks) for the on-device LLM.
     func fetchWorkspaceSnapshot(scope: String = "active") async throws -> LiviiWorkspaceSnapshot {
         let normalizedScope = scope.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
