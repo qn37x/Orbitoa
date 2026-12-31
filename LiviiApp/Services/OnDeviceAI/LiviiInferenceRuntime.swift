@@ -404,7 +404,6 @@ public actor LiveMLXInferenceRuntime: LiviiInferenceRuntime {
         return rebuilt
     }
 
-
 }
 
 private extension LiveMLXInferenceRuntime {
@@ -475,4 +474,3 @@ private extension LiveMLXInferenceRuntime {
     }
 }
 #endif
-

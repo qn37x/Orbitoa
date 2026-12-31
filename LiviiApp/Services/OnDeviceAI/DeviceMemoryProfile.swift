@@ -115,7 +115,7 @@ public struct DeviceMemorySnapshot: Equatable, Sendable {
             return "unknown"
         }
         let bytes = buffer.prefix { $0 != 0 }.map { UInt8(bitPattern: $0) }
-        let decoded = String(decoding: bytes, as: UTF8.self)
+        let decoded = (String(bytes: bytes, encoding: .utf8) ?? "")
             .trimmingCharacters(in: .whitespacesAndNewlines)
         return decoded.isEmpty ? "unknown" : decoded
         #else
