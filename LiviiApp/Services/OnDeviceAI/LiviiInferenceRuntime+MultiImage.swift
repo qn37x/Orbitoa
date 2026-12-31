@@ -82,14 +82,14 @@ extension LiveMLXInferenceRuntime {
         let totalBatches: Int
         let container: ModelContainer
         let configuration: LiviiRuntimeConfiguration
-        let budget: LiviiThermalBudget
+        let budget: LiviiMemoryBudget
         let maxLongEdge: Double
     }
 
     func sendBatchedVisionTurn(
         prompt: String,
         imageDatas: [Data],
-        budget: LiviiThermalBudget
+        budget: LiviiMemoryBudget
     ) async throws -> String {
         guard let container, let session, let activeConfiguration else {
             throw LiviiPlannerEngineError.runtimeUnavailable
@@ -126,7 +126,7 @@ extension LiveMLXInferenceRuntime {
             totalImages: imageDatas.count
         )
         #if canImport(MLX)
-        MLX.Memory.cacheLimit = budget.gpuCacheLimitBytes
+        MLX.Memory.cacheLimit = budget.metalCacheLimitBytes
         MLX.Memory.clearCache()
         #endif
         var output = ""
@@ -149,7 +149,7 @@ extension LiveMLXInferenceRuntime {
     ) async throws -> String {
         #if canImport(MLX)
         MLX.Memory.cacheLimit = min(
-            context.budget.gpuCacheLimitBytes,
+            context.budget.metalCacheLimitBytes,
             LiviiInferenceResourcePolicy.multimodalCacheLimitCapBytes
         )
         MLX.Memory.clearCache()
@@ -181,6 +181,34 @@ extension LiveMLXInferenceRuntime {
             raw.append(chunk)
         }
         return LiviiThoughtSanitizer.stripThoughtBlocks(from: raw)
+    }
+
+    static func decodeImages(
+        _ rawImageDatas: [Data],
+        maxLongEdge: Double,
+        configuration: LiviiRuntimeConfiguration
+    ) -> [UserInput.Image] {
+        var images: [UserInput.Image] = []
+        images.reserveCapacity(rawImageDatas.count)
+        #if canImport(CoreImage)
+        for data in rawImageDatas {
+            let decoded: CIImage? = autoreleasepool {
+                LiviiInferenceResourcePolicy.downscaledCIImage(from: data, maxLongEdge: maxLongEdge)
+            }
+            if let ciImage = decoded {
+                images.append(.ciImage(ciImage))
+            } else {
+                LiviiEngineDiagnostics.logEngineFailure(
+                    stage: "send.imageDecodeFailed",
+                    configuration: configuration,
+                    error: LiviiPlannerEngineError.initializationFailed(
+                        "Failed to decode attached image data (\(data.count) bytes)."
+                    )
+                )
+            }
+        }
+        #endif
+        return images
     }
 
     private func decodeBatchImages(

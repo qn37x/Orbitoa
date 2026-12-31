@@ -14,9 +14,6 @@ import MLXLMCommon
 #if canImport(MLXVLM)
 import MLXVLM
 #endif
-#if canImport(UIKit)
-import UIKit
-#endif
 
 /// Abstraction over on-device MLX model & chat session lifecycle for deterministic unit testing.
 public protocol LiviiInferenceRuntime: Sendable {
@@ -175,18 +172,24 @@ public actor LiveMLXInferenceRuntime: LiviiInferenceRuntime {
     var container: ModelContainer?
     var session: ChatSession?
     var activeConfiguration: LiviiRuntimeConfiguration?
+    private var lastSystemPrompt: String?
+    private let snapshotProvider: @Sendable () -> DeviceMemorySnapshot
     private let memoryWarningObserver = MemoryWarningObserverBox()
     private let foregroundGate = LiviiForegroundExecutionGate()
 
-    public init() {}
+    public init(snapshotProvider: @escaping @Sendable () -> DeviceMemorySnapshot = { .current() }) {
+        self.snapshotProvider = snapshotProvider
+    }
 
     public func initialize(configuration: LiviiRuntimeConfiguration, systemPrompt: String) async throws {
         await close()
         do {
-            let budget = Self.currentBudget(for: configuration)
+            let budget = currentBudget()
             #if canImport(MLX)
-            MLX.Memory.cacheLimit = budget.gpuCacheLimitBytes
-            memoryWarningObserver.startObserving { MLX.Memory.clearCache() }
+            MLX.Memory.cacheLimit = budget.metalCacheLimitBytes
+            memoryWarningObserver.startObserving { [weak self] in
+                Task { [weak self] in await self?.handleMemoryWarning() }
+            }
             #endif
             let modelConfig = try await Self.makeModelConfiguration(from: configuration)
             let loaded = try await Self.loadModelContainer(
@@ -202,6 +205,7 @@ public actor LiveMLXInferenceRuntime: LiviiInferenceRuntime {
             self.container = loaded
             self.session = chatSession
             self.activeConfiguration = configuration
+            self.lastSystemPrompt = systemPrompt
         } catch {
             await close()
             LiviiEngineDiagnostics.logEngineFailure(stage: "initialize", configuration: configuration, error: error)
@@ -210,10 +214,15 @@ public actor LiveMLXInferenceRuntime: LiviiInferenceRuntime {
     }
 
     public func send(parts: [LiviiMessagePart]) async throws -> String {
-        guard let session, let activeConfiguration else {
+        guard let container, let activeConfiguration else {
             throw LiviiPlannerEngineError.runtimeUnavailable
         }
-        let budget = Self.currentBudget(for: activeConfiguration)
+        let budget = currentBudget()
+        let activeSession = ensureActiveSession(
+            container: container,
+            configuration: activeConfiguration,
+            budget: budget
+        )
         let supportsVision = activeConfiguration.modelDescriptor.modality.supportsVision
         var textSegments: [String] = []
         var rawImageDatas: [Data] = []
@@ -225,9 +234,7 @@ public actor LiveMLXInferenceRuntime: LiviiInferenceRuntime {
             }
         }
         let prompt = textSegments.joined(separator: "\n").trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !prompt.isEmpty || !rawImageDatas.isEmpty else {
-            throw LiviiPlannerEngineError.emptyRequest
-        }
+        guard !prompt.isEmpty || !rawImageDatas.isEmpty else { throw LiviiPlannerEngineError.emptyRequest }
         if LiviiInferenceResourcePolicy.shouldUseBatchedVision(imageCount: rawImageDatas.count) {
             return try await sendBatchedVisionTurn(prompt: prompt, imageDatas: rawImageDatas, budget: budget)
         }
@@ -238,38 +245,21 @@ public actor LiveMLXInferenceRuntime: LiviiInferenceRuntime {
         )
         #if canImport(MLX)
         MLX.Memory.cacheLimit = rawImageDatas.isEmpty
-            ? budget.gpuCacheLimitBytes
-            : min(budget.gpuCacheLimitBytes, LiviiInferenceResourcePolicy.multimodalCacheLimitCapBytes)
+            ? budget.metalCacheLimitBytes
+            : min(budget.metalCacheLimitBytes, LiviiInferenceResourcePolicy.multimodalCacheLimitCapBytes)
         if !rawImageDatas.isEmpty { MLX.Memory.clearCache() }
         #endif
 
-        var images: [UserInput.Image] = []
-        images.reserveCapacity(rawImageDatas.count)
-        #if canImport(CoreImage)
-        for data in rawImageDatas {
-            let decoded: CIImage? = autoreleasepool {
-                LiviiInferenceResourcePolicy.downscaledCIImage(from: data, maxLongEdge: effectiveLongEdge)
-            }
-            if let ciImage = decoded {
-                images.append(.ciImage(ciImage))
-            } else {
-                LiviiEngineDiagnostics.logEngineFailure(
-                    stage: "send.imageDecodeFailed",
-                    configuration: activeConfiguration,
-                    error: LiviiPlannerEngineError.initializationFailed(
-                        "Failed to decode attached image data (\(data.count) bytes)."
-                    )
-                )
-            }
-        }
-        #endif
-        guard !prompt.isEmpty || !images.isEmpty else {
-            throw LiviiPlannerEngineError.emptyRequest
-        }
+        let images = Self.decodeImages(
+            rawImageDatas,
+            maxLongEdge: effectiveLongEdge,
+            configuration: activeConfiguration
+        )
+        guard !prompt.isEmpty || !images.isEmpty else { throw LiviiPlannerEngineError.emptyRequest }
 
         let hadImages = !images.isEmpty
         defer {
-            if hadImages || budget.shouldClearCacheAfterTurn {
+            if hadImages || budget.clearCacheAfterEachTurn {
                 #if canImport(MLX)
                 MLX.Memory.clearCache()
                 #endif
@@ -278,7 +268,7 @@ public actor LiveMLXInferenceRuntime: LiviiInferenceRuntime {
         var output = ""
         output.reserveCapacity(512)
         try await foregroundGate.waitUntilForeground()
-        let stream = session.streamResponse(to: prompt, images: images, videos: [])
+        let stream = activeSession.streamResponse(to: prompt, images: images, videos: [])
         for try await chunk in stream {
             try await foregroundGate.waitUntilForeground()
             output.append(chunk)
@@ -290,10 +280,11 @@ public actor LiveMLXInferenceRuntime: LiviiInferenceRuntime {
         guard let container, let activeConfiguration else {
             throw LiviiPlannerEngineError.runtimeUnavailable
         }
-        let budget = Self.currentBudget(for: activeConfiguration)
+        let budget = currentBudget()
+        self.lastSystemPrompt = systemPrompt
         self.session = nil
         #if canImport(MLX)
-        MLX.Memory.cacheLimit = budget.gpuCacheLimitBytes
+        MLX.Memory.cacheLimit = budget.metalCacheLimitBytes
         MLX.Memory.clearCache()
         #endif
         self.session = Self.makeChatSession(
@@ -319,10 +310,11 @@ public actor LiveMLXInferenceRuntime: LiviiInferenceRuntime {
             cacheDir: activeConfiguration.cacheDir,
             enableThinking: enableThinking
         )
-        let budget = Self.currentBudget(for: updated)
+        let budget = currentBudget()
+        self.lastSystemPrompt = systemPrompt
         self.session = nil
         #if canImport(MLX)
-        MLX.Memory.cacheLimit = budget.gpuCacheLimitBytes
+        MLX.Memory.cacheLimit = budget.metalCacheLimitBytes
         MLX.Memory.clearCache()
         #endif
         self.session = Self.makeChatSession(
@@ -345,9 +337,9 @@ public actor LiveMLXInferenceRuntime: LiviiInferenceRuntime {
         let trimmedPrompt = userPrompt.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmedPrompt.isEmpty else { throw LiviiPlannerEngineError.emptyRequest }
 
-        let budget = Self.currentBudget(for: activeConfiguration)
+        let budget = currentBudget()
         #if canImport(MLX)
-        MLX.Memory.cacheLimit = budget.gpuCacheLimitBytes
+        MLX.Memory.cacheLimit = budget.metalCacheLimitBytes
         #endif
         let tokenCap = max(64, min(maxTokens, budget.maxTokens))
         let descriptor = activeConfiguration.modelDescriptor
@@ -366,7 +358,7 @@ public actor LiveMLXInferenceRuntime: LiviiInferenceRuntime {
             try await foregroundGate.waitUntilForeground()
             output.append(chunk)
         }
-        if budget.shouldClearCacheAfterTurn {
+        if budget.clearCacheAfterEachTurn {
             #if canImport(MLX)
             MLX.Memory.clearCache()
             #endif
@@ -379,20 +371,44 @@ public actor LiveMLXInferenceRuntime: LiviiInferenceRuntime {
         session = nil
         container = nil
         activeConfiguration = nil
+        lastSystemPrompt = nil
         #if canImport(MLX)
         MLX.Memory.clearCache()
         #endif
     }
 
-    private static func currentBudget(for configuration: LiviiRuntimeConfiguration) -> LiviiThermalBudget {
-        LiviiInferenceResourcePolicy.budget(
-            for: ProcessInfo.processInfo.thermalState,
-            baseCacheLimitBytes: configuration.modelDescriptor.gpuCacheLimitBytes,
-            baseMaxTokens: configuration.maxNumTokens
-        )
+    private func handleMemoryWarning() {
+        session = nil
+        #if canImport(MLX)
+        MLX.Memory.clearCache()
+        #endif
     }
 
-    private static func loadModelContainer(
+    private func currentBudget() -> LiviiMemoryBudget {
+        DeviceMemoryPolicy.resolve(snapshot: snapshotProvider())
+    }
+
+    private func ensureActiveSession(
+        container: ModelContainer,
+        configuration: LiviiRuntimeConfiguration,
+        budget: LiviiMemoryBudget
+    ) -> ChatSession {
+        if let existing = session { return existing }
+        let rebuilt = Self.makeChatSession(
+            container: container,
+            configuration: configuration,
+            systemPrompt: lastSystemPrompt ?? "",
+            maxTokens: budget.maxTokens
+        )
+        self.session = rebuilt
+        return rebuilt
+    }
+
+
+}
+
+private extension LiveMLXInferenceRuntime {
+    static func loadModelContainer(
         configuration: MLXLMCommon.ModelConfiguration,
         modality: LiviiModelModality
     ) async throws -> ModelContainer {
@@ -414,7 +430,7 @@ public actor LiveMLXInferenceRuntime: LiviiInferenceRuntime {
         }
     }
 
-    private static func makeModelConfiguration(
+    static func makeModelConfiguration(
         from configuration: LiviiRuntimeConfiguration
     ) async throws -> MLXLMCommon.ModelConfiguration {
         let localURL = URL(fileURLWithPath: configuration.modelPath)
@@ -430,7 +446,7 @@ public actor LiveMLXInferenceRuntime: LiviiInferenceRuntime {
         )
     }
 
-    private static func makeChatSession(
+    static func makeChatSession(
         container: ModelContainer,
         configuration: LiviiRuntimeConfiguration,
         systemPrompt: String,
@@ -460,28 +476,3 @@ public actor LiveMLXInferenceRuntime: LiviiInferenceRuntime {
 }
 #endif
 
-final class MemoryWarningObserverBox: @unchecked Sendable {
-    private let lock = NSLock()
-    private var token: NSObjectProtocol?
-
-    init() {}
-
-    func startObserving(_ onWarning: @escaping @Sendable () -> Void) {
-        #if canImport(UIKit)
-        let created = NotificationCenter.default.addObserver(
-            forName: UIApplication.didReceiveMemoryWarningNotification, object: nil, queue: nil
-        ) { _ in onWarning() }
-        let previous = lock.withLock { let existing = token; token = created; return existing }
-        if let previous { NotificationCenter.default.removeObserver(previous) }
-        #else
-        _ = onWarning
-        #endif
-    }
-
-    func invalidate() {
-        let removed = lock.withLock { let existing = token; token = nil; return existing }
-        if let removed { NotificationCenter.default.removeObserver(removed) }
-    }
-
-    deinit { invalidate() }
-}

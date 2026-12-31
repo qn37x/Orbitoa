@@ -111,7 +111,7 @@ public struct LiviiModelProfile: Equatable, Sendable {
     public func descriptor(for tier: LiviiModelTier) -> LiviiModelDescriptor {
         switch tier {
         case .compact2B: return compact
-        case .pro4B: return pro
+        case .balanced4B: return pro
         }
     }
 }

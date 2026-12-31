@@ -8,7 +8,7 @@ struct LiviiModelRegistryTests {
     @Test("Default activeProfile preserves Qwen 3.5 VLM repos and processor patch")
     func defaultProfileMatchesQwen35() {
         let compact = LiviiModelRegistry.descriptor(for: .compact2B)
-        let pro = LiviiModelRegistry.descriptor(for: .pro4B)
+        let pro = LiviiModelRegistry.descriptor(for: .balanced4B)
 
         #expect(compact.huggingFaceRepo == "mlx-community/Qwen3.5-2B-4bit")
         #expect(pro.huggingFaceRepo == "mlx-community/Qwen3.5-4B-4bit")
@@ -22,7 +22,7 @@ struct LiviiModelRegistryTests {
     func textLLMProfilesAreIsolated() {
         let llamaCompact = LiviiModelRegistry.descriptor(for: .compact2B, profile: .llama32)
         let qwenTextCompact = LiviiModelRegistry.descriptor(for: .compact2B, profile: .qwen3Text)
-        let phi = LiviiModelRegistry.descriptor(for: .pro4B, profile: .phi4Mini)
+        let phi = LiviiModelRegistry.descriptor(for: .balanced4B, profile: .phi4Mini)
 
         #expect(llamaCompact.modality == .llm)
         #expect(!llamaCompact.modality.supportsVision)

@@ -6,10 +6,11 @@ import XCTest
 final class LiviiModelTierSelectorTests: XCTestCase {
     private let oneGiB: UInt64 = 1024 * 1024 * 1024
 
-    func testSelectsCompact2BForSixGBAndEightGBDevices() {
+    func testSelectsCompact2BForSixGBAndLowHeadroomDevices() {
         let sixGB = 6 * oneGiB
         let eightGB = 8 * oneGiB
         let generousHeadroom = 5 * oneGiB
+        let noEntitlementHeadroom = UInt64(3.3 * Double(oneGiB))
 
         XCTAssertEqual(
             LiviiModelTierSelector.selectTier(
@@ -21,7 +22,7 @@ final class LiviiModelTierSelectorTests: XCTestCase {
         XCTAssertEqual(
             LiviiModelTierSelector.selectTier(
                 physicalMemoryBytes: eightGB,
-                availableMemoryBytes: generousHeadroom
+                availableMemoryBytes: noEntitlementHeadroom
             ),
             .compact2B
         )
@@ -34,30 +35,38 @@ final class LiviiModelTierSelectorTests: XCTestCase {
         )
     }
 
-    func testSelectsPro4BAboveEightGBWhenHeadroomMeetsThreshold() {
+    func testSelectsBalanced4BWhenPhysicalRAMAndHeadroomMeetThresholds() {
+        let eightGB = 8 * oneGiB
         let twelveGB = 12 * oneGiB
-        let exactThreshold = LiviiModelTierSelector.proMinimumAvailableMemoryBytes
+        let exactThreshold = LiviiModelTierSelector.balancedMinimumAvailableMemoryBytes
         let plentyHeadroom = 6 * oneGiB
 
+        XCTAssertEqual(
+            LiviiModelTierSelector.selectTier(
+                physicalMemoryBytes: eightGB,
+                availableMemoryBytes: UInt64(5.5 * Double(oneGiB))
+            ),
+            .balanced4B
+        )
         XCTAssertEqual(
             LiviiModelTierSelector.selectTier(
                 physicalMemoryBytes: twelveGB,
                 availableMemoryBytes: exactThreshold
             ),
-            .pro4B
+            .balanced4B
         )
         XCTAssertEqual(
             LiviiModelTierSelector.selectTier(
                 physicalMemoryBytes: 16 * oneGiB,
                 availableMemoryBytes: plentyHeadroom
             ),
-            .pro4B
+            .balanced4B
         )
     }
 
-    func testFallsBackToCompact2BWhenAvailableMemoryIsLowOrUnavailable() {
+    func testFallsBackToCompact2BWhenAvailableMemoryIsLowOrThermalIsCritical() {
         let twelveGB = 12 * oneGiB
-        let justBelowThreshold = LiviiModelTierSelector.proMinimumAvailableMemoryBytes - 1
+        let justBelowThreshold = LiviiModelTierSelector.balancedMinimumAvailableMemoryBytes - 1024
         let sideloadedHeadroom = 2 * oneGiB
 
         XCTAssertEqual(
@@ -77,7 +86,8 @@ final class LiviiModelTierSelectorTests: XCTestCase {
         XCTAssertEqual(
             LiviiModelTierSelector.selectTier(
                 physicalMemoryBytes: twelveGB,
-                availableMemoryBytes: nil
+                availableMemoryBytes: 6 * oneGiB,
+                thermalState: .critical
             ),
             .compact2B
         )
@@ -85,24 +95,24 @@ final class LiviiModelTierSelectorTests: XCTestCase {
 
     func testTierMetadataAndDeviceCapabilitiesHideInternalModelNames() {
         XCTAssertEqual(LiviiModelTier.compact2B.huggingFaceRepo, "mlx-community/Qwen3.5-2B-4bit")
-        XCTAssertEqual(LiviiModelTier.pro4B.huggingFaceRepo, "mlx-community/Qwen3.5-4B-4bit")
+        XCTAssertEqual(LiviiModelTier.balanced4B.huggingFaceRepo, "mlx-community/Qwen3.5-4B-4bit")
         XCTAssertEqual(LiviiModelTier.compact2B.userFacingModeLabel, "Standard mode")
-        XCTAssertEqual(LiviiModelTier.pro4B.userFacingModeLabel, "Advanced mode")
+        XCTAssertEqual(LiviiModelTier.balanced4B.userFacingModeLabel, "Advanced mode")
 
         let standardCaps = LiviiDeviceCapabilities(
             physicalMemoryBytes: 8 * oneGiB,
-            availableMemoryBytes: 4 * oneGiB,
+            availableMemoryBytes: UInt64(3.3 * Double(oneGiB)),
             isSimulator: false
         )
         XCTAssertEqual(standardCaps.selectedTier, .compact2B)
         XCTAssertEqual(standardCaps.userFacingModeLabel, "Standard mode")
 
         let advancedCaps = LiviiDeviceCapabilities(
-            physicalMemoryBytes: 12 * oneGiB,
-            availableMemoryBytes: 4 * oneGiB,
+            physicalMemoryBytes: 8 * oneGiB,
+            availableMemoryBytes: UInt64(5.5 * Double(oneGiB)),
             isSimulator: false
         )
-        XCTAssertEqual(advancedCaps.selectedTier, .pro4B)
+        XCTAssertEqual(advancedCaps.selectedTier, .balanced4B)
         XCTAssertEqual(advancedCaps.userFacingModeLabel, "Advanced mode")
 
         let sideloadFallbackCaps = LiviiDeviceCapabilities(

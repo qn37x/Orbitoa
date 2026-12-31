@@ -176,27 +176,39 @@ public struct LiviiRuntimeConfiguration: Equatable, Sendable {
     }
 }
 
-/// Device RAM, safe headroom, simulator probe, and resolved on-device model tier.
+/// Device RAM, safe headroom, thermal state, simulator probe, and resolved on-device model tier.
 public struct LiviiDeviceCapabilities: Equatable, Sendable {
     public static let minimumRecommendedRAMBytes: UInt64 = 6 * 1024 * 1024 * 1024
 
+    public let hardwareIdentifier: String
     public let physicalMemoryBytes: UInt64
     public let availableMemoryBytes: UInt64?
+    public let thermalState: ProcessInfo.ThermalState
     public let isSimulator: Bool
+    public let memoryBudget: LiviiMemoryBudget
     public let selectedTier: LiviiModelTier
 
     public init(
         physicalMemoryBytes: UInt64,
         availableMemoryBytes: UInt64? = nil,
-        isSimulator: Bool
+        isSimulator: Bool,
+        hardwareIdentifier: String = "unknown",
+        thermalState: ProcessInfo.ThermalState = .nominal
     ) {
+        let snapshot = DeviceMemorySnapshot(
+            hardwareIdentifier: hardwareIdentifier,
+            physicalMemoryBytes: physicalMemoryBytes,
+            availableMemoryBytes: availableMemoryBytes,
+            thermalState: thermalState
+        )
+        let budget = DeviceMemoryPolicy.resolve(snapshot: snapshot)
+        self.hardwareIdentifier = hardwareIdentifier
         self.physicalMemoryBytes = physicalMemoryBytes
         self.availableMemoryBytes = availableMemoryBytes
+        self.thermalState = thermalState
         self.isSimulator = isSimulator
-        self.selectedTier = LiviiModelTierSelector.selectTier(
-            physicalMemoryBytes: physicalMemoryBytes,
-            availableMemoryBytes: availableMemoryBytes
-        )
+        self.memoryBudget = budget
+        self.selectedTier = budget.recommendedTier
     }
 
     public var physicalMemoryGB: Double { Double(physicalMemoryBytes) / Double(1024 * 1024 * 1024) }
@@ -217,10 +229,13 @@ public struct LiviiDeviceCapabilities: Equatable, Sendable {
         #else
         let runningInSimulator = false
         #endif
+        let snapshot = DeviceMemorySnapshot.current()
         return LiviiDeviceCapabilities(
-            physicalMemoryBytes: ProcessInfo.processInfo.physicalMemory,
-            availableMemoryBytes: LiviiModelTierSelector.currentAvailableMemoryBytes(),
-            isSimulator: runningInSimulator
+            physicalMemoryBytes: snapshot.physicalMemoryBytes,
+            availableMemoryBytes: snapshot.availableMemoryBytes,
+            isSimulator: runningInSimulator,
+            hardwareIdentifier: snapshot.hardwareIdentifier,
+            thermalState: snapshot.thermalState
         )
     }
 }

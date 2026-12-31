@@ -203,7 +203,7 @@ final class LiviiOnDeviceAITests: XCTestCase {
         var userFacingTexts = [
             LiviiPlannerPromptBuilder.systemPrompt,
             LiviiModelTier.compact2B.userFacingModeLabel,
-            LiviiModelTier.pro4B.userFacingModeLabel
+            LiviiModelTier.balanced4B.userFacingModeLabel
         ]
         userFacingTexts.append(contentsOf: engineErrors.map(\.localizedDescription))
         userFacingTexts.append(contentsOf: downloadErrors.map(\.localizedDescription))

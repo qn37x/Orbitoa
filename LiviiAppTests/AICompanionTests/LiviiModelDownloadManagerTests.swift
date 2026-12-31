@@ -153,9 +153,9 @@ final class LiviiModelDownloadManagerTests: TempDirTestCase {
         XCTAssertEqual(LiviiModelSpec.resumeFileName(for: .compact2B), "livii-qwen35-2b-4bit.resume")
         XCTAssertEqual(LiviiModelSpec.modelsDirectoryName, "LiviiModels")
         XCTAssertEqual(LiviiModelSpec.huggingFaceRepo(for: .compact2B), "mlx-community/Qwen3.5-2B-4bit")
-        XCTAssertEqual(LiviiModelSpec.huggingFaceRepo(for: .pro4B), "mlx-community/Qwen3.5-4B-4bit")
+        XCTAssertEqual(LiviiModelSpec.huggingFaceRepo(for: .balanced4B), "mlx-community/Qwen3.5-4B-4bit")
         XCTAssertEqual(LiviiModelSpec.expectedApproximateBytes(for: .compact2B), 1_600_000_000)
-        XCTAssertEqual(LiviiModelSpec.expectedApproximateBytes(for: .pro4B), 2_900_000_000)
+        XCTAssertEqual(LiviiModelSpec.expectedApproximateBytes(for: .balanced4B), 2_900_000_000)
         XCTAssertEqual(LiviiModelSpec.minimumValidModelBytes, 100_000_000)
         XCTAssertEqual(
             LiviiModelSpec.downloadURL(for: .compact2B).absoluteString,

@@ -1,103 +1,39 @@
-#if canImport(Darwin)
-import Darwin
-#endif
 import Foundation
 
-/// On-device model tier selected automatically from device RAM and safe memory headroom.
-public enum LiviiModelTier: String, Equatable, CaseIterable, Sendable {
-    case compact2B
-    case pro4B
-
-    /// Active MLX model descriptor resolved from `LiviiModelRegistry.activeProfile`.
-    public var descriptor: LiviiModelDescriptor {
-        LiviiModelRegistry.descriptor(for: self)
-    }
-
-    /// Canonical Hugging Face repository identifier for the active model tier.
-    public var huggingFaceRepo: String {
-        descriptor.huggingFaceRepo
-    }
-
-    /// Isolated local subdirectory name inside `LiviiModels` for this model descriptor.
-    public var localDirectoryName: String {
-        descriptor.localDirectoryName
-    }
-
-    /// Primary weights artifact filename used for resumable transfer and validation.
-    public var weightsFileName: String {
-        descriptor.weightsFileName
-    }
-
-    /// Resume data filename paired with this tier and active model.
-    public var resumeFileName: String {
-        "\(localDirectoryName).resume"
-    }
-
-    /// Approximate download footprint in bytes for progress and storage UI.
-    public var expectedApproximateBytes: Int64 {
-        descriptor.expectedApproximateBytes
-    }
-
-    /// Human-readable download size shown in setup UI without exposing model internals.
-    public var approximateSizeLabel: String {
-        descriptor.approximateSizeLabel
-    }
-
-    /// User-facing mode label displayed in Livii UI (never exposes internal model names).
-    public var userFacingModeLabel: String {
-        switch self {
-        case .compact2B:
-            return "Standard mode"
-        case .pro4B:
-            return "Advanced mode"
-        }
-    }
-
-    /// Direct Hugging Face download URL for the tier's primary weights file.
-    public var downloadURL: URL {
-        descriptor.downloadURL
-    }
-}
-
-/// Selects between `.compact2B` (default) and `.pro4B` (> 8 GiB RAM with >= 3.5 GiB available headroom).
+/// Facade over `DeviceMemoryPolicy` selecting between `.compact2B` and `.balanced4B`.
 public struct LiviiModelTierSelector: Sendable {
-    public static let proPhysicalMemoryThresholdBytes: UInt64 = 8 * 1024 * 1024 * 1024
-    public static let proMinimumAvailableMemoryBytes: UInt64 = 3_758_096_384 // 3.5 GiB
+    public static let balancedPhysicalMemoryThresholdBytes: UInt64 = UInt64(
+        DeviceMemoryPolicy.balanced4BMinimumPhysicalMemoryGiB * DeviceMemorySnapshot.bytesPerGiB
+    )
+    public static let balancedMinimumAvailableMemoryBytes: UInt64 = UInt64(
+        DeviceMemoryPolicy.balanced4BMinimumAvailableMemoryGiB * DeviceMemorySnapshot.bytesPerGiB
+    )
 
     public init() {}
 
-    /// Selects `.pro4B` only when physical RAM exceeds 8 GiB AND available process headroom is >= 3.5 GiB.
-    /// Falls back safely to `.compact2B` to prevent Jetsam termination (e.g. sideloaded builds without
-    /// `increased-memory-limit`).
+    /// Selects `.balanced4B` only when physical RAM >= 7.5 GiB, available process headroom >= 4.2 GiB,
+    /// and thermal state is not `.critical`; otherwise falls back safely to `.compact2B`.
     public static func selectTier(
         physicalMemoryBytes: UInt64,
-        availableMemoryBytes: UInt64?
+        availableMemoryBytes: UInt64?,
+        thermalState: ProcessInfo.ThermalState = .nominal
     ) -> LiviiModelTier {
-        guard physicalMemoryBytes > proPhysicalMemoryThresholdBytes else {
-            return .compact2B
-        }
-        guard let availableMemoryBytes,
-              availableMemoryBytes >= proMinimumAvailableMemoryBytes else {
-            return .compact2B
-        }
-        return .pro4B
+        let snapshot = DeviceMemorySnapshot(
+            hardwareIdentifier: "unknown",
+            physicalMemoryBytes: physicalMemoryBytes,
+            availableMemoryBytes: availableMemoryBytes,
+            thermalState: thermalState
+        )
+        return DeviceMemoryPolicy.resolve(snapshot: snapshot).recommendedTier
     }
 
     /// Probes current process memory headroom via `os_proc_available_memory()` on Apple platforms.
     public static func currentAvailableMemoryBytes() -> UInt64? {
-        #if canImport(Darwin) && os(iOS)
-        let available = os_proc_available_memory()
-        return available > 0 ? UInt64(available) : nil
-        #else
-        return nil
-        #endif
+        DeviceMemorySnapshot.currentAvailableMemoryBytes()
     }
 
     /// Resolves the appropriate tier for the current device at runtime.
     public static func selectCurrentTier() -> LiviiModelTier {
-        selectTier(
-            physicalMemoryBytes: ProcessInfo.processInfo.physicalMemory,
-            availableMemoryBytes: currentAvailableMemoryBytes()
-        )
+        DeviceMemoryPolicy.currentBudget().recommendedTier
     }
 }
