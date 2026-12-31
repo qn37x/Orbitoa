@@ -1,21 +1,22 @@
 import SwiftUI
 
-/// Interactive schedule card showing a proposed task, time block, micro-steps, and accept CTA.
+/// Editorial Timeline schedule card showing a proposed task, time eyebrow, timeline steps, and compact CTA.
 public struct AICompanionProposalCard: View {
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
-
     public let proposal: AICompanionProposedTask
     public let use24Hour: Bool
     public let onAccept: () -> Void
+    public let onSkip: (() -> Void)?
 
     public init(
         proposal: AICompanionProposedTask,
         use24Hour: Bool = false,
-        onAccept: @escaping () -> Void
+        onAccept: @escaping () -> Void,
+        onSkip: (() -> Void)? = nil
     ) {
         self.proposal = proposal
         self.use24Hour = use24Hour
         self.onAccept = onAccept
+        self.onSkip = onSkip
     }
 
     private var timeRangeText: String {
@@ -26,100 +27,131 @@ public struct AICompanionProposalCard: View {
         )
     }
 
+    private var eyebrowText: String {
+        "\(timeRangeText) · \(proposal.section.displayTitle.uppercased())"
+    }
+
     private var cardShape: RoundedRectangle {
-        RoundedRectangle(cornerRadius: LiviiRadius.card, style: .continuous)
+        RoundedRectangle(cornerRadius: LiviiRadius.routineCard, style: .continuous)
     }
 
     public var body: some View {
         VStack(alignment: .leading, spacing: LiviiSpacing.sm) {
-            headerRow
+            eyebrowRow
+
+            Text(proposal.title)
+                .font(LiviiTypography.cardTitle)
+                .foregroundStyle(LiviiColor.primaryInk)
+                .lineLimit(2)
 
             if !proposal.subtasks.isEmpty {
-                subtaskPreviewList
+                subtaskTimelineList
             }
 
-            acceptButton
+            footerRow
         }
         .padding(LiviiSpacing.md)
-        .background(cardBackground)
+        .background(cardShape.fill(LiviiColor.elevatedSurface))
         .overlay(
             cardShape.strokeBorder(LiviiColor.hairlineBorder, lineWidth: 1)
         )
     }
 
-    private var headerRow: some View {
-        HStack(alignment: .center, spacing: LiviiSpacing.sm) {
-            LiviiIconBadge(
-                icon: proposal.emoji,
-                color: proposal.badgeColor,
-                size: 40
-            )
-
-            VStack(alignment: .leading, spacing: LiviiSpacing.xxs) {
-                Text(proposal.title)
-                    .font(LiviiTypography.cardTitle)
-                    .foregroundStyle(LiviiColor.primaryInk)
-                    .lineLimit(2)
-
-                HStack(spacing: LiviiSpacing.xs) {
-                    Text(timeRangeText)
-                        .font(LiviiTypography.caption)
-                        .foregroundStyle(LiviiColor.secondaryInk)
-
-                    Text("•")
-                        .font(LiviiTypography.caption)
-                        .foregroundStyle(LiviiColor.tertiaryInk)
-                        .accessibilityHidden(true)
-
-                    Text(proposal.section.displayTitle)
-                        .font(LiviiTypography.sectionPill)
-                        .foregroundStyle(LiviiColor.warmCream)
-                }
-            }
+    private var eyebrowRow: some View {
+        HStack(spacing: LiviiSpacing.xs) {
+            Text(eyebrowText)
+                .font(LiviiTypography.microLabel)
+                .tracking(0.6)
+                .foregroundStyle(LiviiColor.secondaryInk)
+                .lineLimit(1)
 
             Spacer(minLength: LiviiSpacing.xs)
+
+            statusMark
         }
     }
 
-    private var subtaskPreviewList: some View {
-        VStack(alignment: .leading, spacing: LiviiSpacing.xxs) {
-            ForEach(Array(proposal.subtasks.prefix(4).enumerated()), id: \.offset) { _, step in
+    private var statusMark: some View {
+        Image(systemName: proposal.isAccepted ? "checkmark.seal.fill" : "sparkles")
+            .font(.system(size: 13, weight: .semibold))
+            .foregroundStyle(proposal.isAccepted ? LiviiColor.success : LiviiColor.warmCream)
+            .accessibilityHidden(true)
+    }
+
+    private var subtaskTimelineList: some View {
+        let steps = Array(proposal.subtasks.prefix(4))
+        return VStack(alignment: .leading, spacing: 0) {
+            ForEach(Array(steps.enumerated()), id: \.offset) { index, step in
+                let isLast = index == steps.count - 1
                 HStack(alignment: .top, spacing: LiviiSpacing.xs) {
-                    Image(systemName: "circle")
-                        .font(.system(size: 10, weight: .semibold))
-                        .foregroundStyle(LiviiColor.warmCream.opacity(0.75))
-                        .padding(.top, 4)
-                        .accessibilityHidden(true)
+                    timelineRail(isLast: isLast)
 
                     Text(step)
                         .font(LiviiTypography.caption)
-                        .foregroundStyle(LiviiColor.primaryInk.opacity(0.9))
+                        .foregroundStyle(LiviiColor.primaryInk.opacity(0.88))
                         .fixedSize(horizontal: false, vertical: true)
+                        .padding(.bottom, isLast ? 0 : 10)
                 }
             }
         }
-        .padding(.leading, LiviiSpacing.xxs)
+        .padding(.top, 2)
+    }
+
+    private func timelineRail(isLast: Bool) -> some View {
+        VStack(spacing: 0) {
+            Circle()
+                .strokeBorder(LiviiColor.warmCream.opacity(0.65), lineWidth: 1.5)
+                .frame(width: 9, height: 9)
+                .padding(.top, 3)
+
+            if !isLast {
+                Rectangle()
+                    .fill(LiviiColor.divider)
+                    .frame(width: 1.5)
+                    .frame(minHeight: 14, maxHeight: .infinity)
+            }
+        }
+        .frame(width: 12)
+        .accessibilityHidden(true)
+    }
+
+    private var footerRow: some View {
+        HStack(spacing: LiviiSpacing.sm) {
+            if let onSkip, !proposal.isAccepted {
+                Button("Skip", action: onSkip)
+                    .font(.system(size: 14, weight: .medium))
+                    .foregroundStyle(LiviiColor.secondaryInk)
+                    .frame(minHeight: 38)
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Skip \(proposal.title)")
+            }
+
+            Spacer(minLength: 0)
+
+            acceptButton
+        }
+        .padding(.top, 2)
     }
 
     private var acceptButton: some View {
         Button(action: onAccept) {
-            HStack(spacing: LiviiSpacing.xs) {
-                Image(systemName: proposal.isAccepted ? "checkmark.circle.fill" : "plus.circle.fill")
-                    .font(.system(.subheadline, weight: .semibold))
+            HStack(spacing: 6) {
+                Image(systemName: proposal.isAccepted ? "checkmark" : "plus")
+                    .font(.system(size: 12, weight: .bold))
                     .accessibilityHidden(true)
 
                 Text(proposal.isAccepted ? "Added to Today" : "Add to day")
-                    .font(LiviiTypography.ctaLabel)
+                    .font(.system(size: 14, weight: .bold))
             }
-            .foregroundStyle(proposal.isAccepted ? LiviiColor.success : LiviiColor.cosmicLatteInk)
-            .frame(maxWidth: .infinity, minHeight: 44)
+            .foregroundStyle(proposal.isAccepted ? LiviiColor.success : LiviiColor.invertedInk)
+            .padding(.horizontal, 16)
+            .frame(minHeight: 38)
             .background(
-                Capsule()
-                    .fill(
-                        proposal.isAccepted
-                            ? LiviiColor.success.opacity(0.18)
-                            : LiviiColor.cosmicLatte
-                    )
+                Capsule().fill(
+                    proposal.isAccepted
+                        ? LiviiColor.success.opacity(0.16)
+                        : LiviiColor.warmCream
+                )
             )
             .contentShape(Capsule())
         }
@@ -132,18 +164,9 @@ public struct AICompanionProposalCard: View {
                 : "Schedules this task and its steps onto Today"
         )
     }
-
-    @ViewBuilder
-    private var cardBackground: some View {
-        if reduceTransparency {
-            cardShape.fill(LiviiColor.oledElevated)
-        } else {
-            cardShape.fill(LiviiColor.oledElevated.opacity(0.94))
-        }
-    }
 }
 
-#Preview("AI Companion Proposal Card") {
+#Preview("AI Companion Proposal Card — Dark") {
     VStack(spacing: LiviiSpacing.md) {
         AICompanionProposalCard(
             proposal: AICompanionProposedTask(
@@ -156,12 +179,12 @@ public struct AICompanionProposalCard: View {
                 subtasks: [
                     "Set up your space and gather what you need",
                     "Take the easiest 5-minute first step",
-                    "Keep a steady pace without aiming for perfection",
                     "Wrap up and celebrate checking it off"
                 ],
                 isAccepted: false
             ),
-            onAccept: {}
+            onAccept: {},
+            onSkip: {}
         )
 
         AICompanionProposalCard(

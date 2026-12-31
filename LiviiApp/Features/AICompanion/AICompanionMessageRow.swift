@@ -212,47 +212,47 @@ public struct AICompanionMessageRow: View {
     }
 
     private func reshuffleActionCard(for action: AICompanionSuggestedAction) -> some View {
-        let shape = RoundedRectangle(cornerRadius: LiviiRadius.card, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: LiviiRadius.routineCard, style: .continuous)
         let noun = action.slotCount == 1 ? "task" : "tasks"
 
-        return VStack(alignment: .leading, spacing: LiviiSpacing.sm) {
-            HStack(spacing: LiviiSpacing.sm) {
-                LiviiIconBadge(
-                    icon: "arrow.triangle.2.circlepath",
-                    isSystemImage: true,
-                    color: .cream,
-                    size: 40
-                )
+        return HStack(alignment: .center, spacing: LiviiSpacing.sm) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(reshuffleDetailText(for: action))
+                    .font(LiviiTypography.microLabel)
+                    .tracking(0.5)
+                    .foregroundStyle(LiviiColor.secondaryInk)
+                    .lineLimit(1)
 
-                VStack(alignment: .leading, spacing: LiviiSpacing.xxs) {
-                    Text("Repack \(action.slotCount) remaining \(noun)")
-                        .font(LiviiTypography.cardTitle)
-                        .foregroundStyle(LiviiColor.primaryInk)
-
-                    Text(reshuffleDetailText(for: action))
-                        .font(LiviiTypography.caption)
-                        .foregroundStyle(LiviiColor.secondaryInk)
-                }
+                Text("Repack \(action.slotCount) remaining \(noun)")
+                    .font(LiviiTypography.cardTitle)
+                    .foregroundStyle(LiviiColor.primaryInk)
+                    .lineLimit(2)
             }
 
-            Button(action: onApplyReshuffle) {
-                HStack(spacing: LiviiSpacing.xs) {
-                    Image(systemName: action.isApplied ? "checkmark.circle.fill" : "wand.and.stars")
-                        .font(.system(.subheadline, weight: .semibold))
-                        .accessibilityHidden(true)
+            Spacer(minLength: LiviiSpacing.xs)
 
-                    Text(action.isApplied ? "Day reshuffled" : "Reshuffle Today")
-                        .font(LiviiTypography.ctaLabel)
+            Button(action: onApplyReshuffle) {
+                HStack(spacing: 5) {
+                    if action.isApplied {
+                        Image(systemName: "checkmark")
+                            .font(.system(size: 12, weight: .bold))
+                            .accessibilityHidden(true)
+                    }
+
+                    Text(action.isApplied ? "Reshuffled" : "Reshuffle")
+                        .font(.system(size: 14, weight: .bold))
                 }
-                .foregroundStyle(action.isApplied ? LiviiColor.success : LiviiColor.cosmicLatteInk)
-                .frame(maxWidth: .infinity, minHeight: 44)
+                .foregroundStyle(action.isApplied ? LiviiColor.success : LiviiColor.invertedInk)
+                .padding(.horizontal, 16)
+                .frame(minHeight: 38)
                 .background(
                     Capsule().fill(
                         action.isApplied
                             ? LiviiColor.success.opacity(0.16)
-                            : LiviiColor.cosmicLatte
+                            : LiviiColor.warmCream
                     )
                 )
+                .contentShape(Capsule())
             }
             .buttonStyle(.plain)
             .disabled(action.isApplied)
@@ -266,9 +266,9 @@ public struct AICompanionMessageRow: View {
 
     private func reshuffleDetailText(for action: AICompanionSuggestedAction) -> String {
         if action.movedToNextDayCount > 0 {
-            let nextNoun = action.movedToNextDayCount == 1 ? "task" : "tasks"
-            return "5-minute breathers • \(action.movedToNextDayCount) \(nextNoun) roll to tomorrow morning"
+            let nextNoun = action.movedToNextDayCount == 1 ? "TASK" : "TASKS"
+            return "5M BREATHERS · \(action.movedToNextDayCount) \(nextNoun) TO TOMORROW"
         }
-        return "5-minute breathers • fits comfortably within today"
+        return "5M BREATHERS · FITS TODAY"
     }
 }
