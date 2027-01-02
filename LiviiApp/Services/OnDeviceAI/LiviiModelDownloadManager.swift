@@ -28,6 +28,10 @@ public enum LiviiModelSpec: Sendable {
     public static func downloadURL(for tier: LiviiModelTier = .compact2B) -> URL {
         tier.downloadURL
     }
+
+    public static func expectedSHA256(for tier: LiviiModelTier = .compact2B) -> String? {
+        tier.expectedSHA256
+    }
 }
 
 /// Lifecycle state for the on-device model download.
@@ -125,7 +129,7 @@ public final class LiviiModelDownloadManager {
         self.fileManager = fileManager
         self.transport = resolvedTransport
         self.minimumValidModelBytes = max(1, minimumValidModelBytes)
-        self.expectedSHA256 = expectedSHA256
+        self.expectedSHA256 = expectedSHA256 ?? (usesLiveTransport ? resolvedTier.expectedSHA256 : nil)
         self.requiredDiskBytes = requiredDiskBytes ?? LiviiModelIntegrityVerifier.minimumRequiredDiskBytes(for: resolvedTier)
         self.availableDiskSpaceProvider = availableDiskSpaceProvider ?? LiviiModelIntegrityVerifier.availableDiskBytes
         if let bundlePreparer {

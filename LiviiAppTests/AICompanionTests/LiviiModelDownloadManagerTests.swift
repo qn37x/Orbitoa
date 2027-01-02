@@ -149,17 +149,17 @@ final class LiviiModelDownloadManagerTests: TempDirTestCase {
     }
 
     func testLiviiModelSpecErrorsAndStorageLocator() throws {
-        XCTAssertEqual(LiviiModelSpec.modelFileName(for: .compact2B), "livii-qwen35-2b-4bit.safetensors")
-        XCTAssertEqual(LiviiModelSpec.resumeFileName(for: .compact2B), "livii-qwen35-2b-4bit.resume")
+        XCTAssertEqual(LiviiModelSpec.modelFileName(for: .compact2B), "livii-qwen35-4b-v4-1-mlx-4bit.safetensors")
+        XCTAssertEqual(LiviiModelSpec.resumeFileName(for: .compact2B), "livii-qwen35-4b-v4-1-mlx-4bit.resume")
         XCTAssertEqual(LiviiModelSpec.modelsDirectoryName, "LiviiModels")
-        XCTAssertEqual(LiviiModelSpec.huggingFaceRepo(for: .compact2B), "mlx-community/Qwen3.5-2B-4bit")
-        XCTAssertEqual(LiviiModelSpec.huggingFaceRepo(for: .balanced4B), "mlx-community/Qwen3.5-4B-4bit")
-        XCTAssertEqual(LiviiModelSpec.expectedApproximateBytes(for: .compact2B), 1_600_000_000)
-        XCTAssertEqual(LiviiModelSpec.expectedApproximateBytes(for: .balanced4B), 2_900_000_000)
+        XCTAssertEqual(LiviiModelSpec.huggingFaceRepo(for: .compact2B), "qn37x/livii-qwen35-4b-v4-1-mlx-4bit")
+        XCTAssertEqual(LiviiModelSpec.huggingFaceRepo(for: .balanced4B), "qn37x/livii-qwen35-4b-v4-1-mlx-4bit")
+        XCTAssertEqual(LiviiModelSpec.expectedApproximateBytes(for: .compact2B), 3_034_300_072)
+        XCTAssertEqual(LiviiModelSpec.expectedApproximateBytes(for: .balanced4B), 3_034_300_072)
         XCTAssertEqual(LiviiModelSpec.minimumValidModelBytes, 100_000_000)
         XCTAssertEqual(
             LiviiModelSpec.downloadURL(for: .compact2B).absoluteString,
-            "https://huggingface.co/mlx-community/Qwen3.5-2B-4bit/resolve/main/model.safetensors"
+            "https://huggingface.co/qn37x/livii-qwen35-4b-v4-1-mlx-4bit/resolve/main/model.safetensors"
         )
         let errCases = [
             ErrorCase(error: .insecureURL, expectedDescription: "A secure connection is needed to finish setup."),
@@ -193,8 +193,8 @@ final class LiviiModelDownloadManagerTests: TempDirTestCase {
         let modelURL = try ModelStorageLocator.modelFileURL(tier: .compact2B, baseDirectory: baseDir)
         let resumeURL = try ModelStorageLocator.resumeDataFileURL(tier: .compact2B, baseDirectory: baseDir)
         XCTAssertEqual(dirURL.lastPathComponent, "LiviiModels")
-        XCTAssertEqual(modelURL.lastPathComponent, "livii-qwen35-2b-4bit.safetensors")
-        XCTAssertEqual(resumeURL.lastPathComponent, "livii-qwen35-2b-4bit.resume")
+        XCTAssertEqual(modelURL.lastPathComponent, "livii-qwen35-4b-v4-1-mlx-4bit.safetensors")
+        XCTAssertEqual(resumeURL.lastPathComponent, "livii-qwen35-4b-v4-1-mlx-4bit.resume")
         XCTAssertEqual(try dirURL.resourceValues(forKeys: [.isExcludedFromBackupKey]).isExcludedFromBackup, true)
     }
 

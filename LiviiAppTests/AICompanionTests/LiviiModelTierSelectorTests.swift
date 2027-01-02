@@ -94,8 +94,8 @@ final class LiviiModelTierSelectorTests: XCTestCase {
     }
 
     func testTierMetadataAndDeviceCapabilitiesHideInternalModelNames() {
-        XCTAssertEqual(LiviiModelTier.compact2B.huggingFaceRepo, "mlx-community/Qwen3.5-2B-4bit")
-        XCTAssertEqual(LiviiModelTier.balanced4B.huggingFaceRepo, "mlx-community/Qwen3.5-4B-4bit")
+        XCTAssertEqual(LiviiModelTier.compact2B.huggingFaceRepo, "qn37x/livii-qwen35-4b-v4-1-mlx-4bit")
+        XCTAssertEqual(LiviiModelTier.balanced4B.huggingFaceRepo, "qn37x/livii-qwen35-4b-v4-1-mlx-4bit")
         XCTAssertEqual(LiviiModelTier.compact2B.userFacingModeLabel, "Standard mode")
         XCTAssertEqual(LiviiModelTier.balanced4B.userFacingModeLabel, "Advanced mode")
 

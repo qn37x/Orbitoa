@@ -43,6 +43,7 @@ public struct LiviiModelDescriptor: Equatable, Sendable {
     public let gpuCacheLimitBytes: Int
     public let defaultMaxTokens: Int
     public let processorPatch: LiviiProcessorPatch?
+    public let expectedSHA256: String?
 
     public init(
         id: String,
@@ -57,7 +58,8 @@ public struct LiviiModelDescriptor: Equatable, Sendable {
         extraEOSTokens: Set<String> = ["<|im_end|>"],
         gpuCacheLimitBytes: Int = 24 * 1024 * 1024,
         defaultMaxTokens: Int = 2048,
-        processorPatch: LiviiProcessorPatch? = nil
+        processorPatch: LiviiProcessorPatch? = nil,
+        expectedSHA256: String? = nil
     ) {
         self.id = id
         self.huggingFaceRepo = huggingFaceRepo
@@ -72,6 +74,7 @@ public struct LiviiModelDescriptor: Equatable, Sendable {
         self.gpuCacheLimitBytes = max(8 * 1024 * 1024, gpuCacheLimitBytes)
         self.defaultMaxTokens = max(256, defaultMaxTokens)
         self.processorPatch = processorPatch
+        self.expectedSHA256 = expectedSHA256
     }
 
     /// Isolated local storage folder name derived from `id` so switching models never collides on disk.
@@ -117,7 +120,25 @@ public struct LiviiModelProfile: Equatable, Sendable {
 }
 
 public extension LiviiModelProfile {
-    /// Default multimodal Qwen 3.5 4-bit VLM profile (2B compact / 4B pro).
+    /// Fine-tuned Livii v4.1 Qwen 3.5 4B MLX 4-bit VLM profile (g64, OOD parity-verified).
+    static let livii4Bv41 = LiviiModelProfile(
+        single: LiviiModelDescriptor(
+            id: "qwen35-4b-v4-1-mlx-4bit",
+            huggingFaceRepo: "qn37x/livii-qwen35-4b-v4-1-mlx-4bit",
+            modality: .vlm,
+            expectedApproximateBytes: 3_034_300_072,
+            approximateSizeLabel: "3.0 GB",
+            supportsNativeToolCalling: true,
+            supportsThinkingToggle: true,
+            stripsThinkBlocks: true,
+            extraEOSTokens: ["<|im_end|>"],
+            gpuCacheLimitBytes: 32 * 1024 * 1024,
+            processorPatch: .qwen3VL,
+            expectedSHA256: "ece8e0679938892a2e48e73c20edc74d1740e010c3df45c3f8295bfc9da13540"
+        )
+    )
+
+    /// Stock multimodal Qwen 3.5 4-bit VLM profile (2B compact / 4B pro).
     static let qwen35 = LiviiModelProfile(
         compact: LiviiModelDescriptor(
             id: "qwen35-2b-4bit",
@@ -247,8 +268,8 @@ public extension LiviiModelProfile {
 /// Single source of truth for Livii's active on-device MLX model.
 public enum LiviiModelRegistry: Sendable {
     /// Change this single line to swap Livii's on-device MLX model
-    /// (e.g., `.qwen35`, `.qwen3Text`, `.llama32`, `.phi4Mini`, or `.custom(...)`).
-    public static let activeProfile: LiviiModelProfile = .qwen35
+    /// (e.g., `.livii4Bv41`, `.qwen35`, `.qwen3Text`, `.llama32`, `.phi4Mini`, or `.custom(...)`).
+    public static let activeProfile: LiviiModelProfile = .livii4Bv41
 
     /// Resolves the concrete `LiviiModelDescriptor` for `tier` using `profile`.
     public static func descriptor(

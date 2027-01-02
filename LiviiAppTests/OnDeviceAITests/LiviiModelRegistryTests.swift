@@ -5,17 +5,27 @@ import Testing
 
 @Suite("MLX Model Registry & Decoupling")
 struct LiviiModelRegistryTests {
-    @Test("Default activeProfile preserves Qwen 3.5 VLM repos and processor patch")
-    func defaultProfileMatchesQwen35() {
+    @Test("Default activeProfile uses fine-tuned Livii 4B v4.1 MLX 4-bit VLM with SHA-256")
+    func defaultProfileMatchesLivii4Bv41() {
         let compact = LiviiModelRegistry.descriptor(for: .compact2B)
         let pro = LiviiModelRegistry.descriptor(for: .balanced4B)
+        let expectedRepo = "qn37x/livii-qwen35-4b-v4-1-mlx-4bit"
+        let expectedDigest = "ece8e0679938892a2e48e73c20edc74d1740e010c3df45c3f8295bfc9da13540"
 
-        #expect(compact.huggingFaceRepo == "mlx-community/Qwen3.5-2B-4bit")
-        #expect(pro.huggingFaceRepo == "mlx-community/Qwen3.5-4B-4bit")
+        #expect(compact.huggingFaceRepo == expectedRepo)
+        #expect(pro.huggingFaceRepo == expectedRepo)
         #expect(compact.modality == .vlm)
         #expect(pro.modality == .vlm)
         #expect(compact.processorPatch == .qwen3VL)
-        #expect(compact.localDirectoryName != pro.localDirectoryName)
+        #expect(compact.expectedSHA256 == expectedDigest)
+        #expect(pro.expectedSHA256 == expectedDigest)
+        #expect(compact.expectedApproximateBytes == 3_034_300_072)
+
+        let stockCompact = LiviiModelRegistry.descriptor(for: .compact2B, profile: .qwen35)
+        let stockPro = LiviiModelRegistry.descriptor(for: .balanced4B, profile: .qwen35)
+        #expect(stockCompact.huggingFaceRepo == "mlx-community/Qwen3.5-2B-4bit")
+        #expect(stockPro.huggingFaceRepo == "mlx-community/Qwen3.5-4B-4bit")
+        #expect(stockCompact.localDirectoryName != stockPro.localDirectoryName)
     }
 
     @Test("Alternative text LLM profiles isolate disk paths and omit Qwen processor patch")

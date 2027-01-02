@@ -60,6 +60,11 @@ public enum LiviiModelTier: String, Equatable, CaseIterable, Sendable {
     public var downloadURL: URL {
         descriptor.downloadURL
     }
+
+    /// Optional verified SHA-256 hex digest for the tier's primary weights file.
+    public var expectedSHA256: String? {
+        descriptor.expectedSHA256
+    }
 }
 
 /// Immutable runtime snapshot of hardware identity, physical RAM, Jetsam headroom, and thermal state.
